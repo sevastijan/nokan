@@ -7,6 +7,7 @@
 import { NextRequest } from 'next/server';
 import { getSupabaseAdmin } from '@/app/lib/supabase';
 import { authenticatePublicApi, successResponse } from '@/app/lib/public-api/auth-middleware';
+import { notifySlackSafely } from '@/app/lib/slack/sendSlackNotification';
 import type { PublicTicket, PublicApiResponse, CreateTicketInput } from '@/app/lib/public-api/types';
 
 /**
@@ -299,6 +300,15 @@ export async function POST(request: NextRequest) {
         });
         return successResponse({ error: 'Failed to create ticket', details: error.message }, headers, 500);
     }
+
+    await notifySlackSafely(supabase, {
+        boardId: context.boardId,
+        taskId: ticket.id,
+        taskTitle: ticket.title,
+        changeType: 'task_created',
+        changedBy: 'API',
+        details: 'utworzył(a) zadanie (przez API)',
+    });
 
     const response: PublicApiResponse<PublicTicket> = {
         data: {

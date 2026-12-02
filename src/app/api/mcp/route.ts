@@ -13,6 +13,7 @@ import { getAppUrl } from '@/app/lib/oauth/config';
 import { corsPreflight, json, withCors } from '@/app/lib/oauth/http';
 import { getOAuthService } from '@/app/lib/oauth/supabase-store';
 import { createAuditWriter } from '@/app/lib/mcp/audit';
+import { notifySlackSafely } from '@/app/lib/slack/sendSlackNotification';
 import { handleMcpBody, rpcError, RPC_ERRORS } from '@/app/lib/mcp/protocol';
 import { NokanRepository } from '@/app/lib/mcp/repository';
 import { NOKAN_MCP_SERVER } from '@/app/lib/mcp/server';
@@ -77,6 +78,7 @@ async function authenticate(request: Request): Promise<McpContext | Response> {
           requestId,
           repo: new NokanRepository(db, user.id),
           audit: createAuditWriter(db, { userId: user.id, email: user.email, clientId: resolved.clientId, requestId }),
+          notify: (payload) => notifySlackSafely(db, payload),
      };
 }
 

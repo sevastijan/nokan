@@ -25,6 +25,7 @@ function makeCtx(): { ctx: McpContext; audits: AuditEntry[] } {
           audit: async (e) => {
                audits.push(e);
           },
+          notify: async () => {},
      };
      return { ctx, audits };
 }

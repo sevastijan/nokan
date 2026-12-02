@@ -84,7 +84,7 @@ class Query implements PromiseLike<{ data: unknown; error: null }> {
           const rows = this.db.tables[this.table] ?? (this.db.tables[this.table] = []);
           let result: Row[];
           if (this.mode === 'insert') {
-               const items = (Array.isArray(this.payload) ? this.payload : [this.payload!]).map((p) => ({ id: `${this.table}-${++this.db.seq}`, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', ...p }));
+               const items = (Array.isArray(this.payload) ? this.payload : [this.payload!]).map((p) => ({ id: `00000000-0000-4000-8000-${String(++this.db.seq).padStart(12, '0')}`, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', ...p }));
                rows.push(...items);
                result = items;
           } else {

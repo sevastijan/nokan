@@ -9,6 +9,7 @@
 import { McpToolError } from './errors';
 import { ArgumentsError, parseArgs, toJsonSchema, type Infer, type JsonSchema, type Shape } from './schema';
 import type { NokanRepository } from './repository';
+import type { SlackNotificationPayload } from '@/app/types/slackTypes';
 
 export { McpToolError };
 
@@ -33,6 +34,8 @@ export interface McpContext {
      repo: NokanRepository;
      /** Writes an audit entry; must never throw. */
      audit: (entry: AuditEntry) => Promise<void>;
+     /** Announces a task change on the board's Slack channel; must never throw. */
+     notify: (payload: SlackNotificationPayload) => Promise<void>;
 }
 
 /** MCP tool result (`CallToolResult`). */
