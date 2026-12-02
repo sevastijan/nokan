@@ -7,6 +7,7 @@
 import { NextRequest } from 'next/server';
 import { getSupabaseAdmin } from '@/app/lib/supabase';
 import { authenticatePublicApi, successResponse } from '@/app/lib/public-api/auth-middleware';
+import { notifySlackSafely } from '@/app/lib/slack/sendSlackNotification';
 import type { PublicComment, PublicApiResponse, CreateCommentInput } from '@/app/lib/public-api/types';
 
 interface RouteParams {
@@ -128,7 +129,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     // Verify ticket belongs to board
     const { data: ticket, error: ticketError } = await supabase
         .from('tasks')
-        .select('id')
+        .select('id, title')
         .eq('id', ticketId)
         .eq('board_id', context.boardId)
         .single();
@@ -157,6 +158,15 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
             details: process.env.NODE_ENV === 'development' ? error.message : undefined
         }, headers, 500);
     }
+
+    await notifySlackSafely(supabase, {
+        boardId: context.boardId,
+        taskId: ticketId,
+        taskTitle: ticket.title,
+        changeType: 'comment',
+        changedBy: comment.author_email || 'API',
+        details: comment.content,
+    });
 
     const response: PublicApiResponse<PublicComment> = {
         data: {

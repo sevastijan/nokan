@@ -8,6 +8,7 @@
 import { NextRequest } from 'next/server';
 import { getSupabaseAdmin } from '@/app/lib/supabase';
 import { authenticatePublicApi, successResponse } from '@/app/lib/public-api/auth-middleware';
+import { notifySlackSafely } from '@/app/lib/slack/sendSlackNotification';
 import type { PublicTicketDetail, PublicApiResponse, UpdateTicketInput } from '@/app/lib/public-api/types';
 
 interface RouteParams {
@@ -228,6 +229,19 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         console.error('Error updating ticket:', error);
         return successResponse({ error: 'Failed to update ticket' }, headers, 500);
     }
+
+    const changeType = updates.column_id !== undefined || updates.status_id !== undefined || updates.completed !== undefined
+        ? 'status'
+        : updates.priority !== undefined ? 'priority' : 'description';
+    const changeDetails = changeType === 'status' ? 'zmienił(a) status' : changeType === 'priority' ? 'zmienił(a) priorytet' : 'zaktualizował(a) zadanie';
+    await notifySlackSafely(supabase, {
+        boardId: context.boardId,
+        taskId: ticket.id,
+        taskTitle: ticket.title,
+        changeType,
+        changedBy: 'API',
+        details: `${changeDetails} (przez API)`,
+    });
 
     const response: PublicApiResponse<PublicTicketDetail> = {
         data: {

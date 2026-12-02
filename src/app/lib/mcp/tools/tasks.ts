@@ -8,6 +8,7 @@ import { AGENT_AUTONOMY, AGENT_TRACKS } from '../repository';
 import { bool, describe, num, oneOf, optional, str, uuid } from '../schema';
 import { defineTool } from '../tool';
 import { columnRefFields, completedFilter, pickTaskInput, taskCard, taskFields, taskLine } from './fields';
+import { commentAdded, taskCreated, taskMoved, taskUpdated } from '../notifications';
 
 /** Lists tasks on one board or across all boards. */
 export const listTasks = defineTool({
@@ -80,6 +81,7 @@ export const createTask = defineTool({
                { ...pickTaskInput(args), title: args.title },
                args.parent_id
           );
+          await ctx.notify(taskCreated(task, ctx.user.id));
           return { text: `Utworzono zadanie „${task.title}” w kolumnie ${task.column?.title ?? '?'} (id: ${task.id}).`, data: { task } };
      },
 });
@@ -97,7 +99,9 @@ export const updateTask = defineTool({
           ...taskFields,
      },
      run: async (args, ctx) => {
-          const task = await ctx.repo.updateTask(args.task_id, pickTaskInput(args));
+          const input = pickTaskInput(args);
+          const task = await ctx.repo.updateTask(args.task_id, input);
+          for (const p of taskUpdated(task, input, ctx.user.id)) await ctx.notify(p);
           return { text: `Zaktualizowano zadanie „${task.title}” (id: ${task.id}).`, data: { task } };
      },
 });
@@ -112,6 +116,7 @@ export const moveTask = defineTool({
      run: async (args, ctx) => {
           const { task, from } = await ctx.repo.moveTask(args.task_id, { columnId: args.column_id, columnTitle: args.column_title });
           const to = task.column?.title ?? '?';
+          if (from !== to) await ctx.notify(taskMoved(task, ctx.user.id, from));
           return { text: from === to ? `Zadanie „${task.title}” już jest w kolumnie ${to}.` : `Przeniesiono „${task.title}”: ${from ?? '?'} → ${to}.`, data: { task, from } };
      },
 });
@@ -125,6 +130,7 @@ export const addComment = defineTool({
      input: { task_id: uuid(), content: describe(str({ max: 10_000 }), 'Treść komentarza (markdown).') },
      run: async ({ task_id, content }, ctx) => {
           const { id } = await ctx.repo.addComment(task_id, content);
+          await ctx.notify(commentAdded(await ctx.repo.getTask(task_id), ctx.user.id, content));
           return { text: `Dodano komentarz (id: ${id}).`, data: { id } };
      },
 });
