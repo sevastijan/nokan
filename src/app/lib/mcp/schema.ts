@@ -1,0 +1,226 @@
+/**
+ * Minimal, dependency-free argument schemas for MCP tools. One declaration
+ * yields both the JSON Schema published in `tools/list` and a validator that
+ * parses untrusted arguments into typed values.
+ *
+ * @module lib/mcp/schema
+ */
+
+/** JSON Schema fragment of one property. */
+export type JsonSchema = Record<string, unknown>;
+
+/** A field: its JSON Schema and a parser for raw values. */
+export interface Field<T> {
+     /** JSON Schema of the property. */
+     readonly schema: JsonSchema;
+     /** Whether the property may be omitted. */
+     readonly optional: boolean;
+     /**
+      * Parses a raw value.
+      *
+      * @param value - Untrusted value (never undefined; omission is handled by the shape)
+      * @returns Parsed value or an error message
+      */
+     parse(value: unknown): { ok: true; value: T } | { ok: false; error: string };
+}
+
+/** Object shape: property name to field. */
+export type Shape = Record<string, Field<unknown>>;
+
+/** Parsed type of a field. */
+type FieldValue<F> = F extends Field<infer T> ? T : never;
+
+/** Keys of optional fields in a shape. */
+type OptionalKeys<S extends Shape> = { [K in keyof S]: S[K]['optional'] extends true ? K : never }[keyof S];
+
+/** Keys of required fields in a shape. */
+type RequiredKeys<S extends Shape> = Exclude<keyof S, OptionalKeys<S>>;
+
+/** Parsed arguments of a shape. */
+export type Infer<S extends Shape> = { [K in RequiredKeys<S>]: FieldValue<S[K]> } & { [K in OptionalKeys<S>]?: FieldValue<S[K]> };
+
+/** Thrown by `parseArgs` with every problem found. */
+export class ArgumentsError extends Error {
+     /**
+      * @param issues - One message per invalid property
+      */
+     constructor(public readonly issues: string[]) {
+          super(`Nieprawidłowe argumenty: ${issues.join('; ')}`);
+          this.name = 'ArgumentsError';
+     }
+}
+
+/** Field with `optional` widened to a literal type. */
+type Optionalize<F> = F extends Field<infer T> ? Field<T> & { readonly optional: true } : never;
+
+/**
+ * Builds a field.
+ *
+ * @param schema - JSON Schema of the property
+ * @param parse - Raw value parser
+ * @returns Required field
+ */
+function field<T>(schema: JsonSchema, parse: Field<T>['parse']): Field<T> & { readonly optional: false } {
+     return { schema, optional: false, parse };
+}
+
+/**
+ * Makes a field optional (it may be omitted).
+ *
+ * @param f - Required field
+ * @returns Optional field
+ * @example optional(str({ max: 200 }))
+ */
+export function optional<F extends Field<unknown>>(f: F): Optionalize<F> {
+     return { ...f, optional: true } as unknown as Optionalize<F>;
+}
+
+/**
+ * Makes a field nullable: `null` is accepted and means "clear the value".
+ *
+ * @param f - Field
+ * @returns Field that also accepts null
+ */
+export function nullable<T>(f: Field<T>): Field<T | null> & { readonly optional: false } {
+     return field<T | null>({ ...f.schema, type: [f.schema.type, 'null'].flat() }, (value) => (value === null ? { ok: true, value: null } : f.parse(value)));
+}
+
+/**
+ * Adds a description to a field.
+ *
+ * @param f - Field
+ * @param description - Text shown to the model
+ * @returns Same field with the description in its schema
+ */
+export function describe<F extends Field<unknown>>(f: F, description: string): F {
+     return { ...f, schema: { ...f.schema, description } };
+}
+
+/**
+ * Trimmed string field.
+ *
+ * @param opts - Length bounds
+ * @returns Field
+ */
+export function str(opts: { min?: number; max?: number } = {}) {
+     const min = opts.min ?? 1;
+     const max = opts.max ?? 10_000;
+     return field<string>({ type: 'string', minLength: min, maxLength: max }, (value) => {
+          if (typeof value !== 'string') return { ok: false, error: 'oczekiwano tekstu' };
+          const trimmed = value.trim();
+          if (trimmed.length < min) return { ok: false, error: min === 1 ? 'nie może być puste' : `minimum ${min} znaków` };
+          if (trimmed.length > max) return { ok: false, error: `maksimum ${max} znaków` };
+          return { ok: true, value: trimmed };
+     });
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * UUID field.
+ *
+ * @returns Field
+ */
+export function uuid() {
+     return field<string>({ type: 'string', format: 'uuid' }, (value) =>
+          typeof value === 'string' && UUID_RE.test(value) ? { ok: true, value: value.toLowerCase() } : { ok: false, error: 'oczekiwano UUID' }
+     );
+}
+
+/**
+ * Number field.
+ *
+ * @param opts - Bounds and integer flag
+ * @returns Field
+ */
+export function num(opts: { min?: number; max?: number; int?: boolean } = {}) {
+     return field<number>({ type: opts.int ? 'integer' : 'number', minimum: opts.min, maximum: opts.max }, (value) => {
+          if (typeof value !== 'number' || !Number.isFinite(value)) return { ok: false, error: 'oczekiwano liczby' };
+          if (opts.int && !Number.isInteger(value)) return { ok: false, error: 'oczekiwano liczby całkowitej' };
+          if (opts.min !== undefined && value < opts.min) return { ok: false, error: `minimum ${opts.min}` };
+          if (opts.max !== undefined && value > opts.max) return { ok: false, error: `maksimum ${opts.max}` };
+          return { ok: true, value };
+     });
+}
+
+/**
+ * Boolean field.
+ *
+ * @returns Field
+ */
+export function bool() {
+     return field<boolean>({ type: 'boolean' }, (value) => (typeof value === 'boolean' ? { ok: true, value } : { ok: false, error: 'oczekiwano true/false' }));
+}
+
+/**
+ * Enum field.
+ *
+ * @param values - Allowed values
+ * @returns Field
+ * @example oneOf(['sales', 'marketing', 'tech'] as const)
+ */
+export function oneOf<const V extends readonly string[]>(values: V) {
+     return field<V[number]>({ type: 'string', enum: [...values] }, (value) =>
+          typeof value === 'string' && values.includes(value) ? { ok: true, value: value as V[number] } : { ok: false, error: `dozwolone: ${values.join(', ')}` }
+     );
+}
+
+/**
+ * Calendar date field (YYYY-MM-DD).
+ *
+ * @returns Field
+ */
+export function date() {
+     return field<string>({ type: 'string', format: 'date' }, (value) => {
+          if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) {
+               return { ok: false, error: 'oczekiwano daty RRRR-MM-DD' };
+          }
+          return { ok: true, value };
+     });
+}
+
+/**
+ * JSON Schema of an object shape, as published in `tools/list`.
+ *
+ * @param shape - Object shape
+ * @returns JSON Schema of type object
+ */
+export function toJsonSchema(shape: Shape): JsonSchema {
+     const properties: Record<string, JsonSchema> = {};
+     const required: string[] = [];
+     for (const [key, f] of Object.entries(shape)) {
+          properties[key] = Object.fromEntries(Object.entries(f.schema).filter(([, v]) => v !== undefined));
+          if (!f.optional) required.push(key);
+     }
+     return { type: 'object', properties, ...(required.length ? { required } : {}), additionalProperties: false };
+}
+
+/**
+ * Validates raw tool arguments against a shape.
+ *
+ * @param shape - Object shape
+ * @param raw - Untrusted arguments
+ * @returns Parsed arguments
+ * @throws ArgumentsError listing every invalid or unknown property
+ */
+export function parseArgs<S extends Shape>(shape: S, raw: unknown): Infer<S> {
+     const input = raw ?? {};
+     if (typeof input !== 'object' || Array.isArray(input)) throw new ArgumentsError(['(argumenty): oczekiwano obiektu']);
+     const issues: string[] = [];
+     const out: Record<string, unknown> = {};
+     for (const key of Object.keys(input)) {
+          if (!(key in shape)) issues.push(`${key}: nieznane pole`);
+     }
+     for (const [key, f] of Object.entries(shape)) {
+          const value = (input as Record<string, unknown>)[key];
+          if (value === undefined) {
+               if (!f.optional) issues.push(`${key}: pole wymagane`);
+               continue;
+          }
+          const parsed = f.parse(value);
+          if (parsed.ok) out[key] = parsed.value;
+          else issues.push(`${key}: ${parsed.error}`);
+     }
+     if (issues.length) throw new ArgumentsError(issues);
+     return out as Infer<S>;
+}
