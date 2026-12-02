@@ -1,0 +1,86 @@
+/**
+ * Argument fields shared by several task tools, and text formatting of tasks.
+ *
+ * @module lib/mcp/tools/fields
+ */
+
+import { AGENT_AUTONOMY, AGENT_TRACKS, type TaskInput, type TaskView } from '../repository';
+import { date, describe, nullable, num, oneOf, optional, str, uuid, bool } from '../schema';
+
+/** Editable task fields (create and update). */
+export const taskFields = {
+     description: optional(describe(str({ min: 0, max: 20_000 }), 'Opis zadania (markdown).')),
+     priority: optional(describe(nullable(str({ max: 50 })), 'Etykieta priorytetu, np. "High". null czyści.')),
+     status_id: optional(describe(nullable(uuid()), 'Status z get_board. null czyści.')),
+     due_date: optional(describe(nullable(date()), 'Termin RRRR-MM-DD. null czyści.')),
+     assignee_email: optional(describe(nullable(str({ max: 255 })), 'E-mail osoby z dostępem do tablicy. null zdejmuje przypisanie.')),
+     agent_track: optional(describe(nullable(oneOf(AGENT_TRACKS)), 'Ścieżka: sales, marketing albo tech.')),
+     agent_autonomy: optional(
+          describe(nullable(oneOf(AGENT_AUTONOMY)), 'auto: agent robi sam; approval: agent przygotowuje, człowiek akceptuje; human: tylko człowiek.')
+     ),
+     agent_goal: optional(describe(nullable(str({ max: 2000 })), 'Cel z mierzalną metryką, np. "konwersja landingu z 1,2% na 2%".')),
+     agent_context: optional(describe(nullable(str({ max: 10_000 })), 'Repozytoria, pliki, adresy URL i dane potrzebne do wykonania.')),
+     definition_of_done: optional(describe(nullable(str({ max: 5000 })), 'Co musi istnieć, żeby zadanie było skończone, np. "PR z testami i podglądem na stage".')),
+     estimate_hours: optional(describe(nullable(num({ min: 0.1, max: 999 })), 'Szacowany czas w godzinach.')),
+     agent_output_url: optional(describe(nullable(str({ max: 2000 })), 'Link do wyniku: PR, szkic, dokument.')),
+};
+
+/** Column reference used by create and move. */
+export const columnRefFields = {
+     column_id: optional(describe(uuid(), 'Kolumna docelowa (id z get_board).')),
+     column_title: optional(describe(str({ max: 200 }), 'Kolumna docelowa po nazwie, np. "Do akceptacji". Alternatywa dla column_id.')),
+};
+
+/** Boolean filter used by list_tasks. */
+export const completedFilter = optional(describe(bool(), 'Filtr po ukończeniu.'));
+
+/**
+ * Picks the TaskInput subset from parsed arguments.
+ *
+ * @param args - Parsed tool arguments
+ * @returns Task input (only fields that were provided)
+ */
+export function pickTaskInput(args: Record<string, unknown>): TaskInput {
+     const out: Record<string, unknown> = {};
+     for (const key of ['title', 'completed', ...Object.keys(taskFields)]) {
+          if (args[key] !== undefined) out[key] = args[key];
+     }
+     return out as TaskInput;
+}
+
+/**
+ * One-line summary of a task for list output.
+ *
+ * @param t - Task
+ * @returns Summary line
+ */
+export function taskLine(t: TaskView): string {
+     const meta = [t.board.title, t.column?.title, t.agent_track, t.agent_autonomy, t.priority, t.completed ? 'ukończone' : null].filter(Boolean).join(' · ');
+     return `- ${t.title} [${meta}] (id: ${t.id})`;
+}
+
+/**
+ * Multi-line description of one task.
+ *
+ * @param t - Task
+ * @returns Task card as text
+ */
+export function taskCard(t: TaskView): string {
+     const rows: Array<[string, string | number | null | undefined]> = [
+          ['Tablica', t.board.title],
+          ['Kolumna', t.column?.title],
+          ['Status', t.status?.label],
+          ['Priorytet', t.priority],
+          ['Przypisane', t.assignee ? t.assignee.name || t.assignee.email : null],
+          ['Termin', t.due_date],
+          ['Ścieżka', t.agent_track],
+          ['Autonomia', t.agent_autonomy],
+          ['Cel', t.agent_goal],
+          ['Definicja ukończenia', t.definition_of_done],
+          ['Szacunek (h)', t.estimate_hours],
+          ['Wynik', t.agent_output_url],
+          ['Kontekst', t.agent_context],
+     ];
+     const lines = rows.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => `${k}: ${v}`);
+     return [`${t.title} (id: ${t.id})${t.completed ? ' - ukończone' : ''}`, ...lines, t.description ? `\nOpis:\n${t.description}` : ''].join('\n').trim();
+}

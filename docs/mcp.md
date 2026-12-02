@@ -1,0 +1,72 @@
+# Nokan MCP
+
+Serwer MCP pozwala agentom (Claude, Claude Code, inne klienty MCP) pracować na tablicach Nokana w imieniu zalogowanego użytkownika.
+
+- Endpoint: `POST https://nokan.nkdlab.space/api/mcp` (Streamable HTTP, bezstanowy, odpowiedzi JSON).
+- Logowanie: OAuth 2.1 z PKCE i dynamiczną rejestracją klienta. Klient sam odkrywa serwer autoryzacji przez `/.well-known/oauth-protected-resource`.
+- Zakres: agent widzi tylko tablice, do których użytkownik ma dostęp (własne i zespołowe). Nie może usuwać zadań ani tablic.
+- Audyt: każde wywołanie zmieniające dane i każdy błąd trafia do tabeli `mcp_audit_log`.
+
+## Wdrożenie
+
+1. Uruchom migrację `supabase/migrations/019_add_mcp_and_agent_tasks.sql` w Supabase SQL Editor.
+2. Ustaw `NEXT_PUBLIC_APP_URL` na publiczny adres aplikacji (np. `https://nokan.nkdlab.space`). To issuer OAuth i baza adresów w metadanych.
+3. Wdróż aplikację. Nie ma nowych zależności npm.
+
+## Podłączenie
+
+**claude.ai:** Ustawienia → Konektory → Dodaj własny konektor → URL `https://nokan.nkdlab.space/api/mcp`. Po kliknięciu „Połącz” zaloguj się do Nokana i kliknij „Zezwól”.
+
+**Claude Code:**
+
+```bash
+claude mcp add --transport http nokan https://nokan.nkdlab.space/api/mcp
+```
+
+Potem w Claude Code `/mcp` → nokan → Authenticate.
+
+## Narzędzia
+
+| Narzędzie | Rodzaj | Co robi |
+|---|---|---|
+| `whoami` | odczyt | Konto, w imieniu którego działa połączenie |
+| `list_boards` | odczyt | Dostępne tablice |
+| `get_board` | odczyt | Kolumny, statusy, priorytety tablicy |
+| `create_board` | zapis | Nowa tablica z kolumnami Kolejka / Dziś / W toku / Do akceptacji / Gotowe |
+| `list_tasks` | odczyt | Zadania z filtrami (tablica, kolumna, ścieżka, autonomia, tekst); bez `board_id` cały portfel |
+| `get_task` | odczyt | Pełna karta zadania i ostatnie komentarze |
+| `create_task` | zapis | Nowe zadanie lub podzadanie z polami agentowymi |
+| `update_task` | zapis | Zmiana pól (null czyści pole) |
+| `move_task` | zapis | Przeniesienie do innej kolumny |
+| `add_comment` | zapis | Komentarz jako użytkownik (źródło `mcp`) |
+
+## Karta zadania dla agenta
+
+Nowe kolumny w `tasks`:
+
+| Pole | Wartości | Znaczenie |
+|---|---|---|
+| `agent_track` | `sales`, `marketing`, `tech` | Ścieżka i agent wykonawczy |
+| `agent_autonomy` | `auto`, `approval`, `human` | Agent robi sam / przygotowuje do akceptacji / tylko człowiek |
+| `agent_goal` | tekst | Cel z mierzalną metryką |
+| `agent_context` | tekst | Repozytoria, pliki, URL, dane |
+| `definition_of_done` | tekst | Kiedy zadanie jest skończone |
+| `estimate_hours` | liczba | Szacunek w godzinach |
+| `agent_output_url` | URL | Wynik: PR, szkic, dokument |
+
+Przepływ: agent bierze zadanie z „Dziś”, przenosi do „W toku”, a po skończeniu ustawia `agent_output_url`, komentuje i przenosi do „Do akceptacji”. Do „Gotowe” trafiają same tylko zadania z `agent_autonomy=auto`.
+
+## Bezpieczeństwo
+
+- Sekrety (kody, tokeny) są przechowywane wyłącznie jako SHA-256. Access token żyje 1 h, refresh token 30 dni i jest rotowany przy każdym użyciu (ponowne użycie starego nie działa).
+- Rejestrować można tylko adresy powrotu Claude, ChatGPT i loopback (`http://localhost`, `http://127.0.0.1`).
+- Tabele `oauth_*` i `mcp_audit_log` mają włączone RLS bez polityk: dostęp tylko przez service role.
+- Limity: 120 wywołań MCP na minutę na użytkownika, 10 rejestracji i 30 żądań tokenu na minutę na IP.
+
+## Testy
+
+```bash
+npm run test:mcp
+```
+
+Testy obejmują przepływ OAuth (PKCE, jednorazowe kody, rotacja refresh), protokół JSON-RPC, walidację argumentów i granicę dostępu do tablic.
