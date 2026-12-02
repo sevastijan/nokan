@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:mcp": "npx --yes tsx --test tests/mcp/*.test.ts"
+    "test:mcp": "npx --yes tsx --test tests/mcp/*.test.ts",
+    "test:public-api": "npx --yes tsx --test tests/public-api/*.test.ts"
   },
   "dependencies": {
     "@blocknote/core": "^0.47.3",
