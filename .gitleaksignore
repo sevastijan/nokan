@@ -1,0 +1,3 @@
+# Findings accepted by the Argus gate (format: file:rule:line).
+# Example request with a placeholder key in the API docs.
+docs/crm-leads-api.md:curl-auth-header:52
