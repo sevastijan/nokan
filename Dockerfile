@@ -40,6 +40,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
+# Next standalone binds to $HOSTNAME, which Docker sets to the container id; listen on all interfaces
+ENV HOSTNAME=0.0.0.0
 # Uploaded files (mount a volume here)
 ENV STORAGE_DIR=/app/storage
 
