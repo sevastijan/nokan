@@ -123,7 +123,7 @@ const CompanyDetail = ({ companyId }: CompanyDetailProps) => {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start gap-4 min-w-0">
             <div className="w-12 h-12 rounded-xl bg-slate-700/60 flex items-center justify-center shrink-0">
-              <Building2 size={22} className="text-brand-400" />
+              <Building2 size={22} className="text-accent-text" />
             </div>
             <div className="min-w-0">
               <h1 className="text-xl sm:text-2xl font-bold text-white truncate">
@@ -139,7 +139,7 @@ const CompanyDetail = ({ companyId }: CompanyDetailProps) => {
                     }
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-sm text-brand-400 hover:text-brand-300 transition-colors"
+                    className="flex items-center gap-1 text-sm text-accent-text hover:text-accent-text transition-colors"
                   >
                     <Globe size={13} />
                     {company.domain}
@@ -229,7 +229,7 @@ const CompanyDetail = ({ companyId }: CompanyDetailProps) => {
                 <span
                   className={`text-xs px-1.5 py-0.5 rounded-full ${
                     isActive
-                      ? 'bg-brand-600/20 text-brand-400'
+                      ? 'bg-accent/20 text-accent-text'
                       : 'bg-slate-700/50 text-slate-500'
                   }`}
                 >
@@ -303,7 +303,7 @@ const ContactsTab = ({ contacts, onAdd, onEdit, onDelete, t }: ContactsTabProps)
         </h3>
         <button
           onClick={onAdd}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-brand-400 hover:text-white bg-brand-600/10 hover:bg-brand-600/20 rounded-lg transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-accent-text hover:text-white bg-accent/10 hover:bg-accent/20 rounded-lg transition-colors"
         >
           <Plus size={14} />
           {t('crm.newContact')}

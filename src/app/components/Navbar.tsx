@@ -6,6 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { Dialog, Transition, TransitionChild, DialogPanel } from '@headlessui/react';
 import { useSession, signOut } from 'next-auth/react';
 import { Home, LayoutDashboard, Calendar, FileText, UserCog, Users, Menu, LogOut, X, Plus, Hash, MessageCircle, Star, GripVertical, Briefcase, ChevronDown, GitBranch, Building2, Settings, BookOpen } from 'lucide-react';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import Avatar from '../components/Avatar/Avatar';
 import NotificationDropdown from './Notifications/NotificationDropdown';
 import { useGetUserRoleQuery, useGetNotificationsQuery, useMarkNotificationReadMutation, useDeleteNotificationMutation, useGetMyBoardsQuery, useGetUserChannelsQuery, useGetFavoriteBoardsQuery, useReorderFavoriteBoardsMutation, useGetBoardAvatarsQuery } from '@/app/store/apiSlice';
@@ -50,10 +51,10 @@ const SortableBoardItem = ({ board, active, avatarUrl, onNavigate }: { board: { 
           >
                <div
                     className={`relative flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer ${
-                         active ? 'bg-brand-600/10 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                         active ? 'bg-accent/10 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
                     }`}
                >
-                    {active && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full bg-brand-500" />}
+                    {active && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full bg-accent" />}
                     {/* Avatar */}
                     {avatarUrl ? (
                          <img src={avatarUrl} alt="" className="w-5 h-5 rounded shrink-0 object-cover" />
@@ -205,8 +206,8 @@ const Navbar = () => {
 
      const roleConfig: Record<string, { label: string; classes: string }> = {
           OWNER: { label: t('roles.OWNER'), classes: 'bg-amber-500/15 text-amber-300 border-amber-400/25' },
-          PROJECT_MANAGER: { label: t('roles.PROJECT_MANAGER'), classes: 'bg-brand-500/15 text-brand-300 border-brand-400/25' },
-          CLIENT: { label: t('roles.CLIENT'), classes: 'bg-brand-500/15 text-brand-300 border-brand-400/25' },
+          PROJECT_MANAGER: { label: t('roles.PROJECT_MANAGER'), classes: 'bg-accent/15 text-accent-text border-accent/25' },
+          CLIENT: { label: t('roles.CLIENT'), classes: 'bg-accent/15 text-accent-text border-accent/25' },
           MEMBER: { label: t('roles.MEMBER'), classes: 'bg-slate-500/15 text-slate-300 border-slate-400/25' },
      };
 
@@ -263,11 +264,11 @@ const Navbar = () => {
                                    <Link key={href} href={href} onClick={() => setSidebarOpen(false)}>
                                         <div
                                              className={`relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer ${
-                                                  active ? 'bg-brand-600/10 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                                                  active ? 'bg-accent/10 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
                                              }`}
                                         >
-                                             {active && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full bg-brand-500" />}
-                                             <Icon className={`w-[18px] h-[18px] ${active ? 'text-brand-400' : 'text-slate-500'}`} />
+                                             {active && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full bg-accent" />}
+                                             <Icon className={`w-[18px] h-[18px] ${active ? 'text-accent-text' : 'text-slate-500'}`} />
                                              <span>{label}</span>
                                         </div>
                                    </Link>
@@ -282,12 +283,12 @@ const Navbar = () => {
                          <button
                               onClick={() => setCrmExpanded(!crmExpanded)}
                               className={`w-full relative flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer ${
-                                   pathname.startsWith('/crm') ? 'bg-brand-600/10 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                                   pathname.startsWith('/crm') ? 'bg-accent/10 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
                               }`}
                          >
                               <div className="flex items-center gap-3">
-                                   {pathname.startsWith('/crm') && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full bg-brand-500" />}
-                                   <Briefcase className={`w-[18px] h-[18px] ${pathname.startsWith('/crm') ? 'text-brand-400' : 'text-slate-500'}`} />
+                                   {pathname.startsWith('/crm') && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full bg-accent" />}
+                                   <Briefcase className={`w-[18px] h-[18px] ${pathname.startsWith('/crm') ? 'text-accent-text' : 'text-slate-500'}`} />
                                    <span>CRM</span>
                               </div>
                               <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${crmExpanded ? 'rotate-180' : ''}`} />
@@ -304,10 +305,10 @@ const Navbar = () => {
                                              <Link key={href} href={href} onClick={() => setSidebarOpen(false)}>
                                                   <div
                                                        className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer ${
-                                                            active ? 'bg-brand-600/10 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                                                            active ? 'bg-accent/10 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
                                                        }`}
                                                   >
-                                                       <Icon className={`w-4 h-4 ${active ? 'text-brand-400' : 'text-slate-500'}`} />
+                                                       <Icon className={`w-4 h-4 ${active ? 'text-accent-text' : 'text-slate-500'}`} />
                                                        <span>{label}</span>
                                                   </div>
                                              </Link>
@@ -323,10 +324,10 @@ const Navbar = () => {
                     <div className="px-3 mt-1 shrink-0">
                          <Link href="/settings" onClick={() => setSidebarOpen(false)}>
                               <div className={`relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer ${
-                                   isActive('/settings') ? 'bg-brand-600/10 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                                   isActive('/settings') ? 'bg-accent/10 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
                               }`}>
-                                   {isActive('/settings') && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full bg-brand-500" />}
-                                   <Settings className={`w-[18px] h-[18px] ${isActive('/settings') ? 'text-brand-400' : 'text-slate-500'}`} />
+                                   {isActive('/settings') && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full bg-accent" />}
+                                   <Settings className={`w-[18px] h-[18px] ${isActive('/settings') ? 'text-accent-text' : 'text-slate-500'}`} />
                                    <span>{t('nav.settings')}</span>
                               </div>
                          </Link>
@@ -338,10 +339,10 @@ const Navbar = () => {
                     <div className="px-3 mt-1 shrink-0">
                          <Link href="/docs" onClick={() => setSidebarOpen(false)}>
                               <div className={`relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer ${
-                                   isActive('/docs') ? 'bg-brand-600/10 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                                   isActive('/docs') ? 'bg-accent/10 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
                               }`}>
-                                   {isActive('/docs') && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full bg-brand-500" />}
-                                   <BookOpen className={`w-[18px] h-[18px] ${isActive('/docs') ? 'text-brand-400' : 'text-slate-500'}`} />
+                                   {isActive('/docs') && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-full bg-accent" />}
+                                   <BookOpen className={`w-[18px] h-[18px] ${isActive('/docs') ? 'text-accent-text' : 'text-slate-500'}`} />
                                    <span>{t('nav.docs')}</span>
                               </div>
                          </Link>
@@ -409,7 +410,7 @@ const Navbar = () => {
                                                        {ch.name || t('common.noName')}
                                                   </span>
                                                   {isUnread && (
-                                                       <span className="ml-auto w-2 h-2 rounded-full bg-brand-500 shrink-0" />
+                                                       <span className="ml-auto w-2 h-2 rounded-full bg-accent shrink-0" />
                                                   )}
                                              </button>
                                         );
@@ -455,7 +456,7 @@ const Navbar = () => {
                                                        {name}
                                                   </span>
                                                   {isUnread && (
-                                                       <span className="ml-auto w-2 h-2 rounded-full bg-brand-500 shrink-0" />
+                                                       <span className="ml-auto w-2 h-2 rounded-full bg-accent shrink-0" />
                                                   )}
                                              </button>
                                         );
@@ -477,7 +478,7 @@ const Navbar = () => {
                                    setSidebarOpen(false);
                               }}
                               className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-all cursor-pointer ${
-                                   isActive('/profile') ? 'bg-brand-600/10' : 'hover:bg-slate-800/50'
+                                   isActive('/profile') ? 'bg-accent/10' : 'hover:bg-slate-800/50'
                               }`}
                          >
                               <Avatar src={displayAvatar} priority={true} alt="User avatar" size={28} />
@@ -492,6 +493,7 @@ const Navbar = () => {
                          {/* Language + Logout */}
                          <div className="flex items-center justify-between px-3 mt-2">
                               <LanguageSwitcher />
+                              <ThemeToggle className="ml-auto mr-1" />
                               <button
                                    onClick={() => signOut({ callbackUrl: '/', redirect: true })}
                                    className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/5 transition-all cursor-pointer"

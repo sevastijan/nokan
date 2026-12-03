@@ -92,7 +92,7 @@ const ActivityLog = ({ companyId, dealId, limit }: ActivityLogProps) => {
         {companyId && (
           <button
             onClick={() => setFormOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-brand-400 hover:text-white bg-brand-600/10 hover:bg-brand-600/20 rounded-lg transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-accent-text hover:text-white bg-accent/10 hover:bg-accent/20 rounded-lg transition-colors"
           >
             <Plus size={14} />
             {t('crm.newActivity')}
@@ -108,7 +108,7 @@ const ActivityLog = ({ companyId, dealId, limit }: ActivityLogProps) => {
             onClick={() => setFilter(opt)}
             className={`px-3 py-1.5 text-xs font-medium rounded-full border transition-all ${
               filter === opt
-                ? 'bg-brand-600/20 text-brand-400 border-brand-500/40'
+                ? 'bg-accent/20 text-accent-text border-accent/40'
                 : 'bg-slate-800/40 text-slate-400 border-slate-700/30 hover:text-white hover:border-slate-600'
             }`}
           >
@@ -120,7 +120,7 @@ const ActivityLog = ({ companyId, dealId, limit }: ActivityLogProps) => {
       {/* Activity list */}
       {isLoading ? (
         <div className="flex items-center justify-center py-12">
-          <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" />
         </div>
       ) : filteredActivities.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-center bg-slate-800/20 rounded-xl border border-slate-700/20">

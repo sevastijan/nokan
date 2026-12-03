@@ -202,7 +202,7 @@ const CrmDashboard = () => {
               onClick={() => setPeriod(opt.value)}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer ${
                 period === opt.value
-                  ? 'bg-brand-600/20 text-brand-400'
+                  ? 'bg-accent/20 text-accent-text'
                   : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
               }`}
             >
@@ -215,7 +215,7 @@ const CrmDashboard = () => {
         <select
           value={source}
           onChange={(e) => setSource(e.target.value)}
-          className="bg-slate-800/60 border border-slate-700/50 text-sm text-slate-300 rounded-lg px-3 py-1.5 cursor-pointer focus:outline-none focus:border-brand-500/50"
+          className="bg-slate-800/60 border border-slate-700/50 text-sm text-slate-300 rounded-lg px-3 py-1.5 cursor-pointer focus:outline-none focus:border-accent/50"
         >
           <option value="all">Wszystkie źródła</option>
           {availableSources.map((s) => (

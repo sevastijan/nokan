@@ -214,7 +214,7 @@ const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [],
                                         <FaFire className="w-2.5 h-2.5" /> {TYPE_LABELS.bug}
                                    </span>
                               ) : isStory ? (
-                                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase text-brand-300 bg-brand-500/15">
+                                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase text-accent-text bg-accent/15">
                                         <FiBookOpen className="w-2.5 h-2.5" /> {TYPE_LABELS.story}
                                    </span>
                               ) : (
@@ -235,7 +235,7 @@ const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [],
 
                          {/* Title */}
                          <div className="flex items-start gap-1.5 pr-6">
-                              {task.is_recurring && <FiRepeat className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${isCompleted ? 'text-slate-400' : 'text-brand-400'}`} />}
+                              {task.is_recurring && <FiRepeat className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${isCompleted ? 'text-slate-400' : 'text-accent-text'}`} />}
                               <h4 className={`font-medium text-sm leading-snug ${isCompleted ? 'line-through text-slate-400' : 'text-slate-100'}`}>
                                    {hasTitle ? task.title : <span className="text-slate-500 italic font-normal">Bez tytułu</span>}
                               </h4>
@@ -276,7 +276,7 @@ const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [],
                                                             size={24}
                                                             className={`
                                                                  transition-all duration-150
-                                                                 ${assignee.id === activeFilterAssigneeId ? 'ring-2 ring-brand-500' : 'border border-slate-700'}
+                                                                 ${assignee.id === activeFilterAssigneeId ? 'ring-2 ring-accent' : 'border border-slate-700'}
                                                             `}
                                                        />
                                                   </button>
@@ -292,7 +292,7 @@ const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [],
                                                             w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center
                                                             text-[10px] text-slate-300 font-medium
                                                             focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400
-                                                            ${isFilteredByAnyAssignee ? 'ring-2 ring-brand-500' : 'border border-slate-600'}
+                                                            ${isFilteredByAnyAssignee ? 'ring-2 ring-accent' : 'border border-slate-600'}
                                                        `}
                                                        title="Filtruj przypisanych"
                                                   >

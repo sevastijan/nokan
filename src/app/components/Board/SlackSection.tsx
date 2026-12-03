@@ -47,7 +47,7 @@ const SlackSection = ({ boardId }: SlackSectionProps) => {
                     <p className="text-[11px] text-slate-500 mb-2">{t('slack.notConfigured')}</p>
                     <Link
                          href="/settings"
-                         className="inline-flex items-center gap-1.5 text-[11px] text-brand-400 hover:text-brand-300 transition-colors"
+                         className="inline-flex items-center gap-1.5 text-[11px] text-accent-text hover:text-accent-text transition-colors"
                     >
                          {t('slack.configureFirst')}
                          <ExternalLink className="w-3 h-3" />

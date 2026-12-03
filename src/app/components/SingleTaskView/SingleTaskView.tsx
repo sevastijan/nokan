@@ -692,7 +692,7 @@ const SingleTaskView = ({
                                    {/* Subtasks placeholder for new Story */}
                                    {isStory && isNewTask && (
                                         <div className="text-sm text-slate-500 flex items-center gap-2 py-3">
-                                             <FiLayers className="w-4 h-4 text-brand-400/50" />
+                                             <FiLayers className="w-4 h-4 text-accent-text/50" />
                                              {t('task.subtasksAvailableAfterSave')}
                                         </div>
                                    )}

@@ -14,7 +14,7 @@ import { Plus, ChevronDown, Calendar, Pencil, Trash2, AlertTriangle, Inbox, Layo
 type UserRole = 'OWNER' | 'PROJECT_MANAGER' | 'CLIENT' | 'MEMBER' | null;
 
 const priorityConfig: Record<string, { labelKey: string; color: string; bg: string; border: string; dot: string }> = {
-     low: { labelKey: 'submissions.priorityLow', color: 'text-brand-300', bg: 'bg-brand-500/10', border: 'border-brand-500/20', dot: 'bg-brand-400' },
+     low: { labelKey: 'submissions.priorityLow', color: 'text-accent-text', bg: 'bg-accent/10', border: 'border-accent/20', dot: 'bg-accent' },
      high: { labelKey: 'submissions.priorityHigh', color: 'text-amber-300', bg: 'bg-amber-500/10', border: 'border-amber-500/20', dot: 'bg-amber-400' },
      urgent: { labelKey: 'submissions.priorityUrgent', color: 'text-red-300', bg: 'bg-red-500/10', border: 'border-red-500/20', dot: 'bg-red-400' },
 };
@@ -161,7 +161,7 @@ export default function SubmissionsPage() {
                                         whileHover={{ scale: 1.02 }}
                                         whileTap={{ scale: 0.98 }}
                                         onClick={() => router.push('/submit')}
-                                        className="flex items-center gap-2 px-5 py-2.5 bg-brand-600 hover:bg-brand-500 text-white text-sm font-medium rounded-xl shadow-lg shadow-brand-600/20 transition-colors cursor-pointer"
+                                        className="flex items-center gap-2 px-5 py-2.5 bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium rounded-xl shadow-lg shadow-accent/20 transition-colors cursor-pointer"
                                    >
                                         <Plus className="w-4 h-4" />
                                         {t('submissions.newSubmission')}
@@ -262,13 +262,13 @@ export default function SubmissionsPage() {
                                                                                                     type="text"
                                                                                                     value={editForm.title}
                                                                                                     onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
-                                                                                                    className="w-full px-3 py-2 bg-slate-700/60 border border-slate-600/50 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500/50 transition-all"
+                                                                                                    className="w-full px-3 py-2 bg-slate-700/60 border border-slate-600/50 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 transition-all"
                                                                                                />
                                                                                                <textarea
                                                                                                     value={editForm.description}
                                                                                                     onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
                                                                                                     rows={3}
-                                                                                                    className="w-full px-3 py-2 bg-slate-700/60 border border-slate-600/50 rounded-lg text-sm text-white resize-none focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500/50 transition-all"
+                                                                                                    className="w-full px-3 py-2 bg-slate-700/60 border border-slate-600/50 rounded-lg text-sm text-white resize-none focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 transition-all"
                                                                                                />
                                                                                                <div className="flex gap-2">
                                                                                                     <button
@@ -301,7 +301,7 @@ export default function SubmissionsPage() {
                                                                                                                         e.stopPropagation();
                                                                                                                         startEdit(sub);
                                                                                                                    }}
-                                                                                                                   className="p-1.5 rounded-md text-slate-400 hover:text-brand-400 hover:bg-brand-500/10 transition-all cursor-pointer"
+                                                                                                                   className="p-1.5 rounded-md text-slate-400 hover:text-accent-text hover:bg-accent/10 transition-all cursor-pointer"
                                                                                                                    title={t('common.edit')}
                                                                                                               >
                                                                                                                    <Pencil className="w-3.5 h-3.5" />

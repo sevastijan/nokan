@@ -1,12 +1,22 @@
 import './styles/globals.css';
+import { Geist, Geist_Mono } from 'next/font/google';
 import { Providers } from './providers';
 import ClientLayout from './ClientLayout';
 import { Toaster } from '@/components/ui/sonner';
 
 export const dynamic = 'force-dynamic';
 
+/** Interface typeface of the Nokan design system, exposed as --font-geist-sans. */
+const geistSans = Geist({ subsets: ['latin', 'latin-ext'], variable: '--font-geist-sans', display: 'swap' });
+
+/** Monospace typeface for task keys, shortcuts and IDs, exposed as --font-geist-mono. */
+const geistMono = Geist_Mono({ subsets: ['latin', 'latin-ext'], variable: '--font-geist-mono', display: 'swap' });
+
 export const viewport = {
-     themeColor: '#0E172B',
+     themeColor: [
+          { media: '(prefers-color-scheme: dark)', color: '#0A0C0F' },
+          { media: '(prefers-color-scheme: light)', color: '#F6F7F9' },
+     ],
 };
 
 export const metadata = {
@@ -24,8 +34,8 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
      return (
-          <html lang="en" suppressHydrationWarning={true}>
-               <body className="bg-slate-900 text-slate-100 overflow-x-hidden" suppressHydrationWarning={true}>
+          <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning={true}>
+               <body className="bg-bg-app text-fg font-sans overflow-x-hidden" suppressHydrationWarning={true}>
                     <Providers>
                          <ClientLayout>{children}</ClientLayout>
                     </Providers>

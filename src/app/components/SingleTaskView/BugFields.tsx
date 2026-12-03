@@ -58,16 +58,16 @@ const BugFields = ({ bugUrl, bugScenario, onBugUrlChange, onBugScenarioChange, h
                          onClick={() => handlePlatformChange('web')}
                          className={`rounded-lg cursor-pointer transition ${
                               platform === 'web'
-                                   ? 'bg-slate-800 ring-1 ring-brand-500/40'
+                                   ? 'bg-slate-800 ring-1 ring-accent/40'
                                    : 'bg-slate-800/50 hover:bg-slate-800'
                          }`}
                     >
                          <div className="px-3 py-2.5">
                               <div className="flex items-center gap-2 mb-1">
                                    <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
-                                        platform === 'web' ? 'border-brand-500' : 'border-slate-600'
+                                        platform === 'web' ? 'border-accent' : 'border-slate-600'
                                    }`}>
-                                        {platform === 'web' && <div className="w-2 h-2 rounded-full bg-brand-500" />}
+                                        {platform === 'web' && <div className="w-2 h-2 rounded-full bg-accent" />}
                                    </div>
                                    <FiMonitor className={`w-4 h-4 shrink-0 ${platform === 'web' ? 'text-slate-200' : 'text-slate-500'}`} />
                                    <p className={`text-sm ${platform === 'web' ? 'text-slate-200' : 'text-slate-400'}`}>Strona internetowa</p>
@@ -96,16 +96,16 @@ const BugFields = ({ bugUrl, bugScenario, onBugUrlChange, onBugScenarioChange, h
                          onClick={() => handlePlatformChange('mobile')}
                          className={`rounded-lg cursor-pointer transition ${
                               platform === 'mobile'
-                                   ? 'bg-slate-800 ring-1 ring-brand-500/40'
+                                   ? 'bg-slate-800 ring-1 ring-accent/40'
                                    : 'bg-slate-800/50 hover:bg-slate-800'
                          }`}
                     >
                          <div className="px-3 py-2.5">
                               <div className="flex items-center gap-2 mb-1">
                                    <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
-                                        platform === 'mobile' ? 'border-brand-500' : 'border-slate-600'
+                                        platform === 'mobile' ? 'border-accent' : 'border-slate-600'
                                    }`}>
-                                        {platform === 'mobile' && <div className="w-2 h-2 rounded-full bg-brand-500" />}
+                                        {platform === 'mobile' && <div className="w-2 h-2 rounded-full bg-accent" />}
                                    </div>
                                    <FiSmartphone className={`w-4 h-4 shrink-0 ${platform === 'mobile' ? 'text-slate-200' : 'text-slate-500'}`} />
                                    <p className={`text-sm ${platform === 'mobile' ? 'text-slate-200' : 'text-slate-400'}`}>Aplikacja mobilna</p>
