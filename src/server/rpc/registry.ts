@@ -3,6 +3,7 @@ import { columnProcedures, taskProcedures } from './procedures/tasks';
 import { teamProcedures, userProcedures } from './procedures/teams';
 import { templateProcedures } from './procedures/templates';
 import { submissionProcedures } from './procedures/submissions';
+import { clientProcedures } from './procedures/clients';
 import { collaboratorProcedures, taskSnapshotProcedures, notificationProcedures, preferenceProcedures } from './procedures/taskExtras';
 
 /**
@@ -21,6 +22,7 @@ export const procedures = {
      ...userProcedures,
      ...templateProcedures,
      ...submissionProcedures,
+     ...clientProcedures,
 };
 
 /** Map of procedure name to procedure. */
