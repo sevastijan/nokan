@@ -3,7 +3,7 @@
 import { ReactNode } from 'react';
 import { useSession } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
-import Navbar from './components/Navbar';
+import { AppShell } from '@/components/layout';
 import Loader from './components/Loader';
 import PWASplashScreen from './components/PWASplashScreen';
 import { PWASplashProvider } from './context/PWASplashContext';
@@ -51,10 +51,7 @@ const ClientLayout = ({ children }: ClientLayoutProps) => {
 		<PWASplashProvider isStandalone={isStandalone}>
 			<ChatProvider>
 				<PWASplashScreen />
-				{loggedIn && <Navbar />}
-				<main className={`main-content min-h-screen ${loggedIn ? 'pt-11 md:pt-0 md:ml-60' : ''}`}>
-					{children}
-				</main>
+				<AppShell authenticated={loggedIn}>{children}</AppShell>
 				{loggedIn && <MiniChatContainer />}
 			</ChatProvider>
 		</PWASplashProvider>

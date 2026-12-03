@@ -116,7 +116,7 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
                                         id="board_id"
                                         name="board_id"
                                         required
-                                        className="w-full h-11 rounded-xl border border-slate-700 bg-slate-800/60 px-3 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                                        className="w-full h-11 rounded-xl border border-slate-700 bg-slate-800/60 px-3 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                                    >
                                         {boards.map((b) => (
                                              <option key={b.id} value={b.id}>
@@ -138,7 +138,7 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
                          name="decision"
                          value="approve"
                          disabled={tickets && boards.length === 0}
-                         className="w-full h-12 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                         className="w-full h-12 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                          Zezwól
                     </button>

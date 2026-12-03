@@ -58,7 +58,7 @@ export default function SlackAppSettings() {
           <div className="rounded-xl border border-slate-700 bg-slate-800 p-5 max-w-lg">
                <div className="flex items-center gap-3 mb-5">
                     <div className="p-2 rounded-lg bg-slate-700">
-                         <Key className="w-5 h-5 text-brand-400" />
+                         <Key className="w-5 h-5 text-accent-text" />
                     </div>
                     <div>
                          <h2 className="text-base font-semibold text-white">{t('slack.appSettings')}</h2>
@@ -80,7 +80,7 @@ export default function SlackAppSettings() {
                                              type={visible[key] ? 'text' : 'password'}
                                              value={values[key]}
                                              onChange={(e) => setValues((prev) => ({ ...prev, [key]: e.target.value }))}
-                                             className="w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 pr-10 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition"
+                                             className="w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 pr-10 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition"
                                              placeholder={`Enter ${t(labelKey)}`}
                                         />
                                         <button
@@ -99,7 +99,7 @@ export default function SlackAppSettings() {
                <button
                     onClick={handleSave}
                     disabled={saving}
-                    className="mt-5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="mt-5 px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                >
                     {saving ? t('common.saving') : t('slack.saveCredentials')}
                </button>

@@ -246,7 +246,7 @@ const PipelineBoard = () => {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -254,11 +254,10 @@ const PipelineBoard = () => {
   return (
     <>
       {/* Toolbar */}
-      <div className="flex items-center justify-between mb-5">
-        <h1 className="text-lg font-semibold text-white">{t('crm.pipeline')}</h1>
+      <div className="flex items-center justify-end mb-5">
         <button
           onClick={() => setShowDealForm(true)}
-          className="flex items-center gap-2 px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg transition-colors"
+          className="flex items-center gap-2 px-3.5 py-2 bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium rounded-lg transition-colors"
         >
           <Plus size={16} />
           {t('crm.newDeal')}

@@ -3,19 +3,20 @@
 import DocsLayout from '@/app/components/Docs/DocsLayout';
 import { useTranslation } from 'react-i18next';
 import { BookOpen } from 'lucide-react';
+import { EmptyState } from '@/components/ui';
 
+/**
+ * Docs index: the tree lives in the layout, so the content area only asks to pick a page.
+ * It never claims there are no pages, because the tree may contain many.
+ */
 export default function DocsPage() {
-  const { t } = useTranslation();
+     const { t } = useTranslation();
 
-  return (
-    <DocsLayout>
-      <div className="flex flex-col items-center justify-center h-[80vh] text-center">
-        <BookOpen size={48} className="text-slate-600 mb-4" />
-        <p className="text-lg text-slate-400">{t('docs.noPages')}</p>
-        <p className="text-sm text-slate-600 mt-1">
-          {t('docs.search')}
-        </p>
-      </div>
-    </DocsLayout>
-  );
+     return (
+          <DocsLayout>
+               <div className="flex h-[70vh] items-center justify-center">
+                    <EmptyState icon={<BookOpen />} title={t('docs.pickPageTitle')} description={t('docs.pickPageText')} />
+               </div>
+          </DocsLayout>
+     );
 }

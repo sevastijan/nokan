@@ -248,7 +248,7 @@ const TaskAttachmentsSection = ({
                               {/* Uploading indicators */}
                               {Array.from(uploadingFiles).map((id) => (
                                    <div key={id} className="flex items-center gap-3 p-2 bg-slate-800 rounded-lg opacity-50">
-                                        <div className="w-4 h-4 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+                                        <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
                                         <p className="text-xs text-slate-300">{t('attachments.uploading')}</p>
                                    </div>
                               ))}
@@ -276,15 +276,15 @@ const TaskAttachmentsSection = ({
                     <div
                          className={`flex flex-col items-center justify-center py-6 border border-dashed rounded-lg cursor-pointer transition ${
                               isDragging
-                                   ? 'border-brand-500/40 bg-brand-500/5'
+                                   ? 'border-accent/40 bg-accent/5'
                                    : 'border-slate-700/50 hover:border-slate-600 hover:bg-slate-800/20'
                          }`}
                          onClick={() => !isDragging && fileInputRef.current?.click()}
                     >
-                         <svg className={`w-8 h-8 mb-1.5 ${isDragging ? 'text-brand-400' : 'text-slate-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                         <svg className={`w-8 h-8 mb-1.5 ${isDragging ? 'text-accent-text' : 'text-slate-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                          </svg>
-                         <p className={`text-xs ${isDragging ? 'text-brand-400' : 'text-slate-500'}`}>
+                         <p className={`text-xs ${isDragging ? 'text-accent-text' : 'text-slate-500'}`}>
                               {isDragging ? 'Upuść pliki tutaj' : <>Przeciągnij pliki lub <span className="text-slate-400">kliknij aby dodać</span></>}
                          </p>
                     </div>

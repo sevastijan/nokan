@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Plus, Users, UserPlus, LayoutGrid } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { Button, Stat } from '@/components/ui';
+import { usePageHeader } from '@/components/layout';
 import { motion } from 'framer-motion';
 import DOMPurify from 'dompurify';
 import TeamList from './TeamList';
@@ -26,7 +27,6 @@ import {
 const TeamManagement = () => {
      const { t } = useTranslation();
      const { data: session, status } = useSession();
-     const router = useRouter();
 
      const { data: currentUser, isLoading: loadingUser } = useGetCurrentUserQuery(session!, {
           skip: status !== 'authenticated' || !session,
@@ -61,7 +61,6 @@ const TeamManagement = () => {
      // multiple boards selection
      const [modalBoardIds, setModalBoardIds] = useState<string[]>([]);
 
-     const handleBack = () => router.push('/dashboard');
 
      const openCreate = () => {
           setEditingTeamId(null);
@@ -136,79 +135,33 @@ const TeamManagement = () => {
 
      const loadingOverall = loadingUser || loadingBoards || loadingTeams;
 
+     usePageHeader({
+          primaryAction: (
+               <Button variant="primary" leadingIcon={<Plus />} onClick={openCreate}>
+                    {t('teams.createNewTeam')}
+               </Button>
+          ),
+     });
+
      if (loadingOverall) {
           return <Loader text={t('teams.loading')} />;
      }
 
      const stats = [
-          { label: t('teams.teamsLabel'), value: teamsAll.length, icon: Users, color: 'blue' },
-          { label: t('teams.availableUsers'), value: availableUsers.length, icon: UserPlus, color: 'emerald' },
-          { label: t('teams.boardsLabel'), value: boards.length, icon: LayoutGrid, color: 'violet' },
+          { label: t('teams.teamsLabel'), value: teamsAll.length },
+          { label: t('teams.availableUsers'), value: availableUsers.length },
+          { label: t('teams.boardsLabel'), value: boards.length },
      ];
 
-     const iconColorMap: Record<string, string> = {
-          blue: 'bg-brand-500/10 text-brand-400',
-          emerald: 'bg-emerald-500/10 text-emerald-400',
-          violet: 'bg-brand-500/10 text-brand-400',
-     };
-
      return (
-          <div className="min-h-screen bg-slate-900">
-               <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-                    {/* Back button */}
-                    <motion.button
-                         onClick={handleBack}
-                         className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors mb-8"
-                         whileHover={{ x: -4 }}
-                         whileTap={{ scale: 0.95 }}
-                    >
-                         <ArrowLeft className="w-5 h-5" />
-                         {t('teams.backToDashboard')}
-                    </motion.button>
-
-                    {/* Header */}
-                    <motion.div
-                         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8"
-                         initial={{ opacity: 0, y: -20 }}
-                         animate={{ opacity: 1, y: 0 }}
-                         transition={{ duration: 0.4 }}
-                    >
-                         <div>
-                              <h1 className="text-4xl font-bold text-white">{t('teams.manageTeams')}</h1>
-                              <p className="text-slate-400 mt-1">{t('teams.manageTeamsDesc')}</p>
-                         </div>
-                         <motion.button
-                              onClick={openCreate}
-                              className="bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 font-medium transition-colors self-start"
-                              whileTap={{ scale: 0.95 }}
-                         >
-                              <Plus className="w-5 h-5" />
-                              {t('teams.createNewTeam')}
-                         </motion.button>
-                    </motion.div>
-
-                    {/* Stats */}
-                    <motion.div
-                         className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8"
-                         initial={{ opacity: 0, y: 10 }}
-                         animate={{ opacity: 1, y: 0 }}
-                         transition={{ duration: 0.4, delay: 0.1 }}
-                    >
+          <div>
+               <div className="mx-auto max-w-content px-4 py-6 md:px-6">
+                    <p className="mb-4 text-small text-fg-muted">{t('teams.manageTeamsDesc')}</p>
+                    <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
                          {stats.map((stat) => (
-                              <div
-                                   key={stat.label}
-                                   className="bg-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-5 flex items-center gap-4"
-                              >
-                                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${iconColorMap[stat.color]}`}>
-                                        <stat.icon className="w-5 h-5" />
-                                   </div>
-                                   <div>
-                                        <p className="text-2xl font-bold text-white">{stat.value}</p>
-                                        <p className="text-slate-400 text-sm">{stat.label}</p>
-                                   </div>
-                              </div>
+                              <Stat key={stat.label} label={stat.label} value={stat.value} />
                          ))}
-                    </motion.div>
+                    </div>
 
                     {/* Team List */}
                     <motion.div

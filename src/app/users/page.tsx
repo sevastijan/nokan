@@ -15,8 +15,9 @@ import {
 } from '@/app/store/apiSlice';
 import { useUserRole } from '@/app/hooks/useUserRole';
 import Loader from '@/app/components/Loader';
-import { ArrowLeft, X, Users, Search, ChevronRight, UserCheck, UserX, Check, Briefcase, Shield } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { X, Users, Search, ChevronRight, UserCheck, UserX, Check, Briefcase, Shield } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { IconButton, Input } from '@/components/ui';
 
 export default function UsersManagementPage() {
      const { t } = useTranslation();
@@ -107,61 +108,19 @@ export default function UsersManagementPage() {
      }
 
      return (
-          <div className="min-h-screen bg-slate-900 relative overflow-hidden">
-               <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                    <div className="absolute -top-1/2 -left-1/2 w-full h-full bg-slate-800/30 rounded-full blur-3xl" />
-                    <div className="absolute -bottom-1/2 -right-1/2 w-full h-full bg-slate-800/30 rounded-full blur-3xl" />
-               </div>
-
-               <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 relative z-10">
-                    <motion.header initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mb-8">
-                         <motion.button
-                              whileHover={{ x: -4 }}
-                              whileTap={{ scale: 0.95 }}
-                              onClick={() => router.back()}
-                              className="inline-flex items-center gap-2 text-slate-400 hover:text-white mb-6 transition-colors group"
-                         >
-                              <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                              {t('users.back')}
-                         </motion.button>
-                         <motion.h1
-                              initial={{ opacity: 0, x: -20 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{ duration: 0.6, delay: 0.1 }}
-                              className="text-5xl font-bold text-white mb-3"
-                         >
-                              {t('users.manageUsers')}
-                         </motion.h1>
-                         <motion.p initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, delay: 0.2 }} className="text-slate-400 text-lg">
-                              {t('users.manageUsersDesc')}
-                         </motion.p>
-                    </motion.header>
-
-                    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3 }} className="relative mb-8">
-                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
-                         <input
-                              type="text"
-                              placeholder={t('users.searchByNameOrEmail')}
-                              value={searchTerm}
-                              onChange={(e) => setSearchTerm(e.target.value)}
-                              className="w-full pl-12 pr-12 py-4 bg-slate-800/50 border border-slate-700/50 rounded-2xl text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all shadow-lg"
-                         />
-                         <AnimatePresence>
-                              {searchTerm && (
-                                   <motion.button
-                                        initial={{ opacity: 0, scale: 0.8 }}
-                                        animate={{ opacity: 1, scale: 1 }}
-                                        exit={{ opacity: 0, scale: 0.8 }}
-                                        whileHover={{ scale: 1.1, rotate: 90 }}
-                                        whileTap={{ scale: 0.9 }}
-                                        onClick={handleClearSearch}
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-slate-700/50 text-slate-400 hover:text-white transition"
-                                   >
-                                        <X className="w-5 h-5" />
-                                   </motion.button>
-                              )}
-                         </AnimatePresence>
-                    </motion.div>
+          <div className="relative">
+               <div className="mx-auto max-w-content px-4 py-6 md:px-6">
+                    <p className="mb-4 text-small text-fg-muted">{t('users.manageUsersDesc')}</p>
+                    <Input
+                         wrapperClassName="mb-6 max-w-md"
+                         type="search"
+                         aria-label={t('users.searchByNameOrEmail')}
+                         placeholder={t('users.searchByNameOrEmail')}
+                         value={searchTerm}
+                         onChange={(e) => setSearchTerm(e.target.value)}
+                         leadingIcon={<Search />}
+                         trailing={searchTerm ? <IconButton aria-label={t('common.clear', 'Wyczyść')} size="sm" className="-mr-1.5 size-6" icon={<X />} onClick={handleClearSearch} /> : undefined}
+                    />
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                          <motion.aside initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.4 }} className="lg:col-span-1">
@@ -169,14 +128,14 @@ export default function UsersManagementPage() {
                                    <div className="flex items-center justify-between mb-6">
                                         <h2 className="text-xl font-semibold text-white flex items-center gap-3">
                                              <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 2, repeat: Infinity }}>
-                                                  <Users className="w-6 h-6 text-brand-400" />
+                                                  <Users className="w-6 h-6 text-accent-text" />
                                              </motion.div>
                                              {t('users.clients')}
                                         </h2>
                                         <motion.span
                                              initial={{ scale: 0 }}
                                              animate={{ scale: 1 }}
-                                             className="px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 text-sm border border-brand-400/30"
+                                             className="px-3 py-1 rounded-full bg-accent/20 text-accent-text text-sm border border-accent/30"
                                         >
                                              {filteredClients.length}
                                         </motion.span>
@@ -195,13 +154,13 @@ export default function UsersManagementPage() {
                                                        onClick={() => setSelectedClientId(client.id)}
                                                        className={`w-full text-left p-4 rounded-xl flex items-center cursor-pointer gap-3 border transition-all ${
                                                             selectedClientId === client.id
-                                                                 ? 'bg-brand-600 text-white border-brand-500 shadow-lg shadow-brand-500/30'
+                                                                 ? 'bg-accent text-accent-fg border-accent shadow-lg shadow-accent/30'
                                                                  : 'bg-slate-800/50 border-slate-700/50 hover:bg-slate-700/70 hover:border-slate-600 text-slate-200'
                                                        }`}
                                                   >
                                                        <div
                                                             className={`w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold ${
-                                                                 selectedClientId === client.id ? 'bg-white/20' : 'bg-brand-600'
+                                                                 selectedClientId === client.id ? 'bg-white/20' : 'bg-accent'
                                                             }`}
                                                        >
                                                             {client.name?.[0]?.toUpperCase() || '?'}
@@ -224,7 +183,7 @@ export default function UsersManagementPage() {
                                         {selectedClient && (
                                              <div className="mb-6 p-5 bg-slate-800 rounded-xl border border-slate-700">
                                                   <div className="flex items-center gap-4 mb-3">
-                                                       <div className="w-12 h-12 rounded-full bg-brand-600 flex items-center justify-center text-xl font-bold text-white shadow-lg">
+                                                       <div className="w-12 h-12 rounded-full bg-accent flex items-center justify-center text-xl font-bold text-accent-fg shadow-lg">
                                                             {selectedClient.name?.[0]?.toUpperCase() || '?'}
                                                        </div>
                                                        <div>
@@ -251,11 +210,11 @@ export default function UsersManagementPage() {
                                                   placeholder={t('users.searchBoard')}
                                                   value={boardSearch}
                                                   onChange={(e) => setBoardSearch(e.target.value)}
-                                                  className="w-full pl-11 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
+                                                  className="w-full pl-11 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-accent transition-all"
                                              />
                                         </div>
                                         <h2 className="text-2xl font-semibold text-white mb-4 flex items-center gap-2">
-                                             <Briefcase className="w-6 h-6 text-brand-400" />
+                                             <Briefcase className="w-6 h-6 text-accent-text" />
                                              {t('users.clientBoards')}
                                         </h2>
                                         {loadingAssignments ? (
@@ -306,7 +265,7 @@ export default function UsersManagementPage() {
                                                                       whileTap={{ scale: 0.95 }}
                                                                       onClick={() => handleAssign(board.id)}
                                                                       disabled={isProcessing}
-                                                                      className="px-5 py-2.5 bg-brand-600 cursor-pointer hover:bg-brand-700 text-white font-semibold rounded-xl disabled:opacity-50 shadow-lg flex items-center gap-2"
+                                                                      className="px-5 py-2.5 bg-accent cursor-pointer hover:bg-accent-hover text-accent-fg font-semibold rounded-xl disabled:opacity-50 shadow-lg flex items-center gap-2"
                                                                  >
                                                                       <UserCheck className="w-4 h-4" />
                                                                       {t('users.assign')}
@@ -335,9 +294,9 @@ export default function UsersManagementPage() {
 
                               <div className="bg-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 shadow-2xl">
                                    <h2 className="text-2xl font-semibold text-white mb-5 flex items-center gap-3">
-                                        <Shield className="w-6 h-6 text-brand-400" />
+                                        <Shield className="w-6 h-6 text-accent-text" />
                                         {t('users.allUsers')}
-                                        <span className="px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 text-sm border border-brand-400/30">{filteredUsers.length}</span>
+                                        <span className="px-3 py-1 rounded-full bg-accent/20 text-accent-text text-sm border border-accent/30">{filteredUsers.length}</span>
                                    </h2>
                                    <div className="max-h-[500px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-800/50 pr-2 space-y-3">
                                         {filteredUsers.length === 0 ? (
@@ -352,7 +311,7 @@ export default function UsersManagementPage() {
                                                        className="flex items-center justify-between cursor-pointer p-4 bg-slate-700/30 rounded-xl border border-slate-600/50 hover:border-slate-500 transition-all"
                                                   >
                                                        <div className="flex items-center gap-4">
-                                                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-500 to-cyan-500 flex items-center justify-center text-white font-bold">
+                                                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-cyan-500 flex items-center justify-center text-white font-bold">
                                                                  {user.name?.[0]?.toUpperCase() || '?'}
                                                             </div>
                                                             <div>
