@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getSupabaseAdmin } from '@/app/lib/supabase';
+import { getDb } from '@/server/db/client';
 import { hashToken, validateTokenFormat, extractTokenFromHeader } from './token-utils';
 import { checkRateLimit, getRateLimitHeaders } from './rate-limiter';
 import type { PublicApiContext, ApiTokenPermissions, PublicApiErrorResponse } from './types';
@@ -55,15 +55,13 @@ export async function validatePublicApiToken(request: NextRequest): Promise<Auth
 
     // Hash token and look up in database
     const tokenHash = hashToken(token);
-    const supabase = getSupabaseAdmin();
+    const db = getDb();
+    const tokenData = await db.board_api_tokens.findUnique({
+        where: { token_hash: tokenHash },
+        select: { id: true, board_id: true, permissions: true, is_active: true, expires_at: true, rate_limit_per_minute: true },
+    });
 
-    const { data: tokenData, error } = await supabase
-        .from('board_api_tokens')
-        .select('id, board_id, permissions, is_active, expires_at, rate_limit_per_minute')
-        .eq('token_hash', tokenHash)
-        .single();
-
-    if (error || !tokenData) {
+    if (!tokenData) {
         return {
             success: false,
             error: NextResponse.json(
@@ -85,7 +83,7 @@ export async function validatePublicApiToken(request: NextRequest): Promise<Auth
     }
 
     // Check expiration
-    if (tokenData.expires_at && new Date(tokenData.expires_at) < new Date()) {
+    if (tokenData.expires_at && tokenData.expires_at < new Date()) {
         return {
             success: false,
             error: NextResponse.json(
@@ -96,18 +94,16 @@ export async function validatePublicApiToken(request: NextRequest): Promise<Auth
     }
 
     // Update last_used_at (fire and forget)
-    supabase
-        .from('board_api_tokens')
-        .update({ last_used_at: new Date().toISOString() })
-        .eq('id', tokenData.id)
-        .then(() => {});
+    db.board_api_tokens
+        .update({ where: { id: tokenData.id }, data: { last_used_at: new Date() } })
+        .catch(() => undefined);
 
     return {
         success: true,
         context: {
             boardId: tokenData.board_id,
             tokenId: tokenData.id,
-            permissions: tokenData.permissions as ApiTokenPermissions,
+            permissions: tokenData.permissions as unknown as ApiTokenPermissions,
             rateLimitPerMinute: tokenData.rate_limit_per_minute || 60,
         },
     };

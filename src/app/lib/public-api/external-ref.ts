@@ -8,7 +8,7 @@
  * @module app/lib/public-api/external-ref
  */
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/server/db/client';
 
 /** Ticket identity in the system that sent it. */
 export interface ExternalRef {
@@ -27,8 +27,8 @@ const SOURCE_PATTERN = /^[a-z0-9][a-z0-9_-]{0,49}$/;
 /** Printable ASCII without spaces; 1-200 chars. */
 const ID_PATTERN = /^[\x21-\x7e]{1,200}$/;
 
-/** Postgres error code for a unique constraint violation. */
-export const UNIQUE_VIOLATION = '23505';
+/** Prisma error code for a unique constraint violation. */
+export const UNIQUE_VIOLATION = 'P2002';
 
 /**
  * Validates the optional `external_source` / `external_id` pair of a request.
@@ -60,22 +60,12 @@ export function parseExternalRef(source: unknown, id: unknown): ExternalRefResul
 /**
  * Finds a ticket on a board by its external reference.
  *
- * @param supabase - Supabase client (service role)
+ * @param db - Prisma client
  * @param boardId - Board the API token belongs to
  * @param ref - External reference
  * @returns Ticket id, or `null` when none exists
  */
-export async function findTicketIdByExternalRef(
-    supabase: Pick<SupabaseClient, 'from'>,
-    boardId: string,
-    ref: ExternalRef
-): Promise<string | null> {
-    const { data } = await supabase
-        .from('tasks')
-        .select('id')
-        .eq('board_id', boardId)
-        .eq('external_source', ref.source)
-        .eq('external_id', ref.id)
-        .maybeSingle();
-    return (data as { id: string } | null)?.id ?? null;
+export async function findTicketIdByExternalRef(db: Db, boardId: string, ref: ExternalRef): Promise<string | null> {
+    const row = await db.tasks.findFirst({ where: { board_id: boardId, external_source: ref.source, external_id: ref.id }, select: { id: true } });
+    return row?.id ?? null;
 }

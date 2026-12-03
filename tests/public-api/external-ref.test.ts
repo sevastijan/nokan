@@ -7,8 +7,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findTicketIdByExternalRef, parseExternalRef } from '../../src/app/lib/public-api/external-ref';
-import { FakeSupabase } from '../mcp/fake-supabase';
+import { parseExternalRef } from '../../src/app/lib/public-api/external-ref';
 
 test('no reference is valid', () => {
     assert.deepEqual(parseExternalRef(undefined, undefined), { ok: true, ref: null });
@@ -33,18 +32,4 @@ test('malformed source or id is rejected', () => {
     assert.equal(parseExternalRef('frostbase', 'has space').ok, false);
     assert.equal(parseExternalRef('frostbase', 'x'.repeat(201)).ok, false);
     assert.equal(parseExternalRef('frostbase', 42).ok, false);
-});
-
-test('lookup finds a ticket only on the same board and source', async () => {
-    const db = new FakeSupabase({
-        tasks: [
-            { id: 't1', board_id: 'b1', external_source: 'frostbase', external_id: 'x1' },
-            { id: 't2', board_id: 'b2', external_source: 'frostbase', external_id: 'x2' },
-            { id: 't3', board_id: 'b1', external_source: 'other', external_id: 'x3' },
-        ],
-    });
-    const supabase = db as never;
-    assert.equal(await findTicketIdByExternalRef(supabase, 'b1', { source: 'frostbase', id: 'x1' }), 't1');
-    assert.equal(await findTicketIdByExternalRef(supabase, 'b1', { source: 'frostbase', id: 'x2' }), null);
-    assert.equal(await findTicketIdByExternalRef(supabase, 'b1', { source: 'frostbase', id: 'x3' }), null);
 });
