@@ -106,11 +106,13 @@ start_container() {
     "$1" >/dev/null
 }
 
-# True once the app inside the container answers on :3000 with a non-5xx status.
+# True once the app inside the container answers on :3000 and reaches the database:
+# an MCP call with an unknown token is looked up in the database and must get 401
+# (500 means the schema or the connection is broken).
 wait_http() {
   local i
   for i in $(seq 1 "$HEALTH_RETRIES"); do
-    if "${DOCKER[@]}" exec "$CONTAINER" node -e 'fetch("http://127.0.0.1:3000/login",{redirect:"manual"}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))' >/dev/null 2>&1; then
+    if "${DOCKER[@]}" exec "$CONTAINER" node -e 'fetch("http://127.0.0.1:3000/api/mcp",{method:"POST",headers:{Authorization:"Bearer nmcp_at_healthcheck"}}).then(r=>process.exit(r.status===401?0:1)).catch(()=>process.exit(1))' >/dev/null 2>&1; then
       return 0
     fi
     echo "Waiting for $CONTAINER to answer... ($i/$HEALTH_RETRIES)"
