@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { AnimatePresence, motion } from 'framer-motion';
+import { toast } from 'sonner';
 import {
      useGetCurrentUserQuery,
      useGetMyBoardsQuery,
@@ -20,24 +20,39 @@ import {
      useGetBoardAvatarsQuery,
      useGetBoardOrderQuery,
      useSaveBoardOrderMutation,
+     useGetDashboardOverviewQuery,
+     useUpdateTaskMutation,
 } from '@/app/store/apiSlice';
 import Loader from '@/app/components/Loader';
 import BoardModal from '@/app/components/Board/BoardModal';
 import { BoardTemplate } from '@/app/types/globalTypes';
 import { DashboardToolbar } from '@/app/components/Dashboard/DashboardToolbar';
 import { BoardListItem } from '@/app/components/Dashboard/BoardListItem';
-import { DashboardStats } from '@/app/components/Dashboard/DashboardStats';
-import { DashboardTabs, DashboardTab } from '@/app/components/Dashboard/DashboardTabs';
 import { UserTaskList } from '@/app/components/Dashboard/UserTaskList';
-import { Layers, ArrowRight, Sparkles } from 'lucide-react';
+import { ApprovalList } from '@/app/components/Dashboard/ApprovalList';
+import { TodayList } from '@/app/components/Dashboard/TodayList';
+import { ProjectProgressList } from '@/app/components/Dashboard/ProjectProgressList';
+import { RecentActivity } from '@/app/components/Dashboard/RecentActivity';
+import type { DashboardTask } from '@/app/store/endpoints/dashboardEndpoints';
+import { Layers, Plus, Send } from 'lucide-react';
+import { Button, EmptyState, SegmentedControl, Stat } from '@/components/ui';
+import { PageContainer, usePageHeader } from '@/components/layout';
+import { findColumn, getAwaitingApproval, getPersonalStats, getProjectProgress, getRecentActivity, getTodayTasks } from '@/lib/dashboard';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
 
-const tabContentVariants = {
-     enter: { opacity: 0, y: 8 },
-     center: { opacity: 1, y: 0 },
-     exit: { opacity: 0, y: -8 },
-};
+/** Dashboard views: the overview, the full projects list and the full personal task list. */
+type DashboardView = 'overview' | 'projects' | 'tasks';
+
+/**
+ * Greeting by time of day.
+ *
+ * @param date - Current time.
+ * @returns "Dzień dobry" or "Dobry wieczór".
+ */
+function greetingFor(date: Date): string {
+     return date.getHours() >= 18 || date.getHours() < 4 ? 'Dobry wieczór' : 'Dzień dobry';
+}
 
 export default function DashboardPage() {
      const { t } = useTranslation();
@@ -103,7 +118,9 @@ export default function DashboardPage() {
      const [removeBoard] = useRemoveBoardMutation();
      const [createBoardFromTemplate] = useCreateBoardFromTemplateMutation();
 
-     const [activeTab, setActiveTab] = useState<DashboardTab>('boards');
+     const [view, setView] = useState<DashboardView>('overview');
+     const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
+     const [updateTask] = useUpdateTaskMutation();
      const [modalOpen, setModalOpen] = useState(false);
      const [modalMode, setModalMode] = useState<'create' | 'edit' | 'delete'>('create');
      const [selectedBoard, setSelectedBoard] = useState<string | null>(null);
@@ -120,22 +137,6 @@ export default function DashboardPage() {
                router.push('/api/auth/signin');
           }
      }, [authStatus, router]);
-
-     const boardStats = useMemo(
-          () => ({
-               totalBoards: myBoards.length,
-               totalTasks: myBoards.reduce((sum, board) => sum + (board._count?.tasks ?? 0), 0),
-               totalMembers: myBoards.reduce((sum, board) => sum + (board._count?.teamMembers ?? 0), 0),
-          }),
-          [myBoards],
-     );
-
-     const taskStats = useMemo(() => {
-          const active = userTasks.filter((t) => !t.completed).length;
-          const completed = userTasks.filter((t) => t.completed).length;
-          const overdue = userTasks.filter((t) => t.due_date && !t.completed && new Date(t.due_date) < new Date()).length;
-          return { active, completed, overdue };
-     }, [userTasks]);
 
      const openCreate = useCallback(() => {
           setModalMode('create');
@@ -278,6 +279,90 @@ export default function DashboardPage() {
           setSortBy('newest');
      }, []);
 
+     const { data: overview, refetch: refetchOverview } = useGetDashboardOverviewQuery(boardIds, { skip: boardIds.length === 0 });
+     const overviewColumns = useMemo(() => overview?.columns ?? [], [overview]);
+     const overviewTasks = useMemo(() => overview?.tasks ?? [], [overview]);
+     const boardTitles = useMemo(() => Object.fromEntries(myBoards.map((b) => [b.id, b.title])), [myBoards]);
+     const awaiting = useMemo(() => getAwaitingApproval(overviewColumns, overviewTasks), [overviewColumns, overviewTasks]);
+     const projectProgress = useMemo(() => getProjectProgress(overviewColumns, overviewTasks), [overviewColumns, overviewTasks]);
+     const recent = useMemo(() => getRecentActivity(overviewTasks, 8), [overviewTasks]);
+     const todayTasks = useMemo(() => getTodayTasks(userTasks), [userTasks]);
+     const personalStats = useMemo(() => getPersonalStats(userTasks), [userTasks]);
+     const openTaskCount = useMemo(() => userTasks.filter((task) => !task.completed).length, [userTasks]);
+     const topProjects = useMemo(() => {
+          const ordered = customOrder ? [...myBoards].sort((a, b) => customOrder.indexOf(a.id) - customOrder.indexOf(b.id)) : myBoards;
+          const favoritesFirst = [...ordered].sort((a, b) => Number(favoriteIds.has(b.id)) - Number(favoriteIds.has(a.id)));
+          return favoritesFirst.slice(0, 6).map((b) => ({ id: b.id, title: b.title, avatarUrl: boardAvatars[b.id] || null }));
+     }, [myBoards, customOrder, favoriteIds, boardAvatars]);
+
+     /**
+      * Accepts a task: marks it done and moves it to the board's done column when there is one.
+      */
+     const handleApprove = useCallback(
+          async (task: DashboardTask) => {
+               const doneColumn = findColumn(overviewColumns, task.board_id, 'done');
+               setBusyTaskId(task.id);
+               try {
+                    await updateTask({ taskId: task.id, data: { completed: true, ...(doneColumn && { column_id: doneColumn.id }) }, userId: currentUser?.id }).unwrap();
+                    toast.success(doneColumn ? `Zaakceptowano, przeniesiono do: ${doneColumn.title}` : 'Zaakceptowano');
+                    refetchOverview();
+               } catch {
+                    toast.error('Nie udało się zaakceptować zadania');
+               } finally {
+                    setBusyTaskId(null);
+               }
+          },
+          [overviewColumns, updateTask, currentUser?.id, refetchOverview],
+     );
+
+     /**
+      * Rejects a task: sends it back to the board's in-progress column (or the queue).
+      */
+     const handleReject = useCallback(
+          async (task: DashboardTask) => {
+               const backColumn = findColumn(overviewColumns, task.board_id, 'progress') ?? findColumn(overviewColumns, task.board_id, 'queue');
+               if (!backColumn) {
+                    router.push(`/board/${task.board_id}?task=${task.id}`);
+                    return;
+               }
+               setBusyTaskId(task.id);
+               try {
+                    await updateTask({ taskId: task.id, data: { completed: false, column_id: backColumn.id }, userId: currentUser?.id }).unwrap();
+                    toast.success(`Odrzucono, wróciło do: ${backColumn.title}`);
+                    refetchOverview();
+               } catch {
+                    toast.error('Nie udało się odrzucić zadania');
+               } finally {
+                    setBusyTaskId(null);
+               }
+          },
+          [overviewColumns, updateTask, currentUser?.id, refetchOverview, router],
+     );
+
+     usePageHeader(
+          {
+               title: t('nav.dashboard'),
+               titleAddon: isClient ? undefined : (
+                    <SegmentedControl<DashboardView>
+                         aria-label="Widok pulpitu"
+                         value={view}
+                         onChange={setView}
+                         options={[
+                              { value: 'overview', label: 'Przegląd' },
+                              { value: 'projects', label: 'Projekty' },
+                              { value: 'tasks', label: 'Zadania' },
+                         ]}
+                    />
+               ),
+               primaryAction: isClient ? undefined : (
+                    <Button variant="primary" leadingIcon={<Plus />} onClick={openCreate}>
+                         {t('dashboard.newProject')}
+                    </Button>
+               ),
+          },
+          [t, view, isClient, openCreate],
+     );
+
      const dataLoading = loadingUser || loadingMyBoards || loadingAssignedBoards;
      const hasAssignedBoards = isClient && assignedBoards.length > 0;
      const hasActiveFilters = searchTerm || hasTasksOnly || hasMembersOnly || (sortBy !== 'newest' && sortBy !== 'custom');
@@ -293,177 +378,141 @@ export default function DashboardPage() {
           );
      }
 
+     const firstName = (currentUser?.custom_name || currentUser?.name || '').split(' ')[0];
+     const now = new Date();
+     const dateLine = now.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+
+     const projectsList =
+          filteredBoards.length > 0 ? (
+               <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={handleBoardDragEnd}>
+                    <SortableContext items={filteredBoards.map((b) => b.id)} strategy={verticalListSortingStrategy}>
+                         <div className="flex flex-col overflow-hidden rounded-lg border border-border-subtle bg-bg-surface">
+                              {filteredBoards.map((board) => (
+                                   <BoardListItem
+                                        key={board.id}
+                                        board={board}
+                                        avatarUrl={boardAvatars[board.id] || null}
+                                        isFavorite={favoriteIds.has(board.id)}
+                                        sortable
+                                        onToggleFavorite={() => currentUser?.id && toggleFavorite({ boardId: board.id, userId: currentUser.id })}
+                                        onEdit={() => openEdit(board.id, board.title)}
+                                        onDelete={() => openDelete(board.id)}
+                                        onBoardClick={() => handleBoardClick(board.id)}
+                                   />
+                              ))}
+                         </div>
+                    </SortableContext>
+               </DndContext>
+          ) : (
+               <EmptyState
+                    icon={<Layers />}
+                    title={hasActiveFilters ? t('dashboard.noProjectsFound') : t('dashboard.noProjects')}
+                    description={hasActiveFilters ? t('dashboard.tryChangingSearch') : t('dashboard.startCreatingProject')}
+                    action={
+                         hasActiveFilters ? (
+                              <Button onClick={handleClearFilters}>{t('common.clearFilters')}</Button>
+                         ) : (
+                              <Button variant="primary" leadingIcon={<Plus />} onClick={openCreate}>
+                                   {t('dashboard.createFirstProject')}
+                              </Button>
+                         )
+                    }
+                    className="rounded-lg border border-border-subtle bg-bg-surface py-16"
+               />
+          );
+
      return (
           <>
-               <div className="min-h-screen bg-bg-app">
-                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-bg-surface/40 via-transparent to-transparent pointer-events-none" />
-
-                    <div className="relative">
-                         <section className="px-4 sm:px-6 lg:px-8 pt-14 md:pt-8 pb-12">
-                              <div className="max-w-7xl mx-auto flex flex-col gap-6">
-                                   {/* Tab bar */}
-                                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                                        <DashboardTabs
-                                             activeTab={activeTab}
-                                             onTabChange={setActiveTab}
-                                             boardsCount={myBoards.length}
-                                             tasksCount={userTasks.filter((t) => !t.completed).length}
-                                        />
-                                   </div>
-
-                                   {/* Board toolbar (only on boards tab) */}
-                                   {activeTab === 'boards' && (
-                                        <DashboardToolbar
-                                             searchTerm={searchTerm}
-                                             onSearchChange={setSearchTerm}
-                                             hasTasksOnly={hasTasksOnly}
-                                             setHasTasksOnly={setHasTasksOnly}
-                                             hasMembersOnly={hasMembersOnly}
-                                             setHasMembersOnly={setHasMembersOnly}
-                                             sortBy={sortBy}
-                                             setSortBy={setSortBy}
-                                             onClearFilters={handleClearFilters}
-                                             onCreateClick={openCreate}
-                                        />
-                                   )}
-
-                                   <AnimatePresence mode="wait">
-                                        {activeTab === 'boards' ? (
-                                             <motion.div
-                                                  key="boards-content"
-                                                  variants={tabContentVariants}
-                                                  initial="enter"
-                                                  animate="center"
-                                                  exit="exit"
-                                                  transition={{ duration: 0.2 }}
-                                             >
-                                                  {filteredBoards.length > 0 ? (
-                                                       <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={handleBoardDragEnd}>
-                                                            <SortableContext items={filteredBoards.map((b) => b.id)} strategy={verticalListSortingStrategy}>
-                                                                 <div className="flex flex-col">
-                                                                      {filteredBoards.map((board) => (
-                                                                           <BoardListItem
-                                                                                key={board.id}
-                                                                                board={board}
-                                                                                avatarUrl={boardAvatars[board.id] || null}
-                                                                                isFavorite={favoriteIds.has(board.id)}
-                                                                                sortable
-                                                                                onToggleFavorite={() => currentUser?.id && toggleFavorite({ boardId: board.id, userId: currentUser.id })}
-                                                                                onEdit={() => openEdit(board.id, board.title)}
-                                                                                onDelete={() => openDelete(board.id)}
-                                                                                onBoardClick={() => handleBoardClick(board.id)}
-                                                                           />
-                                                                      ))}
-                                                                 </div>
-                                                            </SortableContext>
-                                                       </DndContext>
-                                                  ) : (
-                                                       <div className="flex flex-col items-center justify-center py-20 px-4">
-                                                            <div className="w-20 h-20 bg-bg-raised rounded-2xl flex items-center justify-center mb-6 border border-border">
-                                                                 <Layers className="w-10 h-10 text-fg-muted" />
-                                                            </div>
-                                                            <h3 className="text-2xl font-semibold text-fg mb-2">{hasActiveFilters ? t('dashboard.noProjectsFound') : t('dashboard.noProjects')}</h3>
-                                                            <p className="text-fg-muted text-center max-w-md mb-6">
-                                                                 {hasActiveFilters ? t('dashboard.tryChangingSearch') : t('dashboard.startCreatingProject')}
-                                                            </p>
-                                                            {hasActiveFilters ? (
-                                                                 <button
-                                                                      onClick={handleClearFilters}
-                                                                      className="px-6 py-3 bg-bg-raised hover:bg-bg-hover text-fg font-medium rounded-xl transition-all duration-200 border border-border hover:border-border-control cursor-pointer"
-                                                                      aria-label={t('common.clearFilters')}
-                                                                 >
-                                                                      {t('common.clearFilters')}
-                                                                 </button>
-                                                            ) : (
-                                                                 <button
-                                                                      onClick={openCreate}
-                                                                      className="group px-6 py-3 bg-accent hover:bg-accent-hover text-accent-fg font-medium rounded-xl transition-all duration-200 flex items-center gap-2 shadow-lg shadow-accent/25 cursor-pointer"
-                                                                      aria-label={t('dashboard.createFirstProject')}
-                                                                 >
-                                                                      <Sparkles className="w-5 h-5" />
-                                                                      {t('dashboard.createFirstProject')}
-                                                                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                                                                 </button>
-                                                            )}
-                                                       </div>
-                                                  )}
-                                             </motion.div>
-                                        ) : (
-                                             <motion.div
-                                                  key="tasks-content"
-                                                  variants={tabContentVariants}
-                                                  initial="enter"
-                                                  animate="center"
-                                                  exit="exit"
-                                                  transition={{ duration: 0.2 }}
-                                             >
-                                                  <UserTaskList
-                                                       tasks={userTasks}
-                                                       isLoading={loadingUserTasks}
-                                                       onToggleComplete={handleToggleTaskComplete}
-                                                  />
-                                             </motion.div>
-                                        )}
-                                   </AnimatePresence>
+               <PageContainer>
+                    {view === 'overview' && !isClient && (
+                         <div className="flex flex-col gap-6">
+                              <div>
+                                   <h2 className="text-title font-semibold text-fg">
+                                        {greetingFor(now)}
+                                        {firstName ? `, ${firstName}` : ''}
+                                   </h2>
+                                   <p className="mt-1 text-body text-fg-muted first-letter:uppercase">
+                                        {dateLine} · {todayTasks.length === 0 ? 'nic na dziś' : `${personalStats.dueToday + personalStats.overdue} ${t('dashboard.task', { count: personalStats.dueToday + personalStats.overdue })} na dziś`}
+                                   </p>
                               </div>
-                         </section>
 
+                              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                                   <Stat label="Na dziś" value={personalStats.dueToday} />
+                                   <Stat label="Po terminie" value={personalStats.overdue} delta={personalStats.overdue > 0 ? 'do nadrobienia' : undefined} trend="bad" />
+                                   <Stat label="Do akceptacji" value={awaiting.length} />
+                                   <Stat label="Zrobione w 7 dni" value={personalStats.doneThisWeek} />
+                              </div>
 
-                         {hasAssignedBoards && (
-                              <section className="px-4 sm:px-6 lg:px-8 pb-20 border-t border-border-subtle/50 pt-12">
-                                   <div className="max-w-7xl mx-auto">
-                                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-                                             <div>
-                                                  <h2 className="text-2xl font-bold text-fg mb-1 flex items-center gap-2">
-                                                       <div className="w-1.5 h-6 bg-accent rounded-full" />
-                                                       {t('dashboard.assignedProjects')}
-                                                  </h2>
-                                                  <p className="text-fg-muted text-sm">{t('dashboard.projectsSharedByAdmin')}</p>
-                                             </div>
-                                             <button
-                                                  onClick={() => router.push('/submissions')}
-                                                  className="group px-5 py-2.5 bg-bg-raised/80 hover:bg-bg-hover/80 text-fg text-sm font-medium rounded-xl transition-all duration-200 border border-border/50 hover:border-border-control/50 backdrop-blur-sm flex items-center gap-2 cursor-pointer w-fit"
-                                                  aria-label={t('dashboard.checkSubmissions')}
-                                             >
-                                                  {t('dashboard.checkSubmissions')}
-                                                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                                             </button>
-                                        </div>
-
-                                        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                                             {assignedBoards.map((board) => {
-                                                  const taskCount = board._count.tasks;
-
-                                                  return (
-                                                       <div
-                                                            key={board.id}
-                                                            className="group relative bg-bg-raised/60 border border-border rounded-xl p-6 hover:border-border-control transition-all duration-300 hover:shadow-lg overflow-hidden"
-                                                       >
-                                                            <div className="absolute inset-0 bg-bg-active/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-                                                            <div className="relative">
-                                                                 <h3 className="text-lg font-semibold text-fg mb-2 line-clamp-2 min-h-[3.5rem]">{board.title}</h3>
-                                                                 <p className="text-sm text-fg-muted mb-5">
-                                                                      {taskCount} {t('dashboard.task', { count: taskCount })}
-                                                                 </p>
-                                                                 <button
-                                                                      onClick={() => router.push(`/submit?boardId=${board.id}`)}
-                                                                      className="w-full py-3 bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium rounded-lg transition-all duration-200 shadow-lg shadow-accent/20 flex items-center justify-center gap-2 cursor-pointer group/button"
-                                                                      aria-label={`${t('dashboard.addSubmission')} - ${board.title}`}
-                                                                 >
-                                                                      {t('dashboard.addSubmission')}
-                                                                      <ArrowRight className="w-4 h-4 group-hover/button:translate-x-1 transition-transform" />
-                                                                 </button>
-                                                            </div>
-                                                       </div>
-                                                  );
-                                             })}
-                                        </div>
+                              <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+                                   <div className="flex min-w-0 flex-col gap-6">
+                                        <ApprovalList tasks={awaiting.slice(0, 8)} boardTitles={boardTitles} busyTaskId={busyTaskId} onApprove={handleApprove} onReject={handleReject} />
+                                        <TodayList tasks={todayTasks} openCount={openTaskCount} onToggleComplete={handleToggleTaskComplete} onShowAll={() => setView('tasks')} />
                                    </div>
-                              </section>
-                         )}
-                    </div>
-               </div>
+                                   <div className="flex min-w-0 flex-col gap-6">
+                                        {myBoards.length > 0 ? (
+                                             <ProjectProgressList projects={topProjects} progress={projectProgress} totalCount={myBoards.length} onShowAll={() => setView('projects')} />
+                                        ) : (
+                                             projectsList
+                                        )}
+                                        <RecentActivity tasks={recent} boardTitles={boardTitles} />
+                                   </div>
+                              </div>
+                         </div>
+                    )}
+
+                    {view === 'projects' && !isClient && (
+                         <div className="flex flex-col gap-4">
+                              <DashboardToolbar
+                                   searchTerm={searchTerm}
+                                   onSearchChange={setSearchTerm}
+                                   hasTasksOnly={hasTasksOnly}
+                                   setHasTasksOnly={setHasTasksOnly}
+                                   hasMembersOnly={hasMembersOnly}
+                                   setHasMembersOnly={setHasMembersOnly}
+                                   sortBy={sortBy}
+                                   setSortBy={setSortBy}
+                                   onClearFilters={handleClearFilters}
+                              />
+                              {projectsList}
+                         </div>
+                    )}
+
+                    {view === 'tasks' && !isClient && <UserTaskList tasks={userTasks} isLoading={loadingUserTasks} onToggleComplete={handleToggleTaskComplete} />}
+
+                    {isClient && (
+                         <section className="flex flex-col gap-4">
+                              <div className="flex flex-wrap items-center gap-3">
+                                   <div className="flex-1">
+                                        <h2 className="text-heading font-semibold text-fg">{t('dashboard.assignedProjects')}</h2>
+                                        <p className="text-body text-fg-muted">{t('dashboard.projectsSharedByAdmin')}</p>
+                                   </div>
+                                   <Button onClick={() => router.push('/submissions')}>{t('dashboard.checkSubmissions')}</Button>
+                              </div>
+                              {hasAssignedBoards ? (
+                                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                        {assignedBoards.map((board) => (
+                                             <div key={board.id} className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-bg-surface p-4">
+                                                  <h3 className="line-clamp-2 text-body font-medium text-fg">{board.title}</h3>
+                                                  <p className="text-small text-fg-muted">
+                                                       {board._count.tasks} {t('dashboard.task', { count: board._count.tasks })}
+                                                  </p>
+                                                  <Button
+                                                       variant="primary"
+                                                       leadingIcon={<Send />}
+                                                       onClick={() => router.push(`/submit?boardId=${board.id}`)}
+                                                       aria-label={`${t('dashboard.addSubmission')} - ${board.title}`}
+                                                  >
+                                                       {t('dashboard.addSubmission')}
+                                                  </Button>
+                                             </div>
+                                        ))}
+                                   </div>
+                              ) : (
+                                   <EmptyState icon={<Layers />} title={t('dashboard.noProjects')} className="rounded-lg border border-border-subtle bg-bg-surface py-16" />
+                              )}
+                         </section>
+                    )}
+               </PageContainer>
 
                <BoardModal
                     isOpen={modalOpen}
@@ -479,53 +528,5 @@ export default function DashboardPage() {
                     currentUserId={currentUser?.id}
                />
           </>
-     );
-}
-
-/* Task-specific stats shown on the tasks tab */
-function TaskStats({ active, completed, overdue }: { active: number; completed: number; overdue: number }) {
-     const { t } = useTranslation();
-
-     return (
-          <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
-               <div className="flex items-center gap-3 bg-bg-raised/60 border border-border/50 rounded-xl px-4 py-3">
-                    <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-500/15">
-                         <svg className="w-4.5 h-4.5 text-accent-text" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
-                              <path d="m9 12 2 2 4-4" />
-                         </svg>
-                    </div>
-                    <div>
-                         <p className="text-xs text-fg-muted">{t('dashboard.active')}</p>
-                         <p className="text-lg font-semibold text-fg leading-tight">{active}</p>
-                    </div>
-               </div>
-
-               <div className="flex items-center gap-3 bg-bg-raised/60 border border-border/50 rounded-xl px-4 py-3">
-                    <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-accent/15">
-                         <svg className="w-4.5 h-4.5 text-accent-text" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                              <polyline points="22 4 12 14.01 9 11.01" />
-                         </svg>
-                    </div>
-                    <div>
-                         <p className="text-xs text-fg-muted">{t('dashboard.completed')}</p>
-                         <p className="text-lg font-semibold text-fg leading-tight">{completed}</p>
-                    </div>
-               </div>
-
-               <div className="flex items-center gap-3 bg-bg-raised/60 border border-border/50 rounded-xl px-4 py-3">
-                    <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-red-500/15">
-                         <svg className="w-4.5 h-4.5 text-danger" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <circle cx="12" cy="12" r="10" />
-                              <polyline points="12 6 12 12 16 14" />
-                         </svg>
-                    </div>
-                    <div>
-                         <p className="text-xs text-fg-muted">{t('dashboard.overdue')}</p>
-                         <p className="text-lg font-semibold text-fg leading-tight">{overdue}</p>
-                    </div>
-               </div>
-          </div>
      );
 }

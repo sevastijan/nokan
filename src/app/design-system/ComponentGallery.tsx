@@ -8,6 +8,12 @@ import TaskMetadataSidebar from '@/app/components/SingleTaskView/TaskMetadataSid
 import AgentBriefSection from '@/app/components/SingleTaskView/AgentBriefSection';
 import CompletionCriteria from '@/app/components/SingleTaskView/CompletionCriteria';
 import type { AgentBrief, Column } from '@/app/types/globalTypes';
+import { ApprovalList } from '@/app/components/Dashboard/ApprovalList';
+import { TodayList } from '@/app/components/Dashboard/TodayList';
+import { ProjectProgressList } from '@/app/components/Dashboard/ProjectProgressList';
+import { RecentActivity } from '@/app/components/Dashboard/RecentActivity';
+import type { DashboardTask } from '@/app/store/endpoints/dashboardEndpoints';
+import type { UserTask } from '@/app/store/endpoints/taskEndpoints';
 import type { Task as TaskType } from '@/app/types/globalTypes';
 import { NavGroupLabel, NavItem, PageHeader, ProjectAvatar } from '@/components/layout';
 import {
@@ -118,6 +124,10 @@ export default function ComponentGallery() {
                               <Task key={task.id} task={task} taskIndex={index} columnId="c1" onRemoveTask={() => undefined} onOpenTaskDetail={() => undefined} />
                          ))}
                     </div>
+               </Section>
+
+               <Section title="Pulpit">
+                    <DashboardSample />
                </Section>
 
                <Section title="Widok zadania">
@@ -348,6 +358,67 @@ function TaskViewSample() {
                     >
                          <AgentBriefSection brief={brief} onChange={(changes) => setBrief((b) => ({ ...b, ...changes }))} />
                     </TaskMetadataSidebar>
+               </div>
+          </div>
+     );
+}
+
+const DAY = 86_400_000;
+const isoDay = (offset: number) => new Date(Date.now() + offset * DAY).toISOString().slice(0, 10);
+const isoTime = (offsetHours: number) => new Date(Date.now() - offsetHours * 3_600_000).toISOString();
+
+const SAMPLE_APPROVALS: DashboardTask[] = [
+     { id: 'a1', title: 'Landing: nowa sekcja cennika', board_id: 'b1', column_id: 'r', completed: false, updated_at: isoTime(2), due_date: null, priority: null, user_id: null, agent_autonomy: 'approval', agent_output_url: 'https://github.com' },
+     { id: 'a2', title: 'Poprawić eksport faktur do KSeF', board_id: 'b2', column_id: 'r', completed: false, updated_at: isoTime(30), due_date: null, priority: null, user_id: null },
+];
+
+const SAMPLE_TODAY = [
+     { id: 't1', title: 'Odpisać partnerowi w sprawie splitów', board_id: 'b1', board_title: 'Centrum Automatyki', due_date: isoDay(-1), completed: false, priority_info: { id: 'p', label: 'High', color: '' } },
+     { id: 't2', title: 'Przegląd PR z widokiem zadania', board_id: 'b2', board_title: 'Nokan Growth', due_date: isoDay(0), completed: false, priority_info: { id: 'p', label: 'Medium', color: '' } },
+     { id: 't3', title: 'Zdjęcia do demo wesela', board_id: 'b3', board_title: 'HeyWesele', due_date: isoDay(2), completed: true, priority_info: null },
+] as unknown as UserTask[];
+
+const SAMPLE_PROJECTS = [
+     { id: 'b1', title: 'Centrum Automatyki' },
+     { id: 'b2', title: 'Nokan Growth' },
+     { id: 'b3', title: 'HeyWesele' },
+];
+
+const SAMPLE_PROGRESS = new Map([
+     ['b1', { total: 24, done: 17 }],
+     ['b2', { total: 40, done: 12 }],
+     ['b3', { total: 9, done: 8 }],
+]);
+
+const SAMPLE_TITLES = Object.fromEntries(SAMPLE_PROJECTS.map((p) => [p.id, p.title]));
+
+/**
+ * Static dashboard (stat tiles, approvals, today, projects, activity), for the gallery.
+ *
+ * @returns The dashboard sample without data fetching.
+ */
+function DashboardSample() {
+     return (
+          <div className="flex flex-col gap-6 rounded-lg border border-border-subtle bg-bg-app p-6">
+               <div>
+                    <h2 className="text-title font-semibold text-fg">Dzień dobry, Seb</h2>
+                    <p className="mt-1 text-body text-fg-muted">Czwartek, 3 grudnia · 2 zadania na dziś</p>
+               </div>
+               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <Stat label="Na dziś" value={1} />
+                    <Stat label="Po terminie" value={1} delta="do nadrobienia" trend="bad" />
+                    <Stat label="Do akceptacji" value={2} />
+                    <Stat label="Zrobione w 7 dni" value={9} />
+               </div>
+               <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+                    <div className="flex min-w-0 flex-col gap-6">
+                         <ApprovalList tasks={SAMPLE_APPROVALS} boardTitles={SAMPLE_TITLES} onApprove={() => undefined} onReject={() => undefined} />
+                         <TodayList tasks={SAMPLE_TODAY} openCount={14} onToggleComplete={() => undefined} onShowAll={() => undefined} />
+                    </div>
+                    <div className="flex min-w-0 flex-col gap-6">
+                         <ProjectProgressList projects={SAMPLE_PROJECTS} progress={SAMPLE_PROGRESS} totalCount={8} onShowAll={() => undefined} />
+                         <RecentActivity tasks={SAMPLE_APPROVALS} boardTitles={SAMPLE_TITLES} />
+                    </div>
                </div>
           </div>
      );
