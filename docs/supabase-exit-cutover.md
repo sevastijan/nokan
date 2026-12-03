@@ -29,7 +29,7 @@ Deploys moved from Woodpecker to Jenkins (`Jenkinsfile`, `ci/deploy.sh`): the ap
      -e POSTGRES_DB=nokan -e POSTGRES_USER=nokan -e POSTGRES_PASSWORD='<strong password>' \
      -v nokan-db:/var/lib/postgresql/data postgres:17
    ```
-2. Add the Woodpecker secret `DATABASE_URL=postgresql://nokan:<password>@nokan-db:5432/nokan`.
+2. Put `DATABASE_URL=postgresql://nokan:<password>@nokan-db:5432/nokan` in `/root/nokan-app.env` (root-only).
 3. Rehearse steps 2-4 against a scratch database (`nokan_rehearsal`) to time them.
 
 ## 1. Freeze
@@ -81,8 +81,9 @@ in every text/json column. Both halves are safe to re-run.
 
 ## 5. Deploy
 
-Merge the PR to `main`. Woodpecker builds both images, runs `prisma migrate deploy`
-and starts the app with `DATABASE_URL` and the `nokan-storage` volume.
+Merge the PR to `main`. Jenkins (`Jenkinsfile`, `ci/deploy.sh`) builds both images, runs
+`prisma migrate deploy` and starts the app with `/root/nokan-app.env` and the `nokan-storage` volume.
+The new container must answer the MCP probe with 401, otherwise the previous one comes back.
 
 ## 6. Smoke test (5 min)
 
@@ -95,8 +96,8 @@ and starts the app with `DATABASE_URL` and the `nokan-storage` volume.
 
 ## Rollback
 
-Redeploy the previous image with the old Supabase env (Woodpecker: restart the last
-green pipeline of the previous commit). Supabase still has all data up to the freeze;
+Stop the new container and start the previous one (`nokan-taskboard-prev`, or the old
+Supabase image `nokan-taskboard` with its old env). Supabase still has all data up to the freeze;
 anything written after cutover would need to be copied back by hand.
 
 ## After a week without issues
