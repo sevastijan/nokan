@@ -35,7 +35,7 @@ const commentEditorConfig = {
   namespace: 'CommentEditor',
   theme: {
     root: 'border-none focus:outline-none text-slate-200 text-sm',
-    link: 'text-brand-400 hover:text-brand-300 underline cursor-pointer',
+    link: 'text-accent-text hover:text-accent-text underline cursor-pointer',
     text: {
       bold: 'font-bold',
       italic: 'italic',
@@ -149,7 +149,7 @@ export default function CommentEditor({ placeholder, teamMembers, onSubmit, disa
           />
           {teamMembers.length > 0 && <MentionPlugin teamMembers={teamMembers} />}
         </div>
-        {uploading && <div className="p-2 text-xs text-brand-400">Wysyłanie obrazu...</div>}
+        {uploading && <div className="p-2 text-xs text-accent-text">Wysyłanie obrazu...</div>}
       </LexicalComposer>
     </div>
   );

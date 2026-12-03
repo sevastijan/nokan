@@ -6,7 +6,6 @@ import { USER_CARD, toUser, collaboratorsOf } from '../mappers';
 import { badRequest, notFound } from '../errors';
 import { serialize } from '@/server/db/serialize';
 import { assertBoardAccess, assertBoardOwner, assertManager, assertSelf } from '@/server/auth/access';
-import { isOwner } from '@/server/auth/current-user';
 import type { Db } from '@/server/db/client';
 
 /** User columns the board views show. */
@@ -175,17 +174,6 @@ export const boardProcedures = {
           await assertBoardAccess(db, user, boardId);
           await db.boards.update({ where: { id: boardId }, data: { title } });
           return { id: boardId, title };
-     }),
-
-     /** Boards linked to a team through team_boards. */
-     getBoardsByTeamId: procedure<string, Board[]>(async ({ db, user }, teamId) => {
-          const team = await db.teams.findUnique({ where: { id: teamId }, select: { owner_id: true, team_members: { where: { user_id: user.id }, select: { id: true } } } });
-          if (!team) return [];
-          if (!isOwner(user) && team.owner_id !== user.id && team.team_members.length === 0 && user.role !== 'PROJECT_MANAGER') throw notFound('Team not found');
-          const links = await db.team_boards.findMany({ where: { team_id: teamId }, select: { board_id: true } });
-          if (!links.length) return [];
-          const boards = await db.boards.findMany({ where: { id: { in: links.map((l) => l.board_id) } } });
-          return serialize<Board[]>('boards', boards);
      }),
 
      /** Adds a user to the board's team, creating the team when missing. Idempotent. */

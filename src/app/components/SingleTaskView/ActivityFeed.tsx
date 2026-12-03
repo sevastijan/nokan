@@ -268,7 +268,7 @@ export default function ActivityFeed({ taskId, comments, currentUser, task, colu
                                              <Avatar src={task.creator.custom_image || task.creator.image || ''} alt={task.creator.custom_name || task.creator.name || ''} size={28} />
                                         ) : (
                                              <div className="w-7 h-7 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center">
-                                                  <div className="w-1.5 h-1.5 rounded-full bg-brand-500" />
+                                                  <div className="w-1.5 h-1.5 rounded-full bg-accent" />
                                              </div>
                                         )}
                                    </div>

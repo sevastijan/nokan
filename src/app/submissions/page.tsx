@@ -9,11 +9,13 @@ import Loader from '@/app/components/Loader';
 import { ClientSubmission as ImportedClientSubmission } from '@/app/types/globalTypes';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, ChevronDown, Calendar, Pencil, Trash2, AlertTriangle, Inbox, LayoutList, Save, X } from 'lucide-react';
+import { Badge, Button } from '@/components/ui';
+import { usePageHeader } from '@/components/layout';
 
 type UserRole = 'OWNER' | 'PROJECT_MANAGER' | 'CLIENT' | 'MEMBER' | null;
 
 const priorityConfig: Record<string, { labelKey: string; color: string; bg: string; border: string; dot: string }> = {
-     low: { labelKey: 'submissions.priorityLow', color: 'text-brand-300', bg: 'bg-brand-500/10', border: 'border-brand-500/20', dot: 'bg-brand-400' },
+     low: { labelKey: 'submissions.priorityLow', color: 'text-accent-text', bg: 'bg-accent/10', border: 'border-accent/20', dot: 'bg-accent' },
      high: { labelKey: 'submissions.priorityHigh', color: 'text-amber-300', bg: 'bg-amber-500/10', border: 'border-amber-500/20', dot: 'bg-amber-400' },
      urgent: { labelKey: 'submissions.priorityUrgent', color: 'text-red-300', bg: 'bg-red-500/10', border: 'border-red-500/20', dot: 'bg-red-400' },
 };
@@ -83,6 +85,18 @@ export default function SubmissionsPage() {
 
      const [expandedBoards, setExpandedBoards] = useState<Record<string, boolean>>({});
 
+     usePageHeader(
+          {
+               title: isAdmin ? t('submissions.allSubmissions') : t('submissions.mySubmissions'),
+               primaryAction: !isAdmin ? (
+                    <Button variant="primary" leadingIcon={<Plus />} onClick={() => router.push('/submit')}>
+                         {t('submissions.newSubmission')}
+                    </Button>
+               ) : undefined,
+          },
+          [isAdmin, t],
+     );
+
      if (authStatus === 'loading' || loadingUser || loadingSubmissions) {
           return <Loader text={t('submissions.loadingSubmissions')} />;
      }
@@ -126,38 +140,18 @@ export default function SubmissionsPage() {
      const urgentCount = submissions.filter((s) => s.priority === 'urgent').length;
 
      return (
-          <div className="min-h-screen bg-slate-900">
-               <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 relative z-10">
-                    {/* Header */}
-                    <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="mb-8">
-                         <div className="flex items-start justify-between">
-                              <div>
-                                   <h1 className="text-3xl font-bold text-white mb-1">{isAdmin ? t('submissions.allSubmissions') : t('submissions.mySubmissions')}</h1>
-                                   <div className="flex items-center gap-3 mt-2">
-                                        <span className="text-sm text-slate-400">
-                                             {submissions.length} {t('submissions.submission', { count: submissions.length })}
-                                        </span>
-                                        {urgentCount > 0 && (
-                                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-500/10 border border-red-500/20 text-red-300 text-xs font-medium">
-                                                  <AlertTriangle className="w-3 h-3" />
-                                                  {urgentCount} {t('submissions.urgent')}
-                                             </span>
-                                        )}
-                                   </div>
-                              </div>
-                              {!isAdmin && (
-                                   <motion.button
-                                        whileHover={{ scale: 1.02 }}
-                                        whileTap={{ scale: 0.98 }}
-                                        onClick={() => router.push('/submit')}
-                                        className="flex items-center gap-2 px-5 py-2.5 bg-brand-600 hover:bg-brand-500 text-white text-sm font-medium rounded-xl shadow-lg shadow-brand-600/20 transition-colors cursor-pointer"
-                                   >
-                                        <Plus className="w-4 h-4" />
-                                        {t('submissions.newSubmission')}
-                                   </motion.button>
-                              )}
-                         </div>
-                    </motion.div>
+          <div>
+               <div className="mx-auto max-w-content px-4 py-6 md:px-6">
+                    <div className="mb-6 flex items-center gap-3">
+                         <span className="text-small text-fg-muted">
+                              {submissions.length} {t('submissions.submission', { count: submissions.length })}
+                         </span>
+                         {urgentCount > 0 && (
+                              <Badge tone="danger" icon={<AlertTriangle />}>
+                                   {urgentCount} {t('submissions.urgent')}
+                              </Badge>
+                         )}
+                    </div>
 
                     {/* Empty state */}
                     {groupedSubmissions.length === 0 ? (
@@ -251,13 +245,13 @@ export default function SubmissionsPage() {
                                                                                                     type="text"
                                                                                                     value={editForm.title}
                                                                                                     onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
-                                                                                                    className="w-full px-3 py-2 bg-slate-700/60 border border-slate-600/50 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500/50 transition-all"
+                                                                                                    className="w-full px-3 py-2 bg-slate-700/60 border border-slate-600/50 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 transition-all"
                                                                                                />
                                                                                                <textarea
                                                                                                     value={editForm.description}
                                                                                                     onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
                                                                                                     rows={3}
-                                                                                                    className="w-full px-3 py-2 bg-slate-700/60 border border-slate-600/50 rounded-lg text-sm text-white resize-none focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500/50 transition-all"
+                                                                                                    className="w-full px-3 py-2 bg-slate-700/60 border border-slate-600/50 rounded-lg text-sm text-white resize-none focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 transition-all"
                                                                                                />
                                                                                                <div className="flex gap-2">
                                                                                                     <button
@@ -290,7 +284,7 @@ export default function SubmissionsPage() {
                                                                                                                         e.stopPropagation();
                                                                                                                         startEdit(sub);
                                                                                                                    }}
-                                                                                                                   className="p-1.5 rounded-md text-slate-400 hover:text-brand-400 hover:bg-brand-500/10 transition-all cursor-pointer"
+                                                                                                                   className="p-1.5 rounded-md text-slate-400 hover:text-accent-text hover:bg-accent/10 transition-all cursor-pointer"
                                                                                                                    title={t('common.edit')}
                                                                                                               >
                                                                                                                    <Pencil className="w-3.5 h-3.5" />

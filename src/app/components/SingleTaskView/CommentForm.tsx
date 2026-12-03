@@ -28,7 +28,7 @@ const CommentForm = ({
           <div>
                <div className="flex-1">
                     {replyingTo && (
-                         <div className="text-[11px] text-brand-400 mb-1.5 flex items-center gap-2">
+                         <div className="text-[11px] text-accent-text mb-1.5 flex items-center gap-2">
                               <span>{t('comments.replyTo', { name: replyingTo.authorName })}</span>
                               <button onClick={onCancelReply} className="text-slate-500 hover:text-slate-300">
                                    <FaTimes size={10} />

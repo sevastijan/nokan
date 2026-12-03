@@ -123,16 +123,6 @@ test('updateBoardTitle renames for members', async () => {
      assert.equal((await getDb().boards.findUnique({ where: { id: b.id } }))?.title, 'New');
 });
 
-test('getBoardsByTeamId returns boards linked through team_boards', async () => {
-     const owner = await createUser();
-     const b = await createBoard(owner, { title: 'Linked' });
-     const team = await getDb().teams.create({ data: { name: 'Ops', owner_id: owner.id } });
-     await getDb().team_boards.create({ data: { team_id: team.id, board_id: b.id } });
-     const boards = await call<any[]>('getBoardsByTeamId', team.id, owner);
-     assert.deepEqual(boards.map((x) => x.title), ['Linked']);
-     assert.deepEqual(await call('getBoardsByTeamId', (await getDb().teams.create({ data: { name: 'Empty', owner_id: owner.id } })).id, owner), []);
-});
-
 test('addMemberToBoard adds to the board team (idempotent); getBoardMembers lists; removeMemberFromBoard removes', async () => {
      const owner = await createUser();
      const newbie = await createUser({ name: 'Newbie', custom_name: 'N' });

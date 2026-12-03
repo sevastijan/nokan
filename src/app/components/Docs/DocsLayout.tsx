@@ -4,16 +4,9 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useGetCurrentUserQuery } from '@/app/store/apiSlice';
-import { DM_Sans } from 'next/font/google';
 import { ArrowLeft } from 'lucide-react';
 import Loader from '@/app/components/Loader';
 import PageTree from './PageTree';
-
-const dmSans = DM_Sans({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600', '700'],
-  display: 'swap',
-});
 
 interface DocsLayoutProps {
   children: React.ReactNode;
@@ -38,9 +31,9 @@ const DocsLayout = ({ children, activePageId }: DocsLayoutProps) => {
   const hasActivePage = !!activePageId;
 
   return (
-    <div className={`min-h-screen bg-slate-900 flex ${dmSans.className}`}>
+    <div className={`min-h-screen bg-slate-900 flex`}>
       {/* Desktop: sidebar always visible */}
-      <div className="hidden md:block w-64 shrink-0 border-r border-slate-800/80 bg-slate-900 overflow-y-auto h-screen sticky top-0">
+      <div className="hidden md:block w-64 shrink-0 border-r border-slate-800/80 bg-slate-900 overflow-y-auto h-[calc(100vh-var(--spacing-topbar))] sticky top-topbar">
         <PageTree activePageId={activePageId} userId={currentUser?.id} />
       </div>
 

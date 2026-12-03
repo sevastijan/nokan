@@ -56,17 +56,4 @@ export const calendarProcedures = {
                } as CalendarTask;
           });
      }),
-
-     /** Distinct members of teams linked to the board through team_boards. */
-     calendarGetTeamMembersByBoardId: procedure<string, User[]>(async ({ db, user }, boardId) => {
-          if (!boardId) return [];
-          await assertBoardAccess(db, user, boardId);
-          const rows = await db.team_members.findMany({
-               where: { teams: { team_boards: { some: { board_id: boardId } } } },
-               select: { users: { select: { id: true, name: true, email: true, image: true } } },
-          });
-          const map = new Map<string, User>();
-          for (const { users: u } of rows) if (!map.has(u.id)) map.set(u.id, { id: u.id, name: u.name ?? '', email: u.email, image: u.image ?? undefined } as User);
-          return [...map.values()];
-     }),
 };

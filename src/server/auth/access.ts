@@ -18,17 +18,14 @@ export async function accessibleBoardIds(db: Db, userId: string): Promise<Set<st
           db.boards.findMany({ where: { user_id: userId }, select: { id: true } }),
           db.team_members.findMany({
                where: { user_id: userId },
-               select: { teams: { select: { board_id: true, team_boards: { select: { board_id: true } } } } },
+               select: { teams: { select: { board_id: true } } },
           }),
           db.board_clients.findMany({ where: { client_id: userId }, select: { board_id: true } }),
      ]);
 
      const ids = new Set<string>();
      for (const b of owned) ids.add(b.id);
-     for (const m of memberships) {
-          if (m.teams.board_id) ids.add(m.teams.board_id);
-          for (const tb of m.teams.team_boards) ids.add(tb.board_id);
-     }
+     for (const m of memberships) if (m.teams.board_id) ids.add(m.teams.board_id);
      for (const c of clientOf) ids.add(c.board_id);
      return ids;
 }

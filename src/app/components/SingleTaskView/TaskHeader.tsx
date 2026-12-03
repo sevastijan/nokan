@@ -34,7 +34,7 @@ import { useState, useRef, useEffect } from 'react';
 
 const TypeIcon = ({ type }: { type: string }) => {
      switch (type) {
-          case 'story': return <FaLayerGroup className="w-3 h-3 text-brand-400" />;
+          case 'story': return <FaLayerGroup className="w-3 h-3 text-accent-text" />;
           case 'bug': return <FaFire className="w-3 h-3 text-red-400" />;
           case 'subtask': return <FiCornerDownRight className="w-3 h-3 text-orange-400" />;
           default: return <FiCheckSquare className="w-3 h-3 text-slate-400" />;

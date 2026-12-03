@@ -40,7 +40,6 @@
           "calendar": "Calendar",
           "submissions": "Submissions",
           "users": "Users",
-          "teams": "Teams",
           "profile": "Profile",
           "signOut": "Sign Out",
           "openSidebar": "Open sidebar",
@@ -52,7 +51,8 @@
           "noChannels": "No channels",
           "noMessages": "No messages",
           "settings": "Settings",
-          "docs": "Documents"
+          "docs": "Documents",
+          "projects": "Projects"
      },
      "roles": {
           "OWNER": "Owner",
@@ -211,14 +211,9 @@
           "enterTitle": "Enter title...",
           "members": "Members",
           "usersTab": "Users",
-          "teamsTab": "Teams",
           "searchUsers": "Search by name or email...",
-          "searchTeams": "Search teams...",
           "noUsersFound": "No users found",
           "creator": "(Creator)",
-          "viaTeam": "(via team)",
-          "noTeamsAvailable": "No teams available",
-          "noTeamsFound": "No teams found",
           "member_one": "member",
           "member_other": "members",
           "selected": "selected",
@@ -722,39 +717,6 @@
           "submitting": "Submitting...",
           "submitForm": "Submit"
      },
-     "teams": {
-          "loading": "Loading teams...",
-          "teamsLabel": "Teams",
-          "availableUsers": "Available Users",
-          "boardsLabel": "Boards",
-          "backToDashboard": "Back to Dashboard",
-          "manageTeams": "Manage Teams",
-          "manageTeamsDesc": "Create and manage your teams and members",
-          "createNewTeam": "Create New Team",
-          "savingTeam": "Saving...",
-          "provideNameAndBoard": "Provide a name and select at least one board.",
-          "deleteConfirm": "Delete this team?",
-          "editTeam": "Edit Team",
-          "createTeam": "Create Team",
-          "updateTeamDetails": "Update team details and members",
-          "setupNewTeam": "Set up a new team for collaboration",
-          "boardsTab": "Boards",
-          "selectBoards": "Select boards...",
-          "teamName": "Team Name",
-          "enterTeamName": "Enter team name...",
-          "teamMembers": "Team Members",
-          "updating": "Updating...",
-          "creating": "Creating...",
-          "updateTeam": "Update Team",
-          "noTeams": "No teams yet",
-          "createFirstTeam": "Create your first team to get started with collaboration!",
-          "yourTeams": "Your Teams",
-          "member_one": "member",
-          "member_other": "members",
-          "createdBy": "Created by",
-          "more": "+{{count}} more",
-          "noMembersAssigned": "No members assigned"
-     },
      "users": {
           "loading": "Loading...",
           "back": "Back",
@@ -931,6 +893,8 @@
           "deleteConfirm": "Are you sure you want to delete this page and all subpages?",
           "deleted": "Page deleted",
           "noPages": "No pages yet. Create your first!",
-          "autoSaved": "Saved"
+          "autoSaved": "Saved",
+          "pickPageTitle": "Pick a page",
+          "pickPageText": "Open a page from the tree on the left or create a new one."
      }
 }

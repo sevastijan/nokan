@@ -134,7 +134,7 @@ const SubtaskList = ({ storyId, boardId, columnId, subtasks = [], onSubtaskOpen,
                {totalCount > 0 && (
                     <div className="h-1 bg-slate-800 rounded-full overflow-hidden mb-3">
                          <motion.div
-                              className="h-full bg-brand-500 rounded-full"
+                              className="h-full bg-accent rounded-full"
                               initial={{ width: 0 }}
                               animate={{ width: `${progressPercent}%` }}
                               transition={{ duration: 0.3, ease: 'easeOut' }}
@@ -187,7 +187,7 @@ const SubtaskList = ({ storyId, boardId, columnId, subtasks = [], onSubtaskOpen,
                          <button
                               onClick={handleAddSubtask}
                               disabled={!newSubtaskTitle.trim() || isAdding}
-                              className="text-xs font-medium text-brand-400 hover:text-brand-300 disabled:text-slate-600 disabled:cursor-not-allowed transition cursor-pointer px-2"
+                              className="text-xs font-medium text-accent-text hover:text-accent-text disabled:text-slate-600 disabled:cursor-not-allowed transition cursor-pointer px-2"
                          >
                               {isAdding ? '...' : '↵'}
                          </button>

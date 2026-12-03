@@ -72,11 +72,6 @@ export const boardEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, str
           invalidatesTags: (_result, _error, { boardId }) => [{ type: 'Board', id: boardId }],
      }),
 
-     getBoardsByTeamId: builder.query<Board[], string>({
-          query: (args) => rpc('getBoardsByTeamId', args),
-          providesTags: (_result, _error, teamId) => [{ type: 'Team', id: teamId }],
-     }),
-
      addMemberToBoard: builder.mutation<{ success: boolean }, { boardId: string; userId: string }>({
           query: (args) => rpc('addMemberToBoard', args),
           invalidatesTags: (_result, _error, { boardId }) => [{ type: 'Board', id: boardId }],

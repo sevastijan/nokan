@@ -44,16 +44,16 @@ const TaskVariantSelector = ({ selectedType, onChange, large }: TaskVariantSelec
                               onClick={() => onChange(variant.value)}
                               className={`rounded-lg cursor-pointer transition ${
                                    isActive
-                                        ? 'bg-slate-800 ring-1 ring-brand-500/40'
+                                        ? 'bg-slate-800 ring-1 ring-accent/40'
                                         : 'bg-slate-800/50 hover:bg-slate-800'
                               }`}
                          >
                               <div className="px-3 py-2.5">
                                    <div className="flex items-center gap-2 mb-1">
                                         <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
-                                             isActive ? 'border-brand-500' : 'border-slate-600'
+                                             isActive ? 'border-accent' : 'border-slate-600'
                                         }`}>
-                                             {isActive && <div className="w-2 h-2 rounded-full bg-brand-500" />}
+                                             {isActive && <div className="w-2 h-2 rounded-full bg-accent" />}
                                         </div>
                                         <div className={`shrink-0 ${isActive ? 'text-slate-200' : 'text-slate-500'}`}>
                                              {variant.icon}

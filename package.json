@@ -11,7 +11,8 @@
     "test:public-api": "npx --yes tsx --test tests/public-api/*.test.ts",
     "test:db": "tsx --test --test-concurrency=1 tests/db/*.test.ts",
     "db:generate": "prisma generate && node scripts/gen-db-meta.mjs",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test:ui": "npx --yes tsx --test tests/ui/*.test.ts"
   },
   "dependencies": {
     "@blocknote/core": "^0.47.3",

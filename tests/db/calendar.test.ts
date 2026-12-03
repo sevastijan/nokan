@@ -37,8 +37,5 @@ test('calendar: user boards, columns, tasks overlapping a range, team_boards mem
      assert.equal(t.priority_label, 'High');
      assert.equal(t.assignee.name, 'Me');
 
-     const team = await getDb().teams.create({ data: { name: 'Linked', owner_id: boss.id, team_members: { create: [{ user_id: boss.id }] } } });
-     await getDb().team_boards.create({ data: { team_id: team.id, board_id: shared.id } });
-     assert.deepEqual((await call<any[]>('calendarGetTeamMembersByBoardId', shared.id, me)).map((u) => u.id), [boss.id]);
      await expectStatus(call('calendarGetColumnsByBoardId', hidden.id, me), 404);
 });

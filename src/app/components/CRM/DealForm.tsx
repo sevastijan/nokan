@@ -171,7 +171,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
   };
 
   const inputClasses =
-    'w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500/50 placeholder-slate-500 transition-colors';
+    'w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors';
 
   return (
     <Transition show={isOpen} as={Fragment}>
@@ -253,7 +253,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
                             type="text"
                             value={companySearch}
                             onChange={(e) => setCompanySearch(e.target.value)}
-                            className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-md py-2 pl-8 pr-3 text-sm focus:outline-none focus:ring-1 focus:ring-brand-500/50 placeholder-slate-500"
+                            className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-md py-2 pl-8 pr-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent/50 placeholder-slate-500"
                             placeholder={t('crm.search')}
                             autoFocus
                           />
@@ -276,7 +276,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
                               }}
                               className={`w-full text-left px-3 py-2 text-sm hover:bg-slate-700/50 transition-colors ${
                                 company.id === companyId
-                                  ? 'text-brand-400 bg-brand-500/10'
+                                  ? 'text-accent-text bg-accent/10'
                                   : 'text-slate-300'
                               }`}
                             >
@@ -446,7 +446,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
                   <button
                     type="submit"
                     disabled={!title.trim() || !companyId || isSubmitting}
-                    className="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="px-4 py-2 bg-accent text-accent-fg rounded-lg hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     {isSubmitting ? t('common.saving') : t('common.save')}
                   </button>

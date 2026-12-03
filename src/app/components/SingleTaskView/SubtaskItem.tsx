@@ -44,7 +44,7 @@ const SubtaskItem = ({ subtask, onToggleComplete, onDelete, onOpen, isDragging =
                     onClick={(e) => { e.stopPropagation(); onToggleComplete(subtask.id, !subtask.completed); }}
                     className={`shrink-0 w-4 h-4 rounded border flex items-center justify-center transition ${
                          subtask.completed
-                              ? 'bg-brand-500 border-brand-500'
+                              ? 'bg-accent border-accent'
                               : 'border-slate-600 hover:border-slate-400'
                     }`}
                >

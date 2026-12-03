@@ -1,6 +1,7 @@
 /**
  * Data access for the MCP tools, scoped to the boards the signed-in user can
- * reach (boards they own, plus boards of teams they belong to). Every read
+ * reach (boards they own, plus boards they are a member of through the
+ * board's own team, teams.board_id). Every read
  * and write checks that scope; the database client has full access, so this
  * class is the access boundary.
  *
@@ -204,7 +205,7 @@ export class NokanRepository {
                this.db.boards.findMany({ where: { user_id: this.userId }, select: { id: true, title: true } }),
                this.db.team_members.findMany({
                     where: { user_id: this.userId },
-                    select: { teams: { select: { board_id: true, team_boards: { select: { board_id: true } } } } },
+                    select: { teams: { select: { board_id: true } } },
                }),
           ]);
 
@@ -214,7 +215,6 @@ export class NokanRepository {
           const missing = new Set<string>();
           for (const m of memberships) {
                if (m.teams.board_id && !map.has(m.teams.board_id)) missing.add(m.teams.board_id);
-               for (const tb of m.teams.team_boards) if (!map.has(tb.board_id)) missing.add(tb.board_id);
           }
           if (missing.size) {
                const shared = await this.db.boards.findMany({ where: { id: { in: [...missing] } }, select: { id: true, title: true, user_id: true } });
@@ -541,7 +541,7 @@ export class NokanRepository {
           const [board, membership] = await Promise.all([
                this.db.boards.findFirst({ where: { id: boardId, user_id: user.id }, select: { id: true } }),
                this.db.team_members.findFirst({
-                    where: { user_id: user.id, teams: { OR: [{ board_id: boardId }, { team_boards: { some: { board_id: boardId } } }] } },
+                    where: { user_id: user.id, teams: { board_id: boardId } },
                     select: { id: true },
                }),
           ]);

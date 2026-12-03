@@ -27,7 +27,7 @@ export interface CalendarTask {
 export const calendarApi = createApi({
      reducerPath: 'calendarApi',
      baseQuery: rpcBaseQuery,
-     tagTypes: ['UserBoards', 'CalendarTasks', 'TeamMembers', 'BoardColumns'],
+     tagTypes: ['UserBoards', 'CalendarTasks', 'BoardColumns'],
      endpoints: (builder) => ({
           getUserBoards: builder.query<Board[], string>({
                query: (userId) => rpc('calendarGetUserBoards', userId),
@@ -48,12 +48,7 @@ export const calendarApi = createApi({
                providesTags: (result) =>
                     result ? [...result.map(({ id }) => ({ type: 'CalendarTasks' as const, id })), { type: 'CalendarTasks' as const, id: 'LIST' }] : [{ type: 'CalendarTasks' as const, id: 'LIST' }],
           }),
-
-          getTeamMembersByBoardId: builder.query<User[], string>({
-               query: (boardId) => rpc('calendarGetTeamMembersByBoardId', boardId),
-               providesTags: (result) => (result ? result.map(({ id }) => ({ type: 'TeamMembers' as const, id })) : []),
-          }),
      }),
 });
 
-export const { useGetUserBoardsQuery, useGetColumnsByBoardIdQuery, useGetTasksByBoardsAndDateQuery, useGetTeamMembersByBoardIdQuery } = calendarApi;
+export const { useGetUserBoardsQuery, useGetColumnsByBoardIdQuery, useGetTasksByBoardsAndDateQuery } = calendarApi;

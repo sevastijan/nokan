@@ -3,8 +3,29 @@ when:
     branch: main
 
 steps:
+  # Argus security gate. A leaked secret stops the pipeline before build and
+  # deploy; SAST and dependency findings are reported in the log but never block.
+  - name: security_secrets
+    image: zricethezav/gitleaks:v8.28.0
+    commands:
+      - gitleaks dir . --redact --no-banner --exit-code 1
+
+  - name: security_sast
+    image: semgrep/semgrep:1.140.0
+    failure: ignore
+    commands:
+      - semgrep scan --config p/default --metrics off --severity ERROR --error --exclude node_modules --exclude dist
+
+  - name: security_deps
+    image: ghcr.io/google/osv-scanner:v2.2.4
+    failure: ignore
+    commands:
+      - osv-scanner scan source -r .
+
   - name: build_nokan
     image: docker:26-cli
+    depends_on:
+      - security_secrets
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:

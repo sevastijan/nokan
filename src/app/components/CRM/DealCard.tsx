@@ -51,7 +51,7 @@ const DealCard = ({ deal, isDragOverlay }: DealCardProps) => {
 
       {/* Value & Date row */}
       <div className="flex items-center justify-between mt-2 gap-2">
-        <span className="text-xs font-medium text-brand-400">
+        <span className="text-xs font-medium text-accent-text">
           {formatValue(deal.value)}{deal.value_max > deal.value ? ` – ${formatValue(deal.value_max)}` : ''} {deal.currency}
         </span>
         {deal.expected_close_date && (

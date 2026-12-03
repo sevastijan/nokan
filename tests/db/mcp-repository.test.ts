@@ -34,7 +34,7 @@ async function seed() {
      return { seb, ola, obcy, frost, bloom, obca, status, taskObca, taskBloom };
 }
 
-test('accessible boards: owned and team boards, never others (team_boards links count)', async () => {
+test('accessible boards: owned and boards of their own team, never others', async () => {
      const s = await seed();
      const repo = new NokanRepository(getDb(), s.seb.id);
      assert.deepEqual((await repo.listBoards()).map((b) => [b.title, b.is_owner]), [
@@ -42,11 +42,6 @@ test('accessible boards: owned and team boards, never others (team_boards links 
           ['FrostBase', true],
      ]);
      await assert.rejects(repo.requireBoard(s.obca.id), McpToolError);
-
-     // A board linked to Seb's team through team_boards becomes visible
-     await getDb().team_boards.create({ data: { team_id: s.frost.teamId, board_id: s.obca.id } });
-     const fresh = new NokanRepository(getDb(), s.seb.id);
-     assert.ok((await fresh.listBoards()).some((b) => b.id === s.obca.id));
 });
 
 test('tasks on inaccessible boards are invisible and immutable', async () => {
@@ -199,4 +194,39 @@ test('audit writer stores the entry with redacted message and never throws', asy
           console.error = original;
      }
      assert.equal(await getDb().mcp_audit_log.count(), 1);
+});
+
+test('writes on an inaccessible board are rejected for every write path', async () => {
+     const s = await seed();
+     const repo = new NokanRepository(getDb(), s.seb.id);
+     const before = await getDb().tasks.count();
+     await assert.rejects(repo.createTask(s.obca.id, {}, { title: 'x' }), McpToolError);
+     await assert.rejects(repo.createTask(s.frost.id, {}, { title: 'x' }, s.taskObca), McpToolError);
+     await assert.rejects(repo.updateTask(s.taskObca, { completed: true }), McpToolError);
+     await assert.rejects(repo.listComments(s.taskObca), McpToolError);
+     await assert.rejects(repo.listTasks({ boardId: s.obca.id, limit: 10 }), McpToolError);
+     assert.equal(await getDb().tasks.count(), before);
+     assert.equal(await getDb().task_comments.count(), 0);
+});
+
+test('references from another board cannot be smuggled into an accessible task', async () => {
+     const s = await seed();
+     const foreignStatus = await getDb().statuses.create({ data: { board_id: s.obca.id, label: 'Obcy', order_index: -1 } });
+     const repo = new NokanRepository(getDb(), s.seb.id);
+     const own = await repo.createTask(s.frost.id, {}, { title: 'Own' });
+     await assert.rejects(repo.moveTask(own.id, { columnId: s.obca.columnIds[0] }), /nie należy/);
+     await assert.rejects(repo.updateTask(own.id, { status_id: foreignStatus.id }), /nie należy/);
+     await assert.rejects(repo.createTask(s.frost.id, {}, { title: 'x' }, s.taskBloom), /innej tablicy/);
+     assert.equal((await getDb().tasks.findUnique({ where: { id: own.id } }))?.column_id, s.frost.columnIds[0]);
+});
+
+test('access follows board membership only: removal and client assignment grant nothing', async () => {
+     const s = await seed();
+     await getDb().team_members.deleteMany({ where: { team_id: s.bloom.teamId, user_id: s.seb.id } });
+     const removed = new NokanRepository(getDb(), s.seb.id);
+     await assert.rejects(removed.updateTask(s.taskBloom, { title: 'x' }), McpToolError);
+     await assert.rejects(removed.addComment(s.taskBloom, 'hi'), McpToolError);
+
+     await getDb().board_clients.create({ data: { board_id: s.obca.id, client_id: s.seb.id } });
+     await assert.rejects(new NokanRepository(getDb(), s.seb.id).requireBoard(s.obca.id), McpToolError);
 });
