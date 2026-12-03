@@ -1,43 +1,23 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/lib/auth';
-import { getSupabaseAdmin } from '@/app/lib/supabase';
+/**
+ * A board's avatar (POST multipart { file, boardId }); needs access to the board.
+ *
+ * @module app/api/upload-board-avatar
+ */
 
-export async function POST(req: NextRequest) {
-     const session = await getServerSession(authOptions);
-     if (!session?.user) {
-          return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-     }
+import { NextRequest } from 'next/server';
+import { withUser, readForm, formFile, formString } from '@/server/http/route';
+import { getStorage } from '@/server/storage/storage';
+import { uploadBoardAvatar } from '@/server/services/uploads';
 
-     const formData = await req.formData();
-     const file = formData.get('file') as File | null;
-     const boardId = formData.get('boardId') as string | null;
+export const dynamic = 'force-dynamic';
 
-     if (!file || !boardId) {
-          return NextResponse.json({ error: 'File and boardId required' }, { status: 400 });
-     }
-
-     if (file.size > 5 * 1024 * 1024) {
-          return NextResponse.json({ error: 'File too large (max 5MB)' }, { status: 400 });
-     }
-
-     const supabase = getSupabaseAdmin();
-     const filePath = `board-${boardId}/avatar.png`;
-
-     const buffer = Buffer.from(await file.arrayBuffer());
-
-     const { error } = await supabase.storage
-          .from('avatars')
-          .upload(filePath, buffer, {
-               contentType: file.type,
-               upsert: true,
-          });
-
-     if (error) {
-          return NextResponse.json({ error: error.message }, { status: 500 });
-     }
-
-     const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(filePath);
-
-     return NextResponse.json({ url: urlData.publicUrl });
+/**
+ * @param request - Incoming request
+ * @returns { url }
+ */
+export async function POST(request: NextRequest) {
+     return withUser('upload-board-avatar', async ({ db, user }) => {
+          const form = await readForm(request);
+          return { url: await uploadBoardAvatar({ db, user, storage: getStorage() }, { boardId: formString(form, 'boardId'), file: formFile(form) }) };
+     });
 }

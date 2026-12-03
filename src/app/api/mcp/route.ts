@@ -11,7 +11,7 @@ import { getSupabaseAdmin } from '@/app/lib/supabase';
 import { checkRateLimit } from '@/app/lib/public-api/rate-limiter';
 import { getAppUrl, OAUTH_SCOPE } from '@/app/lib/oauth/config';
 import { corsPreflight, json, withCors } from '@/app/lib/oauth/http';
-import { getOAuthService } from '@/app/lib/oauth/supabase-store';
+import { getOAuthService } from '@/app/lib/oauth/prisma-store';
 import { createAuditWriter } from '@/app/lib/mcp/audit';
 import { notifySlackSafely } from '@/app/lib/slack/sendSlackNotification';
 import { handleMcpBody, rpcError, RPC_ERRORS } from '@/app/lib/mcp/protocol';

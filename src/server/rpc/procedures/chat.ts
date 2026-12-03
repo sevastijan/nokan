@@ -54,7 +54,7 @@ function toMember(row: Record<string, any>): ChatChannelMember {
  * @param channelId - Channel.
  * @returns The caller's membership row.
  */
-async function assertMember(db: Db, user: CurrentUser, channelId: string) {
+export async function assertMember(db: Db, user: CurrentUser, channelId: string) {
      const m = await db.chat_channel_members.findUnique({ where: { channel_id_user_id: { channel_id: channelId, user_id: user.id } } });
      if (!m) throw notFound('Channel not found');
      return m;

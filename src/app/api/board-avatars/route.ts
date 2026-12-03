@@ -1,25 +1,24 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getSupabaseAdmin } from '@/app/lib/supabase';
+/**
+ * Avatars of several boards (POST JSON { boardIds }).
+ *
+ * @module app/api/board-avatars
+ */
 
+import { NextRequest } from 'next/server';
+import { withUser } from '@/server/http/route';
+import { getStorage } from '@/server/storage/storage';
+import { boardAvatars } from '@/server/services/uploads';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * @param req - Incoming request
+ * @returns { avatars: { [boardId]: url } }
+ */
 export async function POST(req: NextRequest) {
-     const { boardIds } = await req.json();
-     if (!Array.isArray(boardIds)) {
-          return NextResponse.json({ avatars: {} });
-     }
-
-     const supabase = getSupabaseAdmin();
-     const avatars: Record<string, string> = {};
-     const ts = Date.now();
-
-     await Promise.all(
-          boardIds.map(async (boardId: string) => {
-               const { data } = await supabase.storage.from('avatars').list(`board-${boardId}`, { limit: 1 });
-               if (data && data.length > 0 && data[0].name.startsWith('avatar')) {
-                    const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(`board-${boardId}/${data[0].name}`);
-                    avatars[boardId] = urlData.publicUrl + '?t=' + ts;
-               }
-          }),
-     );
-
-     return NextResponse.json({ avatars });
+     return withUser('board-avatars', async () => {
+          const body = (await req.json().catch(() => ({}))) as { boardIds?: unknown };
+          const ids = Array.isArray(body.boardIds) ? body.boardIds.filter((id): id is string => typeof id === 'string').slice(0, 500) : [];
+          return { avatars: await boardAvatars(getStorage(), ids) };
+     });
 }

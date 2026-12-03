@@ -11,7 +11,7 @@ import { getServerSession } from 'next-auth/next';
 import { redirect } from 'next/navigation';
 import { authOptions } from '@/app/lib/auth';
 import { AUTHORIZE_PARAM_KEYS, validateAuthorizeRequest, type AuthorizeParams } from '@/app/lib/oauth/authorize';
-import { getOAuthService } from '@/app/lib/oauth/supabase-store';
+import { getOAuthService } from '@/app/lib/oauth/prisma-store';
 import { TICKETS_SCOPE } from '@/app/lib/oauth/config';
 import { listGrantableBoards } from '@/app/lib/oauth/board-access';
 import { decideConsent } from './actions';

@@ -10,7 +10,7 @@ import { getServerSession } from 'next-auth/next';
 import { redirect } from 'next/navigation';
 import { authOptions } from '@/app/lib/auth';
 import { decideAuthorization } from '@/app/lib/oauth/authorize';
-import { getOAuthService } from '@/app/lib/oauth/supabase-store';
+import { getOAuthService } from '@/app/lib/oauth/prisma-store';
 import { userCanAccessBoard } from '@/app/lib/oauth/board-access';
 
 /**

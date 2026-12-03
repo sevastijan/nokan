@@ -4,7 +4,7 @@
  * @module lib/oauth/board-access
  */
 
-import { getSupabaseAdmin } from '@/app/lib/supabase';
+import { getDb } from '@/server/db/client';
 import { NokanRepository, type BoardSummary } from '@/app/lib/mcp/repository';
 
 /**
@@ -14,7 +14,7 @@ import { NokanRepository, type BoardSummary } from '@/app/lib/mcp/repository';
  * @returns Boards sorted by title
  */
 export async function listGrantableBoards(userId: string): Promise<BoardSummary[]> {
-     return new NokanRepository(getSupabaseAdmin(), userId).listBoards();
+     return new NokanRepository(getDb(), userId).listBoards();
 }
 
 /**
@@ -23,6 +23,6 @@ export async function listGrantableBoards(userId: string): Promise<BoardSummary[
  * @returns True when the user owns the board or reaches it through a team
  */
 export async function userCanAccessBoard(userId: string, boardId: string): Promise<boolean> {
-     const boards = await new NokanRepository(getSupabaseAdmin(), userId).accessibleBoards();
+     const boards = await new NokanRepository(getDb(), userId).accessibleBoards();
      return boards.has(boardId);
 }

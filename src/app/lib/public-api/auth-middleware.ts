@@ -9,7 +9,7 @@ import { hashToken, validateTokenFormat, extractTokenFromHeader } from './token-
 import { checkRateLimit, getRateLimitHeaders } from './rate-limiter';
 import type { PublicApiContext, ApiTokenPermissions, PublicApiErrorResponse } from './types';
 import { connectorContext, isOAuthAccessToken } from './connector-auth';
-import { getOAuthService } from '@/app/lib/oauth/supabase-store';
+import { getOAuthService } from '@/app/lib/oauth/prisma-store';
 import { userCanAccessBoard } from '@/app/lib/oauth/board-access';
 
 export type AuthResult =
