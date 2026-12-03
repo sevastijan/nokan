@@ -31,19 +31,10 @@ type SupabaseColumn = {
      order: number;
 };
 
-type SupabaseTeamMemberRow = {
-     user: {
-          id: string;
-          name: string;
-          email: string;
-          image?: string | null;
-     }[];
-};
-
 export const calendarApi = createApi({
      reducerPath: 'calendarApi',
      baseQuery: fakeBaseQuery(),
-     tagTypes: ['UserBoards', 'CalendarTasks', 'TeamMembers', 'BoardColumns'],
+     tagTypes: ['UserBoards', 'CalendarTasks', 'BoardColumns'],
      endpoints: (builder) => ({
           getUserBoards: builder.query<Board[], string>({
                async queryFn(userId) {
@@ -52,7 +43,7 @@ export const calendarApi = createApi({
                               return { data: [] };
                          }
 
-                         // 1) team_members → team_id
+                         // Boards whose own team (teams.board_id) the user belongs to
                          const { data: tmRows, error: tmError } = await getSupabase().from('team_members').select('team_id').eq('user_id', userId);
 
                          if (tmError) {
@@ -64,13 +55,13 @@ export const calendarApi = createApi({
                          let boardsFromTeam: Board[] = [];
 
                          if (teamIds.length > 0) {
-                              const { data: tbRows, error: tbError } = await getSupabase().from('team_boards').select('board_id').in('team_id', teamIds);
+                              const { data: teamRows, error: tError } = await getSupabase().from('teams').select('board_id').in('id', teamIds);
 
-                              if (tbError) {
-                                   return { error: { status: tbError.code ?? 400, data: tbError.message } };
+                              if (tError) {
+                                   return { error: { status: tError.code ?? 400, data: tError.message } };
                               }
 
-                              const teamBoardIds = Array.from(new Set(tbRows?.map((r) => r.board_id).filter(Boolean) ?? []));
+                              const teamBoardIds = Array.from(new Set(teamRows?.map((r) => r.board_id).filter(Boolean) ?? []));
 
                               if (teamBoardIds.length > 0) {
                                    const { data: boardsData, error: bError } = await getSupabase().from('boards').select('id, title').in('id', teamBoardIds);
@@ -201,52 +192,7 @@ export const calendarApi = createApi({
                providesTags: (result) =>
                     result ? [...result.map(({ id }) => ({ type: 'CalendarTasks' as const, id })), { type: 'CalendarTasks' as const, id: 'LIST' }] : [{ type: 'CalendarTasks' as const, id: 'LIST' }],
           }),
-          getTeamMembersByBoardId: builder.query<User[], string>({
-               async queryFn(boardId) {
-                    try {
-                         if (!boardId) return { data: [] };
-
-                         const { data: tbRows, error: tbError } = await getSupabase().from('team_boards').select('team_id').eq('board_id', boardId);
-
-                         if (tbError) {
-                              return { error: { status: tbError.code ?? 400, data: tbError.message } };
-                         }
-
-                         const teamIds = (tbRows?.map((r) => r.team_id).filter(Boolean) as string[]) ?? [];
-                         if (!teamIds.length) return { data: [] };
-
-                         const { data: tmRows, error: tmError } = await getSupabase().from('team_members').select('user(id, name, email, image)').in('team_id', teamIds);
-
-                         if (tmError) {
-                              return { error: { status: tmError.code ?? 400, data: tmError.message } };
-                         }
-
-                         const map = new Map<string, User>();
-                         for (const row of tmRows ?? []) {
-                              const userRow = row as SupabaseTeamMemberRow;
-                              const usersArray = userRow.user || [];
-
-                              for (const u of usersArray) {
-                                   if (u?.id && !map.has(u.id)) {
-                                        map.set(u.id, {
-                                             id: u.id,
-                                             name: u.name ?? '',
-                                             email: u.email,
-                                             image: u.image ?? undefined,
-                                        });
-                                   }
-                              }
-                         }
-
-                         return { data: Array.from(map.values()) };
-                    } catch (err) {
-                         const error = err as { message?: string };
-                         return { error: { status: 500, data: error.message ?? 'Unknown error' } };
-                    }
-               },
-               providesTags: (result) => (result ? result.map(({ id }) => ({ type: 'TeamMembers' as const, id })) : []),
-          }),
      }),
 });
 
-export const { useGetUserBoardsQuery, useGetColumnsByBoardIdQuery, useGetTasksByBoardsAndDateQuery, useGetTeamMembersByBoardIdQuery } = calendarApi;
+export const { useGetUserBoardsQuery, useGetColumnsByBoardIdQuery, useGetTasksByBoardsAndDateQuery } = calendarApi;

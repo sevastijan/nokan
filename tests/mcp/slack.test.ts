@@ -118,7 +118,6 @@ test('MCP write tools notify; a no-op move does not', async () => {
           boards: [{ id: 'b1', title: 'HeyWesele', user_id: 'seb' }],
           teams: [],
           team_members: [],
-          team_boards: [],
           columns: [
                { id: 'c1', board_id: 'b1', title: 'To Do', order: 0 },
                { id: 'c2', board_id: 'b1', title: 'In Progress', order: 1 },

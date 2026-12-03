@@ -1,6 +1,7 @@
 /**
  * Data access for the MCP tools, scoped to the boards the signed-in user can
- * reach (boards they own, plus boards of teams they belong to). Every read
+ * reach (boards they own, plus boards they are a member of through the
+ * board's own team, teams.board_id). Every read
  * and write checks that scope; the service role client bypasses RLS, so this
  * class is the access boundary.
  *
@@ -162,13 +163,9 @@ export class NokanRepository {
 
           const boardIds = new Set<string>();
           if (teamIds.length) {
-               const [{ data: teams, error: tError }, { data: links, error: lError }] = await Promise.all([
-                    this.db.from('teams').select('board_id').in('id', teamIds),
-                    this.db.from('team_boards').select('board_id').in('team_id', teamIds),
-               ]);
+               const { data: teams, error: tError } = await this.db.from('teams').select('board_id').in('id', teamIds);
                check(tError, 'teams');
-               check(lError, 'team_boards');
-               for (const row of [...(teams ?? []), ...(links ?? [])] as Array<{ board_id: string | null }>) if (row.board_id) boardIds.add(row.board_id);
+               for (const row of (teams ?? []) as Array<{ board_id: string | null }>) if (row.board_id) boardIds.add(row.board_id);
           }
 
           const { data: owned, error: oError } = await this.db.from('boards').select('id, title, user_id').eq('user_id', this.userId);
@@ -526,11 +523,8 @@ export class NokanRepository {
           const { data: memberships } = await this.db.from('team_members').select('team_id').eq('user_id', user.id);
           const teamIds = ((memberships ?? []) as Array<{ team_id: string }>).map((m) => m.team_id);
           if (!teamIds.length) throw denied;
-          const [{ data: teams }, { data: links }] = await Promise.all([
-               this.db.from('teams').select('id').in('id', teamIds).eq('board_id', boardId),
-               this.db.from('team_boards').select('team_id').in('team_id', teamIds).eq('board_id', boardId),
-          ]);
-          if (!teams?.length && !links?.length) throw denied;
+          const { data: teams } = await this.db.from('teams').select('id').in('id', teamIds).eq('board_id', boardId);
+          if (!teams?.length) throw denied;
           return user.id as string;
      }
 

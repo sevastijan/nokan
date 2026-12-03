@@ -37,7 +37,6 @@ function seed(): FakeSupabase {
                { team_id: 't-bloom', user_id: 'ola' },
                { team_id: 't-obca', user_id: 'obcy' },
           ],
-          team_boards: [],
           columns: [
                { id: 'c-frost-1', board_id: 'b-frost', title: 'Kolejka', order: 0 },
                { id: 'c-frost-2', board_id: 'b-frost', title: 'Do akceptacji', order: 3 },
@@ -127,4 +126,39 @@ test('create_board makes the user owner and team member', async () => {
      assert.ok((await repo.listBoards()).some((b) => b.id === board.id));
      const fresh = new NokanRepository(db as never, 'ola');
      assert.ok((await fresh.listBoards()).some((b) => b.id === board.id));
+});
+
+test('writes on an inaccessible board are rejected for every write path', async () => {
+     const db = seed();
+     const repo = new NokanRepository(db as never, 'seb');
+     const before = db.tables.tasks.length;
+     await assert.rejects(repo.createTask('b-obca', {}, { title: 'x' }), McpToolError);
+     await assert.rejects(repo.createTask('b-frost', {}, { title: 'x' }, 'task-obca'), McpToolError);
+     await assert.rejects(repo.updateTask('task-obca', { completed: true }), McpToolError);
+     await assert.rejects(repo.listComments('task-obca'), McpToolError);
+     await assert.rejects(repo.listTasks({ boardId: 'b-obca', limit: 10 }), McpToolError);
+     assert.equal(db.tables.tasks.length, before);
+     assert.equal(db.tables.task_comments.length, 0);
+});
+
+test('references from another board cannot be smuggled into an accessible task', async () => {
+     const db = seed();
+     db.tables.statuses.push({ id: 's-obca', board_id: 'b-obca', label: 'Obcy', order_index: 0 });
+     const repo = new NokanRepository(db as never, 'seb');
+     const own = await repo.createTask('b-frost', {}, { title: 'Own' });
+     await assert.rejects(repo.moveTask(own.id, { columnId: 'c-obca-1' }), /nie należy/);
+     await assert.rejects(repo.updateTask(own.id, { status_id: 's-obca' }), /nie należy/);
+     await assert.rejects(repo.createTask('b-frost', {}, { title: 'x' }, 'task-bloom'), /innej tablicy/);
+     assert.equal(db.tables.tasks.find((t) => t.id === own.id)!.column_id, 'c-frost-1');
+});
+
+test('access follows board membership only: removal and client assignment grant nothing', async () => {
+     const db = seed();
+     db.tables.team_members.splice(db.tables.team_members.findIndex((m) => m.team_id === 't-bloom' && m.user_id === 'seb'), 1);
+     const removed = new NokanRepository(db as never, 'seb');
+     await assert.rejects(removed.updateTask('task-bloom', { title: 'x' }), McpToolError);
+     await assert.rejects(removed.addComment('task-bloom', 'hi'), McpToolError);
+
+     (db.tables as Record<string, Array<Record<string, unknown>>>).board_clients = [{ board_id: 'b-obca', client_id: 'seb' }];
+     await assert.rejects(new NokanRepository(db as never, 'seb').requireBoard('b-obca'), McpToolError);
 });

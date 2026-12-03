@@ -110,7 +110,7 @@ export const updateTask = defineTool({
 export const moveTask = defineTool({
      name: 'move_task',
      title: 'Przeniesienie zadania',
-     description: 'Przenosi zadanie na koniec innej kolumny tej samej tablicy, np. do "W toku" na starcie pracy albo do "Do akceptacji" po jej zakończeniu.',
+     description: 'Przenosi zadanie na koniec innej kolumny tej samej tablicy, np. do kolumny "w toku" na starcie pracy albo do kolumny akceptacji po jej zakończeniu. Nazwy kolumn różnią się między tablicami (np. In Progress, QA, Done): sprawdź je przez get_board.',
      kind: 'write',
      input: { task_id: uuid(), ...columnRefFields },
      run: async (args, ctx) => {

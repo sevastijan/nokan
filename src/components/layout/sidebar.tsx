@@ -142,7 +142,7 @@ export default function Sidebar() {
      const isManager = isOwner || userRole === 'PROJECT_MANAGER';
      const settingsHref = isOwner ? '/settings' : '/users';
      const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
-     const isSettingsActive = ['/settings', '/users', '/team-management'].some(isActive);
+     const isSettingsActive = ['/settings', '/users'].some(isActive);
      const closeDrawer = () => setDrawerOpen(false);
 
      const groupChannels = channels.filter((ch) => ch.type === 'group');
