@@ -1,21 +1,15 @@
 import { EndpointBuilder, BaseQueryFn } from '@reduxjs/toolkit/query';
-import { getSupabase } from '@/app/lib/supabase';
-import type { SlackIntegration } from '@/app/types/slackTypes';
+import type { SlackIntegrationPublic } from '@/app/types/slackTypes';
 
 export const slackEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, string>) => ({
 
   getAppSettings: builder.query<Record<string, string>, void>({
     async queryFn() {
       try {
-        const { data, error } = await getSupabase()
-          .from('app_settings')
-          .select('key, value');
-        if (error) throw error;
-        const map: Record<string, string> = {};
-        (data || []).forEach((row: { key: string; value: string }) => {
-          map[row.key] = row.value;
-        });
-        return { data: map };
+        const res = await fetch('/api/app-settings');
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error || 'Failed to load settings');
+        return { data: body.settings as Record<string, string> };
       } catch (err) {
         return { error: { status: 'CUSTOM_ERROR' as const, error: (err as Error).message } };
       }
@@ -26,10 +20,15 @@ export const slackEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, str
   saveAppSetting: builder.mutation<void, { key: string; value: string }>({
     async queryFn({ key, value }) {
       try {
-        const { error } = await getSupabase()
-          .from('app_settings')
-          .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: 'key' });
-        if (error) throw error;
+        const res = await fetch('/api/app-settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key, value }),
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.error || 'Failed to save setting');
+        }
         return { data: undefined };
       } catch (err) {
         return { error: { status: 'CUSTOM_ERROR' as const, error: (err as Error).message } };
@@ -38,17 +37,13 @@ export const slackEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, str
     invalidatesTags: [{ type: 'AppSettings' as const, id: 'LIST' }],
   }),
 
-  getSlackIntegration: builder.query<SlackIntegration | null, string>({
+  getSlackIntegration: builder.query<SlackIntegrationPublic | null, string>({
     async queryFn(boardId) {
       try {
-        const { data, error } = await getSupabase()
-          .from('slack_integrations')
-          .select('*')
-          .eq('board_id', boardId)
-          .single();
-        if (error && error.code === 'PGRST116') return { data: null };
-        if (error) throw error;
-        return { data: data as SlackIntegration };
+        const res = await fetch(`/api/slack/integration?boardId=${encodeURIComponent(boardId)}`);
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error || 'Failed to load Slack integration');
+        return { data: (body.integration as SlackIntegrationPublic | null) ?? null };
       } catch (err) {
         return { error: { status: 'CUSTOM_ERROR' as const, error: (err as Error).message } };
       }

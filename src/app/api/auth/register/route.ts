@@ -32,14 +32,15 @@ export async function POST(request: Request) {
 
 		const { data: existingUser } = await supabase
 			.from('users')
-			.select('id, password_hash, google_id, github_id')
+			.select('id, google_id, github_id')
 			.eq('email', email)
 			.maybeSingle();
 
 		if (existingUser) {
+			const { data: credentials } = await supabase.from('user_credentials').select('user_id').eq('user_id', existingUser.id).maybeSingle();
 			// An OAuth-only account exists for this address - tell the user which door to use
 			// instead of the generic "email taken", which would look like a dead end.
-			if (!existingUser.password_hash && (existingUser.google_id || existingUser.github_id)) {
+			if (!credentials && (existingUser.google_id || existingUser.github_id)) {
 				return NextResponse.json({ error: 'Account uses social sign-in', code: 'oauth_account' }, { status: 409 });
 			}
 
@@ -48,16 +49,27 @@ export async function POST(request: Request) {
 
 		const passwordHash = await bcrypt.hash(password, 12);
 
-		const { error: insertError } = await supabase.from('users').insert({
-			name,
-			email,
-			password_hash: passwordHash,
-			google_id: null,
-			image: '',
-		});
+		const { data: createdUser, error: insertError } = await supabase
+			.from('users')
+			.insert({
+				name,
+				email,
+				google_id: null,
+				image: '',
+			})
+			.select('id')
+			.single();
 
-		if (insertError) {
-			console.error('Registration insert error:', insertError.message);
+		// The hash lives in user_credentials, a table the browser's anon key cannot read
+		const { error: credentialsError } = createdUser
+			? await supabase.from('user_credentials').insert({ user_id: createdUser.id, password_hash: passwordHash })
+			: { error: null };
+		if (createdUser && credentialsError) {
+			await supabase.from('users').delete().eq('id', createdUser.id);
+		}
+
+		if (insertError || credentialsError) {
+			console.error('Registration insert error:', (insertError ?? credentialsError)?.message);
 			return NextResponse.json({ error: 'Failed to create account', code: 'server' }, { status: 500 });
 		}
 
