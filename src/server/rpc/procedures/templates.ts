@@ -4,9 +4,9 @@
  * @module server/rpc/procedures/templates
  */
 
-import type { Board } from '@/app/types/globalTypes';
+import type { Board, BoardTemplate } from '@/app/types/globalTypes';
 import { procedure } from '../procedure';
-import { badRequest, notFound } from '../errors';
+import { badRequest, forbidden, notFound } from '../errors';
 import { serialize } from '@/server/db/serialize';
 import { assertSelf } from '@/server/auth/access';
 import { createBoardWithTeam } from '@/server/services/boards';
@@ -29,6 +29,25 @@ interface TemplateDto {
 }
 
 export const templateProcedures = {
+     /** Built-in templates first, then custom ones, by name. */
+     getBoardTemplates: procedure<void, BoardTemplate[]>(async ({ db }) => {
+          const rows = await db.board_templates.findMany({
+               orderBy: [{ is_custom: 'asc' }, { name: 'asc' }],
+               include: { template_columns: { select: { id: true, template_id: true, title: true, order: true, created_at: true } } },
+          });
+          return rows.map(({ template_columns, ...t }) => ({ ...serialize<Omit<BoardTemplate, 'template_columns'>>('board_templates', t), is_custom: t.is_custom ?? true, template_columns: serialize<BoardTemplate['template_columns']>('template_columns', template_columns) }));
+     }),
+
+     /** Deletes a custom template; built-in ones stay. */
+     deleteBoardTemplate: procedure<string, null>(async ({ db, user }, id) => {
+          if (user.role === 'CLIENT') throw forbidden();
+          const t = await db.board_templates.findUnique({ where: { id }, select: { is_custom: true } });
+          if (!t) throw notFound('Template not found');
+          if (t.is_custom === false) throw forbidden('Built-in templates cannot be deleted');
+          await db.board_templates.delete({ where: { id } });
+          return null;
+     }),
+
      addBoardTemplate: procedure<{ name: string; description?: string | null; columns: TemplateColumnInput[] }, TemplateDto>(async ({ db }, { name, description, columns }) => {
           return db.$transaction(async (tx) => {
                const template = await tx.board_templates.create({ data: { name, description } });

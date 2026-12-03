@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
-import { fetchOrCreateUserFromSession } from '@/app/lib/api';
+import { fetchCurrentUser } from '@/app/lib/api';
 import { User } from '@/app/types/globalTypes';
 import { Session } from 'next-auth';
 
@@ -12,11 +12,11 @@ export function useCurrentUser() {
      const [loading, setLoading] = useState<boolean>(false);
      const [error, setError] = useState<Error | null>(null);
 
-     const fetchUser = useCallback(async (sess: Session) => {
+     const fetchUser = useCallback(async (_sess: Session) => {
           setLoading(true);
           setError(null);
           try {
-               const userRow = await fetchOrCreateUserFromSession(sess);
+               const userRow = await fetchCurrentUser();
                if (userRow) {
                     setCurrentUser(userRow as User);
                } else {

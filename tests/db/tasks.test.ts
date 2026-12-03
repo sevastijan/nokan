@@ -263,3 +263,39 @@ test('updateTaskType: story drops parent and recurrence; story with subtasks can
      await expectStatus(call('updateTaskType', { taskId: id, type: 'task' }, owner), 409);
      assert.equal((await call<any>('updateTaskType', { taskId: id, type: 'bug' }, owner)).type, 'bug');
 });
+
+test('reorderColumns and reorderTasks (drag and drop) stay inside the board', async () => {
+     const owner = await createUser();
+     const b = await createBoard(owner, { columns: ['A', 'B'] });
+     const other = await createBoard(owner, { columns: ['X'] });
+     const t1 = await createTask(b.id, b.columnIds[0], { sort_order: 0 });
+     const t2 = await createTask(b.id, b.columnIds[0], { sort_order: 1 });
+     const foreignTask = await createTask(other.id, other.columnIds[0], { sort_order: 5 });
+
+     await call('reorderColumns', { boardId: b.id, columnIds: [b.columnIds[1], b.columnIds[0], other.columnIds[0]] }, owner);
+     const cols = await getDb().columns.findMany({ where: { board_id: b.id }, orderBy: { order: 'asc' } });
+     assert.deepEqual(cols.map((c) => c.title), ['B', 'A']);
+     assert.equal((await getDb().columns.findUnique({ where: { id: other.columnIds[0] } }))?.order, 0);
+
+     const status = await getDb().statuses.findFirstOrThrow({ where: { board_id: b.id } });
+     await call('reorderTasks', { boardId: b.id, tasks: [{ id: t2, sort_order: 0, column_id: b.columnIds[1] }, { id: t1, sort_order: 1 }, { id: foreignTask, sort_order: 0 }], statusChange: { taskId: t2, statusId: status.id } }, owner);
+     const moved = await getDb().tasks.findUnique({ where: { id: t2 } });
+     assert.equal(moved?.column_id, b.columnIds[1]);
+     assert.equal(moved?.status_id, status.id);
+     assert.equal((await getDb().tasks.findUnique({ where: { id: t1 } }))?.sort_order, 1);
+     assert.equal((await getDb().tasks.findUnique({ where: { id: foreignTask } }))?.sort_order, 5);
+     await expectStatus(call('reorderTasks', { boardId: b.id, tasks: [{ id: t1, sort_order: 0, column_id: other.columnIds[0] }] }, owner), 400);
+     await expectStatus(call('reorderColumns', { boardId: b.id, columnIds: [] }, await createUser()), 404);
+});
+
+test('priorities: add, update, delete (system ones stay, clients cannot change)', async () => {
+     const me = await createUser();
+     const client = await createUser({ role: 'CLIENT' });
+     const p = await call<any>('addPriority', { label: 'Blocker', color: '#000' }, me);
+     assert.equal((await call<any>('updatePriority', { id: p.id, label: 'Blocker!', color: '#111' }, me)).label, 'Blocker!');
+     await getDb().priorities.create({ data: { id: 'sys', label: 'Sys', color: '#1', is_system: true } });
+     await expectStatus(call('deletePriority', { id: 'sys' }, me), 403);
+     await expectStatus(call('addPriority', { label: 'x', color: '#1' }, client), 403);
+     assert.equal(await call('deletePriority', { id: p.id }, me), null);
+     assert.deepEqual((await call<any[]>('getPriorities', undefined, me)).map((x) => x.id), ['sys']);
+});

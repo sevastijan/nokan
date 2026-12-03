@@ -8,7 +8,7 @@ import { wikiProcedures } from './procedures/wiki';
 import { calendarProcedures } from './procedures/calendar';
 import { chatProcedures } from './procedures/chat';
 import { crmProcedures } from './procedures/crm';
-import { collaboratorProcedures, taskSnapshotProcedures, notificationProcedures, preferenceProcedures } from './procedures/taskExtras';
+import { commentProcedures, collaboratorProcedures, taskSnapshotProcedures, notificationProcedures, preferenceProcedures } from './procedures/taskExtras';
 
 /**
  * Every procedure the browser can call, by name. Names match the RTK Query
@@ -19,6 +19,7 @@ export const procedures = {
      ...columnProcedures,
      ...taskProcedures,
      ...collaboratorProcedures,
+     ...commentProcedures,
      ...taskSnapshotProcedures,
      ...notificationProcedures,
      ...preferenceProcedures,

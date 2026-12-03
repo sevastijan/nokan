@@ -144,3 +144,27 @@ test('push: respects preferences, sends to each device and drops expired subscri
      assert.deepEqual(await sendPush(getDb(), { userId: me.id, title: 't', body: 'b', type: 'chat' }, sender), { skipped: 'push_chat_disabled' });
      assert.deepEqual(await sendPush(getDb(), { userId: (await createUser()).id, title: 't', body: 'b', type: 'chat' }, sender), { skipped: 'no_subscriptions' });
 });
+
+test('comments: add with replies, list with authors (API comments too), delete own or as manager', async () => {
+     const owner = await createUser({ name: 'Olga' });
+     const m = await createUser({ name: 'Mia' });
+     const pm = await createUser({ role: 'PROJECT_MANAGER' });
+     const board = await createBoard(owner, { members: [m, pm] });
+     const task = await createTask(board.id, board.columnIds[0]);
+     const c1 = await call<any>('addTaskComment', { taskId: task, content: '  first  ' }, owner);
+     await call('addTaskComment', { taskId: task, content: 'reply', parentId: c1.id }, m);
+     await getDb().task_comments.create({ data: { task_id: task, content: 'via api', source: 'api', author_email: 'bot@x.io' } });
+
+     const list = await call<any[]>('getTaskComments', task, owner);
+     assert.deepEqual(list.map((c) => c.content), ['first', 'reply', 'via api']);
+     assert.equal(list[0].author.name, 'Olga');
+     assert.equal(list[1].parent_id, c1.id);
+     assert.equal(list[2].author.id, 'api');
+
+     await expectStatus(call('addTaskComment', { taskId: task, content: '   ' }, owner), 400);
+     await expectStatus(call('deleteTaskComment', { commentId: c1.id }, m), 403);
+     await call('deleteTaskComment', { commentId: list[1].id }, m);
+     await call('deleteTaskComment', { commentId: c1.id }, pm);
+     assert.equal(await getDb().task_comments.count({ where: { task_id: task } }), 1);
+     await expectStatus(call('getTaskComments', task, await createUser()), 404);
+});

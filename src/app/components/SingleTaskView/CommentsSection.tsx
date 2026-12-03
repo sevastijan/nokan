@@ -1,4 +1,4 @@
-import { supabase } from '../../lib/supabase';
+import { callRpc } from '@/app/store/rpcBaseQuery';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import CommentForm from './CommentForm';
@@ -25,14 +25,7 @@ const CommentsSection = ({ taskId, comments, currentUser, task, onRefreshComment
           if (!content.trim() || !taskId) return;
 
           try {
-               const { error } = await supabase.from('task_comments').insert({
-                    task_id: taskId,
-                    user_id: currentUser.id,
-                    content: content.trim(),
-                    parent_id: parentId || null,
-               });
-
-               if (error) throw error;
+               await callRpc('addTaskComment', { taskId, content, parentId: parentId || null });
 
                // Trigger mention notifications
                const mentionedIds = extractMentionedUserIds(content, teamMembers);
@@ -88,8 +81,7 @@ const CommentsSection = ({ taskId, comments, currentUser, task, onRefreshComment
 
      const deleteComment = async (commentId: string) => {
           try {
-               const { error } = await supabase.from('task_comments').delete().eq('id', commentId);
-               if (error) throw error;
+               await callRpc('deleteTaskComment', { commentId });
                await onRefreshComments();
                toast.success(t('comments.deleted'));
           } catch (error) {

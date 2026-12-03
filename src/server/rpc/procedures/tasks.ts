@@ -3,7 +3,8 @@ import type { UserTask } from '@/app/store/endpoints/taskEndpoints';
 import type { SlackChangeType } from '@/app/types/slackTypes';
 import { procedure } from '../procedure';
 import { USER_CARD, toUser, collaboratorsOf } from '../mappers';
-import { badRequest, notFound, RpcError } from '../errors';
+import { badRequest, forbidden, notFound, RpcError } from '../errors';
+import { randomUUID } from 'node:crypto';
 import { serialize, dateOnly } from '@/server/db/serialize';
 import { assertBoardAccess, assertSelf, assertTaskAccess } from '@/server/auth/access';
 import { pickSnapshotFields, diffFields } from '@/app/lib/taskSnapshots';
@@ -399,6 +400,26 @@ export const taskProcedures = {
           } as Task;
      }),
 
+     /**
+      * Saves a drag and drop: new order (and column) of the given tasks on one board,
+      * optionally setting the moved task's status.
+      */
+     reorderTasks: procedure<{ boardId: string; tasks: { id: string; sort_order: number; column_id?: string }[]; statusChange?: { taskId: string; statusId: string } }, null>(
+          async ({ db, user }, { boardId, tasks, statusChange }) => {
+               await assertBoardAccess(db, user, boardId);
+               const columnIds = [...new Set(tasks.flatMap((t) => (t.column_id ? [t.column_id] : [])))];
+               if (columnIds.length) {
+                    const ok = await db.columns.count({ where: { id: { in: columnIds }, board_id: boardId } });
+                    if (ok !== columnIds.length) throw badRequest('Column belongs to another board');
+               }
+               await db.$transaction([
+                    ...tasks.map((t) => db.tasks.updateMany({ where: { id: t.id, board_id: boardId }, data: { sort_order: t.sort_order, ...(t.column_id ? { column_id: t.column_id } : {}) } })),
+                    ...(statusChange ? [db.tasks.updateMany({ where: { id: statusChange.taskId, board_id: boardId }, data: { status_id: statusChange.statusId } })] : []),
+               ]);
+               return null;
+          },
+     ),
+
      updateTaskCompletion: procedure<{ taskId: string; completed: boolean }, { success: boolean }>(async ({ db, user }, { taskId, completed }) => {
           await assertTaskAccess(db, user, taskId);
           await db.tasks.update({ where: { id: taskId }, data: { completed } });
@@ -412,7 +433,28 @@ export const taskProcedures = {
      }),
 
      getPriorities: procedure<void, { id: string; label: string; color: string }[]>(async ({ db }) => {
-          return db.priorities.findMany({ select: { id: true, label: true, color: true }, orderBy: { created_at: 'asc' } });
+          return db.priorities.findMany({ select: { id: true, label: true, color: true }, orderBy: [{ order_index: 'asc' }, { created_at: 'asc' }] });
+     }),
+
+     /** Adds a workspace priority (not for clients). */
+     addPriority: procedure<{ label: string; color: string }, { id: string; label: string; color: string }>(async ({ db, user }, { label, color }) => {
+          if (user.role === 'CLIENT') throw forbidden();
+          return db.priorities.create({ data: { id: randomUUID(), label, color }, select: { id: true, label: true, color: true } });
+     }),
+
+     updatePriority: procedure<{ id: string; label: string; color: string }, { id: string; label: string; color: string }>(async ({ db, user }, { id, label, color }) => {
+          if (user.role === 'CLIENT') throw forbidden();
+          return db.priorities.update({ where: { id }, data: { label, color, updated_at: new Date() }, select: { id: true, label: true, color: true } });
+     }),
+
+     /** Deletes a priority; built-in (system) priorities stay. */
+     deletePriority: procedure<{ id: string }, null>(async ({ db, user }, { id }) => {
+          if (user.role === 'CLIENT') throw forbidden();
+          const p = await db.priorities.findUnique({ where: { id }, select: { is_system: true } });
+          if (!p) throw notFound('Priority not found');
+          if (p.is_system) throw forbidden('System priorities cannot be deleted');
+          await db.priorities.delete({ where: { id } });
+          return null;
      }),
 
      /** Subtasks (type task) of a story, in order, with collaborators. */
@@ -520,6 +562,13 @@ export const columnProcedures = {
           await assertBoardAccess(db, user, col.board_id);
           const updated = await db.columns.update({ where: { id: columnId }, data: { order }, select: { id: true, order: true } });
           return { id: updated.id, order: updated.order ?? order };
+     }),
+
+     /** Saves the order of a board's columns (index in the list = order). */
+     reorderColumns: procedure<{ boardId: string; columnIds: string[] }, null>(async ({ db, user }, { boardId, columnIds }) => {
+          await assertBoardAccess(db, user, boardId);
+          await db.$transaction(columnIds.map((id, order) => db.columns.updateMany({ where: { id, board_id: boardId }, data: { order } })));
+          return null;
      }),
 
      updateColumnTitle: procedure<{ columnId: string; title: string }, { id: string; title: string }>(async ({ db, user }, { columnId, title }) => {

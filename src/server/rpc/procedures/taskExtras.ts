@@ -5,13 +5,14 @@
  * @module server/rpc/procedures/taskExtras
  */
 
-import type { TaskSnapshot, User } from '@/app/types/globalTypes';
+import type { Comment, TaskSnapshot, User } from '@/app/types/globalTypes';
 import type { NotificationPreferences, NotificationPreferencesInput } from '@/app/types/emailTypes';
 import { procedure } from '../procedure';
 import { USER_CARD, collaboratorsOf } from '../mappers';
-import { notFound } from '../errors';
+import { badRequest, forbidden, notFound } from '../errors';
 import { serialize, dateOnly } from '@/server/db/serialize';
 import { assertSelf, assertTaskAccess, assertBoardAccess } from '@/server/auth/access';
+import { isManager } from '@/server/auth/current-user';
 import { pickSnapshotFields, SNAPSHOTABLE_FIELDS } from '@/app/lib/taskSnapshots';
 import { recordTaskSnapshot } from '@/server/services/taskSnapshots';
 import { sendPushSafely } from '@/server/services/push';
@@ -197,3 +198,41 @@ export const preferenceProcedures = {
      }),
 };
 
+
+export const commentProcedures = {
+     /** Comments of a task, oldest first, with author (API comments show the sender's e-mail). */
+     getTaskComments: procedure<string, Comment[]>(async ({ db, user }, taskId) => {
+          await assertTaskAccess(db, user, taskId);
+          const rows = await db.task_comments.findMany({ where: { task_id: taskId }, orderBy: { created_at: 'asc' }, include: { users: { select: { id: true, name: true, email: true, image: true } } } });
+          return rows.map(({ users, ...c }) => {
+               const author =
+                    c.source === 'api'
+                         ? { id: 'api', name: c.author_email || 'API', email: c.author_email || null, image: null }
+                         : users
+                           ? { ...users, name: users.name ?? '' }
+                           : null;
+               return { ...serialize<Comment>('task_comments', c), author } as Comment;
+          });
+     }),
+
+     addTaskComment: procedure<{ taskId: string; content: string; parentId?: string | null }, { id: string }>(async ({ db, user }, { taskId, content, parentId }) => {
+          await assertTaskAccess(db, user, taskId);
+          if (!content?.trim()) throw badRequest('Empty comment');
+          if (parentId) {
+               const parent = await db.task_comments.findUnique({ where: { id: parentId }, select: { task_id: true } });
+               if (parent?.task_id !== taskId) throw badRequest('Parent comment is on another task');
+          }
+          const row = await db.task_comments.create({ data: { task_id: taskId, user_id: user.id, content: content.trim(), parent_id: parentId || null }, select: { id: true } });
+          return row;
+     }),
+
+     /** Deletes a comment: its author or a manager. */
+     deleteTaskComment: procedure<{ commentId: string }, null>(async ({ db, user }, { commentId }) => {
+          const c = await db.task_comments.findUnique({ where: { id: commentId }, select: { task_id: true, user_id: true } });
+          if (!c) throw notFound('Comment not found');
+          await assertTaskAccess(db, user, c.task_id);
+          if (c.user_id !== user.id && !isManager(user)) throw forbidden('Only the author can delete a comment');
+          await db.task_comments.delete({ where: { id: commentId } });
+          return null;
+     }),
+};

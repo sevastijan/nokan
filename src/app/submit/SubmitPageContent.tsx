@@ -6,8 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { SubmissionForm } from '@/app/components/SubmissionForm/SubmissionForm';
 import Loader from '@/app/components/Loader';
-import { useGetClientBoardsQuery, useGetAllBoardsQuery } from '@/app/store/apiSlice';
-import { getSupabase } from '@/app/lib/supabase';
+import { useGetClientBoardsWithDetailsQuery, useGetCurrentUserQuery } from '@/app/store/apiSlice';
 
 export default function SubmitPage() {
      const { t } = useTranslation();
@@ -21,32 +20,14 @@ export default function SubmitPage() {
 
      const boardIdFromUrl = searchParams.get('boardId');
 
+     const { data: me, isLoading: loadingMe } = useGetCurrentUserQuery({}, { skip: authStatus !== 'authenticated' });
      useEffect(() => {
-          const fetchUser = async () => {
-               if (authStatus !== 'authenticated' || !session?.user?.email) {
-                    setLoadingUser(false);
-                    return;
-               }
+          if (me) setCurrentUserId(me.id);
+          if (authStatus !== 'loading' && !loadingMe) setLoadingUser(false);
+     }, [me, loadingMe, authStatus]);
 
-               try {
-                    const { data } = await getSupabase().from('users').select('id').eq('email', session.user.email).single();
-
-                    if (data) {
-                         setCurrentUserId(data.id);
-                    }
-               } finally {
-                    setLoadingUser(false);
-               }
-          };
-
-          fetchUser();
-     }, [authStatus, session?.user?.email]);
-
-     const { data: clientBoardIds = [], isLoading: loadingClientBoards } = useGetClientBoardsQuery(currentUserId || '', { skip: !currentUserId });
-
-     const { data: allBoards = [], isLoading: loadingAllBoards } = useGetAllBoardsQuery();
-
-     const availableBoards = useMemo(() => allBoards.filter((b) => clientBoardIds.includes(b.id)), [allBoards, clientBoardIds]);
+     const { data: availableBoards = [], isLoading: loadingClientBoards } = useGetClientBoardsWithDetailsQuery(currentUserId || '', { skip: !currentUserId });
+     const clientBoardIds = useMemo(() => availableBoards.map((b) => b.id), [availableBoards]);
 
      useEffect(() => {
           if (authStatus === 'unauthenticated') {
@@ -62,7 +43,7 @@ export default function SubmitPage() {
           }
      }, [boardIdFromUrl, clientBoardIds, availableBoards]);
 
-     const isLoading = authStatus === 'loading' || loadingUser || loadingClientBoards || loadingAllBoards;
+     const isLoading = authStatus === 'loading' || loadingUser || loadingClientBoards;
 
      if (isLoading) return <Loader />;
      if (authStatus === 'unauthenticated') return null;
