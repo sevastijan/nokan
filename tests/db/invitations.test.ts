@@ -99,7 +99,7 @@ test('list and cancel: board access required', async () => {
      const { invitation } = await sendInvitation(getDb(), owner, { boardId: board.id, email: 'g@example.com' }, mailer().send);
      await rejects(listBoardInvitations(getDb(), stranger, board.id), 404);
      await rejects(cancelInvitation(getDb(), stranger, invitation.id), 404);
-     assert.deepEqual((await listBoardInvitations(getDb(), owner, board.id)).map((i: any) => i.email), ['g@example.com']);
+     assert.deepEqual(((await listBoardInvitations(getDb(), owner, board.id)) as any[]).map((i) => i.email), ['g@example.com']);
      await cancelInvitation(getDb(), owner, invitation.id);
      assert.deepEqual(await listBoardInvitations(getDb(), owner, board.id), []);
 });

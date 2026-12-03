@@ -14,7 +14,6 @@ import { badRequest, forbidden, notFound } from '../errors';
 import { serialize } from '@/server/db/serialize';
 import { assertSelf } from '@/server/auth/access';
 import { sendPushSafely } from '@/server/services/push';
-import { publishChatEvent } from '@/server/realtime/chatEvents';
 
 const MESSAGE_INCLUDE = { user: { select: USER_CARD }, chat_reactions: true, chat_attachments: true, _count: { select: { replies: true } } } as const;
 const MEMBER_INCLUDE = { users: { select: USER_CARD } } as const;
@@ -148,7 +147,6 @@ export const chatProcedures = {
                     },
                },
           });
-          publishChatEvent({ type: 'channel_created', channelId: channel.id, userIds: [currentUserId, otherUserId] });
           return serialize<ChatChannel>('chat_channels', channel);
      }),
 
@@ -164,7 +162,6 @@ export const chatProcedures = {
                     chat_channel_members: { create: [{ user_id: createdBy, role: 'admin' }, ...others.map((id) => ({ user_id: id, role: 'member' }))] },
                },
           });
-          publishChatEvent({ type: 'channel_created', channelId: channel.id, userIds: [createdBy, ...others] });
           return serialize<ChatChannel>('chat_channels', channel);
      }),
 
@@ -183,7 +180,6 @@ export const chatProcedures = {
                db.chat_channel_members.update({ where: { channel_id_user_id: { channel_id: channelId, user_id: user.id } }, data: { last_read_at: now } }),
           ]);
           const dto = { ...toMessage(message), reactions: [], attachments: [], reply_count: 0 };
-          publishChatEvent({ type: 'message_created', channelId, message: dto });
 
           const others = await db.chat_channel_members.findMany({ where: { channel_id: channelId, NOT: { user_id: user.id } }, select: { user_id: true } });
           const senderName = message.user?.custom_name || message.user?.name || 'Ktoś';
@@ -199,7 +195,6 @@ export const chatProcedures = {
           if (msg.user_id !== user.id) throw forbidden('Only the author can edit a message');
           const row = await db.chat_messages.update({ where: { id: messageId }, data: { content, is_edited: true, updated_at: new Date() }, include: { user: { select: USER_CARD } } });
           const dto = toMessage(row);
-          publishChatEvent({ type: 'message_updated', channelId: msg.channel_id, message: dto });
           return dto;
      }),
 
@@ -208,7 +203,6 @@ export const chatProcedures = {
           const msg = await loadMessage(db, user, messageId);
           if (msg.user_id !== user.id) throw forbidden('Only the author can delete a message');
           const row = await db.chat_messages.update({ where: { id: messageId }, data: { content: '', is_deleted: true, updated_at: new Date() } });
-          publishChatEvent({ type: 'message_updated', channelId: msg.channel_id, message: toMessage(row) });
           return { messageId };
      }),
 
@@ -217,7 +211,6 @@ export const chatProcedures = {
           const msg = await loadMessage(db, user, messageId);
           const removed = await db.chat_reactions.deleteMany({ where: { message_id: messageId, user_id: user.id, emoji } });
           if (removed.count === 0) await db.chat_reactions.create({ data: { message_id: messageId, user_id: user.id, emoji } });
-          publishChatEvent({ type: 'reactions_changed', channelId: msg.channel_id, messageId });
           return { added: removed.count === 0 };
      }),
 
@@ -233,7 +226,6 @@ export const chatProcedures = {
           const channel = await db.chat_channels.findUnique({ where: { id: channelId }, select: { type: true } });
           if (channel?.type === 'dm') throw badRequest('Cannot add members to a direct message');
           const row = await db.chat_channel_members.create({ data: { channel_id: channelId, user_id: userId, role: 'member' }, include: MEMBER_INCLUDE });
-          publishChatEvent({ type: 'members_changed', channelId, userIds: [userId] });
           return toMember(row);
      }),
 
@@ -242,14 +234,12 @@ export const chatProcedures = {
           const me = await assertMember(db, user, channelId);
           if (userId !== user.id && me.role !== 'admin') throw forbidden('Only a channel admin can remove other members');
           await db.chat_channel_members.deleteMany({ where: { channel_id: channelId, user_id: userId } });
-          publishChatEvent({ type: 'members_changed', channelId, userIds: [userId] });
           return { userId };
      }),
 
      renameChannel: procedure<{ channelId: string; name: string; currentUserId: string }, ChatChannel>(async ({ db, user }, { channelId, name }) => {
           await assertMember(db, user, channelId);
           const row = await db.chat_channels.update({ where: { id: channelId }, data: { name, updated_at: new Date() } });
-          publishChatEvent({ type: 'channel_updated', channelId });
           return serialize<ChatChannel>('chat_channels', row);
      }),
 
@@ -257,7 +247,6 @@ export const chatProcedures = {
           const msg = await loadMessage(db, user, messageId);
           const row = await db.chat_messages.update({ where: { id: messageId }, data: { is_pinned: true, pinned_by: user.id, pinned_at: new Date() }, include: { user: { select: USER_CARD } } });
           const dto = toMessage(row);
-          publishChatEvent({ type: 'message_updated', channelId: msg.channel_id, message: dto });
           return dto;
      }),
 
@@ -265,7 +254,6 @@ export const chatProcedures = {
           const msg = await loadMessage(db, user, messageId);
           const row = await db.chat_messages.update({ where: { id: messageId }, data: { is_pinned: false, pinned_by: null, pinned_at: null }, include: { user: { select: USER_CARD } } });
           const dto = toMessage(row);
-          publishChatEvent({ type: 'message_updated', channelId: msg.channel_id, message: dto });
           return dto;
      }),
 

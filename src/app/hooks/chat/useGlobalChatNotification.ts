@@ -2,12 +2,12 @@
 
 import { useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
-import { getSupabase } from '@/app/lib/supabase';
+import { subscribeRealtime } from '@/app/lib/realtime/client';
 import { apiSlice } from '@/app/store/apiSlice';
 import type { AppDispatch } from '@/app/store';
 
 /**
- * Global Postgres Changes listener on chat_messages + chat_channel_members.
+ * Global listener of chat events (new messages, new channel memberships).
  * Runs at app root (ClientLayout) — not tied to any specific channel.
  *
  * Responsibilities:
@@ -75,83 +75,45 @@ export function useGlobalChatNotification(currentUserId: string | null) {
      useEffect(() => {
           if (!currentUserId) return;
 
-          const supabase = getSupabase();
+          return subscribeRealtime((event) => {
+               // New channel membership: someone created a DM with you or added you to a group
+               if (event.type === 'chat_membership') {
+                    if (event.op === 'INSERT') dispatch(apiSlice.util.invalidateTags([{ type: 'ChatChannelList', id: currentUserId }]));
+                    return;
+               }
+               if (event.type !== 'chat_message' || event.op !== 'INSERT') return;
+               // Skip own and deleted messages
+               if (event.userId === currentUserId || event.isDeleted) return;
 
-          const channel = supabase
-               .channel('global-chat-notifications')
-               // ── New messages → unread badges + browser notifications ──
-               .on(
-                    'postgres_changes',
-                    {
-                         event: 'INSERT',
-                         schema: 'public',
-                         table: 'chat_messages',
-                    },
-                    (payload) => {
-                         const record = payload.new as Record<string, unknown>;
+               // Invalidate channel list to update unread badges
+               dispatch(apiSlice.util.invalidateTags([{ type: 'ChatChannelList', id: currentUserId }]));
 
-                         // Skip own messages
-                         if (record.user_id === currentUserId) return;
-                         // Skip deleted messages
-                         if (record.is_deleted) return;
+               // Show notifications only when tab is not focused
+               if (document.hasFocus()) return;
+               const content = event.preview;
+               const preview = content.length > 80 ? content.slice(0, 80) + '...' : content;
 
-                         // Invalidate channel list to update unread badges
-                         dispatch(apiSlice.util.invalidateTags([{ type: 'ChatChannelList', id: currentUserId }]));
+               if (audioRef.current) {
+                    audioRef.current.currentTime = 0;
+                    audioRef.current.play().catch(() => {});
+               }
 
-                         // Show notifications only when tab is not focused
-                         if (!document.hasFocus()) {
-                              const content = (record.content as string) || '';
-                              const preview = content.length > 80 ? content.slice(0, 80) + '...' : content;
+               if (!titleIntervalRef.current) {
+                    let flash = true;
+                    titleIntervalRef.current = setInterval(() => {
+                         document.title = flash ? originalTitleRef.current : 'Nowa wiadomość!';
+                         flash = !flash;
+                    }, 1500);
+                    document.title = 'Nowa wiadomość!';
+               }
 
-                              // Play notification sound
-                              if (audioRef.current) {
-                                   audioRef.current.currentTime = 0;
-                                   audioRef.current.play().catch(() => {});
-                              }
-
-                              // Tab title flash
-                              if (!titleIntervalRef.current) {
-                                   let flash = true;
-                                   titleIntervalRef.current = setInterval(() => {
-                                        document.title = flash ? originalTitleRef.current : 'Nowa wiadomość!';
-                                        flash = !flash;
-                                   }, 1500);
-                                   document.title = 'Nowa wiadomość!';
-                              }
-
-                              // Browser push notification
-                              try {
-                                   if ('Notification' in window && Notification.permission === 'granted') {
-                                        new Notification('Nowa wiadomość', {
-                                             body: preview,
-                                             icon: '/icon-192x192.png',
-                                             tag: `chat-${record.id}`,
-                                        });
-                                   }
-                              } catch {
-                                   // Notification API not available
-                              }
-                         }
-                    },
-               )
-               // ── New channel membership → conversation appears in sidebar ──
-               // Catches: someone creates a DM with you, or adds you to a group.
-               .on(
-                    'postgres_changes',
-                    {
-                         event: 'INSERT',
-                         schema: 'public',
-                         table: 'chat_channel_members',
-                         filter: `user_id=eq.${currentUserId}`,
-                    },
-                    () => {
-                         dispatch(apiSlice.util.invalidateTags([{ type: 'ChatChannelList', id: currentUserId }]));
-                    },
-               )
-               .subscribe();
-
-          return () => {
-               supabase.removeChannel(channel);
-          };
+               try {
+                    if ('Notification' in window && Notification.permission === 'granted') {
+                         new Notification('Nowa wiadomość', { body: preview, icon: '/icon-192x192.png', tag: `chat-${event.id}` });
+                    }
+               } catch {
+                    // Notification API not available
+               }
+          });
      }, [currentUserId, dispatch]);
 }

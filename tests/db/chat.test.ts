@@ -1,5 +1,5 @@
 /**
- * Chat procedures and chat events.
+ * Chat procedures.
  *
  * @module tests/db/chat
  */
@@ -7,7 +7,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useTestDatabase, call, expectStatus, createUser, getDb } from './harness';
-import { subscribeChatEvents, type ChatEvent } from '@/server/realtime/chatEvents';
 
 useTestDatabase();
 
@@ -25,18 +24,15 @@ test('DM: created once and reused; members only', async () => {
      await expectStatus(call('addChannelMember', { channelId: dm.id, userId: c.id, currentUserId: a.id }, a), 400);
 });
 
-test('messages: send, thread replies, unread counts, read marker, edit/delete own only, reactions, pins, events', async () => {
+test('messages: send, thread replies, unread counts, read marker, edit/delete own only, reactions, pins', async () => {
      const a = await createUser({ name: 'A' });
      const b = await createUser({ name: 'B', custom_name: 'Bee' });
      const ch = await call<any>('createGroupChannel', { name: 'General', memberIds: [b.id, a.id], createdBy: a.id }, a);
-     const events: ChatEvent[] = [];
-     const off = subscribeChatEvents((e) => events.push(e));
 
      const m1 = await call<any>('sendMessage', { channelId: ch.id, userId: a.id, content: 'hello' }, a);
      const m2 = await call<any>('sendMessage', { channelId: ch.id, userId: b.id, content: 'hi' }, b);
      await call('sendMessage', { channelId: ch.id, userId: b.id, content: 'reply', parentId: m1.id }, b);
      assert.equal(m2.user.custom_name, 'Bee');
-     assert.equal(events.filter((e) => e.type === 'message_created').length, 3);
 
      const msgs = await call<any[]>('getChannelMessages', { channelId: ch.id }, a);
      assert.deepEqual(msgs.map((m) => m.content), ['hello', 'hi']);
@@ -69,7 +65,6 @@ test('messages: send, thread replies, unread counts, read marker, edit/delete ow
      assert.deepEqual((await call<any[]>('getPinnedMessages', ch.id, a)).map((m) => m.id), [m1.id]);
      await call('unpinMessage', { messageId: m1.id, channelId: ch.id }, a);
      assert.deepEqual(await call('getPinnedMessages', ch.id, a), []);
-     off();
 });
 
 test('group membership: add, rename, admins remove others, members only themselves', async () => {

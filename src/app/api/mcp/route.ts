@@ -7,7 +7,7 @@
  */
 
 import { randomUUID } from 'crypto';
-import { getSupabaseAdmin } from '@/app/lib/supabase';
+import { getDb } from '@/server/db/client';
 import { checkRateLimit } from '@/app/lib/public-api/rate-limiter';
 import { getAppUrl, OAUTH_SCOPE } from '@/app/lib/oauth/config';
 import { corsPreflight, json, withCors } from '@/app/lib/oauth/http';
@@ -67,9 +67,8 @@ async function authenticate(request: Request): Promise<McpContext | Response> {
           return json({ error: 'rate_limited' }, 429, { 'Retry-After': String(Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))) });
      }
 
-     const db = getSupabaseAdmin();
-     const { data: user, error } = await db.from('users').select('id, email, name').eq('id', resolved.userId).maybeSingle();
-     if (error) throw error;
+     const db = getDb();
+     const user = await db.users.findUnique({ where: { id: resolved.userId }, select: { id: true, email: true, name: true } });
      if (!user) return unauthorized('invalid_token');
 
      const requestId = randomUUID();

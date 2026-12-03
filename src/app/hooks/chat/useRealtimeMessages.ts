@@ -1,132 +1,71 @@
 'use client';
 
 import { useEffect, useRef, useCallback } from 'react';
-import { getSupabase } from '@/app/lib/supabase';
-import { apiSlice } from '@/app/store/apiSlice';
 import { useDispatch } from 'react-redux';
+import { subscribeRealtime } from '@/app/lib/realtime/client';
+import { apiSlice } from '@/app/store/apiSlice';
 import type { AppDispatch } from '@/app/store';
 
+/** Coalesces bursts of events into one refetch. */
+const INVALIDATE_DEBOUNCE_MS = 100;
+
 /**
- * Dual realtime strategy for instant chat updates:
- * 1. Postgres Changes (DB-level) — primary, most reliable, fires on any INSERT/UPDATE/DELETE
- * 2. Broadcast — secondary fast-path for when both clients are subscribed
+ * Live updates of one channel or thread: any message or reaction change in it
+ * (announced by the database, so no client has to broadcast) invalidates the
+ * RTK cache to trigger a refetch.
  *
- * On receiving any event, invalidates RTK cache to trigger refetch.
+ * @param channelId - Channel id, or "thread:<parentId>", or null
+ * @param currentUserId - Signed-in user (own inserts are already in cache)
+ * @returns Broadcast functions kept for API compatibility; they are no-ops
+ *          because the server announces every change itself
  */
 export function useRealtimeMessages(channelId: string | null, currentUserId: string) {
 	const dispatch = useDispatch<AppDispatch>();
-	const channelRef = useRef<ReturnType<ReturnType<typeof getSupabase>['channel']> | null>(null);
-	const subscribedRef = useRef(false);
-
-	// Debounce invalidation — multiple events can fire within ms of each other
-	const invalidateTimerRef = useRef<NodeJS.Timeout | null>(null);
-	const invalidateMessages = useCallback(
-		(cId: string) => {
-			if (invalidateTimerRef.current) return; // already scheduled
-			invalidateTimerRef.current = setTimeout(() => {
-				dispatch(apiSlice.util.invalidateTags([{ type: 'ChatMessages', id: cId }]));
-				dispatch(apiSlice.util.invalidateTags([{ type: 'ChatChannelList', id: currentUserId }]));
-				invalidateTimerRef.current = null;
-			}, 100);
-		},
-		[dispatch, currentUserId]
-	);
+	const timerRef = useRef<NodeJS.Timeout | null>(null);
 
 	useEffect(() => {
 		if (!channelId) return;
 
-		subscribedRef.current = false;
-		const supabase = getSupabase();
-
-		// Determine if this is a thread channel (thread:parentId) or regular channel
 		const isThread = channelId.startsWith('thread:');
-		const dbChannelId = isThread ? channelId.replace('thread:', '') : channelId;
-		const cacheTag = isThread ? `thread-${dbChannelId}` : channelId;
+		const dbId = isThread ? channelId.slice('thread:'.length) : channelId;
+		const cacheTag = isThread ? `thread-${dbId}` : channelId;
 
-		const channel = supabase
-			.channel(`chat-sync:${channelId}`)
-			// --- Postgres Changes: DB-level realtime (primary) ---
-			.on(
-				'postgres_changes',
-				{
-					event: '*',
-					schema: 'public',
-					table: 'chat_messages',
-					filter: isThread ? `parent_id=eq.${dbChannelId}` : `channel_id=eq.${dbChannelId}`,
-				},
-				(payload) => {
-					// Skip own inserts (already in cache from optimistic mutation)
-					const record = (payload.new as Record<string, unknown>) || {};
-					if (payload.eventType === 'INSERT' && record.user_id === currentUserId) return;
+		const invalidate = () => {
+			if (timerRef.current) return;
+			timerRef.current = setTimeout(() => {
+				dispatch(apiSlice.util.invalidateTags([{ type: 'ChatMessages', id: cacheTag }]));
+				dispatch(apiSlice.util.invalidateTags([{ type: 'ChatChannelList', id: currentUserId }]));
+				timerRef.current = null;
+			}, INVALIDATE_DEBOUNCE_MS);
+		};
 
-					dispatch(apiSlice.util.invalidateTags([{ type: 'ChatMessages', id: cacheTag }]));
-					dispatch(apiSlice.util.invalidateTags([{ type: 'ChatChannelList', id: currentUserId }]));
-				}
-			)
-			// --- Broadcast: fast-path (secondary, also handles reactions) ---
-			.on('broadcast', { event: 'new_message' }, (payload) => {
-				const senderId = payload.payload?.userId as string | undefined;
-				if (senderId === currentUserId) return;
-				invalidateMessages(cacheTag);
-			})
-			.on('broadcast', { event: 'message_updated' }, (payload) => {
-				const senderId = payload.payload?.userId as string | undefined;
-				if (senderId === currentUserId) return;
-				invalidateMessages(cacheTag);
-			})
-			.on('broadcast', { event: 'reaction_updated' }, (payload) => {
-				const senderId = payload.payload?.userId as string | undefined;
-				if (senderId === currentUserId) return;
-				invalidateMessages(cacheTag);
-			})
-			.subscribe((status) => {
-				if (status === 'SUBSCRIBED') {
-					subscribedRef.current = true;
-				}
-			});
-
-		channelRef.current = channel;
+		const unsubscribe = subscribeRealtime((event) => {
+			if (event.type === 'chat_message') {
+				const inScope = isThread ? event.parentId === dbId || event.id === dbId : event.channelId === dbId;
+				if (!inScope) return;
+				if (event.op === 'INSERT' && event.userId === currentUserId) return;
+				invalidate();
+			} else if (event.type === 'chat_reaction') {
+				const inScope = isThread ? event.parentId === dbId || event.messageId === dbId : event.channelId === dbId;
+				if (inScope && event.userId !== currentUserId) invalidate();
+			}
+		});
 
 		return () => {
-			supabase.removeChannel(channel);
-			channelRef.current = null;
-			subscribedRef.current = false;
-			if (invalidateTimerRef.current) {
-				clearTimeout(invalidateTimerRef.current);
-				invalidateTimerRef.current = null;
+			unsubscribe();
+			if (timerRef.current) {
+				clearTimeout(timerRef.current);
+				timerRef.current = null;
 			}
 		};
-	}, [channelId, currentUserId, dispatch, invalidateMessages]);
+	}, [channelId, currentUserId, dispatch]);
 
-	/** Broadcast a new message event to other clients in this channel */
-	const broadcastNewMessage = useCallback(() => {
-		if (!subscribedRef.current) return;
-		channelRef.current?.send({
-			type: 'broadcast',
-			event: 'new_message',
-			payload: { userId: currentUserId },
-		});
-	}, [currentUserId]);
-
-	/** Broadcast a message update (edit/delete) event */
-	const broadcastMessageUpdate = useCallback(() => {
-		if (!subscribedRef.current) return;
-		channelRef.current?.send({
-			type: 'broadcast',
-			event: 'message_updated',
-			payload: { userId: currentUserId },
-		});
-	}, [currentUserId]);
-
-	/** Broadcast a reaction change event */
-	const broadcastReactionUpdate = useCallback(() => {
-		if (!subscribedRef.current) return;
-		channelRef.current?.send({
-			type: 'broadcast',
-			event: 'reaction_updated',
-			payload: { userId: currentUserId },
-		});
-	}, [currentUserId]);
+	/** No-op: the server announces new messages. */
+	const broadcastNewMessage = useCallback(() => {}, []);
+	/** No-op: the server announces edits and deletions. */
+	const broadcastMessageUpdate = useCallback(() => {}, []);
+	/** No-op: the server announces reaction changes. */
+	const broadcastReactionUpdate = useCallback(() => {}, []);
 
 	return { broadcastNewMessage, broadcastMessageUpdate, broadcastReactionUpdate };
 }
