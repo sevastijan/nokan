@@ -445,6 +445,8 @@ model notification_preferences {
   email_collaborator_removed Boolean?  @default(true)
   push_enabled               Boolean   @default(true)
   push_chat_enabled          Boolean   @default(true)
+  email_mention              Boolean?  @default(true)
+  email_new_submission       Boolean?  @default(true)
   users                      users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 

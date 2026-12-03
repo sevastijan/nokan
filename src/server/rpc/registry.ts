@@ -1,5 +1,6 @@
 import { boardProcedures } from './procedures/boards';
 import { columnProcedures, taskProcedures } from './procedures/tasks';
+import { collaboratorProcedures, taskSnapshotProcedures, notificationProcedures, preferenceProcedures } from './procedures/taskExtras';
 
 /**
  * Every procedure the browser can call, by name. Names match the RTK Query
@@ -9,6 +10,10 @@ export const procedures = {
      ...boardProcedures,
      ...columnProcedures,
      ...taskProcedures,
+     ...collaboratorProcedures,
+     ...taskSnapshotProcedures,
+     ...notificationProcedures,
+     ...preferenceProcedures,
 };
 
 /** Map of procedure name to procedure. */
