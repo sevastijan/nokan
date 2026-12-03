@@ -1,15 +1,13 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useDispatch } from "react-redux";
 import { useTranslation } from "react-i18next";
-import { X, Search, UserPlus, UserMinus, Users, UsersRound, Camera } from "lucide-react";
+import { X, Search, UserPlus, UserMinus, Camera } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import TemplateSelector from "@/app/components/Board/TemplateSelector";
 import CreateTemplateModal from "@/app/components/Board/CreateTemplateModal";
-import { BoardTemplate, User, Team } from "@/app/types/globalTypes";
-import { useGetAllUsersQuery, useGetMyTeamsQuery } from "@/app/store/apiSlice";
+import { BoardTemplate, User } from "@/app/types/globalTypes";
+import { useGetAllUsersQuery } from "@/app/store/apiSlice";
 import { apiSlice } from "@/app/store/apiSlice";
-
-type MemberTab = "users" | "teams";
 
 const BoardModal = ({
   isOpen,
@@ -48,16 +46,10 @@ const BoardModal = ({
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const templateSelectorRef = useRef<{ refreshTemplates: () => void }>(null);
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
-  const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([]);
   const [memberSearch, setMemberSearch] = useState("");
-  const [memberTab, setMemberTab] = useState<MemberTab>("users");
 
   const { data: allUsers = [] } = useGetAllUsersQuery(undefined, {
     skip: mode !== "create",
-  });
-
-  const { data: myTeams = [] } = useGetMyTeamsQuery(currentUserId ?? "", {
-    skip: mode !== "create" || !currentUserId,
   });
 
   useEffect(() => {
@@ -74,32 +66,16 @@ const BoardModal = ({
   useEffect(() => {
     if (mode === "create" && currentUserId) {
       setSelectedMemberIds([currentUserId]);
-      setSelectedTeamIds([]);
       setMemberSearch("");
-      setMemberTab("users");
     }
   }, [mode, currentUserId, isOpen]);
 
-  // Collect all user IDs from selected teams
-  const teamMemberIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const team of myTeams) {
-      if (selectedTeamIds.includes(team.id)) {
-        for (const member of team.users) {
-          ids.add(member.user_id);
-        }
-      }
-    }
-    return ids;
-  }, [myTeams, selectedTeamIds]);
-
-  // Merge: manually selected + team-sourced, always including creator
+  // Selected members, always including the creator
   const allSelectedMemberIds = useMemo(() => {
     const merged = new Set(selectedMemberIds);
-    teamMemberIds.forEach((id) => merged.add(id));
     if (currentUserId) merged.add(currentUserId);
     return Array.from(merged);
-  }, [selectedMemberIds, teamMemberIds, currentUserId]);
+  }, [selectedMemberIds, currentUserId]);
 
   const filteredUsers = useMemo(() => {
     if (!memberSearch.trim()) return allUsers;
@@ -111,26 +87,12 @@ const BoardModal = ({
     );
   }, [allUsers, memberSearch]);
 
-  const filteredTeams = useMemo(() => {
-    if (!memberSearch.trim()) return myTeams;
-    const term = memberSearch.toLowerCase();
-    return myTeams.filter((t: Team) => t.name.toLowerCase().includes(term));
-  }, [myTeams, memberSearch]);
-
   const toggleMember = (userId: string) => {
     if (userId === currentUserId) return;
     setSelectedMemberIds((prev) =>
       prev.includes(userId)
         ? prev.filter((id) => id !== userId)
         : [...prev, userId]
-    );
-  };
-
-  const toggleTeam = (teamId: string) => {
-    setSelectedTeamIds((prev) =>
-      prev.includes(teamId)
-        ? prev.filter((id) => id !== teamId)
-        : [...prev, teamId]
     );
   };
 
@@ -282,43 +244,12 @@ const BoardModal = ({
                   />
                 )}
 
-                {/* Member & Team picker - only in create mode */}
+                {/* Member picker - only in create mode */}
                 {mode === "create" && currentUserId && (
                   <div>
                     <label className="block text-sm font-medium mb-1.5 text-slate-300">
                       {t('boardModal.members')}
                     </label>
-
-                    {/* Tabs */}
-                    <div className="flex gap-1 mb-2 bg-slate-800/60 rounded-lg p-1">
-                      <button
-                        onClick={() => setMemberTab("users")}
-                        className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                          memberTab === "users"
-                            ? "bg-accent/20 text-accent-text"
-                            : "text-slate-400 hover:text-slate-300"
-                        }`}
-                      >
-                        <Users size={14} />
-                        {t('boardModal.usersTab')}
-                      </button>
-                      <button
-                        onClick={() => setMemberTab("teams")}
-                        className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                          memberTab === "teams"
-                            ? "bg-accent/20 text-accent-text"
-                            : "text-slate-400 hover:text-slate-300"
-                        }`}
-                      >
-                        <UsersRound size={14} />
-                        {t('boardModal.teamsTab')}
-                        {selectedTeamIds.length > 0 && (
-                          <span className="ml-1 text-xs bg-accent/30 text-accent-text px-1.5 py-0.5 rounded-full">
-                            {selectedTeamIds.length}
-                          </span>
-                        )}
-                      </button>
-                    </div>
 
                     {/* Search */}
                     <div className="relative mb-2">
@@ -331,16 +262,11 @@ const BoardModal = ({
                         value={memberSearch}
                         onChange={(e) => setMemberSearch(e.target.value)}
                         className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors"
-                        placeholder={
-                          memberTab === "users"
-                            ? t('boardModal.searchUsers')
-                            : t('boardModal.searchTeams')
-                        }
+                        placeholder={t('boardModal.searchUsers')}
                       />
                     </div>
 
-                    {/* Users tab */}
-                    {memberTab === "users" && (
+                    {/* Users */}
                       <div className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-slate-700/50 bg-slate-900/30 p-1">
                         {filteredUsers.length === 0 && (
                           <p className="text-slate-500 text-sm text-center py-3">
@@ -358,9 +284,6 @@ const BoardModal = ({
                             const isCreator = user.id === currentUserId;
                             const isSelected =
                               allSelectedMemberIds.includes(user.id);
-                            const isFromTeam =
-                              !selectedMemberIds.includes(user.id) &&
-                              teamMemberIds.has(user.id);
                             return (
                               <div
                                 key={user.id}
@@ -380,11 +303,6 @@ const BoardModal = ({
                                     {isCreator && (
                                       <span className="ml-2 text-xs text-accent-text font-normal">
                                         {t('boardModal.creator')}
-                                      </span>
-                                    )}
-                                    {isFromTeam && !isCreator && (
-                                      <span className="ml-2 text-xs text-emerald-400 font-normal">
-                                        {t('boardModal.viaTeam')}
                                       </span>
                                     )}
                                   </div>
@@ -430,122 +348,11 @@ const BoardModal = ({
                             );
                           })}
                       </div>
-                    )}
-
-                    {/* Teams tab */}
-                    {memberTab === "teams" && (
-                      <div className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-slate-700/50 bg-slate-900/30 p-1">
-                        {filteredTeams.length === 0 && (
-                          <p className="text-slate-500 text-sm text-center py-3">
-                            {myTeams.length === 0
-                              ? t('boardModal.noTeamsAvailable')
-                              : t('boardModal.noTeamsFound')}
-                          </p>
-                        )}
-                        {filteredTeams.map((team: Team) => {
-                          const isSelected = selectedTeamIds.includes(team.id);
-                          const memberCount = team.users.length;
-                          const previewUsers = team.users.slice(0, 4);
-                          const extraCount = memberCount - previewUsers.length;
-                          return (
-                            <div
-                              key={team.id}
-                              onClick={() => toggleTeam(team.id)}
-                              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer ${
-                                isSelected
-                                  ? "bg-accent/15 hover:bg-accent/20"
-                                  : "hover:bg-slate-800/60"
-                              }`}
-                            >
-                              <div
-                                className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                                  isSelected
-                                    ? "bg-accent/25"
-                                    : "bg-slate-700/60"
-                                }`}
-                              >
-                                <UsersRound
-                                  size={16}
-                                  className={
-                                    isSelected
-                                      ? "text-accent-text"
-                                      : "text-slate-400"
-                                  }
-                                />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="text-sm font-medium text-white truncate">
-                                  {team.name}
-                                </div>
-                                <div className="flex items-center gap-1 mt-0.5">
-                                  {/* Avatar stack */}
-                                  <div className="flex -space-x-1.5">
-                                    {previewUsers.map((tm) => {
-                                      const u = tm.user;
-                                      const img = u.custom_image || u.image;
-                                      return img ? (
-                                        <img
-                                          key={tm.id}
-                                          src={img}
-                                          alt=""
-                                          className="w-4 h-4 rounded-full border border-slate-800 object-cover"
-                                        />
-                                      ) : (
-                                        <div
-                                          key={tm.id}
-                                          className="w-4 h-4 rounded-full border border-slate-800 bg-slate-600 flex items-center justify-center text-[7px] text-slate-300"
-                                        >
-                                          {(u.name || u.email || "?")[0]
-                                            .toUpperCase()}
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                  <span className="text-xs text-slate-500 ml-1">
-                                    {memberCount} {t('boardModal.member', { count: memberCount })}
-                                    {extraCount > 0 && ` (+${extraCount})`}
-                                  </span>
-                                </div>
-                              </div>
-                              <div
-                                className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-                                  isSelected
-                                    ? "bg-accent border-accent"
-                                    : "border-slate-600"
-                                }`}
-                              >
-                                {isSelected && (
-                                  <svg
-                                    className="w-3 h-3 text-white"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    strokeWidth={3}
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      d="M5 13l4 4L19 7"
-                                    />
-                                  </svg>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
 
                     {/* Summary */}
                     {totalSelected > 0 && (
                       <p className="text-xs text-slate-500 mt-1.5">
                         {totalSelected} {t('boardModal.member', { count: totalSelected })} {t('boardModal.selected')}
-                        {selectedTeamIds.length > 0 && (
-                          <span className="text-slate-600">
-                            {" "}
-                            ({selectedTeamIds.length} {t('boardModal.teamsTab').toLowerCase()})
-                          </span>
-                        )}
                       </p>
                     )}
                   </div>

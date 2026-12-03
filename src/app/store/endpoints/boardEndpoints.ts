@@ -466,30 +466,6 @@ export const boardEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, str
           invalidatesTags: (_result, _error, { boardId }) => [{ type: 'Board', id: boardId }],
      }),
 
-     getBoardsByTeamId: builder.query<Board[], string>({
-          async queryFn(teamId) {
-               try {
-                    const { data: links, error: linkErr } = await getSupabase().from('team_boards').select('board_id').eq('team_id', teamId);
-
-                    if (linkErr) throw linkErr;
-
-                    const boardIds = (links ?? []).map((l) => l.board_id);
-                    if (!boardIds.length) return { data: [] };
-
-                    const { data: boards, error: boardErr } = await getSupabase().from('boards').select('*').in('id', boardIds);
-
-                    if (boardErr) throw boardErr;
-
-                    return { data: (boards ?? []) as Board[] };
-               } catch (err) {
-                    const errorMessage = getErrorMessage(err);
-                    console.error('[apiSlice.getBoardsByTeamId] error:', errorMessage, err);
-                    return { error: { status: 'CUSTOM_ERROR', error: errorMessage } };
-               }
-          },
-          providesTags: (_result, _error, teamId) => [{ type: 'Team', id: teamId }],
-     }),
-
      addMemberToBoard: builder.mutation<{ success: boolean }, { boardId: string; userId: string }>({
           async queryFn({ boardId, userId }) {
                try {

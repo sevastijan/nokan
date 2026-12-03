@@ -13,7 +13,6 @@ export const config = {
           '/calendar/:path*',
           '/chat/:path*',
           '/profile/:path*',
-          '/team-management/:path*',
           '/submissions/:path*',
      ],
 };
