@@ -72,6 +72,7 @@ Gdy tablica nie ma kolumny akceptacji, zadanie zostaje w kolumnie „w toku” z
 
 ## Bezpieczeństwo
 
+- Dostęp do tablicy przez MCP ma tylko jej właściciel i osoby dopisane do tablicy (członkowie zespołu tablicy, `teams.board_id`). Klienci (`board_clients`) nie mają dostępu. Granicę sprawdza `NokanRepository`, testy w `tests/mcp/repository.test.ts`.
 - Sekrety (kody, tokeny) są przechowywane wyłącznie jako SHA-256. Access token żyje 1 h, refresh token 30 dni i jest rotowany przy każdym użyciu (ponowne użycie starego nie działa).
 - Rejestrować można tylko adresy powrotu Claude, ChatGPT i loopback (`http://localhost`, `http://127.0.0.1`).
 - Tabele `oauth_*` i `mcp_audit_log` mają włączone RLS bez polityk: dostęp tylko przez service role.

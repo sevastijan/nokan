@@ -37,7 +37,6 @@ function seed(): FakeSupabase {
                { team_id: 't-bloom', user_id: 'ola' },
                { team_id: 't-obca', user_id: 'obcy' },
           ],
-          team_boards: [],
           columns: [
                { id: 'c-frost-1', board_id: 'b-frost', title: 'Kolejka', order: 0 },
                { id: 'c-frost-2', board_id: 'b-frost', title: 'Do akceptacji', order: 3 },
@@ -153,12 +152,8 @@ test('references from another board cannot be smuggled into an accessible task',
      assert.equal(db.tables.tasks.find((t) => t.id === own.id)!.column_id, 'c-frost-1');
 });
 
-test('access follows membership: team_boards link grants it, removal and client assignment do not', async () => {
+test('access follows board membership only: removal and client assignment grant nothing', async () => {
      const db = seed();
-     db.tables.team_boards.push({ team_id: 't-bloom', board_id: 'b-obca' });
-     assert.ok((await new NokanRepository(db as never, 'ola').listBoards()).some((b) => b.id === 'b-obca'));
-
-     db.tables.team_boards.length = 0;
      db.tables.team_members.splice(db.tables.team_members.findIndex((m) => m.team_id === 't-bloom' && m.user_id === 'seb'), 1);
      const removed = new NokanRepository(db as never, 'seb');
      await assert.rejects(removed.updateTask('task-bloom', { title: 'x' }), McpToolError);
