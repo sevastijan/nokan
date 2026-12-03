@@ -1,13 +1,14 @@
 /**
  * Data access for the MCP tools, scoped to the boards the signed-in user can
  * reach (boards they own, plus boards of teams they belong to). Every read
- * and write checks that scope; the service role client bypasses RLS, so this
+ * and write checks that scope; the database client has full access, so this
  * class is the access boundary.
  *
  * @module lib/mcp/repository
  */
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/server/db/client';
+import type { Prisma } from '@/generated/prisma/client';
 import { McpToolError } from './errors';
 
 /** Agent work track. */
@@ -104,15 +105,37 @@ export interface TaskView extends AgentFields {
      updated_at: string;
 }
 
-const TASK_COLUMNS =
-     'id, title, description, board_id, column_id, status_id, priority, user_id, completed, due_date, parent_id, created_at, updated_at, agent_track, agent_autonomy, agent_goal, agent_context, definition_of_done, estimate_hours, agent_output_url';
+/** Columns selected for a task. */
+const TASK_SELECT = {
+     id: true,
+     title: true,
+     description: true,
+     board_id: true,
+     column_id: true,
+     status_id: true,
+     priority: true,
+     user_id: true,
+     completed: true,
+     due_date: true,
+     parent_id: true,
+     created_at: true,
+     updated_at: true,
+     agent_track: true,
+     agent_autonomy: true,
+     agent_goal: true,
+     agent_context: true,
+     definition_of_done: true,
+     estimate_hours: true,
+     agent_output_url: true,
+} satisfies Prisma.tasksSelect;
+
+type TaskRecord = Prisma.tasksGetPayload<{ select: typeof TASK_SELECT }>;
 
 /** Fields copied verbatim from TaskInput to the tasks table. */
 const DIRECT_FIELDS = [
      'title',
      'description',
      'completed',
-     'due_date',
      'agent_track',
      'agent_autonomy',
      'agent_goal',
@@ -123,13 +146,34 @@ const DIRECT_FIELDS = [
 ] as const;
 
 /**
- * Throws a generic internal error for a failed query (details are logged, not returned).
+ * Converts a selected task record to the plain row the views are built from.
  *
- * @param error - Supabase error
- * @param what - Short label of the operation
+ * @param r - Prisma record
+ * @returns Task row with ISO dates and numeric estimate
  */
-function check(error: { message: string } | null, what: string): void {
-     if (error) throw new Error(`${what}: ${error.message}`);
+function toRow(r: TaskRecord): TaskRow {
+     return {
+          ...r,
+          title: r.title ?? '',
+          agent_track: r.agent_track as AgentTrack | null,
+          agent_autonomy: r.agent_autonomy as AgentAutonomy | null,
+          due_date: r.due_date ? r.due_date.toISOString().slice(0, 10) : null,
+          created_at: r.created_at.toISOString(),
+          updated_at: r.updated_at.toISOString(),
+          estimate_hours: r.estimate_hours === null ? null : Number(r.estimate_hours),
+     };
+}
+
+/**
+ * @param value - "YYYY-MM-DD" or null
+ * @returns Date at UTC midnight, or null
+ * @throws McpToolError for a malformed date
+ */
+function parseDueDate(value: string | null): Date | null {
+     if (value === null) return null;
+     const date = new Date(`${value.slice(0, 10)}T00:00:00.000Z`);
+     if (Number.isNaN(date.getTime())) throw new McpToolError('Nieprawidłowa data (oczekiwano RRRR-MM-DD).');
+     return date;
 }
 
 /**
@@ -140,11 +184,11 @@ export class NokanRepository {
      private prioritiesCache: Array<{ id: string; label: string }> | null = null;
 
      /**
-      * @param db - Supabase client with the service role key
+      * @param db - Prisma client
       * @param userId - Signed-in user
       */
      constructor(
-          private readonly db: SupabaseClient,
+          private readonly db: Db,
           private readonly userId: string
      ) {}
 
@@ -156,32 +200,25 @@ export class NokanRepository {
      async accessibleBoards(): Promise<Map<string, BoardSummary>> {
           if (this.boardsCache) return this.boardsCache;
 
-          const { data: memberships, error: tmError } = await this.db.from('team_members').select('team_id').eq('user_id', this.userId);
-          check(tmError, 'team_members');
-          const teamIds = ((memberships ?? []) as Array<{ team_id: string | null }>).map((m) => m.team_id).filter((id): id is string => !!id);
-
-          const boardIds = new Set<string>();
-          if (teamIds.length) {
-               const [{ data: teams, error: tError }, { data: links, error: lError }] = await Promise.all([
-                    this.db.from('teams').select('board_id').in('id', teamIds),
-                    this.db.from('team_boards').select('board_id').in('team_id', teamIds),
-               ]);
-               check(tError, 'teams');
-               check(lError, 'team_boards');
-               for (const row of [...(teams ?? []), ...(links ?? [])] as Array<{ board_id: string | null }>) if (row.board_id) boardIds.add(row.board_id);
-          }
-
-          const { data: owned, error: oError } = await this.db.from('boards').select('id, title, user_id').eq('user_id', this.userId);
-          check(oError, 'boards (owned)');
+          const [owned, memberships] = await Promise.all([
+               this.db.boards.findMany({ where: { user_id: this.userId }, select: { id: true, title: true } }),
+               this.db.team_members.findMany({
+                    where: { user_id: this.userId },
+                    select: { teams: { select: { board_id: true, team_boards: { select: { board_id: true } } } } },
+               }),
+          ]);
 
           const map = new Map<string, BoardSummary>();
-          for (const b of owned ?? []) map.set(b.id, { id: b.id, title: b.title, is_owner: true });
+          for (const b of owned) map.set(b.id, { id: b.id, title: b.title ?? '', is_owner: true });
 
-          const missing = [...boardIds].filter((id) => !map.has(id));
-          if (missing.length) {
-               const { data: shared, error: sError } = await this.db.from('boards').select('id, title, user_id').in('id', missing);
-               check(sError, 'boards (shared)');
-               for (const b of shared ?? []) map.set(b.id, { id: b.id, title: b.title, is_owner: b.user_id === this.userId });
+          const missing = new Set<string>();
+          for (const m of memberships) {
+               if (m.teams.board_id && !map.has(m.teams.board_id)) missing.add(m.teams.board_id);
+               for (const tb of m.teams.team_boards) if (!map.has(tb.board_id)) missing.add(tb.board_id);
+          }
+          if (missing.size) {
+               const shared = await this.db.boards.findMany({ where: { id: { in: [...missing] } }, select: { id: true, title: true, user_id: true } });
+               for (const b of shared) map.set(b.id, { id: b.id, title: b.title ?? '', is_owner: b.user_id === this.userId });
           }
 
           this.boardsCache = map;
@@ -211,9 +248,8 @@ export class NokanRepository {
       * @returns Columns ordered left to right
       */
      async listColumns(boardId: string): Promise<ColumnRow[]> {
-          const { data, error } = await this.db.from('columns').select('id, title, order, board_id').eq('board_id', boardId).order('order', { ascending: true });
-          check(error, 'columns');
-          return (data ?? []) as ColumnRow[];
+          const rows = await this.db.columns.findMany({ where: { board_id: boardId }, select: { id: true, title: true, order: true, board_id: true }, orderBy: { order: 'asc' } });
+          return rows.map((c) => ({ id: c.id, title: c.title ?? '', order: c.order ?? 0, board_id: c.board_id ?? boardId }));
      }
 
      /**
@@ -221,21 +257,15 @@ export class NokanRepository {
       * @returns Statuses of the board
       */
      async listStatuses(boardId: string): Promise<Array<{ id: string; label: string }>> {
-          const { data, error } = await this.db.from('statuses').select('id, label, order_index').eq('board_id', boardId).order('order_index', { ascending: true });
-          check(error, 'statuses');
-          return ((data ?? []) as Array<{ id: string; label: string }>).map((s) => ({ id: s.id, label: s.label }));
+          return this.db.statuses.findMany({ where: { board_id: boardId }, select: { id: true, label: true }, orderBy: { order_index: 'asc' } });
      }
 
      /**
       * @returns Global priorities (cached for the request)
       */
      async listPriorities(): Promise<Array<{ id: string; label: string }>> {
-          if (this.prioritiesCache) return this.prioritiesCache;
-          const { data, error } = await this.db.from('priorities').select('id, label');
-          check(error, 'priorities');
-          const priorities = ((data ?? []) as Array<{ id: string; label: string }>).map((p) => ({ id: p.id, label: p.label }));
-          this.prioritiesCache = priorities;
-          return priorities;
+          if (!this.prioritiesCache) this.prioritiesCache = await this.db.priorities.findMany({ select: { id: true, label: true } });
+          return this.prioritiesCache;
      }
 
      /**
@@ -271,34 +301,32 @@ export class NokanRepository {
       * @returns The new board and its columns
       */
      async createBoard(title: string, columns: readonly string[]): Promise<{ board: BoardSummary; columns: ColumnRow[] }> {
-          const { data: board, error } = await this.db.from('boards').insert({ title, user_id: this.userId }).select('id, title').single();
-          check(error, 'boards insert');
-          const { data: team, error: teamError } = await this.db.from('teams').insert({ board_id: board!.id, name: title }).select('id').single();
-          check(teamError, 'teams insert');
-          const { error: memberError } = await this.db.from('team_members').insert({ team_id: team!.id, user_id: this.userId });
-          check(memberError, 'team_members insert');
-          const { data: cols, error: colError } = await this.db
-               .from('columns')
-               .insert(columns.map((t, order) => ({ board_id: board!.id, title: t, order })))
-               .select('id, title, order, board_id');
-          check(colError, 'columns insert');
+          const result = await this.db.$transaction(async (tx) => {
+               const board = await tx.boards.create({ data: { title, user_id: this.userId }, select: { id: true, title: true } });
+               const team = await tx.teams.create({ data: { board_id: board.id, name: title }, select: { id: true } });
+               await tx.team_members.create({ data: { team_id: team.id, user_id: this.userId } });
+               const cols = await tx.columns.createManyAndReturn({
+                    data: columns.map((t, order) => ({ board_id: board.id, title: t, order })),
+                    select: { id: true, title: true, order: true, board_id: true },
+               });
+               return { board, cols };
+          });
 
-          const summary: BoardSummary = { id: board!.id, title: board!.title, is_owner: true };
+          const summary: BoardSummary = { id: result.board.id, title: result.board.title ?? title, is_owner: true };
           this.boardsCache?.set(summary.id, summary);
-          return { board: summary, columns: ((cols ?? []) as ColumnRow[]).sort((a, b) => a.order - b.order) };
+          const cols = result.cols.map((c) => ({ id: c.id, title: c.title ?? '', order: c.order ?? 0, board_id: c.board_id ?? summary.id })).sort((a, b) => a.order - b.order);
+          return { board: summary, columns: cols };
      }
 
      /**
       * Lists top-level tasks on one or all accessible boards.
       *
       * @param f - Filters
-      * @returns Tasks, newest first
+      * @returns Tasks, most recently updated first
       */
      async listTasks(f: TaskFilters): Promise<TaskView[]> {
           const boards = await this.accessibleBoards();
-          let boardIds: string[];
-          if (f.boardId) boardIds = [(await this.requireBoard(f.boardId)).id];
-          else boardIds = [...boards.keys()];
+          const boardIds = f.boardId ? [(await this.requireBoard(f.boardId)).id] : [...boards.keys()];
           if (!boardIds.length) return [];
 
           let columnId = f.columnId;
@@ -307,16 +335,15 @@ export class NokanRepository {
                columnId = (await this.resolveColumn(f.boardId, { columnTitle: f.columnTitle })).id;
           }
 
-          let q = this.db.from('tasks').select(TASK_COLUMNS).in('board_id', boardIds).is('parent_id', null).order('updated_at', { ascending: false }).limit(f.limit);
-          if (columnId) q = q.eq('column_id', columnId);
-          if (f.agentTrack) q = q.eq('agent_track', f.agentTrack);
-          if (f.agentAutonomy) q = q.eq('agent_autonomy', f.agentAutonomy);
-          if (f.completed !== undefined) q = q.eq('completed', f.completed);
-          if (f.query) q = q.ilike('title', `%${f.query.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
+          const where: Prisma.tasksWhereInput = { board_id: { in: boardIds }, parent_id: null };
+          if (columnId) where.column_id = columnId;
+          if (f.agentTrack) where.agent_track = f.agentTrack;
+          if (f.agentAutonomy) where.agent_autonomy = f.agentAutonomy;
+          if (f.completed !== undefined) where.completed = f.completed;
+          if (f.query) where.title = { contains: f.query, mode: 'insensitive' };
 
-          const { data, error } = await q;
-          check(error, 'tasks list');
-          return this.toViews((data ?? []) as TaskRow[]);
+          const rows = await this.db.tasks.findMany({ where, select: TASK_SELECT, orderBy: { updated_at: 'desc' }, take: f.limit });
+          return this.toViews(rows.map(toRow));
      }
 
      /**
@@ -346,22 +373,25 @@ export class NokanRepository {
                if (parent.board_id !== boardId) throw new McpToolError('Zadanie nadrzędne jest na innej tablicy.');
                if (parent.parent_id) throw new McpToolError('Podzadanie nie może mieć własnych podzadań.');
           }
-          const payload: Record<string, unknown> = {
-               ...(await this.toColumns(boardId, input)),
-               board_id: boardId,
-               column_id: target.id,
-               description: input.description ?? '',
-               completed: input.completed ?? false,
-               sort_order: await this.nextSortOrder(target.id),
-               type: 'task',
-               created_by: this.userId,
-               parent_id: parentId ?? null,
-          };
-          if (payload.status_id === undefined) payload.status_id = (await this.listStatuses(boardId))[0]?.id ?? null;
+          const fields = await this.toColumns(boardId, input);
+          if (fields.status_id === undefined) fields.status_id = (await this.listStatuses(boardId))[0]?.id ?? null;
 
-          const { data, error } = await this.db.from('tasks').insert(payload).select(TASK_COLUMNS).single();
-          check(error, 'tasks insert');
-          return (await this.toViews([data as TaskRow]))[0];
+          const created = await this.db.tasks.create({
+               data: {
+                    ...fields,
+                    title: input.title,
+                    board_id: boardId,
+                    column_id: target.id,
+                    description: input.description ?? '',
+                    completed: input.completed ?? false,
+                    sort_order: await this.nextSortOrder(target.id),
+                    type: 'task',
+                    created_by: this.userId,
+                    parent_id: parentId ?? null,
+               } as Prisma.tasksUncheckedCreateInput,
+               select: TASK_SELECT,
+          });
+          return (await this.toViews([toRow(created)]))[0];
      }
 
      /**
@@ -376,9 +406,8 @@ export class NokanRepository {
           const row = await this.requireTaskRow(taskId);
           const updates = await this.toColumns(row.board_id, input);
           if (!Object.keys(updates).length) throw new McpToolError('Podaj przynajmniej jedno pole do zmiany.');
-          const { data, error } = await this.db.from('tasks').update(updates).eq('id', taskId).select(TASK_COLUMNS).single();
-          check(error, 'tasks update');
-          return (await this.toViews([data as TaskRow]))[0];
+          const updated = await this.db.tasks.update({ where: { id: taskId }, data: updates as Prisma.tasksUncheckedUpdateInput, select: TASK_SELECT });
+          return (await this.toViews([toRow(updated)]))[0];
      }
 
      /**
@@ -395,14 +424,12 @@ export class NokanRepository {
           const from = columns.find((c) => c.id === row.column_id)?.title ?? null;
           const target = await this.resolveColumn(row.board_id, column);
           if (target.id === row.column_id) return { task: (await this.toViews([row]))[0], from };
-          const { data, error } = await this.db
-               .from('tasks')
-               .update({ column_id: target.id, sort_order: await this.nextSortOrder(target.id) })
-               .eq('id', taskId)
-               .select(TASK_COLUMNS)
-               .single();
-          check(error, 'tasks move');
-          return { task: (await this.toViews([data as TaskRow]))[0], from };
+          const moved = await this.db.tasks.update({
+               where: { id: taskId },
+               data: { column_id: target.id, sort_order: await this.nextSortOrder(target.id) },
+               select: TASK_SELECT,
+          });
+          return { task: (await this.toViews([toRow(moved)]))[0], from };
      }
 
      /**
@@ -412,25 +439,19 @@ export class NokanRepository {
       */
      async listComments(taskId: string, limit = 20): Promise<Array<{ id: string; content: string; author: string; source: string; created_at: string }>> {
           await this.requireTaskRow(taskId);
-          const { data, error } = await this.db
-               .from('task_comments')
-               .select('id, content, created_at, user_id, source, author_email')
-               .eq('task_id', taskId)
-               .order('created_at', { ascending: false })
-               .limit(limit);
-          check(error, 'task_comments');
-          const rows = (data ?? []) as Array<{ id: string; content: string; created_at: string; user_id: string | null; source: string | null; author_email: string | null }>;
-          const users = await this.usersById(rows.map((r) => r.user_id));
-          return rows.reverse().map((r) => {
-               const user = r.user_id ? users.get(r.user_id) : undefined;
-               return {
-                    id: r.id,
-                    content: r.content,
-                    author: user?.name || user?.email || r.author_email || 'API',
-                    source: r.source ?? 'user',
-                    created_at: r.created_at,
-               };
+          const rows = await this.db.task_comments.findMany({
+               where: { task_id: taskId },
+               select: { id: true, content: true, created_at: true, source: true, author_email: true, users: { select: { name: true, email: true } } },
+               orderBy: { created_at: 'desc' },
+               take: limit,
           });
+          return rows.reverse().map((r) => ({
+               id: r.id,
+               content: r.content,
+               author: r.users?.name || r.users?.email || r.author_email || 'API',
+               source: r.source ?? 'user',
+               created_at: r.created_at ? r.created_at.toISOString() : '',
+          }));
      }
 
      /**
@@ -442,9 +463,7 @@ export class NokanRepository {
       */
      async addComment(taskId: string, content: string): Promise<{ id: string }> {
           await this.requireTaskRow(taskId);
-          const { data, error } = await this.db.from('task_comments').insert({ task_id: taskId, user_id: this.userId, content, source: 'mcp' }).select('id').single();
-          check(error, 'task_comments insert');
-          return { id: data!.id as string };
+          return this.db.task_comments.create({ data: { task_id: taskId, user_id: this.userId, content, source: 'mcp' }, select: { id: true } });
      }
 
      /**
@@ -455,13 +474,11 @@ export class NokanRepository {
       * @throws McpToolError when missing or not accessible
       */
      private async requireTaskRow(taskId: string): Promise<TaskRow> {
-          const { data, error } = await this.db.from('tasks').select(TASK_COLUMNS).eq('id', taskId).maybeSingle();
-          check(error, 'tasks get');
-          const row = data as TaskRow | null;
+          const row = await this.db.tasks.findUnique({ where: { id: taskId }, select: TASK_SELECT }).catch(() => null);
           if (!row || !(await this.accessibleBoards()).has(row.board_id)) {
                throw new McpToolError('Nie znaleziono zadania albo nie masz do niego dostępu.');
           }
-          return row;
+          return toRow(row);
      }
 
      /**
@@ -469,8 +486,8 @@ export class NokanRepository {
       * @returns sort_order placing a task at the end of the column
       */
      private async nextSortOrder(columnId: string): Promise<number> {
-          const { data } = await this.db.from('tasks').select('sort_order').eq('column_id', columnId).order('sort_order', { ascending: false }).limit(1).maybeSingle();
-          return ((data?.sort_order as number | null) ?? -1) + 1;
+          const agg = await this.db.tasks.aggregate({ where: { column_id: columnId }, _max: { sort_order: true } });
+          return (agg._max.sort_order ?? -1) + 1;
      }
 
      /**
@@ -483,6 +500,7 @@ export class NokanRepository {
      private async toColumns(boardId: string, input: TaskInput): Promise<Record<string, unknown>> {
           const out: Record<string, unknown> = {};
           for (const key of DIRECT_FIELDS) if (input[key] !== undefined) out[key] = input[key];
+          if (input.due_date !== undefined) out.due_date = parseDueDate(input.due_date);
 
           if (input.priority !== undefined) {
                if (input.priority === null) out.priority = null;
@@ -515,35 +533,20 @@ export class NokanRepository {
       * @throws McpToolError when no such user has access to the board
       */
      private async boardUserIdByEmail(boardId: string, email: string): Promise<string> {
-          const { data: user, error } = await this.db.from('users').select('id').eq('email', email.trim().toLowerCase()).maybeSingle();
-          check(error, 'users by email');
           const denied = new McpToolError('Ta osoba nie ma dostępu do tablicy (albo nie ma konta w Nokanie).');
+          const user = await this.db.users.findFirst({ where: { email: { equals: email.trim(), mode: 'insensitive' } }, select: { id: true } });
           if (!user) throw denied;
-          if (user.id === this.userId) return user.id as string;
+          if (user.id === this.userId) return user.id;
 
-          const { data: board } = await this.db.from('boards').select('user_id').eq('id', boardId).maybeSingle();
-          if (board?.user_id === user.id) return user.id as string;
-          const { data: memberships } = await this.db.from('team_members').select('team_id').eq('user_id', user.id);
-          const teamIds = ((memberships ?? []) as Array<{ team_id: string }>).map((m) => m.team_id);
-          if (!teamIds.length) throw denied;
-          const [{ data: teams }, { data: links }] = await Promise.all([
-               this.db.from('teams').select('id').in('id', teamIds).eq('board_id', boardId),
-               this.db.from('team_boards').select('team_id').in('team_id', teamIds).eq('board_id', boardId),
+          const [board, membership] = await Promise.all([
+               this.db.boards.findFirst({ where: { id: boardId, user_id: user.id }, select: { id: true } }),
+               this.db.team_members.findFirst({
+                    where: { user_id: user.id, teams: { OR: [{ board_id: boardId }, { team_boards: { some: { board_id: boardId } } }] } },
+                    select: { id: true },
+               }),
           ]);
-          if (!teams?.length && !links?.length) throw denied;
-          return user.id as string;
-     }
-
-     /**
-      * @param ids - User ids (nulls ignored)
-      * @returns Users keyed by id
-      */
-     private async usersById(ids: Array<string | null>): Promise<Map<string, { id: string; name: string | null; email: string }>> {
-          const unique = [...new Set(ids.filter((id): id is string => !!id))];
-          if (!unique.length) return new Map();
-          const { data, error } = await this.db.from('users').select('id, name, email').in('id', unique);
-          check(error, 'users');
-          return new Map(((data ?? []) as Array<{ id: string; name: string | null; email: string }>).map((u) => [u.id, { id: u.id, name: u.name ?? null, email: u.email }]));
+          if (!board && !membership) throw denied;
+          return user.id;
      }
 
      /**
@@ -556,17 +559,17 @@ export class NokanRepository {
           if (!rows.length) return [];
           const boards = await this.accessibleBoards();
           const boardIds = [...new Set(rows.map((r) => r.board_id))];
-          const [columnsRes, statusesRes, priorities, users] = await Promise.all([
-               this.db.from('columns').select('id, title').in('board_id', boardIds),
-               this.db.from('statuses').select('id, label').in('board_id', boardIds),
+          const userIds = [...new Set(rows.map((r) => r.user_id).filter((id): id is string => !!id))];
+          const [columnRows, statusRows, priorities, userRows] = await Promise.all([
+               this.db.columns.findMany({ where: { board_id: { in: boardIds } }, select: { id: true, title: true } }),
+               this.db.statuses.findMany({ where: { board_id: { in: boardIds } }, select: { id: true, label: true } }),
                this.listPriorities(),
-               this.usersById(rows.map((r) => r.user_id)),
+               userIds.length ? this.db.users.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true, email: true } }) : Promise.resolve([]),
           ]);
-          check(columnsRes.error, 'columns');
-          check(statusesRes.error, 'statuses');
-          const columns = new Map<string, string>(((columnsRes.data ?? []) as Array<{ id: string; title: string }>).map((c) => [c.id, c.title]));
-          const statuses = new Map<string, string>(((statusesRes.data ?? []) as Array<{ id: string; label: string }>).map((s) => [s.id, s.label]));
+          const columns = new Map(columnRows.map((c) => [c.id, c.title ?? '']));
+          const statuses = new Map(statusRows.map((s) => [s.id, s.label]));
           const priorityLabels = new Map(priorities.map((p) => [p.id, p.label]));
+          const users = new Map(userRows.map((u) => [u.id, { id: u.id, name: u.name ?? null, email: u.email }]));
 
           return rows.map((r) => ({
                id: r.id,
@@ -585,7 +588,7 @@ export class NokanRepository {
                agent_goal: r.agent_goal ?? null,
                agent_context: r.agent_context ?? null,
                definition_of_done: r.definition_of_done ?? null,
-               estimate_hours: r.estimate_hours === null || r.estimate_hours === undefined ? null : Number(r.estimate_hours),
+               estimate_hours: r.estimate_hours ?? null,
                agent_output_url: r.agent_output_url ?? null,
                created_at: r.created_at,
                updated_at: r.updated_at,
