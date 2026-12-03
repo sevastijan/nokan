@@ -1,35 +1,31 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getSupabaseAdmin } from '@/app/lib/supabase';
-import { getSessionUser, isOwner } from '@/app/lib/server/session-user';
-import { NokanRepository } from '@/app/lib/mcp/repository';
+/**
+ * GET /api/slack/integration?boardId=: the board's Slack integration without
+ * its access token, or { integration: null }. Needs access to the board.
+ *
+ * @module app/api/slack/integration
+ */
+
+import { NextRequest } from 'next/server';
+import { withUser } from '@/server/http/route';
+import { assertBoardAccess } from '@/server/auth/access';
+import { badRequest } from '@/server/rpc/errors';
+import { serialize } from '@/server/db/serialize';
 
 export const dynamic = 'force-dynamic';
 
 /** Columns safe to send to the browser; the bot access token never leaves the server. */
-const PUBLIC_COLUMNS = 'id, board_id, channel_id, channel_name, workspace_name, team_id, created_by, active, created_at';
+const PUBLIC_COLUMNS = { id: true, board_id: true, channel_id: true, channel_name: true, workspace_name: true, team_id: true, created_by: true, active: true, created_at: true } as const;
 
 /**
- * GET ?boardId=...: the board's Slack integration without its access token,
- * or { integration: null } when the board has none.
+ * @param request - Incoming request
+ * @returns { integration }
  */
 export async function GET(request: NextRequest) {
-     const user = await getSessionUser();
-     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-     const boardId = request.nextUrl.searchParams.get('boardId');
-     if (!boardId) return NextResponse.json({ error: 'Missing boardId' }, { status: 400 });
-
-     const db = getSupabaseAdmin();
-     if (!isOwner(user)) {
-          try {
-               await new NokanRepository(db, user.id).requireBoard(boardId);
-          } catch {
-               return NextResponse.json({ error: 'Board not found' }, { status: 404 });
-          }
-     }
-
-     const { data, error } = await db.from('slack_integrations').select(PUBLIC_COLUMNS).eq('board_id', boardId).maybeSingle();
-     if (error) return NextResponse.json({ error: 'Database error' }, { status: 500 });
-
-     return NextResponse.json({ integration: data ?? null });
+     return withUser('slack/integration', async ({ db, user }) => {
+          const boardId = request.nextUrl.searchParams.get('boardId');
+          if (!boardId) throw badRequest('Missing boardId');
+          await assertBoardAccess(db, user, boardId);
+          const row = await db.slack_integrations.findUnique({ where: { board_id: boardId }, select: PUBLIC_COLUMNS });
+          return { integration: row ? serialize('slack_integrations', row) : null };
+     });
 }

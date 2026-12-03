@@ -1,6 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getSupabaseAdmin } from '@/app/lib/supabase';
-import { getSessionUser, isOwner } from '@/app/lib/server/session-user';
+/**
+ * Workspace settings (Slack app credentials). Everyone signed in may read;
+ * secrets are returned to owners only. Owners write.
+ *
+ * @module app/api/app-settings
+ */
+
+import { NextRequest } from 'next/server';
+import { withUser } from '@/server/http/route';
+import { isOwner } from '@/server/auth/current-user';
+import { badRequest, forbidden } from '@/server/rpc/errors';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,42 +19,30 @@ const SECRET_KEYS = new Set(['slack_client_secret']);
 const WRITABLE_KEYS = new Set(['slack_client_id', 'slack_client_secret']);
 
 /**
- * GET: workspace settings as a key/value map.
- * Secret values are returned to owners only; for others they are blanked.
+ * @returns { settings: { [key]: value } } with secrets blanked for non-owners
  */
 export async function GET() {
-     const user = await getSessionUser();
-     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-     const { data, error } = await getSupabaseAdmin().from('app_settings').select('key, value');
-     if (error) return NextResponse.json({ error: 'Database error' }, { status: 500 });
-
-     const owner = isOwner(user);
-     const settings: Record<string, string> = {};
-     for (const row of (data ?? []) as Array<{ key: string; value: string }>) {
-          settings[row.key] = SECRET_KEYS.has(row.key) && !owner ? '' : row.value;
-     }
-     return NextResponse.json({ settings });
+     return withUser('app-settings', async ({ db, user }) => {
+          const rows = await db.app_settings.findMany({ select: { key: true, value: true } });
+          const owner = isOwner(user);
+          const settings: Record<string, string> = {};
+          for (const row of rows) settings[row.key] = SECRET_KEYS.has(row.key) && !owner ? '' : (row.value ?? '');
+          return { settings };
+     });
 }
 
 /**
- * PUT: upsert one setting. Owners only.
- * Body: { key: string, value: string }
+ * @param request - Incoming request (JSON: { key, value })
+ * @returns { success: true }
  */
 export async function PUT(request: NextRequest) {
-     const user = await getSessionUser();
-     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-     if (!isOwner(user)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-
-     const body = (await request.json().catch(() => null)) as { key?: unknown; value?: unknown } | null;
-     const key = typeof body?.key === 'string' ? body.key : '';
-     const value = typeof body?.value === 'string' ? body.value : '';
-     if (!WRITABLE_KEYS.has(key)) return NextResponse.json({ error: 'Unknown setting' }, { status: 400 });
-
-     const { error } = await getSupabaseAdmin()
-          .from('app_settings')
-          .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: 'key' });
-     if (error) return NextResponse.json({ error: 'Database error' }, { status: 500 });
-
-     return NextResponse.json({ success: true });
+     return withUser('app-settings', async ({ db, user }) => {
+          if (!isOwner(user)) throw forbidden();
+          const body = (await request.json().catch(() => null)) as { key?: unknown; value?: unknown } | null;
+          const key = typeof body?.key === 'string' ? body.key : '';
+          const value = typeof body?.value === 'string' ? body.value : '';
+          if (!WRITABLE_KEYS.has(key)) throw badRequest('Unknown setting');
+          await db.app_settings.upsert({ where: { key }, update: { value, updated_at: new Date() }, create: { key, value } });
+          return { success: true };
+     });
 }

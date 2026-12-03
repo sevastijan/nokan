@@ -1,73 +1,36 @@
+/**
+ * GET /api/slack/install?boardId=: starts the Slack app install for a board. Owners only.
+ *
+ * @module app/api/slack/install
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/lib/auth';
-import { createClient } from '@supabase/supabase-js';
+import { withUser } from '@/server/http/route';
+import { isOwner } from '@/server/auth/current-user';
+import { createState } from '@/server/http/signedState';
+import { RpcError, badRequest, forbidden } from '@/server/rpc/errors';
+import { getAppUrl } from '@/app/lib/oauth/config';
 
 export const dynamic = 'force-dynamic';
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://nokan.nkdlab.space';
-
-function getServiceSupabase() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SERVICE_ROLE_KEY!,
-  );
-}
-
+/**
+ * @param request - Incoming request
+ * @returns Redirect to Slack's consent screen
+ */
 export async function GET(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+     return withUser('slack/install', async ({ db, user }) => {
+          if (!isOwner(user)) throw forbidden();
+          const boardId = request.nextUrl.searchParams.get('boardId');
+          if (!boardId) throw badRequest('Missing boardId');
+          const setting = await db.app_settings.findUnique({ where: { key: 'slack_client_id' } });
+          if (!setting?.value) throw new RpcError(500, 'Slack App not configured');
 
-    const { searchParams } = new URL(request.url);
-    const boardId = searchParams.get('boardId');
-    if (!boardId) {
-      return NextResponse.json({ error: 'Missing boardId' }, { status: 400 });
-    }
-
-    const supabase = getServiceSupabase();
-
-    // Check user role
-    const { data: user } = await supabase
-      .from('users')
-      .select('role')
-      .eq('email', session.user.email)
-      .single();
-
-    if (!user || user.role !== 'OWNER') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    // Read Slack client ID from app settings
-    const { data: setting } = await supabase
-      .from('app_settings')
-      .select('value')
-      .eq('key', 'slack_client_id')
-      .single();
-
-    if (!setting?.value) {
-      return NextResponse.json(
-        { error: 'Slack App not configured' },
-        { status: 500 },
-      );
-    }
-
-    const clientId = setting.value;
-    const state = Buffer.from(JSON.stringify({ boardId })).toString('base64');
-    const redirectUri = encodeURIComponent(`${APP_URL}/api/slack/callback`);
-
-    const slackUrl =
-      `https://slack.com/oauth/v2/authorize` +
-      `?client_id=${clientId}` +
-      `&scope=chat:write,channels:read,groups:read,incoming-webhook` +
-      `&redirect_uri=${redirectUri}` +
-      `&state=${state}`;
-
-    return NextResponse.redirect(slackUrl);
-  } catch (error) {
-    console.error('[slack/install] error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+          const params = new URLSearchParams({
+               client_id: setting.value,
+               scope: 'chat:write,channels:read,groups:read,incoming-webhook',
+               redirect_uri: `${getAppUrl()}/api/slack/callback`,
+               state: createState({ boardId, userId: user.id }),
+          });
+          return NextResponse.redirect(`https://slack.com/oauth/v2/authorize?${params}`);
+     });
 }
