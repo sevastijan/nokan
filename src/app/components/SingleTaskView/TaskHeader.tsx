@@ -1,241 +1,200 @@
 'use client';
 
-import { ChangeEvent, KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react';
-import { motion } from 'framer-motion';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FiLink2, FiX, FiSave, FiCheckSquare, FiCornerDownRight } from 'react-icons/fi';
-import { FaLayerGroup, FaFire } from 'react-icons/fa';
-import TaskCompletionToggle from './TaskCompletionToggle';
+import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
+import { Bug, Check, ChevronDown, CircleAlert, CornerDownRight, Layers, Link2, Loader2, MoreHorizontal, SquareCheck, Trash2, X } from 'lucide-react';
+import { IconButton, TaskKey } from '@/components/ui';
+import { cn } from '@/lib/utils';
 import { TaskType } from '@/app/types/globalTypes';
+import ConfirmDialog from './ConfirmDialog';
+
+/** Autosave state shown next to the breadcrumbs. */
+export type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
 
 interface TaskHeaderProps {
      isNewTask: boolean;
      taskId?: string;
      boardId?: string;
-     title: string;
-     onTitleChange: (e: ChangeEvent<HTMLInputElement>) => void;
-     onTitleKeyDown: (e: ReactKeyboardEvent<HTMLInputElement>) => void;
-     hasUnsavedChanges: boolean;
-     saving: boolean;
+     /** Board name shown as the first crumb. */
+     boardTitle?: string;
+     /** Task title, used in the delete confirmation. */
+     title?: string;
+     saveState: SaveState;
      onCopyLink: () => void;
      onClose: () => void;
-     titleInputRef: RefObject<HTMLInputElement | null>;
-     completed?: boolean;
-     onCompletionToggle?: (completed: boolean) => void;
-     completionDisabled?: boolean;
-     completionDisabledTooltip?: string;
+     /** Deletes the task; the menu entry is hidden when omitted. */
+     onDelete?: () => void;
      taskType?: TaskType;
      onTypeChange?: (type: TaskType) => void;
      canChangeType?: boolean;
      isSubtask?: boolean;
 }
 
-import { useState, useRef, useEffect } from 'react';
-
-const TypeIcon = ({ type }: { type: string }) => {
-     switch (type) {
-          case 'story': return <FaLayerGroup className="w-3 h-3 text-accent-text" />;
-          case 'bug': return <FaFire className="w-3 h-3 text-danger" />;
-          case 'subtask': return <FiCornerDownRight className="w-3 h-3 text-warning" />;
-          default: return <FiCheckSquare className="w-3 h-3 text-fg-muted" />;
-     }
+const TYPE_META: Record<TaskType | 'subtask', { label: string; Icon: typeof SquareCheck; tone: string }> = {
+     task: { label: 'Zadanie', Icon: SquareCheck, tone: 'text-fg-muted' },
+     story: { label: 'Story', Icon: Layers, tone: 'text-info' },
+     bug: { label: 'Błąd', Icon: Bug, tone: 'text-danger' },
+     subtask: { label: 'Podzadanie', Icon: CornerDownRight, tone: 'text-fg-muted' },
 };
 
-const TYPE_OPTIONS: { value: TaskType; label: string; icon: typeof FiCheckSquare }[] = [
-     { value: 'task', label: 'Task', icon: FiCheckSquare },
-     { value: 'story', label: 'Story', icon: FaLayerGroup as unknown as typeof FiCheckSquare },
-     { value: 'bug', label: 'Bug', icon: FaFire as unknown as typeof FiCheckSquare },
-];
+const TYPE_OPTIONS: TaskType[] = ['task', 'story', 'bug'];
 
-const TypeDropdown = ({ type, onChange, disabled }: { type: TaskType; onChange: (t: TaskType) => void; disabled: boolean }) => {
-     const [open, setOpen] = useState(false);
-     const ref = useRef<HTMLDivElement>(null);
+const menuItemClass = (focus: boolean, danger = false) =>
+     cn(
+          'flex w-full items-center gap-2 px-3 py-1.5 text-left text-body [&_svg]:size-4',
+          focus && 'bg-bg-hover',
+          danger ? 'text-danger' : 'text-fg',
+     );
 
-     useEffect(() => {
-          if (!open) return;
-          const handleClick = (e: MouseEvent) => {
-               if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-          };
-          const handleKey = (e: KeyboardEvent) => {
-               if (e.key === 'Escape') setOpen(false);
-          };
-          const timer = setTimeout(() => {
-               document.addEventListener('mousedown', handleClick, true);
-               document.addEventListener('keydown', handleKey);
-          }, 10);
-          return () => { clearTimeout(timer); document.removeEventListener('mousedown', handleClick, true); document.removeEventListener('keydown', handleKey); };
-     }, [open]);
-
-     const current = TYPE_OPTIONS.find((o) => o.value === type) || TYPE_OPTIONS[0];
-
+/**
+ * Quiet autosave indicator ("Zapisywanie…", "Zapisano", "Nie zapisano").
+ *
+ * @param props.state - Current {@link SaveState}.
+ */
+const SaveIndicator = ({ state }: { state: SaveState }) => {
+     if (state === 'idle') return null;
+     const content = {
+          pending: { icon: null, text: 'Niezapisane zmiany', tone: 'text-fg-subtle' },
+          saving: { icon: <Loader2 className="size-3.5 animate-spin" strokeWidth={1.75} />, text: 'Zapisywanie…', tone: 'text-fg-subtle' },
+          saved: { icon: <Check className="size-3.5" strokeWidth={2} />, text: 'Zapisano', tone: 'text-fg-subtle' },
+          error: { icon: <CircleAlert className="size-3.5" strokeWidth={1.75} />, text: 'Nie zapisano', tone: 'text-danger' },
+     }[state];
      return (
-          <div className="relative" ref={ref}>
-               <button
-                    onClick={(e) => { e.stopPropagation(); if (!disabled) setOpen((p) => !p); }}
-                    className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-muted transition ${disabled ? 'opacity-50' : 'hover:bg-bg-hover/30 cursor-pointer'}`}
-               >
-                    <TypeIcon type={type} />
-                    {current.label}
-               </button>
-               {open && (
-                    <div className="absolute left-0 top-full mt-1 bg-bg-raised border border-border rounded-lg shadow-xl z-[100] py-1 min-w-[120px]">
-                         {TYPE_OPTIONS.map((opt) => (
-                              <button
-                                   key={opt.value}
-                                   onClick={(e) => { e.stopPropagation(); onChange(opt.value); setOpen(false); }}
-                                   className={`w-full px-3 py-2 flex items-center gap-2 text-xs transition-colors ${
-                                        opt.value === type ? 'bg-bg-active/60 text-fg' : 'text-fg-muted hover:bg-bg-hover/30 hover:text-fg'
-                                   }`}
-                              >
-                                   <TypeIcon type={opt.value} />
-                                   {opt.label}
-                              </button>
-                         ))}
-                    </div>
-               )}
-          </div>
+          <span role="status" aria-live="polite" className={cn('inline-flex items-center gap-1 text-caption', content.tone)}>
+               {content.icon}
+               {content.text}
+          </span>
      );
 };
 
+/**
+ * Top bar of the task view: breadcrumbs (board, type, key), autosave state and actions
+ * (copy link, more, close). The title itself lives in the body.
+ *
+ * @param props - {@link TaskHeaderProps}.
+ * @returns The 52px header bar.
+ */
 const TaskHeader = ({
      isNewTask,
      taskId,
      boardId,
+     boardTitle,
      title,
-     onTitleChange,
-     onTitleKeyDown,
-     hasUnsavedChanges,
-     saving,
+     saveState,
      onCopyLink,
      onClose,
-     titleInputRef,
-     completed,
-     onCompletionToggle,
-     completionDisabled,
-     completionDisabledTooltip,
-     taskType,
+     onDelete,
+     taskType = 'task',
      onTypeChange,
      canChangeType = true,
      isSubtask,
 }: TaskHeaderProps) => {
      const { t } = useTranslation();
+     const [confirmDelete, setConfirmDelete] = useState(false);
+     const meta = TYPE_META[isSubtask ? 'subtask' : taskType];
+     const typeEditable = Boolean(onTypeChange && !isSubtask && !isNewTask);
+
+     const typeLabel = (
+          <>
+               <meta.Icon className={cn('size-4', meta.tone)} strokeWidth={1.75} />
+               <span>{meta.label}</span>
+          </>
+     );
+
      return (
-          <div className="relative">
-
-               <div className="relative px-4 py-3 md:px-6 md:py-4 border-b border-border/50">
-                    {isNewTask ? (
-                         /* New task: title + close on same line */
-                         <div className="flex items-center gap-3">
-                              <input
-                                   ref={titleInputRef}
-                                   type="text"
-                                   className="flex-1 min-w-0 bg-transparent text-lg md:text-xl font-semibold text-fg placeholder:text-fg-subtle focus:outline-none"
-                                   placeholder={t('task.titlePlaceholder')}
-                                   value={title}
-                                   onChange={onTitleChange}
-                                   onKeyDown={onTitleKeyDown}
-                              />
-                              <button
-                                   onClick={onClose}
-                                   className="p-2 rounded-lg text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition shrink-0"
-                                   title={t('common.close')}
-                              >
-                                   <FiX className="w-5 h-5" />
-                              </button>
-                         </div>
-                    ) : (
-                    <>
-                    {/* Top row: Badge + Actions */}
-                    <div className="flex items-center justify-between mb-2 md:mb-3">
-                         <div className="flex items-center gap-2">
-                              {isNewTask ? null : (
-                                   <div className="inline-flex items-center bg-bg-active/60 backdrop-blur-sm rounded-lg border border-border-control/50">
-                                        {/* Type selector */}
-                                        {taskType && !isSubtask && onTypeChange ? (
-                                             <TypeDropdown type={taskType} onChange={onTypeChange} disabled={!canChangeType} />
-                                        ) : taskType ? (
-                                             <span className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-fg-muted">
-                                                  <TypeIcon type={isSubtask ? 'subtask' : taskType} />
-                                                  {isSubtask ? t('taskMeta.subtask') : taskType === 'story' ? 'Story' : taskType === 'bug' ? 'Bug' : 'Task'}
-                                             </span>
-                                        ) : null}
-
-                                        {/* Separator */}
-                                        {taskId && <div className="w-px h-4 bg-bg-active/50" />}
-
-                                        {/* Task ID */}
-                                        {taskId && (
-                                             <span className="px-2.5 py-1.5 text-xs font-mono text-fg-muted">
-                                                  #{taskId.slice(-6).toUpperCase()}
-                                             </span>
-                                        )}
-                                   </div>
-                              )}
-
-                              {/* Unsaved changes indicator */}
-                              {hasUnsavedChanges && !saving && !isNewTask && (
-                                   <motion.div
-                                        initial={{ opacity: 0, x: -10 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        className="flex items-center gap-1.5 md:gap-2 bg-amber-500/10 border border-amber-500/30 px-2 py-1 md:px-3 md:py-1.5 rounded-lg"
-                                   >
-                                        <FiSave className="w-3.5 h-3.5 text-warning" />
-                                        <span className="hidden sm:inline text-xs text-warning font-medium">{t('task.unsavedChanges')}</span>
-                                        <span className="w-1.5 h-1.5 bg-amber-400 rounded-full animate-pulse" />
-                                   </motion.div>
-                              )}
-
-                              {saving && (
-                                   <motion.div
-                                        initial={{ opacity: 0 }}
-                                        animate={{ opacity: 1 }}
-                                        className="flex items-center gap-2 text-fg-muted"
-                                   >
-                                        <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                                             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                                        </svg>
-                                        <span className="text-xs">{t('task.saving')}</span>
-                                   </motion.div>
-                              )}
-                         </div>
-
-                         <div className="flex items-center gap-1">
-                              {!isNewTask && taskId && boardId && (
-                                   <button
-                                        onClick={onCopyLink}
-                                        className="p-2 rounded-lg text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition-all duration-200"
-                                        title={t('task.copyLink')}
-                                   >
-                                        <FiLink2 className="w-4 h-4" />
-                                   </button>
-                              )}
-                              <button
-                                   onClick={onClose}
-                                   className="p-2 rounded-lg text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition-all duration-200"
-                                   title={t('common.close')}
-                              >
-                                   <FiX className="w-5 h-5" />
-                              </button>
-                         </div>
-                    </div>
-
-                    {/* Title input */}
-                    <div className="flex items-center">
-                         <input
-                              ref={titleInputRef}
-                              type="text"
-                              className="flex-1 min-w-0 bg-transparent text-lg md:text-xl font-semibold text-fg placeholder:text-fg-subtle focus:outline-none transition-colors"
-                              placeholder={t('task.titlePlaceholder')}
-                              value={title}
-                              onChange={onTitleChange}
-                              onKeyDown={onTitleKeyDown}
-                         />
-                    </div>
-                    </>
+          <header className="flex h-topbar shrink-0 items-center gap-2 border-b border-border-subtle px-3 md:px-5">
+               <nav aria-label="Ścieżka" className="flex min-w-0 items-center gap-1.5 text-small text-fg-muted">
+                    {boardTitle && (
+                         <>
+                              <span className="truncate">{boardTitle}</span>
+                              <span aria-hidden className="text-fg-subtle">/</span>
+                         </>
                     )}
-               </div>
-          </div>
+                    {isNewTask ? (
+                         <span className="text-fg">{t('task.newTask', 'Nowe zadanie')}</span>
+                    ) : typeEditable ? (
+                         <Menu as="div" className="relative">
+                              <MenuButton
+                                   disabled={!canChangeType}
+                                   title={!canChangeType ? 'Story z podzadaniami nie może zmienić typu' : 'Zmień typ'}
+                                   className="inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 text-fg transition-colors hover:bg-bg-hover disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                              >
+                                   {typeLabel}
+                                   {canChangeType && <ChevronDown className="size-3.5 text-fg-subtle" strokeWidth={1.75} />}
+                              </MenuButton>
+                              <MenuItems anchor="bottom start" className="z-[60] mt-1 w-44 rounded-lg bg-bg-raised py-1 shadow-overlay focus:outline-none">
+                                   {TYPE_OPTIONS.map((type) => {
+                                        const option = TYPE_META[type];
+                                        return (
+                                             <MenuItem key={type}>
+                                                  {({ focus }) => (
+                                                       <button type="button" onClick={() => type !== taskType && onTypeChange?.(type)} className={menuItemClass(focus)}>
+                                                            <option.Icon className={option.tone} strokeWidth={1.75} />
+                                                            <span className="flex-1">{option.label}</span>
+                                                            {type === taskType && <Check className="text-accent-text" strokeWidth={2} />}
+                                                       </button>
+                                                  )}
+                                             </MenuItem>
+                                        );
+                                   })}
+                              </MenuItems>
+                         </Menu>
+                    ) : (
+                         <span className="inline-flex items-center gap-1.5 px-1.5 text-fg">{typeLabel}</span>
+                    )}
+                    {taskId && !isNewTask && <TaskKey>{taskId.slice(-6).toUpperCase()}</TaskKey>}
+               </nav>
+
+               {!isNewTask && (
+                    <span className="ml-2 hidden sm:inline-flex">
+                         <SaveIndicator state={saveState} />
+                    </span>
+               )}
+
+               <span className="flex-1" />
+
+               {!isNewTask && taskId && boardId && <IconButton aria-label={t('task.copyLink')} icon={<Link2 />} onClick={onCopyLink} />}
+
+               {!isNewTask && onDelete && (
+                    <Menu as="div" className="relative">
+                         <MenuButton
+                              aria-label="Więcej akcji"
+                              className="inline-flex size-control items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-bg-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+                         >
+                              <MoreHorizontal className="size-4" strokeWidth={1.75} />
+                         </MenuButton>
+                         <MenuItems anchor="bottom end" className="z-[60] mt-1 w-48 rounded-lg bg-bg-raised py-1 shadow-overlay focus:outline-none">
+                              <MenuItem>
+                                   {({ focus }) => (
+                                        <button type="button" onClick={() => setConfirmDelete(true)} className={menuItemClass(focus, true)}>
+                                             <Trash2 strokeWidth={1.75} />
+                                             {t('common.delete')}
+                                        </button>
+                                   )}
+                              </MenuItem>
+                         </MenuItems>
+                    </Menu>
+               )}
+
+               <IconButton aria-label={t('common.close')} icon={<X />} onClick={onClose} />
+
+               {onDelete && (
+                    <ConfirmDialog
+                         isOpen={confirmDelete}
+                         title={t('task.deleteTitle')}
+                         message={t('task.deleteConfirm', { title: title ?? '' })}
+                         confirmText={t('common.delete')}
+                         cancelText={t('common.cancel')}
+                         type="danger"
+                         onConfirm={() => {
+                              setConfirmDelete(false);
+                              onDelete();
+                         }}
+                         onCancel={() => setConfirmDelete(false)}
+                    />
+               )}
+          </header>
      );
 };
 

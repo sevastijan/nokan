@@ -1,6 +1,6 @@
 import { EndpointBuilder, BaseQueryFn } from '@reduxjs/toolkit/query';
 import { getSupabase } from '@/app/lib/supabase';
-import { Task, TaskDetail, Attachment, User } from '@/app/types/globalTypes';
+import { Task, TaskDetail, Attachment, User, AgentTrack, AgentAutonomy } from '@/app/types/globalTypes';
 import { pickSnapshotFields, diffFields } from './taskSnapshotEndpoints';
 import { triggerSlackNotification } from '@/app/lib/slackNotification';
 
@@ -31,6 +31,13 @@ interface RawTask {
      parent_id?: string | null;
      bug_url?: string | null;
      bug_scenario?: string | null;
+     agent_track?: string | null;
+     agent_autonomy?: string | null;
+     agent_goal?: string | null;
+     agent_context?: string | null;
+     definition_of_done?: string | null;
+     estimate_hours?: number | string | null;
+     agent_output_url?: string | null;
 }
 
 interface RawCollaborator {
@@ -559,6 +566,13 @@ export const taskEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, stri
                          parent_id: rawTask.parent_id ?? null,
                          bug_url: rawTask.bug_url ?? null,
                          bug_scenario: rawTask.bug_scenario ?? null,
+                         agent_track: (rawTask.agent_track as AgentTrack | null) ?? null,
+                         agent_autonomy: (rawTask.agent_autonomy as AgentAutonomy | null) ?? null,
+                         agent_goal: rawTask.agent_goal ?? null,
+                         agent_context: rawTask.agent_context ?? null,
+                         definition_of_done: rawTask.definition_of_done ?? null,
+                         estimate_hours: rawTask.estimate_hours != null ? Number(rawTask.estimate_hours) : null,
+                         agent_output_url: rawTask.agent_output_url ?? null,
                     };
 
                     return { data: result };

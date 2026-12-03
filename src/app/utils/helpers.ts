@@ -157,6 +157,9 @@ export type UpdatableTask = {
      status_id?: string | null;
 };
 
+/** Agent brief columns saved together with the rest of the task. */
+const AGENT_BRIEF_KEYS = ['agent_track', 'agent_autonomy', 'agent_goal', 'agent_context', 'definition_of_done', 'estimate_hours', 'agent_output_url'] as const;
+
 export function pickUpdatable(task: TaskDetail): Partial<TaskDetail> {
      const result: Partial<TaskDetail> = {};
 
@@ -206,6 +209,12 @@ export function pickUpdatable(task: TaskDetail): Partial<TaskDetail> {
 
      if (task.bug_scenario !== undefined) {
           result.bug_scenario = task.bug_scenario;
+     }
+
+     for (const key of AGENT_BRIEF_KEYS) {
+          if (task[key] !== undefined) {
+               (result as Record<string, unknown>)[key] = task[key];
+          }
      }
 
      return result;
