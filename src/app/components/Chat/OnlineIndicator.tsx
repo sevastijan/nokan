@@ -11,8 +11,8 @@ const OnlineIndicator = ({ isOnline, size = 'sm', className = '' }: OnlineIndica
 
 	return (
 		<span
-			className={`${sizeClasses} rounded-full border-2 border-slate-900 ${
-				isOnline ? 'bg-green-500' : 'bg-slate-600'
+			className={`${sizeClasses} rounded-full border-2 border-border-subtle ${
+				isOnline ? 'bg-green-500' : 'bg-bg-active'
 			} ${className}`}
 		/>
 	);

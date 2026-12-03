@@ -34,11 +34,11 @@ interface TaskPropertiesGridProps {
 
 const TaskPropertiesGrid = ({ selectedAssignees, availableUsers, onAssigneesChange, selectedPriority, onPriorityChange, columns, localColumnId, onColumnChange, hideAssignees }: TaskPropertiesGridProps) => {
      return (
-          <div className="bg-slate-800/40 rounded-xl border border-slate-700/50 p-3 md:p-4 space-y-3 md:space-y-4">
+          <div className="bg-bg-raised/40 rounded-xl border border-border/50 p-3 md:p-4 space-y-3 md:space-y-4">
                {/* Section Header */}
-               <div className="flex items-center gap-2 pb-2 border-b border-slate-700/30">
+               <div className="flex items-center gap-2 pb-2 border-b border-border/30">
                     <div className="w-1 h-4 bg-gradient-to-b from-accent to-accent rounded-full" />
-                    <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Właściwości</h3>
+                    <h3 className="text-xs font-semibold text-fg-muted uppercase tracking-wider">Właściwości</h3>
                </div>
 
                {/* Properties Grid */}
@@ -48,7 +48,7 @@ const TaskPropertiesGrid = ({ selectedAssignees, availableUsers, onAssigneesChan
                          <div className="md:col-span-1">
                               <div className="flex items-center gap-2 mb-2">
                                    <FiUsers className="w-3.5 h-3.5 text-accent-text" />
-                                   <span className="text-xs text-slate-400">Przypisani</span>
+                                   <span className="text-xs text-fg-muted">Przypisani</span>
                               </div>
                               <UserSelector selectedUsers={selectedAssignees} availableUsers={availableUsers} onUsersChange={onAssigneesChange} label="" />
                          </div>
@@ -57,8 +57,8 @@ const TaskPropertiesGrid = ({ selectedAssignees, availableUsers, onAssigneesChan
                     {/* Priority */}
                     <div className="md:col-span-1">
                          <div className="flex items-center gap-2 mb-2">
-                              <FiFlag className="w-3.5 h-3.5 text-orange-400" />
-                              <span className="text-xs text-slate-400">Priorytet</span>
+                              <FiFlag className="w-3.5 h-3.5 text-warning" />
+                              <span className="text-xs text-fg-muted">Priorytet</span>
                          </div>
                          <PrioritySelector selectedPriority={selectedPriority} onChange={onPriorityChange} />
                     </div>
@@ -66,8 +66,8 @@ const TaskPropertiesGrid = ({ selectedAssignees, availableUsers, onAssigneesChan
                     {/* Column */}
                     <div className="md:col-span-1">
                          <div className="flex items-center gap-2 mb-2">
-                              <FiColumns className="w-3.5 h-3.5 text-cyan-400" />
-                              <span className="text-xs text-slate-400">Kolumna</span>
+                              <FiColumns className="w-3.5 h-3.5 text-info" />
+                              <span className="text-xs text-fg-muted">Kolumna</span>
                          </div>
                          <ColumnSelector columns={columns} value={localColumnId} onChange={onColumnChange} />
                     </div>

@@ -92,14 +92,14 @@ function SnapshotEntry({
      }, [snapshot.created_at, dateFnsLocale]);
 
      return (
-          <div className="bg-slate-800/60 rounded-lg border border-slate-700/40 overflow-hidden">
+          <div className="bg-bg-raised/60 rounded-lg border border-border/40 overflow-hidden">
                <div className="flex items-center gap-3 p-3">
                     {/* Avatar */}
                     <div className="shrink-0">
                          {avatarUrl ? (
                               <img src={avatarUrl} alt={displayName} className="w-7 h-7 rounded-full object-cover" />
                          ) : (
-                              <div className="w-7 h-7 rounded-full bg-slate-600 flex items-center justify-center text-xs font-medium text-slate-300">
+                              <div className="w-7 h-7 rounded-full bg-bg-active flex items-center justify-center text-xs font-medium text-fg-muted">
                                    {displayName.charAt(0).toUpperCase()}
                               </div>
                          )}
@@ -108,15 +108,15 @@ function SnapshotEntry({
                     {/* Change info */}
                     <div className="flex-1 min-w-0">
                          <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium text-slate-200 truncate">{displayName}</span>
-                              <span className="text-xs text-slate-500">v{snapshot.version}</span>
+                              <span className="text-sm font-medium text-fg truncate">{displayName}</span>
+                              <span className="text-xs text-fg-subtle">v{snapshot.version}</span>
                          </div>
-                         <p className="text-xs text-slate-400 truncate">
+                         <p className="text-xs text-fg-muted truncate">
                               {isRestoreEntry ? (
-                                   <span className="text-amber-400">{changeSummary}</span>
+                                   <span className="text-warning">{changeSummary}</span>
                               ) : (
                                    <>
-                                        {t('history.changed', { fields: '' })}<span className="text-slate-300">{changeSummary}</span>
+                                        {t('history.changed', { fields: '' })}<span className="text-fg-muted">{changeSummary}</span>
                                    </>
                               )}
                          </p>
@@ -124,13 +124,13 @@ function SnapshotEntry({
 
                     {/* Time & actions */}
                     <div className="flex items-center gap-2 shrink-0">
-                         <span className="text-xs text-slate-500 hidden sm:inline">{timeAgo}</span>
+                         <span className="text-xs text-fg-subtle hidden sm:inline">{timeAgo}</span>
 
                          {!isRestoreEntry && (
                               <>
                                    <button
                                         onClick={() => setExpanded(!expanded)}
-                                        className="p-1 rounded hover:bg-slate-700/50 text-slate-400 hover:text-slate-200 transition-colors"
+                                        className="p-1 rounded hover:bg-bg-hover/50 text-fg-muted hover:text-fg transition-colors"
                                         title={expanded ? t('history.collapse') : t('history.expandDetails')}
                                    >
                                         {expanded ? <FiChevronUp className="w-3.5 h-3.5" /> : <FiChevronDown className="w-3.5 h-3.5" />}
@@ -138,7 +138,7 @@ function SnapshotEntry({
 
                                    <button
                                         onClick={() => onRestore(snapshot.id, snapshot.version)}
-                                        className="p-1 rounded hover:bg-emerald-500/20 text-slate-400 hover:text-emerald-400 transition-colors"
+                                        className="p-1 rounded hover:bg-emerald-500/20 text-fg-muted hover:text-accent-text transition-colors"
                                         title={t('history.restoreVersion')}
                                    >
                                         <FiRotateCcw className="w-3.5 h-3.5" />
@@ -150,7 +150,7 @@ function SnapshotEntry({
 
                {/* Timestamp on mobile */}
                <div className="px-3 pb-2 sm:hidden">
-                    <span className="text-xs text-slate-500">{timeAgo}</span>
+                    <span className="text-xs text-fg-subtle">{timeAgo}</span>
                </div>
 
                {/* Expanded diff */}
@@ -163,15 +163,15 @@ function SnapshotEntry({
                               transition={{ duration: 0.2 }}
                               className="overflow-hidden"
                          >
-                              <div className="px-3 pb-3 border-t border-slate-700/30 pt-2 space-y-1.5">
+                              <div className="px-3 pb-3 border-t border-border/30 pt-2 space-y-1.5">
                                    {snapshot.changed_fields.map((field) => (
                                         <div key={field} className="flex items-start gap-2 text-xs">
-                                             <span className="text-slate-500 font-medium min-w-25">{FIELD_LABEL_KEYS[field] ? t(FIELD_LABEL_KEYS[field]) : field}:</span>
-                                             <span className="text-slate-400">
+                                             <span className="text-fg-subtle font-medium min-w-25">{FIELD_LABEL_KEYS[field] ? t(FIELD_LABEL_KEYS[field]) : field}:</span>
+                                             <span className="text-fg-muted">
                                                   {formatFieldValue(field, snapshot.snapshot[field], columns, t, i18n.language)}
                                              </span>
-                                             <span className="text-slate-600 mx-1">&rarr;</span>
-                                             <span className="text-slate-300 italic">{t('history.newValue')}</span>
+                                             <span className="text-fg-subtle mx-1">&rarr;</span>
+                                             <span className="text-fg-muted italic">{t('history.newValue')}</span>
                                         </div>
                                    ))}
                               </div>
@@ -221,10 +221,10 @@ export default function TaskHistory({ taskId, columns, onRestore }: TaskHistoryP
 
      if (isLoading) {
           return (
-               <div className="bg-slate-800/40 rounded-xl border border-slate-700/50 p-4">
+               <div className="bg-bg-raised/40 rounded-xl border border-border/50 p-4">
                     <div className="animate-pulse space-y-2">
-                         <div className="h-4 bg-slate-700/50 rounded w-1/3" />
-                         <div className="h-12 bg-slate-700/30 rounded" />
+                         <div className="h-4 bg-bg-active/50 rounded w-1/3" />
+                         <div className="h-12 bg-bg-active/30 rounded" />
                     </div>
                </div>
           );
@@ -233,13 +233,13 @@ export default function TaskHistory({ taskId, columns, onRestore }: TaskHistoryP
      if (snapshots.length === 0) return null;
 
      return (
-          <div className="bg-slate-800/40 rounded-xl border border-slate-700/50 p-4">
+          <div className="bg-bg-raised/40 rounded-xl border border-border/50 p-4">
                {/* Section header */}
-               <div className="flex items-center gap-2 pb-2 mb-3 border-b border-slate-700/30">
+               <div className="flex items-center gap-2 pb-2 mb-3 border-b border-border/30">
                     <div className="w-1 h-4 bg-linear-to-b from-emerald-500 to-teal-500 rounded-full" />
-                    <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{t('history.title')}</h3>
-                    <FiClock className="w-3.5 h-3.5 text-slate-500 ml-1" />
-                    <span className="ml-auto text-xs bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">{snapshots.length}</span>
+                    <h3 className="text-xs font-semibold text-fg-muted uppercase tracking-wider">{t('history.title')}</h3>
+                    <FiClock className="w-3.5 h-3.5 text-fg-subtle ml-1" />
+                    <span className="ml-auto text-xs bg-emerald-500/20 text-accent-text px-2 py-0.5 rounded-full">{snapshots.length}</span>
                </div>
 
                {/* Snapshot entries */}
@@ -253,7 +253,7 @@ export default function TaskHistory({ taskId, columns, onRestore }: TaskHistoryP
                {snapshots.length > 3 && (
                     <button
                          onClick={() => setShowAll(!showAll)}
-                         className="mt-3 w-full text-center text-xs text-slate-400 hover:text-slate-200 transition-colors py-1.5 rounded-lg hover:bg-slate-700/30"
+                         className="mt-3 w-full text-center text-xs text-fg-muted hover:text-fg transition-colors py-1.5 rounded-lg hover:bg-bg-hover/30"
                     >
                          {showAll ? t('history.collapse') : t('history.showAll', { count: snapshots.length })}
                     </button>
@@ -270,20 +270,20 @@ export default function TaskHistory({ taskId, columns, onRestore }: TaskHistoryP
                               onClick={() => setConfirmRestore(null)}
                          >
                               <motion.div
-                                   className="bg-slate-800 rounded-xl border border-slate-700/50 p-6 max-w-sm mx-4 shadow-2xl"
+                                   className="bg-bg-raised rounded-xl border border-border/50 p-6 max-w-sm mx-4 shadow-2xl"
                                    initial={{ scale: 0.95, opacity: 0 }}
                                    animate={{ scale: 1, opacity: 1 }}
                                    exit={{ scale: 0.95, opacity: 0 }}
                                    onClick={(e) => e.stopPropagation()}
                               >
-                                   <h4 className="text-lg font-semibold text-white mb-2">{t('history.restoreTitle')}</h4>
-                                   <p className="text-sm text-slate-400 mb-4">
+                                   <h4 className="text-lg font-semibold text-fg mb-2">{t('history.restoreTitle')}</h4>
+                                   <p className="text-sm text-fg-muted mb-4">
                                         {t('history.restoreConfirm', { version: confirmRestore.version })}
                                    </p>
                                    <div className="flex gap-3 justify-end">
                                         <button
                                              onClick={() => setConfirmRestore(null)}
-                                             className="px-4 py-2 text-sm text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-700 rounded-lg transition-colors"
+                                             className="px-4 py-2 text-sm text-fg-muted hover:text-fg bg-bg-active/50 hover:bg-bg-hover rounded-lg transition-colors"
                                         >
                                              {t('common.cancel')}
                                         </button>

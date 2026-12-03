@@ -31,7 +31,7 @@ export default function DocsPageDetail() {
   if (!page) {
     return (
       <DocsLayout activePageId={id}>
-        <div className="p-8 text-slate-400">Strona nie znaleziona</div>
+        <div className="p-8 text-fg-muted">Strona nie znaleziona</div>
       </DocsLayout>
     );
   }

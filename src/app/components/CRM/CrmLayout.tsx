@@ -29,7 +29,7 @@ const CrmLayout = ({ children }: CrmLayoutProps) => {
   if (role !== 'OWNER') return null;
 
   return (
-    <div className="min-h-screen bg-slate-900">
+    <div className="min-h-screen bg-bg-app">
       <div className="px-4 sm:px-6 py-6">
         {children}
       </div>

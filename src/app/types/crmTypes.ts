@@ -156,7 +156,7 @@ export const STAGE_LABELS: Record<CrmDealStage, string> = {
 };
 
 export const STAGE_COLORS: Record<CrmDealStage, string> = {
-  lead: 'bg-slate-500',
+  lead: 'bg-border-control',
   qualification: 'bg-blue-500',
   proposal: 'bg-amber-500',
   negotiation: 'bg-purple-500',

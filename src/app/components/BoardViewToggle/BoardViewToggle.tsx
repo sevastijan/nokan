@@ -7,13 +7,13 @@ interface BoardViewToggleProps {
 
 const BoardViewToggle = ({ viewMode, onViewChange }: BoardViewToggleProps) => {
   return (
-    <div className="flex items-center bg-slate-700/50 rounded-lg p-1">
+    <div className="flex items-center bg-bg-active/50 rounded-lg p-1">
       <button
         onClick={() => onViewChange("columns")}
         className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
           viewMode === "columns"
             ? "bg-accent text-accent-fg shadow-sm"
-            : "text-slate-300 hover:text-white hover:bg-slate-600/50"
+            : "text-fg-muted hover:text-fg hover:bg-bg-hover/50"
         }`}
       >
         <FiGrid className="w-4 h-4" />
@@ -24,7 +24,7 @@ const BoardViewToggle = ({ viewMode, onViewChange }: BoardViewToggleProps) => {
         className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
           viewMode === "list"
             ? "bg-accent text-accent-fg shadow-sm"
-            : "text-slate-300 hover:text-white hover:bg-slate-600/50"
+            : "text-fg-muted hover:text-fg hover:bg-bg-hover/50"
         }`}
       >
         <FiList className="w-4 h-4" />

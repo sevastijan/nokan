@@ -36,7 +36,7 @@ const TeamManagementPage = () => {
      if (!session || !hasManagementAccess()) {
           return (
                <div className="flex items-center justify-center min-h-screen">
-                    <div className="text-lg text-red-600">{t('common.accessDenied')}</div>
+                    <div className="text-lg text-danger">{t('common.accessDenied')}</div>
                </div>
           );
      }

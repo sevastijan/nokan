@@ -25,14 +25,14 @@ export default function LoginPanel({ callbackUrl }: LoginPanelProps) {
           <div className="space-y-5">
                <EmailPasswordForm callbackUrl={callbackUrl} />
                <div className="flex items-center gap-3" aria-hidden="true">
-                    <div className="flex-1 h-px bg-slate-800" />
-                    <span className="text-xs text-slate-600">lub</span>
-                    <div className="flex-1 h-px bg-slate-800" />
+                    <div className="flex-1 h-px bg-bg-raised" />
+                    <span className="text-xs text-fg-subtle">lub</span>
+                    <div className="flex-1 h-px bg-bg-raised" />
                </div>
                <button
                     type="button"
                     onClick={() => signIn('google', { callbackUrl })}
-                    className="w-full flex items-center justify-center gap-3 h-12 bg-slate-800/40 hover:bg-slate-800/70 border border-slate-700/40 hover:border-slate-600/50 rounded-xl text-sm text-slate-300 hover:text-slate-100 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="w-full flex items-center justify-center gap-3 h-12 bg-bg-raised/40 hover:bg-bg-hover/70 border border-border/40 hover:border-border-control/50 rounded-xl text-sm text-fg-muted hover:text-fg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                >
                     Zaloguj przez Google
                </button>

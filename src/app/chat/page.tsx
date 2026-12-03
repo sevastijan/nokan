@@ -23,7 +23,7 @@ export default function ChatPage() {
 	const activeChannelId = channelFromUrl || selectedChannelId;
 
 	return (
-		<div className="flex flex-col h-screen bg-slate-900">
+		<div className="flex flex-col h-screen bg-bg-app">
 			{activeChannelId ? (
 				threadParentId ? (
 					<ThreadPanel />
@@ -32,11 +32,11 @@ export default function ChatPage() {
 				)
 			) : (
 				<div className="flex-1 flex flex-col items-center justify-center text-center px-6">
-					<div className="w-16 h-16 rounded-2xl bg-slate-800/50 flex items-center justify-center mb-4">
-						<MessageCircle className="w-8 h-8 text-slate-600" />
+					<div className="w-16 h-16 rounded-2xl bg-bg-raised/50 flex items-center justify-center mb-4">
+						<MessageCircle className="w-8 h-8 text-fg-subtle" />
 					</div>
-					<h2 className="text-lg font-semibold text-white mb-1">Chat</h2>
-					<p className="text-sm text-slate-500 max-w-sm">
+					<h2 className="text-lg font-semibold text-fg mb-1">Chat</h2>
+					<p className="text-sm text-fg-subtle max-w-sm">
 						Wybierz kanał lub rozmowę z panelu bocznego
 					</p>
 				</div>

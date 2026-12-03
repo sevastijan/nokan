@@ -122,15 +122,15 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 						leaveFrom="opacity-100 scale-100"
 						leaveTo="opacity-0 scale-95"
 					>
-						<DialogPanel className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+						<DialogPanel className="w-full max-w-md bg-bg-app border border-border-subtle rounded-2xl shadow-2xl overflow-hidden">
 							{/* Header */}
-							<div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-								<DialogTitle className="text-base font-semibold text-white">
+							<div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
+								<DialogTitle className="text-base font-semibold text-fg">
 									{t('chat.newConversation')}
 								</DialogTitle>
 								<button
 									onClick={onClose}
-									className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer"
+									className="p-1.5 rounded-lg text-fg-muted hover:text-fg hover:bg-bg-hover/60 transition cursor-pointer"
 								>
 									<X className="w-4 h-4" />
 								</button>
@@ -141,7 +141,7 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 								<button
 									onClick={() => { setMode('dm'); setSelectedUserIds([]); }}
 									className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
-										mode === 'dm' ? 'bg-accent/15 text-accent-text' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+										mode === 'dm' ? 'bg-accent/15 text-accent-text' : 'text-fg-muted hover:text-fg hover:bg-bg-hover/50'
 									}`}
 								>
 									<MessageCircle className="w-3.5 h-3.5" />
@@ -150,7 +150,7 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 								<button
 									onClick={() => { setMode('group'); setSelectedUserIds([]); }}
 									className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
-										mode === 'group' ? 'bg-accent/15 text-accent-text' : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+										mode === 'group' ? 'bg-accent/15 text-accent-text' : 'text-fg-muted hover:text-fg hover:bg-bg-hover/50'
 									}`}
 								>
 									<Users className="w-3.5 h-3.5" />
@@ -166,14 +166,14 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 										placeholder={t('chat.channelName')}
 										value={groupName}
 										onChange={(e) => setGroupName(e.target.value)}
-										className="w-full px-3 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-accent/50"
+										className="w-full px-3 py-2 bg-bg-raised/50 border border-border/50 rounded-lg text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:border-accent/50"
 									/>
 									<input
 										type="text"
 										placeholder={t('chat.channelDescription')}
 										value={groupDescription}
 										onChange={(e) => setGroupDescription(e.target.value)}
-										className="w-full px-3 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-accent/50"
+										className="w-full px-3 py-2 bg-bg-raised/50 border border-border/50 rounded-lg text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:border-accent/50"
 									/>
 								</div>
 							)}
@@ -181,13 +181,13 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 							{/* Search */}
 							<div className="px-5 pt-3">
 								<div className="relative">
-									<Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+									<Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-subtle" />
 									<input
 										type="text"
 										placeholder={t('chat.searchUsers')}
 										value={search}
 										onChange={(e) => setSearch(e.target.value)}
-										className="w-full pl-9 pr-3 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-accent/50"
+										className="w-full pl-9 pr-3 py-2 bg-bg-raised/50 border border-border/50 rounded-lg text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:border-accent/50"
 									/>
 								</div>
 							</div>
@@ -206,17 +206,17 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 											className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition cursor-pointer ${
 												isSelected
 													? 'bg-accent/10 ring-1 ring-accent/30'
-													: 'hover:bg-slate-800/40'
+													: 'hover:bg-bg-hover/40'
 											}`}
 										>
 											<Avatar src={displayAvatar} alt={displayName} size={32} />
 											<div className="flex-1 min-w-0 text-left">
-												<p className="text-sm font-medium text-white truncate">{displayName}</p>
-												<p className="text-xs text-slate-500 truncate">{user.email}</p>
+												<p className="text-sm font-medium text-fg truncate">{displayName}</p>
+												<p className="text-xs text-fg-subtle truncate">{user.email}</p>
 											</div>
 											{isSelected && (
 												<div className="w-5 h-5 rounded-full bg-accent flex items-center justify-center shrink-0">
-													<svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+													<svg className="w-3 h-3 text-fg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
 														<path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
 													</svg>
 												</div>
@@ -225,15 +225,15 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 									);
 								})}
 								{filteredUsers.length === 0 && (
-									<p className="text-center text-sm text-slate-500 py-4">{t('chat.noUsers')}</p>
+									<p className="text-center text-sm text-fg-subtle py-4">{t('chat.noUsers')}</p>
 								)}
 							</div>
 
 							{/* Footer */}
-							<div className="px-5 py-4 border-t border-slate-800 flex justify-end gap-2">
+							<div className="px-5 py-4 border-t border-border-subtle flex justify-end gap-2">
 								<button
 									onClick={onClose}
-									className="px-4 py-2 rounded-lg text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/50 transition cursor-pointer"
+									className="px-4 py-2 rounded-lg text-sm font-medium text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition cursor-pointer"
 								>
 									{t('common.cancel')}
 								</button>

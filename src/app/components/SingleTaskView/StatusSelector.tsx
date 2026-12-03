@@ -101,7 +101,7 @@ const StatusSelector = ({ statuses: initialStatuses, selectedStatusId, onChange,
 
      return (
           <div ref={containerRef} className="relative">
-               {label && <span className="block text-sm font-medium text-slate-300 mb-2">{label}</span>}
+               {label && <span className="block text-sm font-medium text-fg-muted mb-2">{label}</span>}
 
                <button
                     type="button"
@@ -109,10 +109,10 @@ const StatusSelector = ({ statuses: initialStatuses, selectedStatusId, onChange,
                     disabled={disabled}
                     className={`
                          w-full flex items-center justify-between gap-3 px-3 py-2.5 min-h-[46px]
-                         bg-slate-700/50 border rounded-lg text-white
+                         bg-bg-active/50 border rounded-lg text-fg
                          transition-all duration-200
-                         ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-slate-500'}
-                         ${isOpen ? 'border-accent/50 ring-2 ring-accent/50 bg-slate-700/70' : 'border-slate-600/50'}
+                         ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-border-control'}
+                         ${isOpen ? 'border-accent/50 ring-2 ring-accent/50 bg-bg-active/70' : 'border-border-control/50'}
                     `}
                >
                     <div className="flex items-center gap-2.5 flex-1 min-w-0">
@@ -125,14 +125,14 @@ const StatusSelector = ({ statuses: initialStatuses, selectedStatusId, onChange,
                                    <span className="truncate font-medium text-sm">{selectedStatus.label}</span>
                               </>
                          ) : (
-                              <span className="text-slate-500 text-sm">{t('status.selectStatus')}</span>
+                              <span className="text-fg-subtle text-sm">{t('status.selectStatus')}</span>
                          )}
                     </div>
-                    {!disabled && <FaChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />}
+                    {!disabled && <FaChevronDown className={`w-3.5 h-3.5 text-fg-muted transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />}
                </button>
 
                {isOpen && !disabled && (
-                    <div className="absolute z-50 w-full mt-2 bg-slate-800 backdrop-blur-xl border border-slate-700/50 rounded-xl shadow-2xl shadow-black/40 overflow-hidden">
+                    <div className="absolute z-50 w-full mt-2 bg-bg-raised backdrop-blur-xl border border-border/50 rounded-xl shadow-2xl shadow-black/40 overflow-hidden">
                          <div className="max-h-64 overflow-y-auto thin-scrollbar">
                               {statuses.map((status) => (
                                    <button
@@ -145,7 +145,7 @@ const StatusSelector = ({ statuses: initialStatuses, selectedStatusId, onChange,
                                         className={`
                                              group w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left
                                              transition-all duration-150
-                                             ${selectedStatusId === status.id ? 'bg-accent/15' : 'hover:bg-slate-700/50'}
+                                             ${selectedStatusId === status.id ? 'bg-accent/15' : 'hover:bg-bg-hover/50'}
                                         `}
                                    >
                                         <div className="flex items-center gap-2.5">
@@ -153,7 +153,7 @@ const StatusSelector = ({ statuses: initialStatuses, selectedStatusId, onChange,
                                                   className="w-3 h-3 rounded-full flex-shrink-0 shadow-sm"
                                                   style={{ backgroundColor: status.color, boxShadow: `0 0 6px ${status.color}30` }}
                                              />
-                                             <span className={`truncate text-sm font-medium ${selectedStatusId === status.id ? 'text-white' : 'text-slate-300'}`}>
+                                             <span className={`truncate text-sm font-medium ${selectedStatusId === status.id ? 'text-fg' : 'text-fg-muted'}`}>
                                                   {status.label}
                                              </span>
                                         </div>
@@ -161,7 +161,7 @@ const StatusSelector = ({ statuses: initialStatuses, selectedStatusId, onChange,
                                         <div
                                              role="button"
                                              onClick={(e) => handleDeleteStatus(status.id, e)}
-                                             className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-300 transition-all duration-150 p-1 hover:bg-red-500/10 rounded"
+                                             className="opacity-0 group-hover:opacity-100 text-danger hover:text-danger transition-all duration-150 p-1 hover:bg-red-500/10 rounded"
                                         >
                                              <FaTrash className="w-3 h-3" />
                                         </div>
@@ -169,7 +169,7 @@ const StatusSelector = ({ statuses: initialStatuses, selectedStatusId, onChange,
                               ))}
 
                               {isAdding ? (
-                                   <div className="p-3 border-t border-slate-700/30 space-y-3 bg-slate-800/50">
+                                   <div className="p-3 border-t border-border/30 space-y-3 bg-bg-raised/50">
                                         <input
                                              ref={inputRef}
                                              type="text"
@@ -177,7 +177,7 @@ const StatusSelector = ({ statuses: initialStatuses, selectedStatusId, onChange,
                                              onChange={(e) => setNewLabel(e.target.value)}
                                              onKeyDown={(e) => e.key === 'Enter' && handleAddStatus()}
                                              placeholder={t('status.statusName')}
-                                             className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-accent/50"
+                                             className="w-full px-3 py-2 bg-bg-active/50 border border-border-control/50 rounded-lg text-fg text-sm placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-accent/50"
                                              autoFocus
                                         />
                                         <div className="flex items-center gap-3">
@@ -185,10 +185,10 @@ const StatusSelector = ({ statuses: initialStatuses, selectedStatusId, onChange,
                                                   type="color"
                                                   value={newColor}
                                                   onChange={(e) => setNewColor(e.target.value)}
-                                                  className="w-10 h-10 rounded-lg cursor-pointer border border-slate-600/50"
+                                                  className="w-10 h-10 rounded-lg cursor-pointer border border-border-control/50"
                                              />
                                              <div className="w-4 h-4 rounded-full shadow-md" style={{ backgroundColor: newColor, boxShadow: `0 0 8px ${newColor}40` }} />
-                                             <span className="text-xs text-slate-500">{t('status.preview')}</span>
+                                             <span className="text-xs text-fg-subtle">{t('status.preview')}</span>
                                         </div>
                                         <div className="flex gap-2">
                                              <button
@@ -202,7 +202,7 @@ const StatusSelector = ({ statuses: initialStatuses, selectedStatusId, onChange,
                                                        setIsAdding(false);
                                                        setNewLabel('');
                                                   }}
-                                                  className="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm rounded-lg transition-colors"
+                                                  className="px-3 py-2 bg-bg-active hover:bg-bg-hover text-fg-muted text-sm rounded-lg transition-colors"
                                              >
                                                   {t('common.cancel')}
                                              </button>
@@ -211,7 +211,7 @@ const StatusSelector = ({ statuses: initialStatuses, selectedStatusId, onChange,
                               ) : (
                                    <button
                                         onClick={() => setIsAdding(true)}
-                                        className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left text-accent-text hover:bg-slate-700/50 transition-all duration-150 border-t border-slate-700/30"
+                                        className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left text-accent-text hover:bg-bg-hover/50 transition-all duration-150 border-t border-border/30"
                                    >
                                         <FaPlus className="w-3.5 h-3.5" />
                                         <span className="text-sm font-medium">{t('status.addNew')}</span>

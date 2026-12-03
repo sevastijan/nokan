@@ -98,15 +98,15 @@ const ContactForm = ({ isOpen, onClose, companyId, contact }: ContactFormProps) 
             leaveFrom="opacity-100 scale-100"
             leaveTo="opacity-0 scale-95"
           >
-            <DialogPanel className="bg-slate-900/95 border border-slate-700/50 rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
+            <DialogPanel className="bg-bg-app/95 border border-border/50 rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
               {/* Header */}
               <div className="flex items-center justify-between mb-5">
-                <DialogTitle className="text-xl font-semibold text-white">
+                <DialogTitle className="text-xl font-semibold text-fg">
                   {isEdit ? t('crm.editContact') : t('crm.newContact')}
                 </DialogTitle>
                 <button
                   onClick={onClose}
-                  className="text-slate-400 hover:text-white transition-colors"
+                  className="text-fg-muted hover:text-fg transition-colors"
                 >
                   <X size={20} />
                 </button>
@@ -117,28 +117,28 @@ const ContactForm = ({ isOpen, onClose, companyId, contact }: ContactFormProps) 
                 {/* First & Last name row */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium mb-1.5 text-slate-300">
-                      {t('crm.firstName')} <span className="text-red-400">*</span>
+                    <label className="block text-sm font-medium mb-1.5 text-fg-muted">
+                      {t('crm.firstName')} <span className="text-danger">*</span>
                     </label>
                     <input
                       type="text"
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
                       required
-                      className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors"
+                      className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors"
                       placeholder={t('crm.firstName')}
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1.5 text-slate-300">
-                      {t('crm.lastName')} <span className="text-red-400">*</span>
+                    <label className="block text-sm font-medium mb-1.5 text-fg-muted">
+                      {t('crm.lastName')} <span className="text-danger">*</span>
                     </label>
                     <input
                       type="text"
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
                       required
-                      className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors"
+                      className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors"
                       placeholder={t('crm.lastName')}
                     />
                   </div>
@@ -146,14 +146,14 @@ const ContactForm = ({ isOpen, onClose, companyId, contact }: ContactFormProps) 
 
                 {/* Email */}
                 <div>
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                     {t('crm.email')}
                   </label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors"
+                    className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors"
                     placeholder={t('crm.email')}
                   />
                 </div>
@@ -161,26 +161,26 @@ const ContactForm = ({ isOpen, onClose, companyId, contact }: ContactFormProps) 
                 {/* Phone & Position row */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                    <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                       {t('crm.phone')}
                     </label>
                     <input
                       type="text"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors"
+                      className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors"
                       placeholder={t('crm.phone')}
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                    <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                       {t('crm.position')}
                     </label>
                     <input
                       type="text"
                       value={position}
                       onChange={(e) => setPosition(e.target.value)}
-                      className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors"
+                      className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors"
                       placeholder={t('crm.position')}
                     />
                   </div>
@@ -188,14 +188,14 @@ const ContactForm = ({ isOpen, onClose, companyId, contact }: ContactFormProps) 
 
                 {/* Notes */}
                 <div>
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                     {t('crm.notes')}
                   </label>
                   <textarea
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     rows={3}
-                    className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors resize-none"
+                    className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors resize-none"
                     placeholder={t('crm.notes')}
                   />
                 </div>
@@ -205,7 +205,7 @@ const ContactForm = ({ isOpen, onClose, companyId, contact }: ContactFormProps) 
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700 border border-slate-700/50 transition-colors"
+                    className="px-4 py-2 bg-bg-raised text-fg rounded-lg hover:bg-bg-hover border border-border/50 transition-colors"
                   >
                     {t('common.cancel')}
                   </button>

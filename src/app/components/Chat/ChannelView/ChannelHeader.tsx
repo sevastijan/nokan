@@ -45,18 +45,18 @@ const ChannelHeader = ({ members, currentUserId, channel }: ChannelHeaderProps) 
 
 	return (
 		<>
-			<div className="flex items-center gap-3 px-5 py-3 border-b border-slate-800/60 shrink-0 bg-slate-900/80 backdrop-blur-sm">
+			<div className="flex items-center gap-3 px-5 py-3 border-b border-border-subtle/60 shrink-0 bg-bg-app/80 backdrop-blur-sm">
 				{/* Back arrow — mobile only */}
 				<button
 					onClick={handleBack}
-					className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer"
+					className="md:hidden p-1.5 rounded-lg text-fg-muted hover:text-fg hover:bg-bg-hover/60 transition cursor-pointer"
 				>
 					<ArrowLeft className="w-4 h-4" />
 				</button>
 
 				{isDm ? (
 					<div className="relative">
-						<Avatar src={displayAvatar} alt={displayName} size={36} className="ring-2 ring-slate-800 ring-offset-1 ring-offset-slate-950" />
+						<Avatar src={displayAvatar} alt={displayName} size={36} className="ring-2 ring-bg-raised ring-offset-1 ring-offset-bg-app" />
 					</div>
 				) : (
 					<div className="w-9 h-9 rounded-lg bg-gradient-to-br from-accent/20 to-accent/10 flex items-center justify-center border border-accent/20">
@@ -65,16 +65,16 @@ const ChannelHeader = ({ members, currentUserId, channel }: ChannelHeaderProps) 
 				)}
 
 				<div className="flex-1 min-w-0">
-					<h2 className="text-[15px] font-semibold text-white truncate leading-tight">
+					<h2 className="text-[15px] font-semibold text-fg truncate leading-tight">
 						{isDm ? displayName : `# ${displayName}`}
 					</h2>
 					<div className="flex items-center gap-1.5 mt-0.5">
 						{channel?.description ? (
-							<p className="text-xs text-slate-500 truncate">{channel.description}</p>
+							<p className="text-xs text-fg-subtle truncate">{channel.description}</p>
 						) : (
 							<>
-								<Users className="w-3 h-3 text-slate-600" />
-								<span className="text-xs text-slate-500">{members.length} {t('chat.people', { count: members.length })}</span>
+								<Users className="w-3 h-3 text-fg-subtle" />
+								<span className="text-xs text-fg-subtle">{members.length} {t('chat.people', { count: members.length })}</span>
 							</>
 						)}
 					</div>
@@ -84,7 +84,7 @@ const ChannelHeader = ({ members, currentUserId, channel }: ChannelHeaderProps) 
 				<div className="flex items-center gap-1 shrink-0">
 					<button
 						onClick={() => setShowPinned(true)}
-						className="relative p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer"
+						className="relative p-2 rounded-lg text-fg-muted hover:text-fg hover:bg-bg-hover/60 transition cursor-pointer"
 						title={t('chat.pinnedMessages')}
 					>
 						<Pin className="w-4 h-4" />
@@ -97,7 +97,7 @@ const ChannelHeader = ({ members, currentUserId, channel }: ChannelHeaderProps) 
 					{!isDm && (
 						<button
 							onClick={() => setShowSettings(true)}
-							className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer"
+							className="p-2 rounded-lg text-fg-muted hover:text-fg hover:bg-bg-hover/60 transition cursor-pointer"
 							title={t('chat.channelSettings')}
 						>
 							<Settings className="w-4 h-4" />

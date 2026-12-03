@@ -14,33 +14,33 @@ export const DashboardStats = ({ totalBoards, totalTasks, totalMembers }: Dashbo
 
      return (
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
-               <div className="flex items-center gap-3 bg-slate-800/60 border border-slate-700/50 rounded-xl px-4 py-3">
+               <div className="flex items-center gap-3 bg-bg-raised/60 border border-border/50 rounded-xl px-4 py-3">
                     <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-accent/15">
                          <LayoutDashboard className="w-4.5 h-4.5 text-accent-text" />
                     </div>
                     <div>
-                         <p className="text-xs text-slate-400">{t('dashboard.boards')}</p>
-                         <p className="text-lg font-semibold text-white leading-tight">{totalBoards}</p>
+                         <p className="text-xs text-fg-muted">{t('dashboard.boards')}</p>
+                         <p className="text-lg font-semibold text-fg leading-tight">{totalBoards}</p>
                     </div>
                </div>
 
-               <div className="flex items-center gap-3 bg-slate-800/60 border border-slate-700/50 rounded-xl px-4 py-3">
+               <div className="flex items-center gap-3 bg-bg-raised/60 border border-border/50 rounded-xl px-4 py-3">
                     <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-500/15">
-                         <CheckSquare className="w-4.5 h-4.5 text-emerald-400" />
+                         <CheckSquare className="w-4.5 h-4.5 text-accent-text" />
                     </div>
                     <div>
-                         <p className="text-xs text-slate-400">{t('dashboard.tasks')}</p>
-                         <p className="text-lg font-semibold text-white leading-tight">{totalTasks}</p>
+                         <p className="text-xs text-fg-muted">{t('dashboard.tasks')}</p>
+                         <p className="text-lg font-semibold text-fg leading-tight">{totalTasks}</p>
                     </div>
                </div>
 
-               <div className="flex items-center gap-3 bg-slate-800/60 border border-slate-700/50 rounded-xl px-4 py-3">
+               <div className="flex items-center gap-3 bg-bg-raised/60 border border-border/50 rounded-xl px-4 py-3">
                     <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-accent/15">
                          <Users className="w-4.5 h-4.5 text-accent-text" />
                     </div>
                     <div>
-                         <p className="text-xs text-slate-400">{t('dashboard.members')}</p>
-                         <p className="text-lg font-semibold text-white leading-tight">{totalMembers}</p>
+                         <p className="text-xs text-fg-muted">{t('dashboard.members')}</p>
+                         <p className="text-lg font-semibold text-fg leading-tight">{totalMembers}</p>
                     </div>
                </div>
           </div>

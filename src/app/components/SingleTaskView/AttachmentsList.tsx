@@ -88,22 +88,22 @@ const AttachmentsList = ({ attachments, onTaskUpdate, onAttachmentsUpdate, onPre
                          <div className="flex items-center gap-3 flex-1 min-w-0">
                               <span className="text-2xl flex items-center justify-center w-8 h-8">{getFileIcon(attachment.mime_type)}</span>
                               <div className="flex-1 min-w-0">
-                                   <p className="text-sm font-medium text-slate-200 truncate">{attachment.file_name}</p>
-                                   <p className="text-xs text-slate-400">{formatFileSize(attachment.file_size)}</p>
+                                   <p className="text-sm font-medium text-fg truncate">{attachment.file_name}</p>
+                                   <p className="text-xs text-fg-muted">{formatFileSize(attachment.file_size)}</p>
                               </div>
                          </div>
                          <div className="flex items-center gap-1">
                               <button
                                    onClick={() => handlePreview(attachment)}
-                                   className="p-2 text-slate-300 hover:text-white hover:bg-slate-600/50 rounded transition-colors"
+                                   className="p-2 text-fg-muted hover:text-fg hover:bg-bg-hover/50 rounded transition-colors"
                                    title={attachment.mime_type.startsWith('image/') ? t('common.preview') : t('common.download')}
                               >
                                    <FaEye className="w-4 h-4" />
                               </button>
-                              <button onClick={() => handleDownload(attachment)} className="p-2 text-slate-300 hover:text-white hover:bg-slate-600/50 rounded transition-colors" title={t('common.download')}>
+                              <button onClick={() => handleDownload(attachment)} className="p-2 text-fg-muted hover:text-fg hover:bg-bg-hover/50 rounded transition-colors" title={t('common.download')}>
                                    <FaDownload className="w-4 h-4" />
                               </button>
-                              <button onClick={() => handleDelete(attachment)} className="p-2 text-red-400 hover:text-red-300 hover:bg-red-900/20 rounded transition-colors" title={t('common.delete')}>
+                              <button onClick={() => handleDelete(attachment)} className="p-2 text-danger hover:text-danger hover:bg-red-900/20 rounded transition-colors" title={t('common.delete')}>
                                    <FaTrash className="w-4 h-4" />
                               </button>
                          </div>

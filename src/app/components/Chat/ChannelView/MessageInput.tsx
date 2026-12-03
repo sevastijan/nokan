@@ -63,7 +63,7 @@ const MessageInput = ({ onSend, placeholder, onTyping }: MessageInputProps) => {
 	const hasContent = content.trim().length > 0 || stagedFiles.length > 0;
 
 	return (
-		<div className="shrink-0 bg-slate-900/50 border-t border-slate-800/60">
+		<div className="shrink-0 bg-bg-app/50 border-t border-border-subtle/60">
 			{stagedFiles.length > 0 && (
 				<div className="px-5 pt-3">
 					<FileUploadPreview files={stagedFiles} onRemove={removeFile} />
@@ -73,7 +73,7 @@ const MessageInput = ({ onSend, placeholder, onTyping }: MessageInputProps) => {
 			<div className="flex items-end gap-1.5 px-4 py-3">
 				<button
 					onClick={() => fileInputRef.current?.click()}
-					className="mb-0.5 p-2 rounded-lg text-slate-500 hover:text-slate-300 hover:bg-slate-800/50 transition cursor-pointer shrink-0"
+					className="mb-0.5 p-2 rounded-lg text-fg-subtle hover:text-fg-muted hover:bg-bg-hover/50 transition cursor-pointer shrink-0"
 					title={t('chat.attachFile')}
 				>
 					<Paperclip className="w-[18px] h-[18px]" />
@@ -94,7 +94,7 @@ const MessageInput = ({ onSend, placeholder, onTyping }: MessageInputProps) => {
 						onKeyDown={handleKeyDown}
 						placeholder={resolvedPlaceholder}
 						rows={1}
-						className="w-full px-4 py-2.5 bg-slate-800/60 border border-slate-700/40 rounded-xl text-sm text-white placeholder-slate-500 resize-none focus:outline-none focus:border-accent/40 focus:bg-slate-800/80 transition-colors"
+						className="w-full px-4 py-2.5 bg-bg-raised/60 border border-border/40 rounded-xl text-sm text-fg placeholder:text-fg-subtle resize-none focus:outline-none focus:border-accent/40 focus:bg-bg-hover/80 transition-colors"
 					/>
 				</div>
 
@@ -104,7 +104,7 @@ const MessageInput = ({ onSend, placeholder, onTyping }: MessageInputProps) => {
 					className={`mb-0.5 p-2 rounded-lg shrink-0 transition-all cursor-pointer ${
 						hasContent
 							? 'bg-accent text-accent-fg hover:bg-accent-hover shadow-lg shadow-accent/20'
-							: 'text-slate-600 cursor-not-allowed'
+							: 'text-fg-subtle cursor-not-allowed'
 					}`}
 					title={t('chat.send')}
 				>

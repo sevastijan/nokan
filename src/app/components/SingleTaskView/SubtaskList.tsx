@@ -124,15 +124,15 @@ const SubtaskList = ({ storyId, boardId, columnId, subtasks = [], onSubtaskOpen,
           <div>
                {/* Header */}
                <div className="flex items-center justify-between mb-3">
-                    <p className="text-xs text-slate-400">{t('subtasks.title')}</p>
+                    <p className="text-xs text-fg-muted">{t('subtasks.title')}</p>
                     {totalCount > 0 && (
-                         <span className="text-xs text-slate-500">{completedCount}/{totalCount}</span>
+                         <span className="text-xs text-fg-subtle">{completedCount}/{totalCount}</span>
                     )}
                </div>
 
                {/* Progress bar */}
                {totalCount > 0 && (
-                    <div className="h-1 bg-slate-800 rounded-full overflow-hidden mb-3">
+                    <div className="h-1 bg-bg-raised rounded-full overflow-hidden mb-3">
                          <motion.div
                               className="h-full bg-accent rounded-full"
                               initial={{ width: 0 }}
@@ -182,18 +182,18 @@ const SubtaskList = ({ storyId, boardId, columnId, subtasks = [], onSubtaskOpen,
                               placeholder={t('subtasks.enterTitle')}
                               autoFocus
                               disabled={isAdding}
-                              className="flex-1 px-3 py-2 bg-slate-800 rounded-lg text-sm text-slate-200 placeholder-slate-500 focus:outline-none disabled:opacity-50"
+                              className="flex-1 px-3 py-2 bg-bg-raised rounded-lg text-sm text-fg placeholder:text-fg-subtle focus:outline-none disabled:opacity-50"
                          />
                          <button
                               onClick={handleAddSubtask}
                               disabled={!newSubtaskTitle.trim() || isAdding}
-                              className="text-xs font-medium text-accent-text hover:text-accent-text disabled:text-slate-600 disabled:cursor-not-allowed transition cursor-pointer px-2"
+                              className="text-xs font-medium text-accent-text hover:text-accent-text disabled:text-fg-subtle disabled:cursor-not-allowed transition cursor-pointer px-2"
                          >
                               {isAdding ? '...' : '↵'}
                          </button>
                          <button
                               onClick={() => { setIsAddingNew(false); setNewSubtaskTitle(''); }}
-                              className="text-xs text-slate-500 hover:text-slate-300 transition cursor-pointer"
+                              className="text-xs text-fg-subtle hover:text-fg-muted transition cursor-pointer"
                          >
                               ✕
                          </button>
@@ -201,14 +201,14 @@ const SubtaskList = ({ storyId, boardId, columnId, subtasks = [], onSubtaskOpen,
                ) : (
                     <div
                          onClick={() => setIsAddingNew(true)}
-                         className={`flex items-center justify-center gap-2 border border-dashed border-slate-700/50 rounded-lg cursor-pointer hover:border-slate-600 hover:bg-slate-800/20 transition ${
+                         className={`flex items-center justify-center gap-2 border border-dashed border-border/50 rounded-lg cursor-pointer hover:border-border-control hover:bg-bg-hover/20 transition ${
                               subtasks.length === 0 ? 'py-6 mt-0' : 'py-3 mt-2'
                          }`}
                     >
                          {subtasks.length === 0 && (
-                              <FaLayerGroup className="w-4 h-4 text-slate-600" />
+                              <FaLayerGroup className="w-4 h-4 text-fg-subtle" />
                          )}
-                         <p className="text-xs text-slate-500">
+                         <p className="text-xs text-fg-subtle">
                               {subtasks.length === 0 ? 'Dodaj pierwszy subtask' : '+ Dodaj subtask'}
                          </p>
                     </div>

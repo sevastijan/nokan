@@ -13,12 +13,12 @@ const LanguageSwitcher = () => {
      return (
           <button
                onClick={toggle}
-               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white bg-slate-800/40 hover:bg-slate-800/70 transition-all cursor-pointer"
+               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-fg-muted hover:text-fg bg-bg-raised/40 hover:bg-bg-hover/70 transition-all cursor-pointer"
                aria-label="Switch language"
           >
-               <span className={currentLang === 'pl' ? 'text-white font-semibold' : ''}>PL</span>
-               <span className="text-slate-600">/</span>
-               <span className={currentLang === 'en' ? 'text-white font-semibold' : ''}>EN</span>
+               <span className={currentLang === 'pl' ? 'text-fg font-semibold' : ''}>PL</span>
+               <span className="text-fg-subtle">/</span>
+               <span className={currentLang === 'en' ? 'text-fg font-semibold' : ''}>EN</span>
           </button>
      );
 };

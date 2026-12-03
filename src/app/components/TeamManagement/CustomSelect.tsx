@@ -64,8 +64,8 @@ const CustomSelect = ({ options, value, onChange, isMulti = false, onDropdownTog
                {/* outer toggle button */}
                <button
                     type="button"
-                    className={`relative w-full bg-slate-700/50 border border-slate-600 rounded-xl shadow-sm px-4 py-3 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-accent transition ${
-                         isOpen ? 'ring-2 ring-accent border-transparent' : 'hover:border-slate-500'
+                    className={`relative w-full bg-bg-active/50 border border-border-control rounded-xl shadow-sm px-4 py-3 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-accent transition ${
+                         isOpen ? 'ring-2 ring-accent border-transparent' : 'hover:border-border-control'
                     }`}
                     aria-haspopup="listbox"
                     aria-expanded={isOpen}
@@ -86,14 +86,14 @@ const CustomSelect = ({ options, value, onChange, isMulti = false, onDropdownTog
                                                        transition={{ duration: 0.2 }}
                                                   >
                                                        {opt.image && <Avatar src={opt.image} alt={opt.label} size={20} />}
-                                                       <span className="text-white font-medium truncate max-w-32">{opt.label.split(' (')[0]}</span>
+                                                       <span className="text-fg font-medium truncate max-w-32">{opt.label.split(' (')[0]}</span>
 
                                                        {/* <-- changed from <button> to <span role="button"> */}
                                                        <span
                                                             role="button"
                                                             aria-label={`Remove ${opt.label}`}
                                                             onClick={(e) => removeValue(opt.value, e)}
-                                                            className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+                                                            className="text-fg-muted hover:text-fg transition-colors cursor-pointer"
                                                        >
                                                             <FiX className="w-3 h-3" />
                                                        </span>
@@ -102,16 +102,16 @@ const CustomSelect = ({ options, value, onChange, isMulti = false, onDropdownTog
                                         ) : (
                                              <div className="flex items-center gap-3">
                                                   {selectedOptions[0]?.image && <Avatar src={selectedOptions[0].image} alt={selectedOptions[0].label} size={24} />}
-                                                  <span className="text-white font-medium truncate">{selectedOptions[0]?.label}</span>
+                                                  <span className="text-fg font-medium truncate">{selectedOptions[0]?.label}</span>
                                              </div>
                                         )}
                                    </div>
                               ) : (
-                                   <span className="text-slate-400 font-medium">{isMulti ? 'Select options...' : 'Select an option...'}</span>
+                                   <span className="text-fg-muted font-medium">{isMulti ? 'Select options...' : 'Select an option...'}</span>
                               )}
                          </div>
                          <motion.div animate={{ rotate: isOpen ? 180 : 0 }} transition={{ duration: 0.2 }} className="ml-2">
-                              <FiChevronDown className="w-5 h-5 text-slate-400" />
+                              <FiChevronDown className="w-5 h-5 text-fg-muted" />
                          </motion.div>
                     </div>
                </button>
@@ -120,7 +120,7 @@ const CustomSelect = ({ options, value, onChange, isMulti = false, onDropdownTog
                <AnimatePresence>
                     {isOpen && (
                          <motion.div
-                              className="absolute mt-2 w-full rounded-xl bg-slate-800/95 backdrop-blur-sm border border-slate-700/50 shadow-2xl z-50 overflow-hidden"
+                              className="absolute mt-2 w-full rounded-xl bg-bg-raised/95 backdrop-blur-sm border border-border/50 shadow-2xl z-50 overflow-hidden"
                               initial={{ opacity: 0, y: -10, scale: 0.95 }}
                               animate={{ opacity: 1, y: 0, scale: 1 }}
                               exit={{ opacity: 0, y: -10, scale: 0.95 }}
@@ -128,7 +128,7 @@ const CustomSelect = ({ options, value, onChange, isMulti = false, onDropdownTog
                          >
                               <ul className="py-2 max-h-64 overflow-y-auto">
                                    {options.length === 0 ? (
-                                        <li className="px-4 py-3 text-slate-400 text-center">No options available</li>
+                                        <li className="px-4 py-3 text-fg-muted text-center">No options available</li>
                                    ) : (
                                         options.map((opt) => {
                                              const selected = value.includes(opt.value);
@@ -136,7 +136,7 @@ const CustomSelect = ({ options, value, onChange, isMulti = false, onDropdownTog
                                                   <motion.li
                                                        key={opt.value}
                                                        className={`mx-2 rounded-lg cursor-pointer select-none transition-colors duration-200 ${
-                                                            selected ? 'bg-gradient-to-r from-accent/20 to-accent/20 border border-accent/30' : 'hover:bg-slate-700/50'
+                                                            selected ? 'bg-gradient-to-r from-accent/20 to-accent/20 border border-accent/30' : 'hover:bg-bg-hover/50'
                                                        }`}
                                                        role="option"
                                                        onClick={() => handleOptionClick(opt.value)}
@@ -148,8 +148,8 @@ const CustomSelect = ({ options, value, onChange, isMulti = false, onDropdownTog
                                                             <div className="flex items-center gap-3">
                                                                  {opt.image && <Avatar src={opt.image} alt={opt.label} size={32} />}
                                                                  <div className="flex flex-col">
-                                                                      <span className="text-white font-medium text-sm">{opt.label.split(' (')[0]}</span>
-                                                                      {opt.label.includes('(') && <span className="text-slate-400 text-xs">{opt.label.split('(')[1]?.replace(')', '')}</span>}
+                                                                      <span className="text-fg font-medium text-sm">{opt.label.split(' (')[0]}</span>
+                                                                      {opt.label.includes('(') && <span className="text-fg-muted text-xs">{opt.label.split('(')[1]?.replace(')', '')}</span>}
                                                                  </div>
                                                             </div>
                                                             {selected && (
@@ -158,7 +158,7 @@ const CustomSelect = ({ options, value, onChange, isMulti = false, onDropdownTog
                                                                       animate={{ scale: 1 }}
                                                                       className="flex items-center justify-center w-6 h-6 bg-gradient-to-r from-accent to-accent rounded-full"
                                                                  >
-                                                                      <FiCheck className="w-3 h-3 text-white" />
+                                                                      <FiCheck className="w-3 h-3 text-fg" />
                                                                  </motion.div>
                                                             )}
                                                        </div>

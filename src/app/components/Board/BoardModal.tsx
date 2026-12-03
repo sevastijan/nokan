@@ -230,7 +230,7 @@ const BoardModal = ({
             onClick={onClose}
           >
             <motion.div
-              className="bg-slate-900/95 border border-slate-700/50 text-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl"
+              className="bg-bg-app/95 border border-border/50 text-fg rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl"
               initial={{ scale: 0.8, opacity: 0, y: 50 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.8, opacity: 0, y: 50 }}
@@ -248,7 +248,7 @@ const BoardModal = ({
                 </h2>
                 <button
                   onClick={onClose}
-                  className="text-slate-400 hover:text-white transition-colors"
+                  className="text-fg-muted hover:text-fg transition-colors"
                 >
                   <X size={20} />
                 </button>
@@ -258,14 +258,14 @@ const BoardModal = ({
               <div className="space-y-4">
                 {(mode === "create" || mode === "edit") && (
                   <div>
-                    <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                    <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                       {t('boardModal.boardTitle')}
                     </label>
                     <input
                       type="text"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors"
+                      className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors"
                       placeholder={t('boardModal.enterTitle')}
                     />
                   </div>
@@ -285,18 +285,18 @@ const BoardModal = ({
                 {/* Member & Team picker - only in create mode */}
                 {mode === "create" && currentUserId && (
                   <div>
-                    <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                    <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                       {t('boardModal.members')}
                     </label>
 
                     {/* Tabs */}
-                    <div className="flex gap-1 mb-2 bg-slate-800/60 rounded-lg p-1">
+                    <div className="flex gap-1 mb-2 bg-bg-raised/60 rounded-lg p-1">
                       <button
                         onClick={() => setMemberTab("users")}
                         className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                           memberTab === "users"
                             ? "bg-accent/20 text-accent-text"
-                            : "text-slate-400 hover:text-slate-300"
+                            : "text-fg-muted hover:text-fg-muted"
                         }`}
                       >
                         <Users size={14} />
@@ -307,7 +307,7 @@ const BoardModal = ({
                         className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                           memberTab === "teams"
                             ? "bg-accent/20 text-accent-text"
-                            : "text-slate-400 hover:text-slate-300"
+                            : "text-fg-muted hover:text-fg-muted"
                         }`}
                       >
                         <UsersRound size={14} />
@@ -324,13 +324,13 @@ const BoardModal = ({
                     <div className="relative mb-2">
                       <Search
                         size={16}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle"
                       />
                       <input
                         type="text"
                         value={memberSearch}
                         onChange={(e) => setMemberSearch(e.target.value)}
-                        className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors"
+                        className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors"
                         placeholder={
                           memberTab === "users"
                             ? t('boardModal.searchUsers')
@@ -341,9 +341,9 @@ const BoardModal = ({
 
                     {/* Users tab */}
                     {memberTab === "users" && (
-                      <div className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-slate-700/50 bg-slate-900/30 p-1">
+                      <div className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-border/50 bg-bg-app/30 p-1">
                         {filteredUsers.length === 0 && (
-                          <p className="text-slate-500 text-sm text-center py-3">
+                          <p className="text-fg-subtle text-sm text-center py-3">
                             {t('boardModal.noUsersFound')}
                           </p>
                         )}
@@ -370,12 +370,12 @@ const BoardModal = ({
                                     ? "bg-accent/10 cursor-default"
                                     : isSelected
                                     ? "bg-accent/15 hover:bg-accent/20 cursor-pointer"
-                                    : "hover:bg-slate-800/60 cursor-pointer"
+                                    : "hover:bg-bg-hover/60 cursor-pointer"
                                 }`}
                               >
                                 {getUserAvatar(user)}
                                 <div className="flex-1 min-w-0">
-                                  <div className="text-sm font-medium text-white truncate">
+                                  <div className="text-sm font-medium text-fg truncate">
                                     {user.custom_name || user.name || t('common.unknown')}
                                     {isCreator && (
                                       <span className="ml-2 text-xs text-accent-text font-normal">
@@ -383,12 +383,12 @@ const BoardModal = ({
                                       </span>
                                     )}
                                     {isFromTeam && !isCreator && (
-                                      <span className="ml-2 text-xs text-emerald-400 font-normal">
+                                      <span className="ml-2 text-xs text-accent-text font-normal">
                                         {t('boardModal.viaTeam')}
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-xs text-slate-400 truncate">
+                                  <div className="text-xs text-fg-muted truncate">
                                     {user.email}
                                   </div>
                                 </div>
@@ -409,7 +409,7 @@ const BoardModal = ({
                                   >
                                     <UserMinus
                                       size={14}
-                                      className="text-red-400"
+                                      className="text-danger"
                                     />
                                   </button>
                                 ) : (
@@ -418,11 +418,11 @@ const BoardModal = ({
                                       e.stopPropagation();
                                       toggleMember(user.id);
                                     }}
-                                    className="w-7 h-7 rounded-full bg-slate-700/50 flex items-center justify-center hover:bg-accent/20 transition-colors"
+                                    className="w-7 h-7 rounded-full bg-bg-active/50 flex items-center justify-center hover:bg-accent/20 transition-colors"
                                   >
                                     <UserPlus
                                       size={14}
-                                      className="text-slate-400"
+                                      className="text-fg-muted"
                                     />
                                   </button>
                                 )}
@@ -434,9 +434,9 @@ const BoardModal = ({
 
                     {/* Teams tab */}
                     {memberTab === "teams" && (
-                      <div className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-slate-700/50 bg-slate-900/30 p-1">
+                      <div className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-border/50 bg-bg-app/30 p-1">
                         {filteredTeams.length === 0 && (
-                          <p className="text-slate-500 text-sm text-center py-3">
+                          <p className="text-fg-subtle text-sm text-center py-3">
                             {myTeams.length === 0
                               ? t('boardModal.noTeamsAvailable')
                               : t('boardModal.noTeamsFound')}
@@ -454,14 +454,14 @@ const BoardModal = ({
                               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer ${
                                 isSelected
                                   ? "bg-accent/15 hover:bg-accent/20"
-                                  : "hover:bg-slate-800/60"
+                                  : "hover:bg-bg-hover/60"
                               }`}
                             >
                               <div
                                 className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
                                   isSelected
                                     ? "bg-accent/25"
-                                    : "bg-slate-700/60"
+                                    : "bg-bg-active/60"
                                 }`}
                               >
                                 <UsersRound
@@ -469,12 +469,12 @@ const BoardModal = ({
                                   className={
                                     isSelected
                                       ? "text-accent-text"
-                                      : "text-slate-400"
+                                      : "text-fg-muted"
                                   }
                                 />
                               </div>
                               <div className="flex-1 min-w-0">
-                                <div className="text-sm font-medium text-white truncate">
+                                <div className="text-sm font-medium text-fg truncate">
                                   {team.name}
                                 </div>
                                 <div className="flex items-center gap-1 mt-0.5">
@@ -488,12 +488,12 @@ const BoardModal = ({
                                           key={tm.id}
                                           src={img}
                                           alt=""
-                                          className="w-4 h-4 rounded-full border border-slate-800 object-cover"
+                                          className="w-4 h-4 rounded-full border border-border-subtle object-cover"
                                         />
                                       ) : (
                                         <div
                                           key={tm.id}
-                                          className="w-4 h-4 rounded-full border border-slate-800 bg-slate-600 flex items-center justify-center text-[7px] text-slate-300"
+                                          className="w-4 h-4 rounded-full border border-border-subtle bg-bg-active flex items-center justify-center text-[7px] text-fg-muted"
                                         >
                                           {(u.name || u.email || "?")[0]
                                             .toUpperCase()}
@@ -501,7 +501,7 @@ const BoardModal = ({
                                       );
                                     })}
                                   </div>
-                                  <span className="text-xs text-slate-500 ml-1">
+                                  <span className="text-xs text-fg-subtle ml-1">
                                     {memberCount} {t('boardModal.member', { count: memberCount })}
                                     {extraCount > 0 && ` (+${extraCount})`}
                                   </span>
@@ -511,12 +511,12 @@ const BoardModal = ({
                                 className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
                                   isSelected
                                     ? "bg-accent border-accent"
-                                    : "border-slate-600"
+                                    : "border-border-control"
                                 }`}
                               >
                                 {isSelected && (
                                   <svg
-                                    className="w-3 h-3 text-white"
+                                    className="w-3 h-3 text-fg"
                                     fill="none"
                                     viewBox="0 0 24 24"
                                     stroke="currentColor"
@@ -538,10 +538,10 @@ const BoardModal = ({
 
                     {/* Summary */}
                     {totalSelected > 0 && (
-                      <p className="text-xs text-slate-500 mt-1.5">
+                      <p className="text-xs text-fg-subtle mt-1.5">
                         {totalSelected} {t('boardModal.member', { count: totalSelected })} {t('boardModal.selected')}
                         {selectedTeamIds.length > 0 && (
-                          <span className="text-slate-600">
+                          <span className="text-fg-subtle">
                             {" "}
                             ({selectedTeamIds.length} {t('boardModal.teamsTab').toLowerCase()})
                           </span>
@@ -552,7 +552,7 @@ const BoardModal = ({
                 )}
 
                 {mode === "delete" && (
-                  <p className="text-red-400">
+                  <p className="text-danger">
                     {t('boardModal.confirmDelete')}
                   </p>
                 )}
@@ -562,7 +562,7 @@ const BoardModal = ({
               <div className="mt-6 flex justify-end gap-3">
                 <button
                   onClick={onClose}
-                  className="px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700 border border-slate-700/50 transition-colors"
+                  className="px-4 py-2 bg-bg-raised text-fg rounded-lg hover:bg-bg-hover border border-border/50 transition-colors"
                 >
                   {t('boardModal.cancel')}
                 </button>

@@ -103,12 +103,12 @@ const PageTree = ({ activePageId, userId, boardId }: PageTreeProps) => {
     <div className="flex flex-col h-full">
       {/* Header */}
       <div className="px-3 pt-4 pb-2 flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
           {t('docs.title')}
         </span>
         <button
           onClick={handleNewPage}
-          className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+          className="p-1 rounded hover:bg-bg-hover text-fg-muted hover:text-fg transition-colors"
           title={t('docs.newPage')}
         >
           <Plus size={16} />
@@ -120,14 +120,14 @@ const PageTree = ({ activePageId, userId, boardId }: PageTreeProps) => {
         <div className="relative">
           <Search
             size={14}
-            className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500"
+            className="absolute left-2 top-1/2 -translate-y-1/2 text-fg-subtle"
           />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('docs.search')}
-            className="w-full bg-slate-800/60 text-sm text-slate-300 placeholder-slate-600 rounded px-2 py-1.5 pl-7 border border-slate-700/50 outline-none focus:border-slate-600 transition-colors"
+            className="w-full bg-bg-raised/60 text-sm text-fg-muted placeholder:text-fg-subtle rounded px-2 py-1.5 pl-7 border border-border/50 outline-none focus:border-border-control transition-colors"
           />
         </div>
       </div>
@@ -135,7 +135,7 @@ const PageTree = ({ activePageId, userId, boardId }: PageTreeProps) => {
       {/* Tree */}
       <div className="flex-1 overflow-y-auto px-1 pb-4">
         {filtered.length === 0 && (
-          <p className="text-xs text-slate-600 px-3 py-4 text-center">
+          <p className="text-xs text-fg-subtle px-3 py-4 text-center">
             {t('docs.noPages')}
           </p>
         )}

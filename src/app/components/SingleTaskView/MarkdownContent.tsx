@@ -72,7 +72,7 @@ const MarkdownContent = ({ content, onImageClick }: MarkdownContentProps) => {
 
                elements.push(
                     <div key={`img-wrapper-${i}`} className="my-4">
-                         <div className="relative max-w-full h-auto cursor-pointer rounded-lg overflow-hidden border border-gray-600 hover:border-gray-500 transition-colors">
+                         <div className="relative max-w-full h-auto cursor-pointer rounded-lg overflow-hidden border border-border-control hover:border-border-control transition-colors">
                               <Image
                                    src={src}
                                    alt={alt}

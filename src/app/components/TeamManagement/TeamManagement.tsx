@@ -170,7 +170,7 @@ const TeamManagement = () => {
                          transition={{ duration: 0.4, delay: 0.2 }}
                     >
                          <TeamList teams={teamsAll} onEditTeam={openEdit} onDeleteTeam={handleDelete} availableUsers={availableUsers} />
-                         {(isAdding || isUpdating) && <p className="text-slate-400 mt-4">{t('teams.savingTeam')}</p>}
+                         {(isAdding || isUpdating) && <p className="text-fg-muted mt-4">{t('teams.savingTeam')}</p>}
                     </motion.div>
                </div>
 

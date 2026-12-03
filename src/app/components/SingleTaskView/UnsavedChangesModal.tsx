@@ -28,16 +28,16 @@ export const UnsavedChangesModal = ({ isOpen, onClose, onConfirmExit, onSaveAndE
                          animate={{ scale: 1, opacity: 1, y: 0 }}
                          exit={{ scale: 0.95, opacity: 0, y: 10 }}
                          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-                         className="bg-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl shadow-black/40 border border-amber-500/30"
+                         className="bg-bg-raised rounded-2xl p-6 max-w-md w-full shadow-2xl shadow-black/40 border border-amber-500/30"
                          onClick={(e) => e.stopPropagation()}
                     >
                          <div className="flex items-start gap-4 mb-5">
                               <div className="p-3 rounded-xl bg-amber-500/15">
-                                   <FiAlertTriangle className="w-6 h-6 text-amber-400" />
+                                   <FiAlertTriangle className="w-6 h-6 text-warning" />
                               </div>
                               <div className="flex-1 min-w-0 pt-1">
-                                   <h3 className="text-lg font-semibold text-white mb-1">{t('task.unsavedChanges')}</h3>
-                                   <p className="text-slate-400 text-sm leading-relaxed">
+                                   <h3 className="text-lg font-semibold text-fg mb-1">{t('task.unsavedChanges')}</h3>
+                                   <p className="text-fg-muted text-sm leading-relaxed">
                                         {t('task.unsavedModalMessage')}
                                    </p>
                               </div>
@@ -47,7 +47,7 @@ export const UnsavedChangesModal = ({ isOpen, onClose, onConfirmExit, onSaveAndE
                                    whileHover={{ scale: 1.02 }}
                                    whileTap={{ scale: 0.98 }}
                                    onClick={onConfirmExit}
-                                   className="flex items-center justify-center gap-2 px-4 py-2.5 text-slate-300 bg-slate-700/50 border border-slate-600/50 rounded-lg hover:bg-slate-700 hover:border-slate-500 transition-all duration-200 text-sm font-medium"
+                                   className="flex items-center justify-center gap-2 px-4 py-2.5 text-fg-muted bg-bg-active/50 border border-border-control/50 rounded-lg hover:bg-bg-hover hover:border-border-control transition-all duration-200 text-sm font-medium"
                               >
                                    <FiX className="w-4 h-4" />
                                    {t('task.exitWithoutSaving')}
@@ -57,7 +57,7 @@ export const UnsavedChangesModal = ({ isOpen, onClose, onConfirmExit, onSaveAndE
                                    whileTap={{ scale: 0.98 }}
                                    onClick={onSaveAndExit}
                                    disabled={isSaving}
-                                   className="flex items-center justify-center gap-2 px-4 py-2.5 text-white bg-gradient-to-r from-accent to-accent hover:from-accent hover:to-accent rounded-lg transition-all duration-200 text-sm font-medium shadow-lg shadow-accent/25 disabled:opacity-50 disabled:cursor-not-allowed"
+                                   className="flex items-center justify-center gap-2 px-4 py-2.5 text-fg bg-gradient-to-r from-accent to-accent hover:from-accent hover:to-accent rounded-lg transition-all duration-200 text-sm font-medium shadow-lg shadow-accent/25 disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                    {isSaving ? (
                                         <>

@@ -58,7 +58,7 @@ export const UserTaskList = ({ tasks, isLoading, onToggleComplete }: UserTaskLis
           return (
                <div className="flex flex-col gap-3">
                     {[...Array(5)].map((_, i) => (
-                         <div key={i} className="h-14 bg-slate-800/40 border border-slate-700/30 rounded-xl animate-pulse" />
+                         <div key={i} className="h-14 bg-bg-raised/40 border border-border/30 rounded-xl animate-pulse" />
                     ))}
                </div>
           );
@@ -69,13 +69,13 @@ export const UserTaskList = ({ tasks, isLoading, onToggleComplete }: UserTaskLis
                {/* Toolbar */}
                <div className="flex flex-wrap gap-2.5 items-center">
                     <div className="relative flex-1 sm:max-w-xs">
-                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted w-4 h-4" />
                          <input
                               type="text"
                               placeholder={t('userTasks.searchTasks')}
                               value={searchTerm}
                               onChange={(e) => setSearchTerm(e.target.value)}
-                              className="pl-9 pr-4 py-2 bg-slate-800/60 border border-slate-700/50 rounded-lg text-sm text-slate-200 w-full placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 transition"
+                              className="pl-9 pr-4 py-2 bg-bg-raised/60 border border-border/50 rounded-lg text-sm text-fg w-full placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 transition"
                          />
                     </div>
 
@@ -95,7 +95,7 @@ export const UserTaskList = ({ tasks, isLoading, onToggleComplete }: UserTaskLis
                                         className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 cursor-pointer ${
                                              isActive
                                                   ? 'bg-accent/15 text-accent-text border border-accent/30'
-                                                  : 'bg-slate-800/40 text-slate-400 border border-slate-700/30 hover:text-slate-200 hover:border-slate-600/50'
+                                                  : 'bg-bg-raised/40 text-fg-muted border border-border/30 hover:text-fg hover:border-border-control/50'
                                         }`}
                                    >
                                         {labels[status]}
@@ -127,7 +127,7 @@ export const UserTaskList = ({ tasks, isLoading, onToggleComplete }: UserTaskLis
                                         className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 cursor-pointer flex items-center gap-1.5 ${
                                              isActive
                                                   ? 'bg-accent/15 text-accent-text border border-accent/30'
-                                                  : 'bg-slate-800/40 text-slate-400 border border-slate-700/30 hover:text-slate-200 hover:border-slate-600/50'
+                                                  : 'bg-bg-raised/40 text-fg-muted border border-border/30 hover:text-fg hover:border-border-control/50'
                                         }`}
                                    >
                                         {icons[type]}
@@ -146,7 +146,7 @@ export const UserTaskList = ({ tasks, isLoading, onToggleComplete }: UserTaskLis
                                              className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border transition cursor-pointer ${
                                                   priorityFilter || open
                                                        ? 'bg-accent/15 text-accent-text border-accent/30'
-                                                       : 'bg-slate-800/40 text-slate-400 border-slate-700/30 hover:text-slate-200 hover:border-slate-600/50'
+                                                       : 'bg-bg-raised/40 text-fg-muted border-border/30 hover:text-fg hover:border-border-control/50'
                                              }`}
                                         >
                                              <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -164,11 +164,11 @@ export const UserTaskList = ({ tasks, isLoading, onToggleComplete }: UserTaskLis
                                              leaveFrom="opacity-100 translate-y-0"
                                              leaveTo="opacity-0 translate-y-1"
                                         >
-                                             <Popover.Panel className="absolute right-0 z-40 mt-2 w-40 bg-slate-800/95 border border-slate-700/50 rounded-lg shadow-xl p-2">
+                                             <Popover.Panel className="absolute right-0 z-40 mt-2 w-40 bg-bg-raised/95 border border-border/50 rounded-lg shadow-xl p-2">
                                                   <button
                                                        onClick={() => setPriorityFilter(null)}
                                                        className={`w-full text-left px-3 py-1.5 text-xs rounded-md transition ${
-                                                            !priorityFilter ? 'bg-slate-700/50 text-white' : 'text-slate-300 hover:bg-slate-700/30'
+                                                            !priorityFilter ? 'bg-bg-active/50 text-fg' : 'text-fg-muted hover:bg-bg-hover/30'
                                                        }`}
                                                   >
                                                        {t('common.all')}
@@ -178,7 +178,7 @@ export const UserTaskList = ({ tasks, isLoading, onToggleComplete }: UserTaskLis
                                                             key={key}
                                                             onClick={() => setPriorityFilter(key)}
                                                             className={`w-full text-left px-3 py-1.5 text-xs rounded-md transition flex items-center gap-2 ${
-                                                                 priorityFilter === key ? 'bg-slate-700/50 text-white' : 'text-slate-300 hover:bg-slate-700/30'
+                                                                 priorityFilter === key ? 'bg-bg-active/50 text-fg' : 'text-fg-muted hover:bg-bg-hover/30'
                                                             }`}
                                                        >
                                                             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: color }} />
@@ -211,13 +211,13 @@ export const UserTaskList = ({ tasks, isLoading, onToggleComplete }: UserTaskLis
                     </motion.div>
                ) : (
                     <div className="flex flex-col items-center justify-center py-20 px-4">
-                         <div className="w-20 h-20 bg-slate-800 rounded-2xl flex items-center justify-center mb-6 border border-slate-700">
-                              <ListChecks className="w-10 h-10 text-slate-400" />
+                         <div className="w-20 h-20 bg-bg-raised rounded-2xl flex items-center justify-center mb-6 border border-border">
+                              <ListChecks className="w-10 h-10 text-fg-muted" />
                          </div>
-                         <h3 className="text-2xl font-semibold text-white mb-2">
+                         <h3 className="text-2xl font-semibold text-fg mb-2">
                               {hasActiveFilters ? t('userTasks.noTasksFound') : t('userTasks.noAssignedTasks')}
                          </h3>
-                         <p className="text-slate-400 text-center max-w-md mb-6">
+                         <p className="text-fg-muted text-center max-w-md mb-6">
                               {hasActiveFilters
                                    ? t('userTasks.tryChangingSearch')
                                    : t('userTasks.tasksWillAppear')}
@@ -230,7 +230,7 @@ export const UserTaskList = ({ tasks, isLoading, onToggleComplete }: UserTaskLis
                                         setTypeFilter('all');
                                         setPriorityFilter(null);
                                    }}
-                                   className="px-6 py-3 bg-slate-800 hover:bg-slate-700 text-white font-medium rounded-xl transition-all duration-200 border border-slate-700 hover:border-slate-600 cursor-pointer"
+                                   className="px-6 py-3 bg-bg-raised hover:bg-bg-hover text-fg font-medium rounded-xl transition-all duration-200 border border-border hover:border-border-control cursor-pointer"
                               >
                                    {t('common.clearFilters')}
                               </button>

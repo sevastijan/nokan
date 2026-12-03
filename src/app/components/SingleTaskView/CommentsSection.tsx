@@ -99,7 +99,7 @@ const CommentsSection = ({ taskId, comments, currentUser, task, onRefreshComment
      };
 
      return (
-          <div className="border-t border-gray-600 pt-6">
+          <div className="border-t border-border-control pt-6">
                {currentUser && task && (
                     <>
                          <CommentForm currentUser={currentUser} taskId={taskId} onAddComment={addComment} teamMembers={teamMembers} />

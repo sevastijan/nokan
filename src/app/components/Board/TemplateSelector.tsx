@@ -54,20 +54,20 @@ const TemplateSelector = forwardRef<{ refreshTemplates: () => void }, TemplateSe
 
      return (
           <div className="relative">
-               <label className="block text-sm font-medium mb-1.5 text-slate-300">{t('templates.boardTemplate')}</label>
+               <label className="block text-sm font-medium mb-1.5 text-fg-muted">{t('templates.boardTemplate')}</label>
                <button
                     onClick={() => setIsOpen(!isOpen)}
                     disabled={disabled || loading}
-                    className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 text-sm flex items-center justify-between hover:bg-slate-800/60 transition-colors disabled:opacity-50"
+                    className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 text-sm flex items-center justify-between hover:bg-bg-hover/60 transition-colors disabled:opacity-50"
                >
                     <div className="flex flex-col items-start">
                          <span className="font-medium">{loading ? t('templates.loading') : error ? t('templates.error') : selectedTemplate?.name || t('templates.selectTemplate')}</span>
-                         {selectedTemplate && !error && <span className="text-xs text-slate-400 mt-1">{selectedTemplate.description}</span>}
+                         {selectedTemplate && !error && <span className="text-xs text-fg-muted mt-1">{selectedTemplate.description}</span>}
                     </div>
-                    <ChevronDown size={16} className={`transform transition-transform text-slate-400 ${isOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown size={16} className={`transform transition-transform text-fg-muted ${isOpen ? 'rotate-180' : ''}`} />
                </button>
 
-               {error && <div className="mt-1 text-red-400 text-xs text-center">{error}</div>}
+               {error && <div className="mt-1 text-danger text-xs text-center">{error}</div>}
 
                <AnimatePresence>
                     {isOpen && !loading && !error && (
@@ -76,26 +76,26 @@ const TemplateSelector = forwardRef<{ refreshTemplates: () => void }, TemplateSe
                               animate={{ opacity: 1, y: 0 }}
                               exit={{ opacity: 0, y: -10 }}
                               transition={{ duration: 0.2 }}
-                              className="absolute z-50 w-full mt-1 bg-slate-900/95 border border-slate-700/50 rounded-lg shadow-xl max-h-60 overflow-y-auto"
+                              className="absolute z-50 w-full mt-1 bg-bg-app/95 border border-border/50 rounded-lg shadow-xl max-h-60 overflow-y-auto"
                          >
                               <button
                                    onClick={() => {
                                         onCreateTemplate?.();
                                         setIsOpen(false);
                                    }}
-                                   className="w-full p-3 text-left hover:bg-slate-800/60 transition-colors border-b border-slate-700/30 flex items-center gap-2 text-accent-text"
+                                   className="w-full p-3 text-left hover:bg-bg-hover/60 transition-colors border-b border-border/30 flex items-center gap-2 text-accent-text"
                               >
                                    <Plus size={16} />
                                    <div>
                                         <div className="font-medium">{t('templates.createNew')}</div>
-                                        <div className="text-xs text-slate-500">{t('templates.customizeLayout')}</div>
+                                        <div className="text-xs text-fg-subtle">{t('templates.customizeLayout')}</div>
                                    </div>
                               </button>
 
                               {templates.map((template) => (
                                    <div
                                         key={template.id}
-                                        className={`p-3 hover:bg-slate-800/60 transition-colors cursor-pointer flex items-center justify-between ${
+                                        className={`p-3 hover:bg-bg-hover/60 transition-colors cursor-pointer flex items-center justify-between ${
                                              selectedTemplate?.id === template.id ? 'bg-accent/10' : ''
                                         }`}
                                         onClick={() => {
@@ -108,17 +108,17 @@ const TemplateSelector = forwardRef<{ refreshTemplates: () => void }, TemplateSe
                                                   {template.name}
                                                   {!template.is_custom && <span className="text-xs bg-accent/20 text-accent-text px-2 py-0.5 rounded">{t('templates.default')}</span>}
                                              </div>
-                                             <div className="text-xs text-slate-400 mt-1">{template.description}</div>
-                                             <div className="text-xs text-slate-500 mt-1">{t('templates.columns', { columns: template.template_columns.map((c) => c.title).join(', ') || t('common.none') })}</div>
+                                             <div className="text-xs text-fg-muted mt-1">{template.description}</div>
+                                             <div className="text-xs text-fg-subtle mt-1">{t('templates.columns', { columns: template.template_columns.map((c) => c.title).join(', ') || t('common.none') })}</div>
                                         </div>
                                         {template.is_custom && (
-                                             <button onClick={(e) => handleDeleteTemplate(template.id, e)} className="ml-2 p-1 text-red-400 hover:text-red-300 hover:bg-red-600/20 rounded transition-colors">
+                                             <button onClick={(e) => handleDeleteTemplate(template.id, e)} className="ml-2 p-1 text-danger hover:text-danger hover:bg-red-600/20 rounded transition-colors">
                                                   <Trash2 size={14} />
                                              </button>
                                         )}
                                    </div>
                               ))}
-                              {templates.length === 0 && <div className="p-3 text-slate-500 text-center">{t('templates.noTemplates')}</div>}
+                              {templates.length === 0 && <div className="p-3 text-fg-subtle text-center">{t('templates.noTemplates')}</div>}
                          </motion.div>
                     )}
                </AnimatePresence>

@@ -43,7 +43,7 @@ const BoardDropdown = ({ onEdit, onDelete }: BoardDropdownProps) => {
           e.stopPropagation();
           setIsOpen(!isOpen);
         }}
-        className="p-1 text-gray-400 hover:text-white rounded cursor-pointer"
+        className="p-1 text-fg-muted hover:text-fg rounded cursor-pointer"
       >
         <FiMoreHorizontal size={22} />
       </button>
@@ -51,7 +51,7 @@ const BoardDropdown = ({ onEdit, onDelete }: BoardDropdownProps) => {
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            className="absolute right-0 top-8 bg-gray-800 border border-gray-700 rounded-lg shadow-lg z-50 min-w-[120px]"
+            className="absolute right-0 top-8 bg-bg-raised border border-border rounded-lg shadow-lg z-50 min-w-[120px]"
             initial={{ opacity: 0, scale: 0.95, y: -10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -10 }}
@@ -62,7 +62,7 @@ const BoardDropdown = ({ onEdit, onDelete }: BoardDropdownProps) => {
                 onEdit();
                 setIsOpen(false);
               }}
-              className="w-full px-3 py-2 text-left text-sm text-gray-300 hover:bg-gray-700 flex items-center gap-2 rounded-t-lg"
+              className="w-full px-3 py-2 text-left text-sm text-fg-muted hover:bg-bg-hover flex items-center gap-2 rounded-t-lg"
             >
               <FiEdit size={14} />
               {t('common.edit')}
@@ -73,7 +73,7 @@ const BoardDropdown = ({ onEdit, onDelete }: BoardDropdownProps) => {
                 onDelete();
                 setIsOpen(false);
               }}
-              className="w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-gray-700 flex items-center gap-2 rounded-b-lg"
+              className="w-full px-3 py-2 text-left text-sm text-danger hover:bg-bg-hover flex items-center gap-2 rounded-b-lg"
             >
               <FiTrash2 size={14} />
               {t('common.delete')}

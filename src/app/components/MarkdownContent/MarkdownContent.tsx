@@ -23,7 +23,7 @@ const HtmlContent = ({ content, onImageClick }: MarkdownContentProps) => {
 
      return (
           <div
-               className="prose prose-sm max-w-none prose-invert prose-headings:text-gray-100 prose-p:text-gray-300 prose-a:text-accent-text prose-a:underline hover:prose-a:text-accent-text prose-strong:text-gray-100 prose-em:text-gray-200 prose-code:text-accent-text prose-code:bg-gray-800 prose-code:px-1 prose-code:rounded prose-pre:bg-gray-900 prose-pre:p-0 prose-blockquote:border-l-accent prose-blockquote:text-gray-400 prose-li:text-gray-300 [&_p]:my-0 [&_p]:leading-relaxed [&_img]:max-w-full [&_img]:rounded-lg [&_img]:cursor-pointer [&_img]:hover:opacity-90 [&_img]:transition-opacity [&_img]:mt-2 [&_img]:mb-3 [&_img]:shadow-md"
+               className="prose prose-sm max-w-none prose-invert prose-headings:text-fg prose-p:text-fg-muted prose-a:text-accent-text prose-a:underline hover:prose-a:text-accent-text prose-strong:text-fg prose-em:text-fg prose-code:text-accent-text prose-code:bg-bg-raised prose-code:px-1 prose-code:rounded prose-pre:bg-bg-app prose-pre:p-0 prose-blockquote:border-l-accent prose-blockquote:text-fg-muted prose-li:text-fg-muted [&_p]:my-0 [&_p]:leading-relaxed [&_img]:max-w-full [&_img]:rounded-lg [&_img]:cursor-pointer [&_img]:hover:opacity-90 [&_img]:transition-opacity [&_img]:mt-2 [&_img]:mb-3 [&_img]:shadow-md"
                onClick={(e) => {
                     const target = e.target as HTMLElement;
                     if (target.tagName === 'IMG' && onImageClick) {
@@ -41,7 +41,7 @@ const MarkdownContent = ({ content, onImageClick }: MarkdownContentProps) => {
      }
 
      return (
-          <div className="prose prose-sm max-w-none prose-invert prose-headings:text-gray-100 prose-p:text-gray-300 prose-a:text-accent-text prose-a:underline hover:prose-a:text-accent-text prose-strong:text-gray-100 prose-em:text-gray-200 prose-code:text-accent-text prose-code:bg-gray-800 prose-code:px-1 prose-code:rounded prose-pre:bg-gray-900 prose-pre:p-0 prose-blockquote:border-l-accent prose-blockquote:text-gray-400 prose-li:text-gray-300 prose-table:text-gray-300">
+          <div className="prose prose-sm max-w-none prose-invert prose-headings:text-fg prose-p:text-fg-muted prose-a:text-accent-text prose-a:underline hover:prose-a:text-accent-text prose-strong:text-fg prose-em:text-fg prose-code:text-accent-text prose-code:bg-bg-raised prose-code:px-1 prose-code:rounded prose-pre:bg-bg-app prose-pre:p-0 prose-blockquote:border-l-accent prose-blockquote:text-fg-muted prose-li:text-fg-muted prose-table:text-fg-muted">
                <ReactMarkdown
                     remarkPlugins={[remarkGfm, remarkBreaks]}
                     components={{

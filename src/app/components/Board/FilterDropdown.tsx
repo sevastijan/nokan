@@ -78,14 +78,14 @@ const FilterDropdown = ({
                     onClick={onToggle}
                     className={`
                          flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors
-                         ${hasActiveFilters || isOpen ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'}
+                         ${hasActiveFilters || isOpen ? 'bg-bg-active text-fg' : 'text-fg-muted hover:text-fg hover:bg-bg-hover'}
                     `}
                     aria-haspopup="true"
                     aria-expanded={isOpen}
                >
                     <FiFilter className="w-4 h-4" />
                     <span className="hidden sm:inline font-medium">{t('filter.filters')}</span>
-                    {hasActiveFilters && <span className="bg-slate-500 text-slate-100 text-xs px-1.5 py-0.5 rounded min-w-[18px] text-center">{activeFiltersCount}</span>}
+                    {hasActiveFilters && <span className="bg-border-control text-fg text-xs px-1.5 py-0.5 rounded min-w-[18px] text-center">{activeFiltersCount}</span>}
                </button>
 
                <AnimatePresence>
@@ -95,13 +95,13 @@ const FilterDropdown = ({
                               animate={{ opacity: 1, y: 0 }}
                               exit={{ opacity: 0, y: -8 }}
                               transition={{ duration: 0.15 }}
-                              className="absolute right-0 mt-2 w-72 bg-slate-800 rounded-xl shadow-xl border border-slate-700 z-50 overflow-hidden"
+                              className="absolute right-0 mt-2 w-72 bg-bg-raised rounded-xl shadow-xl border border-border z-50 overflow-hidden"
                          >
                               {/* Header */}
-                              <div className="px-4 py-3 border-b border-slate-700 flex items-center justify-between">
-                                   <span className="text-sm font-medium text-slate-200">{t('filter.filterTasks')}</span>
+                              <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+                                   <span className="text-sm font-medium text-fg">{t('filter.filterTasks')}</span>
                                    {hasActiveFilters && (
-                                        <button onClick={handleClearFilters} className="text-xs text-slate-400 hover:text-slate-200 transition-colors">
+                                        <button onClick={handleClearFilters} className="text-xs text-fg-muted hover:text-fg transition-colors">
                                              {t('filter.clear')}
                                         </button>
                                    )}
@@ -110,11 +110,11 @@ const FilterDropdown = ({
                               <div className="p-3 space-y-4 max-h-[60vh] overflow-y-auto">
                                    {/* Priority Filter */}
                                    <div>
-                                        <div className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2 px-1">{t('filter.priority')}</div>
+                                        <div className="text-xs font-medium text-fg-subtle uppercase tracking-wider mb-2 px-1">{t('filter.priority')}</div>
                                         <ul className="space-y-0.5">
                                              <li>
                                                   <FilterRadioItem name="filter-priority" checked={filterPriority === null} onChange={() => onFilterPriorityChange(null)}>
-                                                       <span className="text-sm text-slate-300">{t('filter.all')}</span>
+                                                       <span className="text-sm text-fg-muted">{t('filter.all')}</span>
                                                   </FilterRadioItem>
                                              </li>
                                              {priorities.map((p) => (
@@ -122,7 +122,7 @@ const FilterDropdown = ({
                                                        <FilterRadioItem name="filter-priority" checked={filterPriority === p.id} onChange={() => onFilterPriorityChange(p.id)}>
                                                             <div className="flex items-center gap-2">
                                                                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.color }} />
-                                                                 <span className="text-sm text-slate-300">{p.label}</span>
+                                                                 <span className="text-sm text-fg-muted">{p.label}</span>
                                                             </div>
                                                        </FilterRadioItem>
                                                   </li>
@@ -130,15 +130,15 @@ const FilterDropdown = ({
                                         </ul>
                                    </div>
 
-                                   <div className="border-t border-slate-700/50" />
+                                   <div className="border-t border-border/50" />
 
                                    {/* Assignee Filter */}
                                    <div>
-                                        <div className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2 px-1">{t('filter.assigned')}</div>
+                                        <div className="text-xs font-medium text-fg-subtle uppercase tracking-wider mb-2 px-1">{t('filter.assigned')}</div>
                                         <ul className="space-y-0.5 max-h-40 overflow-y-auto">
                                              <li>
                                                   <FilterRadioItem name="filter-assignee" checked={filterAssignee === null} onChange={() => onFilterAssigneeChange(null)}>
-                                                       <span className="text-sm text-slate-300">{t('filter.everyone')}</span>
+                                                       <span className="text-sm text-fg-muted">{t('filter.everyone')}</span>
                                                   </FilterRadioItem>
                                              </li>
                                              {assignees.map((u) => (
@@ -146,7 +146,7 @@ const FilterDropdown = ({
                                                        <FilterRadioItem name="filter-assignee" checked={filterAssignee === u.id} onChange={() => onFilterAssigneeChange(u.id)}>
                                                             <div className="flex items-center gap-2 min-w-0">
                                                                  <Avatar src={u.image || ''} alt={u.name} size={20} className="shrink-0" />
-                                                                 <span className="text-sm text-slate-300 truncate">{u.name}</span>
+                                                                 <span className="text-sm text-fg-muted truncate">{u.name}</span>
                                                             </div>
                                                        </FilterRadioItem>
                                                   </li>
@@ -154,19 +154,19 @@ const FilterDropdown = ({
                                         </ul>
                                    </div>
 
-                                   <div className="border-t border-slate-700/50" />
+                                   <div className="border-t border-border/50" />
 
                                    {/* Task Type Filter */}
                                    <div>
-                                        <div className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2 px-1">{t('filter.taskType')}</div>
-                                        <div className="flex bg-slate-900/50 rounded-lg p-0.5">
+                                        <div className="text-xs font-medium text-fg-subtle uppercase tracking-wider mb-2 px-1">{t('filter.taskType')}</div>
+                                        <div className="flex bg-bg-app/50 rounded-lg p-0.5">
                                              {(['all', 'task', 'story', 'bug'] as TaskTypeFilter[]).map((type) => (
                                                   <button
                                                        key={type}
                                                        onClick={() => onFilterTypeChange?.(type)}
                                                        className={`
                                                             flex-1 py-1.5 text-xs font-medium rounded-md transition-colors
-                                                            ${filterType === type ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'}
+                                                            ${filterType === type ? 'bg-bg-active text-fg' : 'text-fg-muted hover:text-fg'}
                                                        `}
                                                   >
                                                        {type === 'all' ? t('filter.all') : type === 'task' ? t('filter.task') : type === 'story' ? t('filter.story') : t('filter.bug')}

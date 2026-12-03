@@ -32,8 +32,8 @@ interface AuthorizePageProps {
  */
 function Card({ children }: { children: React.ReactNode }) {
      return (
-          <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-slate-950">
-               <section className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8 space-y-6">{children}</section>
+          <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-bg-app">
+               <section className="w-full max-w-md rounded-2xl border border-border-subtle bg-bg-app/60 p-6 sm:p-8 space-y-6">{children}</section>
           </div>
      );
 }
@@ -60,8 +60,8 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
           return (
                <Card>
                     <div role="alert" className="space-y-2">
-                         <h1 className="text-lg font-semibold text-slate-100">Nie można kontynuować</h1>
-                         <p className="text-sm text-amber-300">{result.message}</p>
+                         <h1 className="text-lg font-semibold text-fg">Nie można kontynuować</h1>
+                         <p className="text-sm text-warning">{result.message}</p>
                     </div>
                </Card>
           );
@@ -73,9 +73,9 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
           return (
                <Card>
                     <div className="space-y-2">
-                         <h1 className="text-xl font-semibold text-slate-100">Zaloguj się do Nokana</h1>
-                         <p className="text-sm text-slate-400">
-                              <strong className="text-slate-200">{request.clientName}</strong> prosi o dostęp do Twoich tablic. Zaloguj się, aby kontynuować.
+                         <h1 className="text-xl font-semibold text-fg">Zaloguj się do Nokana</h1>
+                         <p className="text-sm text-fg-muted">
+                              <strong className="text-fg">{request.clientName}</strong> prosi o dostęp do Twoich tablic. Zaloguj się, aby kontynuować.
                          </p>
                     </div>
                     <LoginPanel callbackUrl={`/oauth/authorize?${query.toString()}`} />
@@ -89,16 +89,16 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
      return (
           <Card>
                <div className="space-y-3">
-                    <h1 className="text-xl font-semibold text-slate-100 leading-snug">
+                    <h1 className="text-xl font-semibold text-fg leading-snug">
                          <strong>{request.clientName}</strong> chce dostępu do Nokana jako <strong>{session.user.email}</strong>
                     </h1>
                     {tickets ? (
-                         <p className="text-sm text-slate-400">
+                         <p className="text-sm text-fg-muted">
                               Aplikacja będzie mogła tworzyć zgłoszenia na wybranej tablicy oraz czytać ich status i komentarze. Nie widzi innych tablic i nie może
                               usuwać zadań. Dostęp możesz odebrać, rozłączając Nokana w aplikacji.
                          </p>
                     ) : (
-                         <p className="text-sm text-slate-400">
+                         <p className="text-sm text-fg-muted">
                               Aplikacja będzie mogła czytać tablice, do których masz dostęp, oraz tworzyć, edytować i przenosić zadania i komentarze w Twoim imieniu. Nie może
                               usuwać zadań ani tablic. Każda zmiana trafia do dziennika audytu.
                          </p>
@@ -108,7 +108,7 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
                     <input type="hidden" name="scope" value={request.scope} />
                     {tickets && (
                          <div className="space-y-1">
-                              <label htmlFor="board_id" className="block text-sm font-medium text-slate-200">
+                              <label htmlFor="board_id" className="block text-sm font-medium text-fg">
                                    Tablica na zgłoszenia
                               </label>
                               {boards.length > 0 ? (
@@ -116,7 +116,7 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
                                         id="board_id"
                                         name="board_id"
                                         required
-                                        className="w-full h-11 rounded-xl border border-slate-700 bg-slate-800/60 px-3 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                        className="w-full h-11 rounded-xl border border-border bg-bg-raised/60 px-3 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                                    >
                                         {boards.map((b) => (
                                              <option key={b.id} value={b.id}>
@@ -125,7 +125,7 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
                                         ))}
                                    </select>
                               ) : (
-                                   <p className="text-sm text-amber-300">Nie masz żadnej tablicy. Utwórz tablicę w Nokanie i wróć tutaj.</p>
+                                   <p className="text-sm text-warning">Nie masz żadnej tablicy. Utwórz tablicę w Nokanie i wróć tutaj.</p>
                               )}
                          </div>
                     )}
@@ -146,7 +146,7 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
                          type="submit"
                          name="decision"
                          value="deny"
-                         className="w-full h-12 rounded-xl border border-slate-700 bg-slate-800/40 hover:bg-slate-800/70 text-slate-300 text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+                         className="w-full h-12 rounded-xl border border-border bg-bg-raised/40 hover:bg-bg-hover/70 text-fg-muted text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-control"
                     >
                          Odmów
                     </button>

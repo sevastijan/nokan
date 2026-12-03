@@ -162,7 +162,7 @@ export default function TeamFormModal({
                          <div className="flex items-center justify-center min-h-screen p-4 text-center">
                               <motion.div
                                    ref={modalRef}
-                                   className="relative w-full max-w-2xl mx-auto overflow-visible rounded-2xl bg-slate-800/95 backdrop-blur-sm border border-slate-700/50 text-left shadow-2xl"
+                                   className="relative w-full max-w-2xl mx-auto overflow-visible rounded-2xl bg-bg-raised/95 backdrop-blur-sm border border-border/50 text-left shadow-2xl"
                                    variants={modalV}
                                    initial="hidden"
                                    animate="visible"
@@ -170,18 +170,18 @@ export default function TeamFormModal({
                                    transition={{ duration: 0.25 }}
                               >
                                    {/* Header */}
-                                   <div className="bg-gradient-to-r from-accent/20 to-accent/20 px-6 py-4 border-b border-slate-700/50">
+                                   <div className="bg-gradient-to-r from-accent/20 to-accent/20 px-6 py-4 border-b border-border/50">
                                         <div className="flex items-center justify-between">
                                              <div className="flex items-center space-x-3">
                                                   <div className="p-2 bg-gradient-to-r from-accent to-accent rounded-xl">
-                                                       <FiUsers className="w-5 h-5 text-white" />
+                                                       <FiUsers className="w-5 h-5 text-fg" />
                                                   </div>
                                                   <div>
-                                                       <h3 className="text-xl font-semibold text-white">{editingTeamId ? t('teams.editTeam') : t('teams.createNewTeam')}</h3>
-                                                       <p className="text-slate-400 text-sm">{editingTeamId ? t('teams.updateTeamDetails') : t('teams.setupNewTeam')}</p>
+                                                       <h3 className="text-xl font-semibold text-fg">{editingTeamId ? t('teams.editTeam') : t('teams.createNewTeam')}</h3>
+                                                       <p className="text-fg-muted text-sm">{editingTeamId ? t('teams.updateTeamDetails') : t('teams.setupNewTeam')}</p>
                                                   </div>
                                              </div>
-                                             <button onClick={onClose} className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/50 rounded-xl transition-all">
+                                             <button onClick={onClose} className="p-2 text-fg-muted hover:text-fg hover:bg-bg-hover/50 rounded-xl transition-all">
                                                   <FiX className="w-5 h-5" />
                                              </button>
                                         </div>
@@ -191,7 +191,7 @@ export default function TeamFormModal({
                                    <div className="p-6 space-y-6">
                                         {/* Boards */}
                                         <div className="space-y-2">
-                                             <label className="flex items-center gap-2 text-sm font-medium text-white">
+                                             <label className="flex items-center gap-2 text-sm font-medium text-fg">
                                                   <FiSettings className="w-4 h-4 text-accent-text" />
                                                   {t('teams.boardsTab')}
                                              </label>
@@ -210,7 +210,7 @@ export default function TeamFormModal({
 
                                         {/* Team Name */}
                                         <div className="space-y-2">
-                                             <label className="flex items-center gap-2 text-sm font-medium text-white">
+                                             <label className="flex items-center gap-2 text-sm font-medium text-fg">
                                                   <FiUsers className="w-4 h-4 text-accent-text" />
                                                   {t('teams.teamName')}
                                              </label>
@@ -219,14 +219,14 @@ export default function TeamFormModal({
                                                   placeholder={t('teams.enterTeamName')}
                                                   value={editingTeamId ? editedTeamName : newTeamName}
                                                   onChange={handleNameChange}
-                                                  className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-accent transition"
+                                                  className="w-full px-4 py-3 bg-bg-active/50 border border-border-control rounded-xl text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-accent transition"
                                              />
                                         </div>
 
                                         {/* Members */}
                                         <div className="space-y-2">
-                                             <label className="flex items-center gap-2 text-sm font-medium text-white">
-                                                  <FiUsers className="w-4 h-4 text-emerald-400" />
+                                             <label className="flex items-center gap-2 text-sm font-medium text-fg">
+                                                  <FiUsers className="w-4 h-4 text-accent-text" />
                                                   {t('teams.teamMembers')}
                                              </label>
                                              <CustomSelect isMulti options={userOptions} value={editingTeamId ? editedTeamMembers : newTeamMembers} onChange={handleMembersChange} />
@@ -234,14 +234,14 @@ export default function TeamFormModal({
                                    </div>
 
                                    {/* Footer */}
-                                   <div className="bg-slate-800/50 px-6 py-4 border-t border-slate-700/50 flex justify-end space-x-3">
-                                        <button onClick={onClose} className="px-6 py-2.5 bg-slate-700/50 hover:bg-slate-700 text-white font-medium rounded-xl transition">
+                                   <div className="bg-bg-raised/50 px-6 py-4 border-t border-border/50 flex justify-end space-x-3">
+                                        <button onClick={onClose} className="px-6 py-2.5 bg-bg-active/50 hover:bg-bg-hover text-fg font-medium rounded-xl transition">
                                              {t('common.cancel')}
                                         </button>
                                         <button
                                              onClick={onSubmit}
                                              disabled={disableSubmit}
-                                             className="px-6 py-2.5 bg-gradient-to-r from-accent to-accent hover:from-accent-hover hover:to-accent-hover text-white font-medium rounded-xl flex items-center gap-2 disabled:opacity-50"
+                                             className="px-6 py-2.5 bg-gradient-to-r from-accent to-accent hover:from-accent-hover hover:to-accent-hover text-fg font-medium rounded-xl flex items-center gap-2 disabled:opacity-50"
                                         >
                                              {isCreatingTeam ? (
                                                   <>

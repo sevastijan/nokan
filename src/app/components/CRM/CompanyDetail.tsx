@@ -95,8 +95,8 @@ const CompanyDetail = ({ companyId }: CompanyDetailProps) => {
   if (!company) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <Building2 size={40} className="text-slate-500 mb-4" />
-        <p className="text-slate-400">{t('common.noResults')}</p>
+        <Building2 size={40} className="text-fg-subtle mb-4" />
+        <p className="text-fg-muted">{t('common.noResults')}</p>
       </div>
     );
   }
@@ -112,21 +112,21 @@ const CompanyDetail = ({ companyId }: CompanyDetailProps) => {
       {/* Back button */}
       <button
         onClick={() => router.push('/crm/companies')}
-        className="flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors mb-6"
+        className="flex items-center gap-2 text-sm text-fg-muted hover:text-fg transition-colors mb-6"
       >
         <ArrowLeft size={16} />
         {t('crm.companies')}
       </button>
 
       {/* Header card */}
-      <div className="bg-slate-800/40 border border-slate-700/30 rounded-xl p-5 sm:p-6 mb-6">
+      <div className="bg-bg-raised/40 border border-border/30 rounded-xl p-5 sm:p-6 mb-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start gap-4 min-w-0">
-            <div className="w-12 h-12 rounded-xl bg-slate-700/60 flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-xl bg-bg-active/60 flex items-center justify-center shrink-0">
               <Building2 size={22} className="text-accent-text" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-bold text-white truncate">
+              <h1 className="text-xl sm:text-2xl font-bold text-fg truncate">
                 {company.name}
               </h1>
               <div className="flex flex-wrap items-center gap-3 mt-1.5">
@@ -146,14 +146,14 @@ const CompanyDetail = ({ companyId }: CompanyDetailProps) => {
                   </a>
                 )}
                 {company.industry && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-700/50 text-xs font-medium text-slate-300">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-bg-active/50 text-xs font-medium text-fg-muted">
                     <Briefcase size={11} />
                     {company.industry}
                   </span>
                 )}
               </div>
               {(company.email || company.phone || company.address) && (
-                <div className="flex flex-wrap items-center gap-4 mt-2 text-xs text-slate-400">
+                <div className="flex flex-wrap items-center gap-4 mt-2 text-xs text-fg-muted">
                   {company.email && (
                     <span className="flex items-center gap-1">
                       <Mail size={12} /> {company.email}
@@ -176,7 +176,7 @@ const CompanyDetail = ({ companyId }: CompanyDetailProps) => {
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setEditOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700/50 rounded-lg transition-colors"
+              className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-fg-muted bg-bg-raised hover:bg-bg-hover border border-border/50 rounded-lg transition-colors"
             >
               <Pencil size={14} />
               {t('common.edit')}
@@ -184,7 +184,7 @@ const CompanyDetail = ({ companyId }: CompanyDetailProps) => {
             {!deleteConfirm ? (
               <button
                 onClick={() => setDeleteConfirm(true)}
-                className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-red-400 bg-slate-800 hover:bg-red-600/10 border border-slate-700/50 hover:border-red-600/30 rounded-lg transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-danger bg-bg-raised hover:bg-red-600/10 border border-border/50 hover:border-red-600/30 rounded-lg transition-colors"
               >
                 <Trash2 size={14} />
               </button>
@@ -198,7 +198,7 @@ const CompanyDetail = ({ companyId }: CompanyDetailProps) => {
                 </button>
                 <button
                   onClick={() => setDeleteConfirm(false)}
-                  className="px-3 py-2 text-sm font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700/50 rounded-lg transition-colors"
+                  className="px-3 py-2 text-sm font-medium text-fg-muted bg-bg-raised hover:bg-bg-hover border border-border/50 rounded-lg transition-colors"
                 >
                   {t('common.cancel')}
                 </button>
@@ -209,7 +209,7 @@ const CompanyDetail = ({ companyId }: CompanyDetailProps) => {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 mb-6 bg-slate-800/30 rounded-xl p-1 border border-slate-700/20">
+      <div className="flex items-center gap-1 mb-6 bg-bg-raised/30 rounded-xl p-1 border border-border/20">
         {tabConfig.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.key;
@@ -219,8 +219,8 @@ const CompanyDetail = ({ companyId }: CompanyDetailProps) => {
               onClick={() => setActiveTab(tab.key)}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all flex-1 justify-center ${
                 isActive
-                  ? 'bg-slate-800/80 text-white shadow-sm border border-slate-700/40'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                  ? 'bg-bg-raised/80 text-fg shadow-sm border border-border/40'
+                  : 'text-fg-muted hover:text-fg hover:bg-bg-hover/40'
               }`}
             >
               <Icon size={15} />
@@ -230,7 +230,7 @@ const CompanyDetail = ({ companyId }: CompanyDetailProps) => {
                   className={`text-xs px-1.5 py-0.5 rounded-full ${
                     isActive
                       ? 'bg-accent/20 text-accent-text'
-                      : 'bg-slate-700/50 text-slate-500'
+                      : 'bg-bg-active/50 text-fg-subtle'
                   }`}
                 >
                   {tab.count}
@@ -298,12 +298,12 @@ const ContactsTab = ({ contacts, onAdd, onEdit, onDelete, t }: ContactsTabProps)
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-medium text-slate-400 uppercase tracking-wider">
+        <h3 className="text-sm font-medium text-fg-muted uppercase tracking-wider">
           {t('crm.contacts')}
         </h3>
         <button
           onClick={onAdd}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-accent-text hover:text-white bg-accent/10 hover:bg-accent/20 rounded-lg transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-accent-text hover:text-fg bg-accent/10 hover:bg-accent/20 rounded-lg transition-colors"
         >
           <Plus size={14} />
           {t('crm.newContact')}
@@ -311,9 +311,9 @@ const ContactsTab = ({ contacts, onAdd, onEdit, onDelete, t }: ContactsTabProps)
       </div>
 
       {contacts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 text-center bg-slate-800/20 rounded-xl border border-slate-700/20">
-          <Users size={28} className="text-slate-500 mb-3" />
-          <p className="text-sm text-slate-400">{t('crm.noContacts')}</p>
+        <div className="flex flex-col items-center justify-center py-12 text-center bg-bg-raised/20 rounded-xl border border-border/20">
+          <Users size={28} className="text-fg-subtle mb-3" />
+          <p className="text-sm text-fg-muted">{t('crm.noContacts')}</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -323,18 +323,18 @@ const ContactsTab = ({ contacts, onAdd, onEdit, onDelete, t }: ContactsTabProps)
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.12, delay: index * 0.03 }}
-              className="flex items-center justify-between gap-4 px-4 py-3 bg-slate-800/40 border border-slate-700/30 rounded-xl hover:bg-slate-800/60 transition-all"
+              className="flex items-center justify-between gap-4 px-4 py-3 bg-bg-raised/40 border border-border/30 rounded-xl hover:bg-bg-hover/60 transition-all"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-full bg-slate-700/60 flex items-center justify-center shrink-0 text-xs font-medium text-slate-300">
+                <div className="w-9 h-9 rounded-full bg-bg-active/60 flex items-center justify-center shrink-0 text-xs font-medium text-fg-muted">
                   {contact.first_name[0]}
                   {contact.last_name[0]}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-white truncate">
+                  <p className="text-sm font-medium text-fg truncate">
                     {contact.first_name} {contact.last_name}
                   </p>
-                  <div className="flex items-center gap-3 text-xs text-slate-400">
+                  <div className="flex items-center gap-3 text-xs text-fg-muted">
                     {contact.position && <span>{contact.position}</span>}
                     {contact.email && (
                       <span className="flex items-center gap-1 truncate">
@@ -364,7 +364,7 @@ const ContactsTab = ({ contacts, onAdd, onEdit, onDelete, t }: ContactsTabProps)
                     </button>
                     <button
                       onClick={() => setConfirmDeleteId(null)}
-                      className="px-2 py-1 text-xs text-slate-300 bg-slate-700 hover:bg-slate-600 rounded-md transition-colors"
+                      className="px-2 py-1 text-xs text-fg-muted bg-bg-active hover:bg-bg-hover rounded-md transition-colors"
                     >
                       {t('common.cancel')}
                     </button>
@@ -373,13 +373,13 @@ const ContactsTab = ({ contacts, onAdd, onEdit, onDelete, t }: ContactsTabProps)
                   <>
                     <button
                       onClick={() => onEdit(contact)}
-                      className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-lg transition-colors"
+                      className="p-1.5 text-fg-muted hover:text-fg hover:bg-bg-hover/60 rounded-lg transition-colors"
                     >
                       <Pencil size={14} />
                     </button>
                     <button
                       onClick={() => setConfirmDeleteId(contact.id)}
-                      className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-600/10 rounded-lg transition-colors"
+                      className="p-1.5 text-fg-muted hover:text-danger hover:bg-red-600/10 rounded-lg transition-colors"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -405,14 +405,14 @@ const DealsTab = ({ deals, t }: DealsTabProps) => {
 
   return (
     <div>
-      <h3 className="text-sm font-medium text-slate-400 uppercase tracking-wider mb-4">
+      <h3 className="text-sm font-medium text-fg-muted uppercase tracking-wider mb-4">
         {t('crm.deals')}
       </h3>
 
       {deals.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 text-center bg-slate-800/20 rounded-xl border border-slate-700/20">
-          <HandshakeIcon size={28} className="text-slate-500 mb-3" />
-          <p className="text-sm text-slate-400">{t('crm.noDeals')}</p>
+        <div className="flex flex-col items-center justify-center py-12 text-center bg-bg-raised/20 rounded-xl border border-border/20">
+          <HandshakeIcon size={28} className="text-fg-subtle mb-3" />
+          <p className="text-sm text-fg-muted">{t('crm.noDeals')}</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -423,25 +423,25 @@ const DealsTab = ({ deals, t }: DealsTabProps) => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.12, delay: index * 0.03 }}
               onClick={() => router.push(`/crm/deals/${deal.id}`)}
-              className="flex items-center justify-between gap-4 px-4 py-3 bg-slate-800/40 border border-slate-700/30 rounded-xl hover:bg-slate-800/60 cursor-pointer transition-all"
+              className="flex items-center justify-between gap-4 px-4 py-3 bg-bg-raised/40 border border-border/30 rounded-xl hover:bg-bg-hover/60 cursor-pointer transition-all"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div
                   className={`w-2 h-8 rounded-full shrink-0 ${STAGE_COLORS[deal.stage]}`}
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-white truncate">
+                  <p className="text-sm font-medium text-fg truncate">
                     {deal.title}
                   </p>
                   <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium text-white/90 ${STAGE_COLORS[deal.stage]}`}
+                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium text-fg/90 ${STAGE_COLORS[deal.stage]}`}
                   >
                     {STAGE_LABELS[deal.stage]}
                   </span>
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-fg">
                   {new Intl.NumberFormat('pl-PL', {
                     style: 'currency',
                     currency: deal.currency,
@@ -459,9 +459,9 @@ const DealsTab = ({ deals, t }: DealsTabProps) => {
 
 /* ---------- Activities Tab ---------- */
 const ActivitiesTab = ({ t }: { t: (key: string) => string }) => (
-  <div className="flex flex-col items-center justify-center py-12 text-center bg-slate-800/20 rounded-xl border border-slate-700/20">
-    <Activity size={28} className="text-slate-500 mb-3" />
-    <p className="text-sm text-slate-400">
+  <div className="flex flex-col items-center justify-center py-12 text-center bg-bg-raised/20 rounded-xl border border-border/20">
+    <Activity size={28} className="text-fg-subtle mb-3" />
+    <p className="text-sm text-fg-muted">
       {t('crm.activities')} — placeholder
     </p>
   </div>

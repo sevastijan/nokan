@@ -114,21 +114,21 @@ export default function InviteMemberModal({ boardId, isOpen, onClose }: InviteMe
 						className="fixed inset-0 z-50 flex items-center justify-center p-4"
 						onClick={(e) => e.target === e.currentTarget && onClose()}
 					>
-						<div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+						<div className="w-full max-w-md bg-bg-app border border-border-subtle rounded-2xl shadow-2xl overflow-hidden">
 							{/* Header */}
-							<div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+							<div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
 								<div className="flex items-center gap-2.5">
 									<div className="w-8 h-8 bg-indigo-500/10 rounded-lg flex items-center justify-center">
-										<FiMail className="w-4 h-4 text-indigo-400" />
+										<FiMail className="w-4 h-4 text-info" />
 									</div>
 									<div>
-										<h3 className="text-sm font-semibold text-white">Zaproś do tablicy</h3>
-										<p className="text-[11px] text-slate-500">Wyślij zaproszenie na adres email</p>
+										<h3 className="text-sm font-semibold text-fg">Zaproś do tablicy</h3>
+										<p className="text-[11px] text-fg-subtle">Wyślij zaproszenie na adres email</p>
 									</div>
 								</div>
 								<button
 									onClick={onClose}
-									className="p-1.5 rounded-md text-slate-500 hover:text-slate-300 hover:bg-slate-800 transition-colors"
+									className="p-1.5 rounded-md text-fg-subtle hover:text-fg-muted hover:bg-bg-hover transition-colors"
 								>
 									<FiX className="w-4 h-4" />
 								</button>
@@ -145,7 +145,7 @@ export default function InviteMemberModal({ boardId, isOpen, onClose }: InviteMe
 										onChange={(e) => setEmail(e.target.value)}
 										onKeyDown={handleKeyDown}
 										placeholder="adres@email.com"
-										className="flex-1 h-10 px-3 bg-slate-800/60 border border-slate-700/50 rounded-lg text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500/50 transition-colors"
+										className="flex-1 h-10 px-3 bg-bg-raised/60 border border-border/50 rounded-lg text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:border-indigo-500/50 transition-colors"
 									/>
 									<button
 										onClick={handleSend}
@@ -164,32 +164,32 @@ export default function InviteMemberModal({ boardId, isOpen, onClose }: InviteMe
 								{/* Pending invitations */}
 								{pendingInvitations.length > 0 && (
 									<div>
-										<p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-2">
+										<p className="text-[11px] font-medium text-fg-subtle uppercase tracking-wider mb-2">
 											Oczekujące zaproszenia ({pendingInvitations.length})
 										</p>
 										<div className="space-y-1.5 max-h-48 overflow-y-auto">
 											{pendingInvitations.map((inv) => (
 												<div
 													key={inv.id}
-													className="flex items-center justify-between px-3 py-2 bg-slate-800/40 rounded-lg group"
+													className="flex items-center justify-between px-3 py-2 bg-bg-raised/40 rounded-lg group"
 												>
 													<div className="flex items-center gap-2.5 min-w-0">
-														<div className="w-7 h-7 bg-slate-700 rounded-full flex items-center justify-center shrink-0">
-															<FiMail className="w-3 h-3 text-slate-400" />
+														<div className="w-7 h-7 bg-bg-active rounded-full flex items-center justify-center shrink-0">
+															<FiMail className="w-3 h-3 text-fg-muted" />
 														</div>
-														<span className="text-sm text-slate-300 truncate">{inv.email}</span>
+														<span className="text-sm text-fg-muted truncate">{inv.email}</span>
 													</div>
 													<div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
 													<button
 														onClick={() => copyInviteLink(`${window.location.origin}/invite/${inv.token}`)}
-														className="p-1 rounded text-slate-600 hover:text-indigo-400 hover:bg-indigo-500/10 transition-colors"
+														className="p-1 rounded text-fg-subtle hover:text-info hover:bg-indigo-500/10 transition-colors"
 														title="Kopiuj link zaproszenia"
 													>
 														<FiCopy className="w-3.5 h-3.5" />
 													</button>
 													<button
 														onClick={() => handleCancel(inv.id, inv.email)}
-														className="p-1 rounded text-slate-600 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+														className="p-1 rounded text-fg-subtle hover:text-danger hover:bg-red-500/10 transition-colors"
 														title="Anuluj zaproszenie"
 													>
 														<FiTrash2 className="w-3.5 h-3.5" />

@@ -85,15 +85,15 @@ const ChannelSettingsModal = ({ channel, members, currentUserId, onClose }: Chan
 						leaveFrom="opacity-100 scale-100"
 						leaveTo="opacity-0 scale-95"
 					>
-						<DialogPanel className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
+						<DialogPanel className="w-full max-w-md bg-bg-app border border-border-subtle rounded-2xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
 							{/* Header */}
-							<div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 shrink-0">
-								<DialogTitle className="text-base font-semibold text-white">
+							<div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle shrink-0">
+								<DialogTitle className="text-base font-semibold text-fg">
 									{t('chat.channelSettings')}
 								</DialogTitle>
 								<button
 									onClick={onClose}
-									className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer"
+									className="p-1.5 rounded-lg text-fg-muted hover:text-fg hover:bg-bg-hover/60 transition cursor-pointer"
 								>
 									<X className="w-4 h-4" />
 								</button>
@@ -102,8 +102,8 @@ const ChannelSettingsModal = ({ channel, members, currentUserId, onClose }: Chan
 							<div className="overflow-y-auto flex-1">
 								{/* Rename section — admin only */}
 								{isAdmin && (
-									<div className="px-5 pt-4 pb-3 border-b border-slate-800/60">
-										<label className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+									<div className="px-5 pt-4 pb-3 border-b border-border-subtle/60">
+										<label className="text-xs font-medium text-fg-muted uppercase tracking-wider">
 											{t('chat.channelNameLabel')}
 										</label>
 										<div className="flex items-center gap-2 mt-2">
@@ -111,7 +111,7 @@ const ChannelSettingsModal = ({ channel, members, currentUserId, onClose }: Chan
 												type="text"
 												value={channelName}
 												onChange={(e) => setChannelName(e.target.value)}
-												className="flex-1 px-3 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-accent/50"
+												className="flex-1 px-3 py-2 bg-bg-raised/50 border border-border/50 rounded-lg text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:border-accent/50"
 												placeholder={t('chat.channelName')}
 											/>
 											<button
@@ -127,7 +127,7 @@ const ChannelSettingsModal = ({ channel, members, currentUserId, onClose }: Chan
 
 								{/* Members section */}
 								<div className="px-5 pt-4 pb-2">
-									<label className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+									<label className="text-xs font-medium text-fg-muted uppercase tracking-wider">
 										{t('chat.members', { count: members.length })}
 									</label>
 									<div className="mt-2 space-y-1">
@@ -139,26 +139,26 @@ const ChannelSettingsModal = ({ channel, members, currentUserId, onClose }: Chan
 											return (
 												<div
 													key={member.id}
-													className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/30 transition"
+													className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-bg-hover/30 transition"
 												>
 													<Avatar src={displayAvatar} alt={displayName} size={32} />
 													<div className="flex-1 min-w-0">
 														<div className="flex items-center gap-1.5">
-															<p className="text-sm font-medium text-white truncate">{displayName}</p>
-															{isSelf && <span className="text-[10px] text-slate-500">{t('common.you')}</span>}
+															<p className="text-sm font-medium text-fg truncate">{displayName}</p>
+															{isSelf && <span className="text-[10px] text-fg-subtle">{t('common.you')}</span>}
 														</div>
-														<p className="text-xs text-slate-500 truncate">{member.user?.email}</p>
+														<p className="text-xs text-fg-subtle truncate">{member.user?.email}</p>
 													</div>
 													{member.role === 'admin' && (
 														<div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/10 shrink-0">
-															<Crown className="w-3 h-3 text-amber-400" />
-															<span className="text-[10px] font-medium text-amber-400">{t('chat.admin')}</span>
+															<Crown className="w-3 h-3 text-warning" />
+															<span className="text-[10px] font-medium text-warning">{t('chat.admin')}</span>
 														</div>
 													)}
 													{isAdmin && member.role !== 'admin' && !isSelf && (
 														<button
 															onClick={() => handleRemoveMember(member.user_id)}
-															className="p-1.5 rounded text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition cursor-pointer shrink-0"
+															className="p-1.5 rounded text-fg-subtle hover:text-danger hover:bg-red-500/10 transition cursor-pointer shrink-0"
 															title={t('chat.removeFromChannel')}
 														>
 															<UserMinus className="w-3.5 h-3.5" />
@@ -173,17 +173,17 @@ const ChannelSettingsModal = ({ channel, members, currentUserId, onClose }: Chan
 								{/* Add members — admin only */}
 								{isAdmin && (
 									<div className="px-5 pt-2 pb-4">
-										<label className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+										<label className="text-xs font-medium text-fg-muted uppercase tracking-wider">
 											{t('chat.addPeople')}
 										</label>
 										<div className="relative mt-2">
-											<Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+											<Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-subtle" />
 											<input
 												type="text"
 												placeholder={t('chat.searchUsers')}
 												value={search}
 												onChange={(e) => setSearch(e.target.value)}
-												className="w-full pl-9 pr-3 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-accent/50"
+												className="w-full pl-9 pr-3 py-2 bg-bg-raised/50 border border-border/50 rounded-lg text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:border-accent/50"
 											/>
 										</div>
 										<div className="mt-2 max-h-40 overflow-y-auto space-y-1">
@@ -196,19 +196,19 @@ const ChannelSettingsModal = ({ channel, members, currentUserId, onClose }: Chan
 														key={user.id}
 														onClick={() => handleAddMember(user.id)}
 														disabled={adding}
-														className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-800/40 transition cursor-pointer disabled:opacity-50"
+														className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-bg-hover/40 transition cursor-pointer disabled:opacity-50"
 													>
 														<Avatar src={displayAvatar} alt={displayName} size={28} />
 														<div className="flex-1 min-w-0 text-left">
-															<p className="text-sm font-medium text-white truncate">{displayName}</p>
-															<p className="text-xs text-slate-500 truncate">{user.email}</p>
+															<p className="text-sm font-medium text-fg truncate">{displayName}</p>
+															<p className="text-xs text-fg-subtle truncate">{user.email}</p>
 														</div>
 														<span className="text-xs text-accent-text shrink-0">{t('common.add')}</span>
 													</button>
 												);
 											})}
 											{availableUsers.length === 0 && search.trim() && (
-												<p className="text-center text-xs text-slate-500 py-3">{t('common.noResults')}</p>
+												<p className="text-center text-xs text-fg-subtle py-3">{t('common.noResults')}</p>
 											)}
 										</div>
 									</div>

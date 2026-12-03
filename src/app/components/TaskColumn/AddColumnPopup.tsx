@@ -51,14 +51,14 @@ const AddColumnPopup = ({
           transition={{ duration: 0.3 }}
         >
           <motion.div
-            className="bg-slate-800 p-6 rounded-lg w-96 cursor-auto shadow-xl border border-slate-700"
+            className="bg-bg-raised p-6 rounded-lg w-96 cursor-auto shadow-xl border border-border"
             onClick={(e) => e.stopPropagation()}
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
             transition={{ duration: 0.2 }}
           >
-            <h2 className="text-xl font-bold text-slate-100 mb-4">
+            <h2 className="text-xl font-bold text-fg mb-4">
               {t('column.addNewColumn')}
             </h2>
             <input
@@ -67,20 +67,20 @@ const AddColumnPopup = ({
               value={newColumnTitle}
               onChange={(e) => setNewColumnTitle(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="w-full border border-slate-600 rounded px-3 py-2 mb-4 bg-slate-700 text-slate-100 placeholder-slate-400 focus:outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500"
+              className="w-full border border-border-control rounded px-3 py-2 mb-4 bg-bg-active text-fg placeholder:text-fg-subtle focus:outline-none focus:border-border-control focus:ring-1 focus:ring-border-control"
               autoFocus
             />
             <div className="flex gap-3">
               <button
                 onClick={onClose}
-                className="flex-1 px-4 py-2 bg-slate-700 text-slate-200 rounded hover:bg-slate-600 transition-colors cursor-pointer"
+                className="flex-1 px-4 py-2 bg-bg-active text-fg rounded hover:bg-bg-hover transition-colors cursor-pointer"
               >
                 {t('common.cancel')}
               </button>
               <button
                 onClick={onAddColumn}
                 disabled={isAddingColumn || !newColumnTitle.trim()}
-                className="flex-1 px-4 py-2 bg-slate-600 text-slate-100 rounded hover:bg-slate-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="flex-1 px-4 py-2 bg-bg-active text-fg rounded hover:bg-border-control disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 {isAddingColumn ? t('column.adding') : t('column.addColumn')}
               </button>

@@ -86,10 +86,10 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
                     animate={{ opacity: 1, y: 0 }}
                     className="w-full max-w-5xl mx-auto mt-8"
                >
-                    <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-12 text-center">
-                         <FiList className="w-12 h-12 mx-auto mb-4 text-slate-600" />
-                         <p className="text-lg font-medium text-slate-300 mb-1">{t('listView.noTasks')}</p>
-                         <p className="text-sm text-slate-500">{t('listView.createFirstTask')}</p>
+                    <div className="bg-bg-raised/50 rounded-xl border border-border/50 p-12 text-center">
+                         <FiList className="w-12 h-12 mx-auto mb-4 text-fg-subtle" />
+                         <p className="text-lg font-medium text-fg-muted mb-1">{t('listView.noTasks')}</p>
+                         <p className="text-sm text-fg-subtle">{t('listView.createFirstTask')}</p>
                     </div>
                </motion.div>
           );
@@ -98,7 +98,7 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
      return (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="w-full max-w-5xl mx-auto">
                {/* Desktop Header */}
-               <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-3 text-xs font-medium text-slate-500 uppercase tracking-wider">
+               <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-3 text-xs font-medium text-fg-subtle uppercase tracking-wider">
                     <div className="col-span-4">{t('listView.task')}</div>
                     <div className="col-span-2">{t('listView.column')}</div>
                     <div className="col-span-2">{t('listView.priority')}</div>
@@ -107,7 +107,7 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
                </div>
 
                {/* Tasks List */}
-               <div className="bg-slate-800/30 rounded-xl border border-slate-700/50 overflow-hidden">
+               <div className="bg-bg-raised/30 rounded-xl border border-border/50 overflow-hidden">
                     {sortedTasks.map((task, index) => {
                          const priority = getPriority(task.priority);
                          const collaborators = getCollaborators(task);
@@ -122,8 +122,8 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
                                    onClick={() => onOpenTaskDetail(task.id)}
                                    className={`
                                         px-5 py-4 cursor-pointer transition-colors
-                                        hover:bg-slate-700/30
-                                        ${index !== sortedTasks.length - 1 ? 'border-b border-slate-700/30' : ''}
+                                        hover:bg-bg-hover/30
+                                        ${index !== sortedTasks.length - 1 ? 'border-b border-border/30' : ''}
                                    `}
                               >
                                    {/* Desktop Layout */}
@@ -135,12 +135,12 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
                                                        task.completed ? 'bg-green-500' : task.type === 'story' ? 'bg-accent' : 'bg-accent'
                                                   }`}
                                              />
-                                             <span className="text-slate-200 font-medium truncate">{task.title}</span>
+                                             <span className="text-fg font-medium truncate">{task.title}</span>
                                         </div>
 
                                         {/* Column */}
                                         <div className="col-span-2">
-                                             <span className="text-xs text-slate-400 bg-slate-700/50 px-2 py-1 rounded">{task.columnTitle}</span>
+                                             <span className="text-xs text-fg-muted bg-bg-active/50 px-2 py-1 rounded">{task.columnTitle}</span>
                                         </div>
 
                                         {/* Priority */}
@@ -157,7 +157,7 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
                                                        {priority.label}
                                                   </span>
                                              ) : (
-                                                  <span className="text-slate-600 text-xs">—</span>
+                                                  <span className="text-fg-subtle text-xs">—</span>
                                              )}
                                         </div>
 
@@ -168,26 +168,26 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
                                                        <div className="flex -space-x-2">
                                                             {collaborators.slice(0, 3).map((person, idx) => (
                                                                  <div key={person.id} style={{ zIndex: 3 - idx }}>
-                                                                      <Avatar src={person.image} alt={person.name} size={24} className="border-2 border-slate-800" />
+                                                                      <Avatar src={person.image} alt={person.name} size={24} className="border-2 border-border-subtle" />
                                                                  </div>
                                                             ))}
                                                             {collaborators.length > 3 && (
-                                                                 <div className="w-6 h-6 rounded-full bg-slate-700 border-2 border-slate-800 flex items-center justify-center text-[10px] text-slate-300 font-medium">
+                                                                 <div className="w-6 h-6 rounded-full bg-bg-active border-2 border-border-subtle flex items-center justify-center text-[10px] text-fg-muted font-medium">
                                                                       +{collaborators.length - 3}
                                                                  </div>
                                                             )}
                                                        </div>
                                                        {collaborators.length === 1 && (
-                                                            <span className="text-sm text-slate-300 truncate ml-2">{collaborators[0].name}</span>
+                                                            <span className="text-sm text-fg-muted truncate ml-2">{collaborators[0].name}</span>
                                                        )}
                                                   </div>
                                              ) : (
-                                                  <span className="text-slate-600 text-xs">—</span>
+                                                  <span className="text-fg-subtle text-xs">—</span>
                                              )}
                                         </div>
 
                                         {/* Date */}
-                                        <div className="col-span-2 text-sm text-slate-500">{formatDate(task.created_at)}</div>
+                                        <div className="col-span-2 text-sm text-fg-subtle">{formatDate(task.created_at)}</div>
                                    </div>
 
                                    {/* Mobile Layout */}
@@ -200,11 +200,11 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
                                                   }`}
                                              />
                                              <div className="flex-1 min-w-0">
-                                                  <h3 className="text-slate-100 font-medium">{task.title}</h3>
+                                                  <h3 className="text-fg font-medium">{task.title}</h3>
 
                                                   {/* Badges */}
                                                   <div className="flex flex-wrap items-center gap-2 mt-2">
-                                                       <span className="text-xs text-slate-400 bg-slate-700/50 px-2 py-0.5 rounded">{task.columnTitle}</span>
+                                                       <span className="text-xs text-fg-muted bg-bg-active/50 px-2 py-0.5 rounded">{task.columnTitle}</span>
                                                        {priority && (
                                                             <span
                                                                  className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded"
@@ -220,23 +220,23 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
                                                   </div>
 
                                                   {/* Meta row */}
-                                                  <div className="flex items-center gap-4 mt-3 text-xs text-slate-500">
+                                                  <div className="flex items-center gap-4 mt-3 text-xs text-fg-subtle">
                                                        {collaborators.length > 0 && (
                                                             <div className="flex items-center gap-1.5">
                                                                  <div className="flex -space-x-1.5">
                                                                       {collaborators.slice(0, 3).map((person, idx) => (
                                                                            <div key={person.id} style={{ zIndex: 3 - idx }}>
-                                                                                <Avatar src={person.image} alt={person.name} size={18} className="border border-slate-800" />
+                                                                                <Avatar src={person.image} alt={person.name} size={18} className="border border-border-subtle" />
                                                                            </div>
                                                                       ))}
                                                                       {collaborators.length > 3 && (
-                                                                           <div className="w-4 h-4 rounded-full bg-slate-700 border border-slate-800 flex items-center justify-center text-[9px] text-slate-300 font-medium">
+                                                                           <div className="w-4 h-4 rounded-full bg-bg-active border border-border-subtle flex items-center justify-center text-[9px] text-fg-muted font-medium">
                                                                                 +{collaborators.length - 3}
                                                                            </div>
                                                                       )}
                                                                  </div>
                                                                  {collaborators.length <= 2 && (
-                                                                      <span className="text-slate-400">{collaborators.map((c) => c.name).join(', ')}</span>
+                                                                      <span className="text-fg-muted">{collaborators.map((c) => c.name).join(', ')}</span>
                                                                  )}
                                                             </div>
                                                        )}
@@ -248,7 +248,7 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
 
                                                   {/* Description preview */}
                                                   {description && (
-                                                       <p className="text-xs text-slate-500 mt-2 line-clamp-2">{description}</p>
+                                                       <p className="text-xs text-fg-subtle mt-2 line-clamp-2">{description}</p>
                                                   )}
                                              </div>
                                         </div>

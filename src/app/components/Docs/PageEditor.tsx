@@ -24,7 +24,7 @@ const EMOJI_OPTIONS = [
 const BlockNoteEditor = dynamic(() => import('./BlockNoteWrapper'), {
   ssr: false,
   loading: () => (
-    <div className="p-8 text-slate-500">Ladowanie edytora...</div>
+    <div className="p-8 text-fg-subtle">Ladowanie edytora...</div>
   ),
 });
 
@@ -142,29 +142,29 @@ const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
     <div className="max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
       {/* Save indicator */}
       {saved && (
-        <div className="fixed top-14 md:top-3 right-4 text-xs text-slate-500 bg-slate-800 px-2 py-1 rounded z-40">
+        <div className="fixed top-14 md:top-3 right-4 text-xs text-fg-subtle bg-bg-raised px-2 py-1 rounded z-40">
           {t('docs.autoSaved')}
         </div>
       )}
 
       {/* Page icon + title */}
-      <div className="mb-6 pb-5 border-b border-slate-800">
+      <div className="mb-6 pb-5 border-b border-border-subtle">
         <div className="flex items-center gap-3">
           <div className="relative shrink-0" ref={emojiPickerRef}>
             <button
               onClick={() => setEmojiOpen(!emojiOpen)}
-              className="text-3xl hover:bg-slate-800 rounded-lg p-1.5 transition-colors cursor-pointer"
+              className="text-3xl hover:bg-bg-hover rounded-lg p-1.5 transition-colors cursor-pointer"
             >
               {page.icon || '📄'}
             </button>
             {emojiOpen && (
-              <div className="absolute top-full left-0 mt-1 z-50 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl p-3 w-[280px]">
+              <div className="absolute top-full left-0 mt-1 z-50 bg-bg-raised border border-border rounded-xl shadow-2xl p-3 w-[280px]">
                 <div className="grid grid-cols-8 gap-1">
                   {EMOJI_OPTIONS.map((emoji) => (
                     <button
                       key={emoji}
                       onClick={() => handleEmojiSelect(emoji)}
-                      className="w-8 h-8 flex items-center justify-center text-lg hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+                      className="w-8 h-8 flex items-center justify-center text-lg hover:bg-bg-hover rounded-lg transition-colors cursor-pointer"
                     >
                       {emoji}
                     </button>
@@ -185,30 +185,30 @@ const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
                 updatePage({ id: page.id, data: { title: defaultTitle, updated_by: userId } });
               }
             }}
-            className="flex-1 text-xl sm:text-2xl font-bold text-white bg-transparent border-none outline-none placeholder-slate-600 font-[inherit]"
+            className="flex-1 text-xl sm:text-2xl font-bold text-fg bg-transparent border-none outline-none placeholder:text-fg-subtle font-[inherit]"
             placeholder={t('docs.untitled')}
           />
         </div>
 
         {/* Breadcrumbs */}
         <div className="flex items-center gap-1 mt-2 flex-wrap">
-          <Link href={docsBasePath} className="text-xs text-slate-500 hover:text-slate-300 transition-colors">
+          <Link href={docsBasePath} className="text-xs text-fg-subtle hover:text-fg-muted transition-colors">
             Dokumenty
           </Link>
           {breadcrumbs.map((crumb) => (
             <span key={crumb.id} className="flex items-center gap-1">
-              <ChevronRight size={10} className="text-slate-600" />
+              <ChevronRight size={10} className="text-fg-subtle" />
               <Link
                 href={`${docsBasePath}/${crumb.id}`}
-                className="text-xs text-slate-500 hover:text-slate-300 transition-colors"
+                className="text-xs text-fg-subtle hover:text-fg-muted transition-colors"
               >
                 {crumb.icon && <span className="mr-0.5">{crumb.icon}</span>}
                 {crumb.title}
               </Link>
             </span>
           ))}
-          <ChevronRight size={10} className="text-slate-600" />
-          <span className="text-xs text-slate-400">
+          <ChevronRight size={10} className="text-fg-subtle" />
+          <span className="text-xs text-fg-muted">
             {page.icon && <span className="mr-0.5">{page.icon}</span>}
             {page.title}
           </span>

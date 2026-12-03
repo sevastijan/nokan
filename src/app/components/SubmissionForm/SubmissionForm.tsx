@@ -204,13 +204,13 @@ export const SubmissionForm = ({ boardId, userId, onSuccess }: SubmissionFormPro
      return (
           <form onSubmit={handleSubmit} className="space-y-6">
                {titleAttempts > 0 && (
-                    <div className="p-4 bg-amber-500/20 border border-amber-500/50 rounded-lg text-amber-200 text-sm">
+                    <div className="p-4 bg-amber-500/20 border border-amber-500/50 rounded-lg text-warning text-sm">
                          {t('submissions.titleExists', { title: formData.title.trim(), newTitle: generateTitleWithAttempt(formData.title.trim(), titleAttempts) })}
                     </div>
                )}
 
                <div>
-                    <label htmlFor="submission-title" className="block text-sm font-medium text-slate-200 mb-2">
+                    <label htmlFor="submission-title" className="block text-sm font-medium text-fg mb-2">
                          {t('submissions.submissionTitle')}
                     </label>
                     <input
@@ -219,22 +219,22 @@ export const SubmissionForm = ({ boardId, userId, onSuccess }: SubmissionFormPro
                          value={formData.title}
                          onChange={(e) => handleChange('title', e.target.value)}
                          disabled={isFormDisabled}
-                         className={`w-full px-4 py-2 bg-slate-800 border ${
-                              errors.title ? 'border-red-500' : 'border-slate-700'
-                         } rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50 disabled:cursor-not-allowed`}
+                         className={`w-full px-4 py-2 bg-bg-raised border ${
+                              errors.title ? 'border-red-500' : 'border-border'
+                         } rounded-lg text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50 disabled:cursor-not-allowed`}
                          placeholder={t('submissions.shortDescription')}
                          aria-invalid={!!errors.title}
                          aria-describedby={errors.title ? 'title-error' : undefined}
                     />
                     {errors.title && (
-                         <p id="title-error" className="mt-1 text-sm text-red-400">
+                         <p id="title-error" className="mt-1 text-sm text-danger">
                               {errors.title}
                          </p>
                     )}
                </div>
 
                <div>
-                    <label htmlFor="submission-description" className="block text-sm font-medium text-slate-200 mb-2">
+                    <label htmlFor="submission-description" className="block text-sm font-medium text-fg mb-2">
                          {t('submissions.detailedDescription')}
                     </label>
                     <textarea
@@ -243,35 +243,35 @@ export const SubmissionForm = ({ boardId, userId, onSuccess }: SubmissionFormPro
                          onChange={(e) => handleChange('description', e.target.value)}
                          disabled={isFormDisabled}
                          rows={6}
-                         className={`w-full px-4 py-2 bg-slate-800 border ${
-                              errors.description ? 'border-red-500' : 'border-slate-700'
-                         } rounded-lg text-white placeholder-slate-500 resize-none focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50 disabled:cursor-not-allowed`}
+                         className={`w-full px-4 py-2 bg-bg-raised border ${
+                              errors.description ? 'border-red-500' : 'border-border'
+                         } rounded-lg text-fg placeholder:text-fg-subtle resize-none focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50 disabled:cursor-not-allowed`}
                          placeholder={t('submissions.describeExactly')}
                          aria-invalid={!!errors.description}
                          aria-describedby={errors.description ? 'description-error' : undefined}
                     />
                     {errors.description && (
-                         <p id="description-error" className="mt-1 text-sm text-red-400">
+                         <p id="description-error" className="mt-1 text-sm text-danger">
                               {errors.description}
                          </p>
                     )}
                </div>
 
                <div>
-                    <label htmlFor="submission-priority" className="block text-sm font-medium text-slate-200 mb-2">
+                    <label htmlFor="submission-priority" className="block text-sm font-medium text-fg mb-2">
                          {t('submissions.priorityLabel')}
                     </label>
                     {loadingPriorities ? (
-                         <div className="w-full px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-slate-400">{t('submissions.loadingPriorities')}</div>
+                         <div className="w-full px-4 py-2 bg-bg-raised border border-border rounded-lg text-fg-muted">{t('submissions.loadingPriorities')}</div>
                     ) : (
                          <select
                               id="submission-priority"
                               value={currentPriorityValue}
                               onChange={(e) => handleChange('priorityId', e.target.value)}
                               disabled={isFormDisabled}
-                              className={`w-full px-4 py-2 bg-slate-800 border ${
-                                   errors.priority ? 'border-red-500' : 'border-slate-700'
-                              } rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50 disabled:cursor-not-allowed`}
+                              className={`w-full px-4 py-2 bg-bg-raised border ${
+                                   errors.priority ? 'border-red-500' : 'border-border'
+                              } rounded-lg text-fg focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50 disabled:cursor-not-allowed`}
                               aria-invalid={!!errors.priority}
                               aria-describedby={errors.priority ? 'priority-error' : undefined}
                          >
@@ -286,7 +286,7 @@ export const SubmissionForm = ({ boardId, userId, onSuccess }: SubmissionFormPro
                          </select>
                     )}
                     {errors.priority && (
-                         <p id="priority-error" className="mt-1 text-sm text-red-400">
+                         <p id="priority-error" className="mt-1 text-sm text-danger">
                               {errors.priority}
                          </p>
                     )}
@@ -294,7 +294,7 @@ export const SubmissionForm = ({ boardId, userId, onSuccess }: SubmissionFormPro
 
                {/* Attachments */}
                <div>
-                    <label className="block text-sm font-medium text-slate-200 mb-2">
+                    <label className="block text-sm font-medium text-fg mb-2">
                          Załączniki
                     </label>
                     <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleAddFiles} />
@@ -302,13 +302,13 @@ export const SubmissionForm = ({ boardId, userId, onSuccess }: SubmissionFormPro
                     {files.length > 0 && (
                          <div className="space-y-2 mb-3">
                               {files.map((file, idx) => (
-                                   <div key={idx} className="flex items-center justify-between px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg">
+                                   <div key={idx} className="flex items-center justify-between px-3 py-2 bg-bg-raised border border-border rounded-lg">
                                         <div className="flex items-center gap-2 min-w-0">
-                                             <Paperclip className="w-4 h-4 text-slate-400 shrink-0" />
-                                             <span className="text-sm text-slate-200 truncate">{file.name}</span>
-                                             <span className="text-xs text-slate-500 shrink-0">{formatFileSize(file.size)}</span>
+                                             <Paperclip className="w-4 h-4 text-fg-muted shrink-0" />
+                                             <span className="text-sm text-fg truncate">{file.name}</span>
+                                             <span className="text-xs text-fg-subtle shrink-0">{formatFileSize(file.size)}</span>
                                         </div>
-                                        <button type="button" onClick={() => removeFile(idx)} className="p-1 text-slate-500 hover:text-red-400 transition shrink-0">
+                                        <button type="button" onClick={() => removeFile(idx)} className="p-1 text-fg-subtle hover:text-danger transition shrink-0">
                                              <X className="w-4 h-4" />
                                         </button>
                                    </div>
@@ -320,7 +320,7 @@ export const SubmissionForm = ({ boardId, userId, onSuccess }: SubmissionFormPro
                          type="button"
                          onClick={() => fileInputRef.current?.click()}
                          disabled={isFormDisabled}
-                         className="inline-flex items-center gap-2 px-4 py-2 bg-slate-800 border border-dashed border-slate-600 rounded-lg text-sm text-slate-400 hover:text-slate-200 hover:border-slate-500 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                         className="inline-flex items-center gap-2 px-4 py-2 bg-bg-raised border border-dashed border-border-control rounded-lg text-sm text-fg-muted hover:text-fg hover:border-border-control transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
                          <Paperclip className="w-4 h-4" />
                          Dodaj pliki (max 10MB)
@@ -331,7 +331,7 @@ export const SubmissionForm = ({ boardId, userId, onSuccess }: SubmissionFormPro
                     <button
                          type="submit"
                          disabled={isFormDisabled}
-                         className="flex-1 bg-accent hover:bg-accent-hover disabled:bg-slate-700 disabled:cursor-not-allowed text-accent-fg font-medium py-3 px-6 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-slate-900"
+                         className="flex-1 bg-accent hover:bg-accent-hover disabled:bg-bg-active disabled:cursor-not-allowed text-accent-fg font-medium py-3 px-6 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-bg-app"
                     >
                          {uploadingFiles ? 'Wysyłanie załączników...' : isLoading ? t('submissions.submitting') : t('submissions.submitForm')}
                     </button>
@@ -339,7 +339,7 @@ export const SubmissionForm = ({ boardId, userId, onSuccess }: SubmissionFormPro
                          type="button"
                          onClick={handleCancel}
                          disabled={isLoading}
-                         className="px-6 py-3 bg-slate-700 hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-900"
+                         className="px-6 py-3 bg-bg-active hover:bg-bg-hover disabled:opacity-50 disabled:cursor-not-allowed text-fg rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-border-control focus:ring-offset-2 focus:ring-offset-bg-app"
                     >
                          {t('common.cancel')}
                     </button>

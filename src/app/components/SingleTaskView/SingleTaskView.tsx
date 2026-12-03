@@ -537,7 +537,7 @@ const SingleTaskView = ({
                >
                     <motion.div
                          ref={modalRef}
-                         className={`bg-slate-900 rounded-none md:rounded-2xl w-full h-dvh md:h-auto md:max-h-[95vh] flex flex-col shadow-2xl shadow-black/40 border-0 md:border border-slate-700/50 overflow-hidden transition-[max-width] duration-300 ease-out ${
+                         className={`bg-bg-app rounded-none md:rounded-2xl w-full h-dvh md:h-auto md:max-h-[95vh] flex flex-col shadow-2xl shadow-black/40 border-0 md:border border-border/50 overflow-hidden transition-[max-width] duration-300 ease-out ${
                               isNewTask && !variantChosen ? 'max-w-sm sm:max-w-3xl' : 'md:max-w-3xl lg:max-w-6xl'
                          }`}
                          initial={{ scale: 0.9, opacity: 0, y: 30 }}
@@ -563,14 +563,14 @@ const SingleTaskView = ({
                               <button
                                    type="button"
                                    onClick={requestClose}
-                                   className="absolute top-4 right-4 text-slate-400 hover:text-slate-200 transition-colors"
+                                   className="absolute top-4 right-4 text-fg-muted hover:text-fg transition-colors"
                               >
                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                                    </svg>
                               </button>
-                              <h2 className="text-lg font-semibold text-slate-200 mb-2">{t('task.chooseType')}</h2>
-                              <p className="text-sm text-slate-400 mb-8">{t('task.chooseTypeSubtitle')}</p>
+                              <h2 className="text-lg font-semibold text-fg mb-2">{t('task.chooseType')}</h2>
+                              <p className="text-sm text-fg-muted mb-8">{t('task.chooseTypeSubtitle')}</p>
                               <div className="w-full max-w-xl">
                                    <TaskVariantSelector selectedType={taskType} onChange={handleVariantChange} large />
                               </div>
@@ -607,7 +607,7 @@ const SingleTaskView = ({
 
                          <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
                               {/* Main Content Area */}
-                              <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 space-y-6 text-white thin-scrollbar">
+                              <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 space-y-6 text-fg thin-scrollbar">
                                    {/* Variant Selector - new tasks only */}
                                    {isNewTask && (
                                         <TaskVariantSelector selectedType={taskType} onChange={handleVariantChange} />
@@ -663,8 +663,8 @@ const SingleTaskView = ({
 
                                    {/* Description / Scenario */}
                                    <div>
-                                        <p className="text-xs text-slate-400 mb-0.5">{isBug ? 'Scenariusz' : t('task.description')}</p>
-                                        {isBug && <p className="text-[11px] text-slate-500 mb-2">Im dokładniej opiszesz problem, tym szybciej go naprawimy. Opisz kroki, które prowadzą do błędu.</p>}
+                                        <p className="text-xs text-fg-muted mb-0.5">{isBug ? 'Scenariusz' : t('task.description')}</p>
+                                        {isBug && <p className="text-[11px] text-fg-subtle mb-2">Im dokładniej opiszesz problem, tym szybciej go naprawimy. Opisz kroki, które prowadzą do błędu.</p>}
                                         <TaskDescription
                                              value={formData.tempDescription}
                                              onChange={handleDescriptionChange}
@@ -691,7 +691,7 @@ const SingleTaskView = ({
 
                                    {/* Subtasks placeholder for new Story */}
                                    {isStory && isNewTask && (
-                                        <div className="text-sm text-slate-500 flex items-center gap-2 py-3">
+                                        <div className="text-sm text-fg-subtle flex items-center gap-2 py-3">
                                              <FiLayers className="w-4 h-4 text-accent-text/50" />
                                              {t('task.subtasksAvailableAfterSave')}
                                         </div>
@@ -699,7 +699,7 @@ const SingleTaskView = ({
 
 
                                    {/* Attachments */}
-                                   <Suspense fallback={<div className="text-slate-400 text-sm">{t('task.loadingAttachments')}</div>}>
+                                   <Suspense fallback={<div className="text-fg-muted text-sm">{t('task.loadingAttachments')}</div>}>
                                         <TaskAttachmentsSection
                                              isNewTask={isNewTask}
                                              taskId={task?.id}

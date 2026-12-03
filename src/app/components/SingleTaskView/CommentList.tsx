@@ -56,16 +56,16 @@ const CommentItem = ({ comment, depth = 0, currentUser, task, onDeleteComment, o
      });
 
      return (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`${depth > 0 ? 'ml-10 border-l-2 border-gray-600 pl-4' : 'bg-gray-700/50 rounded-lg p-4 mb-4'}`}>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`${depth > 0 ? 'ml-10 border-l-2 border-border-control pl-4' : 'bg-bg-active/50 rounded-lg p-4 mb-4'}`}>
                <div className="flex items-start gap-3">
                     <Avatar src={authorDisplay.image || undefined} alt={authorDisplay.name} size={32} />
                     <div className="flex-1">
                          <div className="flex items-center gap-2 text-xs mb-1">
-                              <span className="font-medium text-gray-200">{authorDisplay.name}</span>
-                              <span className="text-gray-400">{formatDate(comment.created_at)}</span>
+                              <span className="font-medium text-fg">{authorDisplay.name}</span>
+                              <span className="text-fg-muted">{formatDate(comment.created_at)}</span>
                          </div>
 
-                         <div className="text-gray-300 text-sm mb-3">
+                         <div className="text-fg-muted text-sm mb-3">
                               <MarkdownContent content={comment.content} onImageClick={onImagePreview} />
                          </div>
 
@@ -74,7 +74,7 @@ const CommentItem = ({ comment, depth = 0, currentUser, task, onDeleteComment, o
                                    <FaReply className="w-3 h-3" /> {t('comments.reply')}
                               </button>
                               {(comment.user_id === currentUser.id || task.user_id === currentUser.id) && (
-                                   <button onClick={() => onDeleteComment(comment.id)} className="text-red-400 hover:text-red-300">
+                                   <button onClick={() => onDeleteComment(comment.id)} className="text-danger hover:text-danger">
                                         <FaTrash className="w-3 h-3" />
                                    </button>
                               )}
@@ -209,7 +209,7 @@ const CommentList = ({
      const tree = buildTree(comments);
 
      if (comments.length === 0) {
-          return <div className="text-center text-gray-400 py-8 text-sm">{t('comments.noComments')}</div>;
+          return <div className="text-center text-fg-muted py-8 text-sm">{t('comments.noComments')}</div>;
      }
 
      return (

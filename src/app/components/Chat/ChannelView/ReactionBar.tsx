@@ -31,7 +31,7 @@ const ReactionBar = ({ reactions, currentUserId, onToggle }: ReactionBarProps) =
 					className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs transition cursor-pointer ${
 						hasOwn
 							? 'bg-accent/15 border border-accent/30 text-accent-text'
-							: 'bg-slate-800/50 border border-slate-700/30 text-slate-400 hover:bg-slate-800'
+							: 'bg-bg-raised/50 border border-border/30 text-fg-muted hover:bg-bg-hover'
 					}`}
 				>
 					<span>{emoji}</span>
