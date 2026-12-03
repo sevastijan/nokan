@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { CalendarClock, Inbox, MessageSquare, MoreHorizontal, Plus, Search, Trash2 } from 'lucide-react';
+import { Calendar, CalendarClock, Hash, Inbox, LayoutDashboard, MessageSquare, MoreHorizontal, Plus, Search, Trash2 } from 'lucide-react';
+import { NavGroupLabel, NavItem, PageHeader, ProjectAvatar } from '@/components/layout';
 import {
      Avatar,
      AvatarEmpty,
@@ -56,6 +57,46 @@ export default function ComponentGallery() {
                     </div>
                     <ThemeToggle />
                </header>
+
+               <section className="overflow-hidden rounded-lg border border-border">
+                    <div className="flex h-[300px]">
+                         <div className="w-sidebar shrink-0 border-r border-border-subtle bg-bg-surface p-2">
+                              <NavItem href="#" label="Pulpit" icon={LayoutDashboard} active />
+                              <NavItem href="#" label="Zgłoszenia" icon={Inbox} count={3} />
+                              <NavItem href="#" label="Kalendarz" icon={Calendar} />
+                              <NavGroupLabel>Projekty</NavGroupLabel>
+                              <NavItem href="#" label="Bloomity" leading={<ProjectAvatar title="Bloomity" />} />
+                              <NavItem href="#" label="Costera" leading={<ProjectAvatar title="Costera" />} />
+                              <NavGroupLabel>Kanały</NavGroupLabel>
+                              <NavItem label="ogólny" icon={Hash} unread />
+                         </div>
+                         <div className="flex min-w-0 flex-1 flex-col bg-bg-app">
+                              <PageHeader
+                                   crumbs={[{ label: 'Projekty' }]}
+                                   title="Bloomity"
+                                   titleAddon={
+                                        <SegmentedControl
+                                             aria-label="Widok tablicy"
+                                             value={view}
+                                             onChange={setView}
+                                             options={[
+                                                  { value: 'board', label: 'Tablica' },
+                                                  { value: 'list', label: 'Lista' },
+                                                  { value: 'calendar', label: 'Kalendarz' },
+                                             ]}
+                                        />
+                                   }
+                                   actions={<IconButton aria-label="Więcej akcji" icon={<MoreHorizontal />} />}
+                                   primaryAction={
+                                        <Button variant="primary" leadingIcon={<Plus />}>
+                                             Nowe zadanie
+                                        </Button>
+                                   }
+                                   className="static"
+                              />
+                         </div>
+                    </div>
+               </section>
 
                <Section title="Button">
                     <Button variant="primary" leadingIcon={<Plus />}>

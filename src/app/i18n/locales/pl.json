@@ -37,15 +37,15 @@
           "day_many": "dni"
      },
      "nav": {
-          "dashboard": "Dashboard",
+          "dashboard": "Pulpit",
           "calendar": "Kalendarz",
           "submissions": "Zgłoszenia",
           "users": "Użytkownicy",
           "teams": "Zespoły",
           "profile": "Profil",
           "signOut": "Wyloguj się",
-          "openSidebar": "Otwórz sidebar",
-          "closeSidebar": "Zamknij sidebar",
+          "openSidebar": "Otwórz menu",
+          "closeSidebar": "Zamknij menu",
           "channels": "Kanały",
           "messages": "Wiadomości",
           "newChannel": "Nowy kanał",
@@ -53,7 +53,8 @@
           "noChannels": "Brak kanałów",
           "noMessages": "Brak wiadomości",
           "settings": "Ustawienia",
-          "docs": "Dokumenty"
+          "docs": "Dokumenty",
+          "projects": "Projekty"
      },
      "roles": {
           "OWNER": "Owner",
@@ -936,6 +937,8 @@
           "deleteConfirm": "Czy na pewno chcesz usunąć tę stronę i wszystkie podstrony?",
           "deleted": "Strona usunięta",
           "noPages": "Brak stron. Utwórz pierwszą!",
-          "autoSaved": "Zapisano"
+          "autoSaved": "Zapisano",
+          "pickPageTitle": "Wybierz stronę",
+          "pickPageText": "Otwórz stronę z drzewa po lewej albo utwórz nową."
      }
 }
