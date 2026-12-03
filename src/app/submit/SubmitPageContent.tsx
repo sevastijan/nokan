@@ -69,10 +69,10 @@ export default function SubmitPage() {
 
      if (availableBoards.length === 0) {
           return (
-               <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
-                    <div className="max-w-md w-full bg-slate-800/50 border border-slate-700 rounded-lg p-8 text-center">
-                         <h2 className="text-xl font-bold text-white mb-2">{t('submissions.noAccess')}</h2>
-                         <p className="text-slate-400 mb-6">
+               <div className="min-h-screen bg-bg-app flex items-center justify-center p-4">
+                    <div className="max-w-md w-full bg-bg-raised/50 border border-border rounded-lg p-8 text-center">
+                         <h2 className="text-xl font-bold text-fg mb-2">{t('submissions.noAccess')}</h2>
+                         <p className="text-fg-muted mb-6">
                               {t('submissions.noAccessDesc')}
                          </p>
                          <button onClick={() => router.push('/')} className="px-6 py-3 bg-accent hover:bg-accent-hover text-accent-fg font-semibold rounded-lg">
@@ -87,26 +87,26 @@ export default function SubmitPage() {
      const canShowForm = selectedBoardId && currentUserId;
 
      return (
-          <div className="min-h-screen bg-slate-900">
+          <div className="min-h-screen bg-bg-app">
                <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
                     <div className="mb-8">
-                         <button onClick={() => router.back()} className="text-slate-400 hover:text-white mb-6">
+                         <button onClick={() => router.back()} className="text-fg-muted hover:text-fg mb-6">
                               {t('submissions.back')}
                          </button>
 
-                         <h1 className="text-3xl font-bold text-white mb-2">{t('submissions.newSubmissionTitle')}</h1>
-                         <p className="text-slate-400">
+                         <h1 className="text-3xl font-bold text-fg mb-2">{t('submissions.newSubmissionTitle')}</h1>
+                         <p className="text-fg-muted">
                               {t('submissions.clientOnly')}
                          </p>
                     </div>
 
                     {showBoardSelector && (
-                         <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-6 mb-6">
-                              <label className="block text-sm text-slate-300 mb-2">{t('submissions.selectProject')}</label>
+                         <div className="bg-bg-raised/50 border border-border rounded-lg p-6 mb-6">
+                              <label className="block text-sm text-fg-muted mb-2">{t('submissions.selectProject')}</label>
                               <select
                                    value={selectedBoardId || ''}
                                    onChange={(e) => setSelectedBoardId(e.target.value)}
-                                   className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg text-white"
+                                   className="w-full px-4 py-3 bg-bg-app border border-border rounded-lg text-fg"
                               >
                                    <option value="">{t('submissions.selectProjectPlaceholder')}</option>
                                    {availableBoards.map((b) => (
@@ -119,12 +119,12 @@ export default function SubmitPage() {
                     )}
 
                     {selectedBoardId && canShowForm ? (
-                         <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-6">
+                         <div className="bg-bg-raised/50 border border-border rounded-lg p-6">
                               <SubmissionForm boardId={selectedBoardId} userId={currentUserId} onSuccess={() => router.push('/submissions')} />
                          </div>
                     ) : (
-                         <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-12 text-center">
-                              <p className="text-slate-400">{t('submissions.selectProjectHint')}</p>
+                         <div className="bg-bg-raised/50 border border-border rounded-lg p-12 text-center">
+                              <p className="text-fg-muted">{t('submissions.selectProjectHint')}</p>
                          </div>
                     )}
                </div>

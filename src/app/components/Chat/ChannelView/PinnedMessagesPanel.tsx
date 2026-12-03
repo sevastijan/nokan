@@ -47,18 +47,18 @@ const PinnedMessagesPanel = ({ channelId, onClose }: PinnedMessagesPanelProps) =
 						leaveFrom="opacity-100 scale-100"
 						leaveTo="opacity-0 scale-95"
 					>
-						<DialogPanel className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden max-h-[80vh] flex flex-col">
+						<DialogPanel className="w-full max-w-md bg-bg-app border border-border-subtle rounded-2xl shadow-2xl overflow-hidden max-h-[80vh] flex flex-col">
 							{/* Header */}
-							<div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 shrink-0">
+							<div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle shrink-0">
 								<div className="flex items-center gap-2">
-									<Pin className="w-4 h-4 text-amber-400" />
-									<DialogTitle className="text-base font-semibold text-white">
+									<Pin className="w-4 h-4 text-warning" />
+									<DialogTitle className="text-base font-semibold text-fg">
 										{t('chat.pinnedMessages')}
 									</DialogTitle>
 								</div>
 								<button
 									onClick={onClose}
-									className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer"
+									className="p-1.5 rounded-lg text-fg-muted hover:text-fg hover:bg-bg-hover/60 transition cursor-pointer"
 								>
 									<X className="w-4 h-4" />
 								</button>
@@ -72,9 +72,9 @@ const PinnedMessagesPanel = ({ channelId, onClose }: PinnedMessagesPanelProps) =
 									</div>
 								) : pinnedMessages.length === 0 ? (
 									<div className="flex flex-col items-center justify-center py-12 text-center px-5">
-										<Pin className="w-8 h-8 text-slate-700 mb-3" />
-										<p className="text-sm text-slate-400">{t('chat.noPinnedMessages')}</p>
-										<p className="text-xs text-slate-600 mt-1">
+										<Pin className="w-8 h-8 text-fg-subtle mb-3" />
+										<p className="text-sm text-fg-muted">{t('chat.noPinnedMessages')}</p>
+										<p className="text-xs text-fg-subtle mt-1">
 											{t('chat.pinHint')}
 										</p>
 									</div>
@@ -87,23 +87,23 @@ const PinnedMessagesPanel = ({ channelId, onClose }: PinnedMessagesPanelProps) =
 											return (
 												<div
 													key={msg.id}
-													className="group flex items-start gap-3 px-3 py-3 rounded-lg hover:bg-slate-800/30 border-l-2 border-amber-500/30 transition"
+													className="group flex items-start gap-3 px-3 py-3 rounded-lg hover:bg-bg-hover/30 border-l-2 border-amber-500/30 transition"
 												>
 													<Avatar src={displayAvatar} alt={displayName} size={28} className="shrink-0 mt-0.5" />
 													<div className="flex-1 min-w-0">
 														<div className="flex items-baseline gap-2 mb-0.5">
-															<span className="text-xs font-semibold text-white">{displayName}</span>
-															<span className="text-[10px] text-slate-500">
+															<span className="text-xs font-semibold text-fg">{displayName}</span>
+															<span className="text-[10px] text-fg-subtle">
 																{msg.pinned_at ? formatMessageTime(msg.pinned_at) : ''}
 															</span>
 														</div>
-														<p className="text-sm text-slate-300 line-clamp-3 whitespace-pre-wrap break-words">
+														<p className="text-sm text-fg-muted line-clamp-3 whitespace-pre-wrap break-words">
 															{msg.content}
 														</p>
 													</div>
 													<button
 														onClick={() => handleUnpin(msg.id)}
-														className="opacity-0 group-hover:opacity-100 p-1.5 rounded text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition cursor-pointer shrink-0"
+														className="opacity-0 group-hover:opacity-100 p-1.5 rounded text-fg-subtle hover:text-danger hover:bg-red-500/10 transition cursor-pointer shrink-0"
 														title={t('chat.unpin')}
 													>
 														<X className="w-3.5 h-3.5" />

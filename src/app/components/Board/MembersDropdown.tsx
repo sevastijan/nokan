@@ -143,13 +143,13 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 			<button
 				onClick={onToggle}
 				className={`relative p-1.5 rounded-md transition-colors ${
-					isOpen ? 'bg-slate-700 text-slate-100' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800'
+					isOpen ? 'bg-bg-active text-fg' : 'text-fg-subtle hover:text-fg-muted hover:bg-bg-hover'
 				}`}
 				title={t('membersDropdown.boardMembers')}
 			>
 				<FiUsers className="w-4 h-4" />
 				{boardMembers.length > 0 && (
-					<span className="absolute -top-1 -right-1 bg-slate-600 text-slate-200 text-[9px] font-medium min-w-[14px] h-[14px] flex items-center justify-center rounded-full">
+					<span className="absolute -top-1 -right-1 bg-bg-active text-fg text-[9px] font-medium min-w-[14px] h-[14px] flex items-center justify-center rounded-full">
 						{boardMembers.length}
 					</span>
 				)}
@@ -162,21 +162,21 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 						animate={{ opacity: 1, y: 0 }}
 						exit={{ opacity: 0, y: -8 }}
 						transition={{ duration: 0.15 }}
-						className="fixed sm:absolute right-2 sm:right-0 mt-2 w-[calc(100vw-16px)] sm:w-80 max-w-80 bg-slate-800 rounded-xl shadow-xl border border-slate-700 z-50"
+						className="fixed sm:absolute right-2 sm:right-0 mt-2 w-[calc(100vw-16px)] sm:w-80 max-w-80 bg-bg-raised rounded-xl shadow-xl border border-border z-50"
 					>
 						{/* Header */}
-						<div className="px-4 py-3 border-b border-slate-700">
-							<span className="text-sm font-medium text-slate-200">{t('membersDropdown.boardMembers')}</span>
+						<div className="px-4 py-3 border-b border-border">
+							<span className="text-sm font-medium text-fg">{t('membersDropdown.boardMembers')}</span>
 						</div>
 
 						{/* Current Members */}
-						<div className="p-3 border-b border-slate-700">
-							<div className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2 px-1">
+						<div className="p-3 border-b border-border">
+							<div className="text-xs font-medium text-fg-subtle uppercase tracking-wider mb-2 px-1">
 								{t('membersDropdown.current', { count: boardMembers.length })}
 							</div>
 
 							{boardMembers.length === 0 ? (
-								<div className="text-center py-3 text-slate-500 text-sm">
+								<div className="text-center py-3 text-fg-subtle text-sm">
 									<FiUsers className="w-5 h-5 mx-auto mb-1 opacity-50" />
 									{t('membersDropdown.noMembers')}
 								</div>
@@ -191,17 +191,17 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 											<li
 												key={user.id}
 												className={`flex items-center justify-between p-2 rounded-lg ${
-													isRemoving ? 'opacity-40' : isCurrentUser ? 'bg-slate-700/30' : 'hover:bg-slate-700/30'
+													isRemoving ? 'opacity-40' : isCurrentUser ? 'bg-bg-active/30' : 'hover:bg-bg-hover/30'
 												}`}
 											>
 												<div className="flex items-center gap-2.5 min-w-0">
 													<Avatar src={userDisplay.image || ''} alt={userDisplay.name} size={28} />
 													<div className="min-w-0">
-														<div className="text-sm text-slate-200 truncate flex items-center gap-1.5">
+														<div className="text-sm text-fg truncate flex items-center gap-1.5">
 															{userDisplay.name}
-															{isCurrentUser && <span className="text-[10px] text-slate-500">{t('common.you')}</span>}
+															{isCurrentUser && <span className="text-[10px] text-fg-subtle">{t('common.you')}</span>}
 														</div>
-														<div className="text-xs text-slate-500 truncate">{user.email}</div>
+														<div className="text-xs text-fg-subtle truncate">{user.email}</div>
 													</div>
 												</div>
 
@@ -209,7 +209,7 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 													<button
 														onClick={() => handleRemoveUser(user.id)}
 														disabled={isRemoving}
-														className="p-1.5 text-slate-500 hover:text-red-400 rounded transition-colors disabled:pointer-events-none"
+														className="p-1.5 text-fg-subtle hover:text-danger rounded transition-colors disabled:pointer-events-none"
 														title={t('membersDropdown.remove')}
 													>
 														{isRemoving ? (
@@ -228,23 +228,23 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 
 						{/* Add New Members */}
 						{availableToAdd.length > 0 && (
-							<div className="p-3 border-b border-slate-700">
-								<div className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2 px-1">{t('membersDropdown.addNew')}</div>
+							<div className="p-3 border-b border-border">
+								<div className="text-xs font-medium text-fg-subtle uppercase tracking-wider mb-2 px-1">{t('membersDropdown.addNew')}</div>
 
 								<div className="relative mb-2">
-									<FiSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+									<FiSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-subtle" />
 									<input
 										type="text"
 										placeholder={t('membersDropdown.search')}
 										value={searchQuery}
 										onChange={(e) => setSearchQuery(e.target.value)}
-										className="w-full pl-8 pr-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-slate-500"
+										className="w-full pl-8 pr-3 py-2 bg-bg-active/50 border border-border-control/50 rounded-lg text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:border-border-control"
 									/>
 								</div>
 
 								<ul className="space-y-0.5 max-h-40 overflow-y-auto">
 									{filteredUsers.length === 0 ? (
-										<li className="text-center py-3 text-slate-500 text-sm">{t('membersDropdown.noResults')}</li>
+										<li className="text-center py-3 text-fg-subtle text-sm">{t('membersDropdown.noResults')}</li>
 									) : (
 										filteredUsers.map((user) => {
 											const userDisplay = getDisplayData(user);
@@ -255,15 +255,15 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 													key={user.id}
 													onClick={() => !isAdding && handleAddUser(user.id)}
 													className={`flex items-center gap-2.5 p-2 rounded-lg transition-colors ${
-														isAdding ? 'opacity-40 pointer-events-none' : 'cursor-pointer hover:bg-slate-700/50'
+														isAdding ? 'opacity-40 pointer-events-none' : 'cursor-pointer hover:bg-bg-hover/50'
 													}`}
 												>
 													<Avatar src={userDisplay.image || ''} alt={userDisplay.name} size={28} />
 													<div className="min-w-0 flex-1">
-														<div className="text-sm text-slate-200 truncate">{userDisplay.name}</div>
-														<div className="text-xs text-slate-500 truncate">{user.email}</div>
+														<div className="text-sm text-fg truncate">{userDisplay.name}</div>
+														<div className="text-xs text-fg-subtle truncate">{user.email}</div>
 													</div>
-													{isAdding && <FiLoader className="w-4 h-4 text-slate-400 animate-spin" />}
+													{isAdding && <FiLoader className="w-4 h-4 text-fg-muted animate-spin" />}
 												</li>
 											);
 										})
@@ -274,7 +274,7 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 
 						{/* Invite by Email */}
 						<div className="p-3">
-							<div className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2 px-1">
+							<div className="text-xs font-medium text-fg-subtle uppercase tracking-wider mb-2 px-1">
 								<FiMail className="w-3 h-3 inline mr-1" />
 								Zaproś przez email
 							</div>
@@ -286,7 +286,7 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 									onChange={(e) => setInviteEmail(e.target.value)}
 									onKeyDown={(e) => e.key === 'Enter' && !isSending && handleSendInvite()}
 									placeholder="adres@email.com"
-									className="flex-1 min-w-0 h-9 px-3 bg-slate-700/50 border border-slate-600/50 rounded-lg text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500/50 transition-colors"
+									className="flex-1 min-w-0 h-9 px-3 bg-bg-active/50 border border-border-control/50 rounded-lg text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:border-indigo-500/50 transition-colors"
 								/>
 								<button
 									onClick={handleSendInvite}
@@ -307,17 +307,17 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 									{pendingInvitations.map((inv) => (
 										<div
 											key={inv.id}
-											className="flex items-center justify-between px-2.5 py-1.5 bg-slate-700/30 rounded-lg group"
+											className="flex items-center justify-between px-2.5 py-1.5 bg-bg-active/30 rounded-lg group"
 										>
 											<div className="flex items-center gap-2 min-w-0">
 												<div className="w-6 h-6 bg-indigo-500/10 rounded-full flex items-center justify-center shrink-0">
-													<FiMail className="w-3 h-3 text-indigo-400" />
+													<FiMail className="w-3 h-3 text-info" />
 												</div>
-												<span className="text-xs text-slate-400 truncate">{inv.email}</span>
+												<span className="text-xs text-fg-muted truncate">{inv.email}</span>
 											</div>
 											<button
 												onClick={() => handleCancelInvite(inv.id, inv.email)}
-												className="p-1 rounded text-slate-600 hover:text-red-400 hover:bg-red-500/10 transition-colors opacity-0 group-hover:opacity-100"
+												className="p-1 rounded text-fg-subtle hover:text-danger hover:bg-red-500/10 transition-colors opacity-0 group-hover:opacity-100"
 												title="Anuluj zaproszenie"
 											>
 												<FiTrash2 className="w-3 h-3" />

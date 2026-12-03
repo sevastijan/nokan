@@ -147,7 +147,7 @@ const CreateTemplateModal = ({ isOpen, onClose, onTemplateCreated }: CreateTempl
                          onClick={(e) => e.target === e.currentTarget && handleClose()}
                     >
                          <motion.div
-                              className="bg-slate-900/95 border border-slate-700/50 text-white rounded-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl"
+                              className="bg-bg-app/95 border border-border/50 text-fg rounded-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl"
                               initial={{ scale: 0.8, opacity: 0, y: 50 }}
                               animate={{ scale: 1, opacity: 1, y: 0 }}
                               exit={{ scale: 0.8, opacity: 0, y: 50 }}
@@ -155,29 +155,29 @@ const CreateTemplateModal = ({ isOpen, onClose, onTemplateCreated }: CreateTempl
                          >
                               <div className="flex items-center justify-between mb-6">
                                    <h2 className="text-xl font-bold">{t('templates.createTitle')}</h2>
-                                   <button onClick={handleClose} className="text-slate-400 hover:text-white transition-colors">
+                                   <button onClick={handleClose} className="text-fg-muted hover:text-fg transition-colors">
                                         <X size={24} />
                                    </button>
                               </div>
 
                               <div className="space-y-4">
                                    <div>
-                                        <label className="block text-sm font-medium mb-2 text-slate-300">{t('templates.templateName')}</label>
+                                        <label className="block text-sm font-medium mb-2 text-fg-muted">{t('templates.templateName')}</label>
                                         <input
                                              type="text"
                                              value={name}
                                              onChange={(e) => setName(e.target.value)}
-                                             className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors"
+                                             className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors"
                                              placeholder={t('templates.templateNamePlaceholder')}
                                         />
                                    </div>
 
                                    <div>
-                                        <label className="block text-sm font-medium mb-2 text-slate-300">{t('templates.templateDescription')}</label>
+                                        <label className="block text-sm font-medium mb-2 text-fg-muted">{t('templates.templateDescription')}</label>
                                         <textarea
                                              value={description}
                                              onChange={(e) => setDescription(e.target.value)}
-                                             className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 resize-none placeholder-slate-500 transition-colors"
+                                             className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 resize-none placeholder:text-fg-subtle transition-colors"
                                              rows={3}
                                              placeholder={t('templates.templateDescPlaceholder')}
                                         />
@@ -185,7 +185,7 @@ const CreateTemplateModal = ({ isOpen, onClose, onTemplateCreated }: CreateTempl
 
                                    <div>
                                         <div className="flex items-center justify-between mb-3">
-                                             <label className="block text-sm font-medium text-slate-300">{t('templates.columnsLabel')}</label>
+                                             <label className="block text-sm font-medium text-fg-muted">{t('templates.columnsLabel')}</label>
                                              <button onClick={addColumn} className="flex items-center gap-2 text-accent-text hover:text-accent-text transition-colors text-sm">
                                                   <Plus size={16} /> {t('templates.addColumn')}
                                              </button>
@@ -193,21 +193,21 @@ const CreateTemplateModal = ({ isOpen, onClose, onTemplateCreated }: CreateTempl
 
                                         <div className="space-y-4">
                                              {columns.map((column, colIdx) => (
-                                                  <div key={column.id} className="bg-slate-800/60 border border-slate-700/30 rounded-lg p-3">
+                                                  <div key={column.id} className="bg-bg-raised/60 border border-border/30 rounded-lg p-3">
                                                        <div className="flex items-center gap-3 mb-2">
-                                                            <GripVertical size={16} className="text-slate-500" />
-                                                            <span className="text-sm text-slate-400 w-8">{colIdx + 1}.</span>
+                                                            <GripVertical size={16} className="text-fg-subtle" />
+                                                            <span className="text-sm text-fg-muted w-8">{colIdx + 1}.</span>
                                                             <input
                                                                  type="text"
                                                                  value={column.title}
                                                                  onChange={(e) => updateColumnTitle(column.id, e.target.value)}
-                                                                 className="flex-1 bg-slate-900/50 text-white border border-slate-700/50 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent/50 placeholder-slate-500 transition-colors"
+                                                                 className="flex-1 bg-bg-app/50 text-fg border border-border/50 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent/50 placeholder:text-fg-subtle transition-colors"
                                                                  placeholder={t('templates.columnName')}
                                                             />
                                                             <button
                                                                  onClick={() => removeColumn(column.id)}
                                                                  disabled={columns.length <= 1}
-                                                                 className="text-red-400 hover:text-red-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                                                 className="text-danger hover:text-danger disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                                             >
                                                                  <Trash2 size={16} />
                                                             </button>
@@ -215,30 +215,30 @@ const CreateTemplateModal = ({ isOpen, onClose, onTemplateCreated }: CreateTempl
 
                                                        <div className="ml-8">
                                                             <div className="flex items-center gap-2 mb-1">
-                                                                 <span className="text-xs text-slate-400">{t('templates.starterTasks')}</span>
+                                                                 <span className="text-xs text-fg-muted">{t('templates.starterTasks')}</span>
                                                                  <button onClick={() => addTask(column.id)} className="text-xs text-accent-text hover:text-accent-text flex items-center gap-1 transition-colors">
                                                                       <Plus size={12} /> {t('templates.addTask')}
                                                                  </button>
                                                             </div>
                                                             <div className="space-y-2">
                                                                  {column.tasks.map((task, tIdx) => (
-                                                                      <div key={task.id} className="flex items-center gap-2 bg-slate-900/40 border border-slate-700/30 rounded-lg p-2">
-                                                                           <span className="text-xs text-slate-400">{tIdx + 1}.</span>
+                                                                      <div key={task.id} className="flex items-center gap-2 bg-bg-app/40 border border-border/30 rounded-lg p-2">
+                                                                           <span className="text-xs text-fg-muted">{tIdx + 1}.</span>
                                                                            <input
                                                                                 type="text"
                                                                                 value={task.title}
                                                                                 onChange={(e) => updateTask(column.id, task.id, { title: e.target.value })}
-                                                                                className="flex-1 bg-slate-800/50 text-white border border-slate-700/50 rounded px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-accent/50 placeholder-slate-500 transition-colors"
+                                                                                className="flex-1 bg-bg-raised/50 text-fg border border-border/50 rounded px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-accent/50 placeholder:text-fg-subtle transition-colors"
                                                                                 placeholder={t('templates.taskTitle')}
                                                                            />
                                                                            <input
                                                                                 type="text"
                                                                                 value={task.description}
                                                                                 onChange={(e) => updateTask(column.id, task.id, { description: e.target.value })}
-                                                                                className="flex-1 bg-slate-800/50 text-white border border-slate-700/50 rounded px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-accent/50 placeholder-slate-500 transition-colors"
+                                                                                className="flex-1 bg-bg-raised/50 text-fg border border-border/50 rounded px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-accent/50 placeholder:text-fg-subtle transition-colors"
                                                                                 placeholder={t('templates.taskDescription')}
                                                                            />
-                                                                           <button onClick={() => removeTask(column.id, task.id)} className="text-red-400 hover:text-red-300 transition-colors">
+                                                                           <button onClick={() => removeTask(column.id, task.id)} className="text-danger hover:text-danger transition-colors">
                                                                                 <Trash2 size={14} />
                                                                            </button>
                                                                       </div>
@@ -252,7 +252,7 @@ const CreateTemplateModal = ({ isOpen, onClose, onTemplateCreated }: CreateTempl
                               </div>
 
                               <div className="flex gap-3 mt-6 justify-end">
-                                   <button onClick={handleClose} className="px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700 border border-slate-700/50 transition-colors">
+                                   <button onClick={handleClose} className="px-4 py-2 bg-bg-raised text-fg rounded-lg hover:bg-bg-hover border border-border/50 transition-colors">
                                         {t('common.cancel')}
                                    </button>
                                    <button

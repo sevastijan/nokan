@@ -22,7 +22,7 @@ const Loader = ({ text }: LoaderProps) => {
      if (isSplashActive || !visible) return null;
 
      return (
-          <div className="fixed inset-0 bg-slate-900 flex items-center justify-center z-50 select-none animate-[fadeIn_0.3s_ease-out]">
+          <div className="fixed inset-0 bg-bg-app flex items-center justify-center z-50 select-none animate-[fadeIn_0.3s_ease-out]">
                <img
                     src="/logo.svg"
                     alt="Nokan"

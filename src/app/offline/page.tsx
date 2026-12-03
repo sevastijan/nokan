@@ -6,7 +6,7 @@ export default function OfflinePage() {
      const { t } = useTranslation();
 
      return (
-          <div className="fixed inset-0 flex flex-col items-center justify-center bg-slate-900">
+          <div className="fixed inset-0 flex flex-col items-center justify-center bg-bg-app">
                <div className="absolute inset-0 overflow-hidden">
                     <div className="absolute left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/10 blur-3xl" />
                </div>
@@ -18,7 +18,7 @@ export default function OfflinePage() {
 
                     <div className="flex flex-col items-center gap-2">
                          <svg
-                              className="h-12 w-12 text-slate-500"
+                              className="h-12 w-12 text-fg-subtle"
                               fill="none"
                               viewBox="0 0 24 24"
                               stroke="currentColor"
@@ -31,8 +31,8 @@ export default function OfflinePage() {
                               />
                          </svg>
 
-                         <p className="text-lg font-medium text-slate-300">{t('offline.noConnection')}</p>
-                         <p className="max-w-sm text-sm text-slate-500">
+                         <p className="text-lg font-medium text-fg-muted">{t('offline.noConnection')}</p>
+                         <p className="max-w-sm text-sm text-fg-subtle">
                               {t('offline.checkConnection')}
                          </p>
                     </div>

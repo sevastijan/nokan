@@ -164,7 +164,7 @@ export function ToolbarPlugin({ taskId, uploading, onUploadStart, onUploadEnd }:
      };
 
      return (
-          <div className="bg-slate-800/60 rounded-t-lg">
+          <div className="bg-bg-raised/60 rounded-t-lg">
                <div className="flex items-center gap-1 p-2 flex-wrap">
                     <select
                          value={blockType}
@@ -174,7 +174,7 @@ export function ToolbarPlugin({ taskId, uploading, onUploadStart, onUploadEnd }:
                               else if (value === 'h1' || value === 'h2' || value === 'h3') formatHeading(value as 'h1' | 'h2' | 'h3');
                               else if (value === 'quote') formatQuote();
                          }}
-                         className="px-2 py-1 bg-slate-700 text-slate-200 text-xs rounded hover:bg-slate-600 transition focus:outline-none focus:ring-2 focus:ring-accent"
+                         className="px-2 py-1 bg-bg-active text-fg text-xs rounded hover:bg-bg-hover transition focus:outline-none focus:ring-2 focus:ring-accent"
                     >
                          <option value="paragraph">Normal</option>
                          <option value="h1">Heading 1</option>
@@ -183,34 +183,34 @@ export function ToolbarPlugin({ taskId, uploading, onUploadStart, onUploadEnd }:
                          <option value="quote">Quote</option>
                     </select>
 
-                    <div className="w-px h-5 bg-slate-700 mx-1" />
+                    <div className="w-px h-5 bg-bg-active mx-1" />
 
-                    <button onClick={() => formatText('bold')} className={`p-1.5 rounded hover:bg-slate-700 transition ${isBold ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`} title="Bold">
+                    <button onClick={() => formatText('bold')} className={`p-1.5 rounded hover:bg-bg-hover transition ${isBold ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`} title="Bold">
                          <FiBold className="w-3.5 h-3.5" />
                     </button>
                     <button
                          onClick={() => formatText('italic')}
-                         className={`p-1.5 rounded hover:bg-slate-700 transition ${isItalic ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`}
+                         className={`p-1.5 rounded hover:bg-bg-hover transition ${isItalic ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Italic"
                     >
                          <FiItalic className="w-3.5 h-3.5" />
                     </button>
                     <button
                          onClick={() => formatText('underline')}
-                         className={`p-1.5 rounded hover:bg-slate-700 transition ${isUnderline ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`}
+                         className={`p-1.5 rounded hover:bg-bg-hover transition ${isUnderline ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Underline"
                     >
                          <FiUnderline className="w-3.5 h-3.5" />
                     </button>
-                    <button onClick={() => formatText('code')} className={`p-1.5 rounded hover:bg-slate-700 transition ${isCode ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`} title="Code">
+                    <button onClick={() => formatText('code')} className={`p-1.5 rounded hover:bg-bg-hover transition ${isCode ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`} title="Code">
                          <FiCode className="w-3.5 h-3.5" />
                     </button>
 
-                    <div className="w-px h-5 bg-slate-700 mx-1" />
+                    <div className="w-px h-5 bg-bg-active mx-1" />
 
                     <button
                          onClick={insertLink}
-                         className={`p-1.5 rounded hover:bg-slate-700 transition ${isLink ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`}
+                         className={`p-1.5 rounded hover:bg-bg-hover transition ${isLink ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title={isLink ? 'Remove Link' : 'Insert Link'}
                     >
                          <FiLink className="w-3.5 h-3.5" />
@@ -219,41 +219,41 @@ export function ToolbarPlugin({ taskId, uploading, onUploadStart, onUploadEnd }:
                     <button
                          onClick={triggerImageUpload}
                          disabled={uploading}
-                         className={`p-1.5 rounded hover:bg-slate-700 transition ${uploading ? 'opacity-50 cursor-not-allowed' : ''} text-slate-300`}
+                         className={`p-1.5 rounded hover:bg-bg-hover transition ${uploading ? 'opacity-50 cursor-not-allowed' : ''} text-fg-muted`}
                          title="Insert Image"
                     >
                          <FiImage className="w-3.5 h-3.5" />
                     </button>
 
-                    <div className="w-px h-5 bg-slate-700 mx-1" />
+                    <div className="w-px h-5 bg-bg-active mx-1" />
 
                     <button
                          onClick={formatBulletList}
-                         className={`p-1.5 rounded hover:bg-slate-700 transition ${blockType === 'bullet' ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`}
+                         className={`p-1.5 rounded hover:bg-bg-hover transition ${blockType === 'bullet' ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Bullet List"
                     >
                          <FiList className="w-3.5 h-3.5" />
                     </button>
                     <button
                          onClick={formatNumberedList}
-                         className={`p-1.5 rounded hover:bg-slate-700 transition ${blockType === 'number' ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`}
+                         className={`p-1.5 rounded hover:bg-bg-hover transition ${blockType === 'number' ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Numbered List"
                     >
                          <span className="text-xs font-bold">1.</span>
                     </button>
 
-                    <div className="w-px h-5 bg-slate-700 mx-1" />
+                    <div className="w-px h-5 bg-bg-active mx-1" />
 
-                    <button onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)} className="p-1.5 rounded hover:bg-slate-700 transition text-slate-300 text-sm" title="Undo">
+                    <button onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)} className="p-1.5 rounded hover:bg-bg-hover transition text-fg-muted text-sm" title="Undo">
                          ↶
                     </button>
-                    <button onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)} className="p-1.5 rounded hover:bg-slate-700 transition text-slate-300 text-sm" title="Redo">
+                    <button onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)} className="p-1.5 rounded hover:bg-bg-hover transition text-fg-muted text-sm" title="Redo">
                          ↷
                     </button>
                </div>
 
                {showLinkInput && (
-                    <div className="flex items-center gap-2 p-2 bg-slate-700/50 border-t border-slate-700">
+                    <div className="flex items-center gap-2 p-2 bg-bg-active/50 border-t border-border">
                          <input
                               type="text"
                               value={linkUrl}
@@ -268,7 +268,7 @@ export function ToolbarPlugin({ taskId, uploading, onUploadStart, onUploadEnd }:
                                    }
                               }}
                               placeholder="example.com lub https://example.com"
-                              className="flex-1 px-2 py-1 bg-slate-700 text-slate-200 text-xs rounded focus:outline-none focus:ring-2 focus:ring-accent"
+                              className="flex-1 px-2 py-1 bg-bg-active text-fg text-xs rounded focus:outline-none focus:ring-2 focus:ring-accent"
                               autoFocus
                          />
                          <button onClick={confirmLink} className="px-2 py-1 bg-accent hover:bg-accent-hover text-accent-fg text-xs rounded transition">
@@ -279,7 +279,7 @@ export function ToolbarPlugin({ taskId, uploading, onUploadStart, onUploadEnd }:
                                    setShowLinkInput(false);
                                    setLinkUrl('');
                               }}
-                              className="px-2 py-1 bg-slate-600 hover:bg-slate-500 text-white text-xs rounded transition"
+                              className="px-2 py-1 bg-bg-active hover:bg-border-control text-fg text-xs rounded transition"
                          >
                               Anuluj
                          </button>

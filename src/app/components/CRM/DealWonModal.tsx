@@ -88,18 +88,18 @@ const DealWonModal = ({ isOpen, onClose, deal, onBoardCreated }: DealWonModalPro
             leaveFrom="opacity-100 scale-100"
             leaveTo="opacity-0 scale-95"
           >
-            <DialogPanel className="bg-slate-900/95 border border-slate-700/50 rounded-xl p-6 w-full max-w-md shadow-2xl">
+            <DialogPanel className="bg-bg-app/95 border border-border/50 rounded-xl p-6 w-full max-w-md shadow-2xl">
               {/* Celebration header */}
               <div className="text-center mb-6">
                 <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald-500/15 mb-4">
-                  <Trophy size={28} className="text-emerald-400" />
+                  <Trophy size={28} className="text-accent-text" />
                 </div>
-                <DialogTitle className="text-xl font-bold text-white">
+                <DialogTitle className="text-xl font-bold text-fg">
                   {t('crm.dealWon.title')}
                 </DialogTitle>
-                <p className="text-sm text-slate-400 mt-1">
+                <p className="text-sm text-fg-muted mt-1">
                   {deal.company?.name && (
-                    <span className="font-medium text-slate-300">{deal.company.name}</span>
+                    <span className="font-medium text-fg-muted">{deal.company.name}</span>
                   )}
                   {deal.company?.name && ' — '}
                   {deal.title}
@@ -107,12 +107,12 @@ const DealWonModal = ({ isOpen, onClose, deal, onBoardCreated }: DealWonModalPro
               </div>
 
               {/* Template question */}
-              <p className="text-sm text-slate-300 mb-4">
+              <p className="text-sm text-fg-muted mb-4">
                 {t('crm.dealWon.createBoard')}
               </p>
 
               {/* Template selection */}
-              <p className="text-xs font-medium text-slate-400 mb-2 uppercase tracking-wide">
+              <p className="text-xs font-medium text-fg-muted mb-2 uppercase tracking-wide">
                 {t('crm.dealWon.selectTemplate')}
               </p>
               <div className="space-y-2 mb-6">
@@ -124,14 +124,14 @@ const DealWonModal = ({ isOpen, onClose, deal, onBoardCreated }: DealWonModalPro
                     className={`w-full text-left px-4 py-3 rounded-lg border transition-all ${
                       selectedTemplateIdx === idx
                         ? 'border-accent/60 bg-accent/10 ring-1 ring-accent/30'
-                        : 'border-slate-700/50 bg-slate-800/50 hover:bg-slate-800 hover:border-slate-600'
+                        : 'border-border/50 bg-bg-raised/50 hover:bg-bg-hover hover:border-border-control'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-medium text-white">{tpl.name}</p>
+                        <p className="text-sm font-medium text-fg">{tpl.name}</p>
                         {tpl.description && (
-                          <p className="text-xs text-slate-400 mt-0.5">{tpl.description}</p>
+                          <p className="text-xs text-fg-muted mt-0.5">{tpl.description}</p>
                         )}
                       </div>
                       {selectedTemplateIdx === idx && (
@@ -147,7 +147,7 @@ const DealWonModal = ({ isOpen, onClose, deal, onBoardCreated }: DealWonModalPro
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700 border border-slate-700/50 transition-colors"
+                  className="px-4 py-2 bg-bg-raised text-fg rounded-lg hover:bg-bg-hover border border-border/50 transition-colors"
                 >
                   {t('crm.dealWon.skip')}
                 </button>

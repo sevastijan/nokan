@@ -217,7 +217,7 @@ export function MentionPlugin({ teamMembers }: MentionPluginProps) {
      if (!showDropdown || filteredMembers.length === 0 || !position) return null;
 
      return createPortal(
-          <div className="fixed z-[999] bg-slate-800 border border-slate-700 rounded-lg shadow-xl max-h-48 overflow-y-auto w-56" style={{ top: position.top, left: position.left }}
+          <div className="fixed z-[999] bg-bg-raised border border-border rounded-lg shadow-xl max-h-48 overflow-y-auto w-56" style={{ top: position.top, left: position.left }}
                data-ignore-outside-click
                onMouseDown={(e) => e.stopPropagation()}
           >
@@ -226,7 +226,7 @@ export function MentionPlugin({ teamMembers }: MentionPluginProps) {
                     return (
                          <div
                               key={user.id}
-                              className={`px-3 py-2 hover:bg-slate-700 cursor-pointer flex items-center gap-2 text-sm ${i === selectedIndex ? 'bg-slate-700' : ''}`}
+                              className={`px-3 py-2 hover:bg-bg-hover cursor-pointer flex items-center gap-2 text-sm ${i === selectedIndex ? 'bg-bg-active' : ''}`}
                               onMouseDown={(e) => {
                                    e.preventDefault();
                                    e.stopPropagation();
@@ -234,7 +234,7 @@ export function MentionPlugin({ teamMembers }: MentionPluginProps) {
                               }}
                          >
                               <Avatar src={userDisplay.image} alt={userDisplay.name} size={20} />
-                              <span className="text-slate-200 truncate">{userDisplay.name}</span>
+                              <span className="text-fg truncate">{userDisplay.name}</span>
                          </div>
                     );
                })}

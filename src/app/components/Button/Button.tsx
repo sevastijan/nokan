@@ -28,24 +28,24 @@ const Button = ({
 }: ButtonProps): JSX.Element => {
   // Base classes for all buttons
   const baseClasses =
-    "inline-flex items-center justify-center font-medium cursor-pointer rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed border";
+    "inline-flex items-center justify-center font-medium cursor-pointer rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-bg-app disabled:opacity-50 disabled:cursor-not-allowed border";
 
   // Define styles per variant - professional, muted colors
   const variantClasses: Record<string, string> = {
     primary:
       "bg-accent hover:bg-accent-hover text-accent-fg border-accent/50 focus:ring-accent shadow-md hover:shadow-lg",
     secondary:
-      "bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 hover:text-slate-100 border-slate-700/50 focus:ring-slate-500 shadow-sm hover:shadow-md",
+      "bg-bg-raised/80 hover:bg-bg-hover/80 text-fg-muted hover:text-fg border-border/50 focus:ring-border-control shadow-sm hover:shadow-md",
     success:
       "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-500/50 focus:ring-emerald-500 shadow-md hover:shadow-lg",
     danger:
-      "bg-slate-800 hover:bg-red-900/80 text-red-400 hover:text-red-300 border-slate-700/50 hover:border-red-800/50 focus:ring-red-500/50 shadow-md hover:shadow-lg",
+      "bg-bg-raised hover:bg-red-900/80 text-danger hover:text-danger border-border/50 hover:border-red-800/50 focus:ring-red-500/50 shadow-md hover:shadow-lg",
     warning:
-      "bg-amber-900/50 hover:bg-amber-900/70 text-amber-200 border-amber-700/30 focus:ring-amber-500/50 shadow-md hover:shadow-lg",
+      "bg-amber-900/50 hover:bg-amber-900/70 text-warning border-amber-700/30 focus:ring-amber-500/50 shadow-md hover:shadow-lg",
     ghost:
-      "bg-transparent hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 border-transparent hover:border-slate-700/50 focus:ring-slate-500",
+      "bg-transparent hover:bg-bg-hover/60 text-fg-muted hover:text-fg border-transparent hover:border-border/50 focus:ring-border-control",
     destructive:
-      "bg-red-950/50 hover:bg-red-900/60 text-red-400 hover:text-red-300 border-red-900/30 focus:ring-red-500/50 shadow-md hover:shadow-lg",
+      "bg-red-950/50 hover:bg-red-900/60 text-danger hover:text-danger border-red-900/30 focus:ring-red-500/50 shadow-md hover:shadow-lg",
   };
 
   // Size padding/font-size

@@ -171,7 +171,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
   };
 
   const inputClasses =
-    'w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors';
+    'w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors';
 
   return (
     <Transition show={isOpen} as={Fragment}>
@@ -198,15 +198,15 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
             leaveFrom="opacity-100 scale-100"
             leaveTo="opacity-0 scale-95"
           >
-            <DialogPanel className="bg-slate-900/95 border border-slate-700/50 rounded-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
+            <DialogPanel className="bg-bg-app/95 border border-border/50 rounded-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
               {/* Header */}
               <div className="flex items-center justify-between mb-5">
-                <DialogTitle className="text-xl font-semibold text-white">
+                <DialogTitle className="text-xl font-semibold text-fg">
                   {isEdit ? t('crm.editDeal') : t('crm.newDeal')}
                 </DialogTitle>
                 <button
                   onClick={onClose}
-                  className="text-slate-400 hover:text-white transition-colors"
+                  className="text-fg-muted hover:text-fg transition-colors"
                 >
                   <X size={20} />
                 </button>
@@ -215,8 +215,8 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Title */}
                 <div>
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
-                    {t('crm.dealTitle')} <span className="text-red-400">*</span>
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
+                    {t('crm.dealTitle')} <span className="text-danger">*</span>
                   </label>
                   <input
                     type="text"
@@ -230,30 +230,30 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
 
                 {/* Company (searchable select) */}
                 <div ref={companyDropdownRef} className="relative">
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
-                    {t('crm.company')} <span className="text-red-400">*</span>
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
+                    {t('crm.company')} <span className="text-danger">*</span>
                   </label>
                   <button
                     type="button"
                     onClick={() => setShowCompanyDropdown((prev) => !prev)}
                     className={`${inputClasses} text-left flex items-center justify-between`}
                   >
-                    <span className={selectedCompanyName ? 'text-white' : 'text-slate-500'}>
+                    <span className={selectedCompanyName ? 'text-fg' : 'text-fg-subtle'}>
                       {selectedCompanyName || t('crm.company')}
                     </span>
-                    <ChevronDown size={16} className="text-slate-400" />
+                    <ChevronDown size={16} className="text-fg-muted" />
                   </button>
 
                   {showCompanyDropdown && (
-                    <div className="absolute z-50 mt-1 w-full bg-slate-800 border border-slate-700/50 rounded-lg shadow-xl overflow-hidden">
-                      <div className="p-2 border-b border-slate-700/50">
+                    <div className="absolute z-50 mt-1 w-full bg-bg-raised border border-border/50 rounded-lg shadow-xl overflow-hidden">
+                      <div className="p-2 border-b border-border/50">
                         <div className="relative">
-                          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted" />
                           <input
                             type="text"
                             value={companySearch}
                             onChange={(e) => setCompanySearch(e.target.value)}
-                            className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-md py-2 pl-8 pr-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent/50 placeholder-slate-500"
+                            className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-md py-2 pl-8 pr-3 text-sm focus:outline-none focus:ring-1 focus:ring-accent/50 placeholder:text-fg-subtle"
                             placeholder={t('crm.search')}
                             autoFocus
                           />
@@ -261,7 +261,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
                       </div>
                       <div className="max-h-48 overflow-y-auto">
                         {filteredCompanies.length === 0 ? (
-                          <div className="px-3 py-4 text-sm text-slate-500 text-center">
+                          <div className="px-3 py-4 text-sm text-fg-subtle text-center">
                             {t('crm.noContacts')}
                           </div>
                         ) : (
@@ -274,10 +274,10 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
                                 setShowCompanyDropdown(false);
                                 setCompanySearch('');
                               }}
-                              className={`w-full text-left px-3 py-2 text-sm hover:bg-slate-700/50 transition-colors ${
+                              className={`w-full text-left px-3 py-2 text-sm hover:bg-bg-hover/50 transition-colors ${
                                 company.id === companyId
                                   ? 'text-accent-text bg-accent/10'
-                                  : 'text-slate-300'
+                                  : 'text-fg-muted'
                               }`}
                             >
                               {company.name}
@@ -291,7 +291,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
 
                 {/* Contact (filtered by company) */}
                 <div>
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                     {t('crm.contact')}
                   </label>
                   <select
@@ -311,7 +311,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
 
                 {/* Stage */}
                 <div>
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                     {t('crm.stage')}
                   </label>
                   <select
@@ -330,7 +330,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
                 {/* Value & Value Max row */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                    <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                       {t('crm.value')}
                     </label>
                     <input
@@ -342,7 +342,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                    <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                       {t('crm.valueMax')}
                     </label>
                     <input
@@ -357,7 +357,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
 
                 {/* Currency */}
                 <div>
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                     {t('crm.currency')}
                   </label>
                   <select
@@ -375,7 +375,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
 
                 {/* Expected close date */}
                 <div>
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                     {t('crm.expectedCloseDate')}
                   </label>
                   <input
@@ -388,7 +388,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
 
                 {/* Notes */}
                 <div>
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                     {t('crm.notes')}
                   </label>
                   <textarea
@@ -402,7 +402,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
 
                 {/* Source */}
                 <div ref={sourceRef} className="relative">
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                     Źródło
                   </label>
                   <input
@@ -414,7 +414,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
                     placeholder="Wpisz lub wybierz źródło..."
                   />
                   {showSourceDropdown && dealSources.length > 0 && (
-                    <div className="absolute z-20 mt-1 w-full bg-slate-800 border border-slate-700 rounded-lg shadow-xl max-h-48 overflow-y-auto">
+                    <div className="absolute z-20 mt-1 w-full bg-bg-raised border border-border rounded-lg shadow-xl max-h-48 overflow-y-auto">
                       {dealSources
                         .filter((s) => s.name.toLowerCase().includes(source.toLowerCase()))
                         .map((s) => (
@@ -425,7 +425,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
                               setSource(s.name);
                               setShowSourceDropdown(false);
                             }}
-                            className="w-full text-left px-3 py-2 text-sm text-slate-300 hover:bg-slate-700/50 transition-colors"
+                            className="w-full text-left px-3 py-2 text-sm text-fg-muted hover:bg-bg-hover/50 transition-colors"
                           >
                             {s.name}
                           </button>
@@ -439,7 +439,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700 border border-slate-700/50 transition-colors"
+                    className="px-4 py-2 bg-bg-raised text-fg rounded-lg hover:bg-bg-hover border border-border/50 transition-colors"
                   >
                     {t('common.cancel')}
                   </button>

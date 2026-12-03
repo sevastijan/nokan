@@ -108,15 +108,15 @@ const PageTreeItem = ({ page, level, activePageId, userId, boardId }: PageTreeIt
         onClick={handleClick}
         className={`group flex items-center gap-1 py-1 pr-1 rounded cursor-pointer transition-colors ${
           isActive
-            ? 'bg-blue-600/10 text-white'
-            : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200'
+            ? 'bg-blue-600/10 text-fg'
+            : 'text-fg-muted hover:bg-bg-hover/50 hover:text-fg'
         }`}
         style={{ paddingLeft: `${level * 16 + 8}px` }}
       >
         {/* Expand / collapse */}
         <button
           onClick={handleToggle}
-          className={`shrink-0 p-0.5 rounded hover:bg-slate-700/50 transition-transform ${
+          className={`shrink-0 p-0.5 rounded hover:bg-bg-hover/50 transition-transform ${
             hasChildren ? 'visible' : 'invisible'
           } ${expanded ? 'rotate-90' : ''}`}
         >
@@ -125,7 +125,7 @@ const PageTreeItem = ({ page, level, activePageId, userId, boardId }: PageTreeIt
 
         {/* Icon */}
         <span className="shrink-0 text-sm">
-          {page.icon || <FileText size={14} className="text-slate-500" />}
+          {page.icon || <FileText size={14} className="text-fg-subtle" />}
         </span>
 
         {/* Title */}
@@ -138,24 +138,24 @@ const PageTreeItem = ({ page, level, activePageId, userId, boardId }: PageTreeIt
               e.stopPropagation();
               setMenuOpen((prev) => !prev);
             }}
-            className="p-0.5 rounded opacity-0 group-hover:opacity-100 hover:bg-slate-700/50 transition-opacity"
+            className="p-0.5 rounded opacity-0 group-hover:opacity-100 hover:bg-bg-hover/50 transition-opacity"
           >
             <MoreHorizontal size={14} />
           </button>
 
           {/* Dropdown */}
           {menuOpen && (
-            <div className="absolute right-0 top-full mt-1 w-44 bg-slate-800 border border-slate-700 rounded shadow-xl z-50 py-1 text-sm">
+            <div className="absolute right-0 top-full mt-1 w-44 bg-bg-raised border border-border rounded shadow-xl z-50 py-1 text-sm">
               <button
                 onClick={handleAddSubpage}
-                className="flex items-center gap-2 w-full px-3 py-1.5 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
+                className="flex items-center gap-2 w-full px-3 py-1.5 text-fg-muted hover:bg-bg-hover hover:text-fg transition-colors"
               >
                 <Plus size={14} />
                 {t('docs.addSubpage')}
               </button>
               <button
                 onClick={handleDelete}
-                className="flex items-center gap-2 w-full px-3 py-1.5 text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors"
+                className="flex items-center gap-2 w-full px-3 py-1.5 text-danger hover:bg-red-500/10 hover:text-danger transition-colors"
               >
                 <Trash2 size={14} />
                 {t('docs.delete')}

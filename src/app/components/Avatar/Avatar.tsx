@@ -45,7 +45,7 @@ const Avatar = ({ src, alt = 'User avatar', size = 'md', className = '', priorit
      const validSrc = typeof src === 'string' && src.startsWith('http') ? src : undefined;
 
      return (
-          <div className={`${sizeClassName} ${className} flex items-center justify-center bg-slate-700 overflow-hidden relative`} style={style}>
+          <div className={`${sizeClassName} ${className} flex items-center justify-center bg-bg-active overflow-hidden relative`} style={style}>
                {validSrc ? (
                     <Image
                          src={validSrc}
@@ -62,7 +62,7 @@ const Avatar = ({ src, alt = 'User avatar', size = 'md', className = '', priorit
                     />
                ) : (
                     <FaUser
-                         className="text-slate-400"
+                         className="text-fg-muted"
                          style={typeof size === 'number' && typeof iconSize !== 'string' ? iconSize : {}}
                          size={typeof size === 'number' && typeof iconSize !== 'string' ? iconSize.width : undefined}
                     />

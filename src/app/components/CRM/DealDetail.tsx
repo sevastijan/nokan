@@ -151,8 +151,8 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
   if (isError || !deal) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <HandshakeIcon size={40} className="text-slate-500 mb-4" />
-        <p className="text-slate-400">{t('common.noResults')}</p>
+        <HandshakeIcon size={40} className="text-fg-subtle mb-4" />
+        <p className="text-fg-muted">{t('common.noResults')}</p>
       </div>
     );
   }
@@ -162,22 +162,22 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
       {/* Back button */}
       <button
         onClick={() => router.push('/crm/pipeline')}
-        className="flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors mb-6"
+        className="flex items-center gap-2 text-sm text-fg-muted hover:text-fg transition-colors mb-6"
       >
         <ArrowLeft size={16} />
         {t('crm.pipeline')}
       </button>
 
       {/* Header card */}
-      <div className="bg-slate-800/40 border border-slate-700/30 rounded-xl p-5 sm:p-6 mb-6">
+      <div className="bg-bg-raised/40 border border-border/30 rounded-xl p-5 sm:p-6 mb-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-bold text-white">
+              <h1 className="text-xl sm:text-2xl font-bold text-fg">
                 {deal.title}
               </h1>
               <span
-                className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold text-white ${STAGE_COLORS[deal.stage]}`}
+                className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold text-fg ${STAGE_COLORS[deal.stage]}`}
               >
                 {STAGE_LABELS[deal.stage]}
               </span>
@@ -185,26 +185,26 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
 
             {/* Value + meta row */}
             <div className="flex flex-wrap items-center gap-4 mt-2.5">
-              <span className="text-lg font-semibold text-white">
+              <span className="text-lg font-semibold text-fg">
                 {formatCurrency(deal.value, deal.currency)}
                 {deal.value_max > 0 && deal.value_max !== deal.value && (
-                  <span className="text-sm font-normal text-slate-400 ml-1.5">
+                  <span className="text-sm font-normal text-fg-muted ml-1.5">
                     — {formatCurrency(deal.value_max, deal.currency)}
                   </span>
                 )}
               </span>
-              <div className="relative flex items-center gap-1.5 text-sm text-slate-400 group/tip cursor-help">
+              <div className="relative flex items-center gap-1.5 text-sm text-fg-muted group/tip cursor-help">
                 <TrendingUp size={14} />
                 <span>{deal.probability}%</span>
-                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-slate-950 border border-slate-700 text-xs text-slate-300 rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover/tip:opacity-100 transition-opacity shadow-xl z-10">
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-bg-app border border-border text-xs text-fg-muted rounded-lg whitespace-nowrap opacity-0 pointer-events-none group-hover/tip:opacity-100 transition-opacity shadow-xl z-10">
                   Prawdopodobieństwo wygrania deala
                   <br />
-                  <span className="text-slate-500">Ustawiane automatycznie na podstawie etapu</span>
-                  <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-px border-4 border-transparent border-t-slate-950" />
+                  <span className="text-fg-subtle">Ustawiane automatycznie na podstawie etapu</span>
+                  <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-px border-4 border-transparent border-t-border-subtle" />
                 </div>
               </div>
               {deal.expected_close_date && (
-                <div className="flex items-center gap-1.5 text-sm text-slate-400">
+                <div className="flex items-center gap-1.5 text-sm text-fg-muted">
                   <CalendarDays size={14} />
                   <span>
                     {new Date(deal.expected_close_date).toLocaleDateString('pl-PL')}
@@ -218,7 +218,7 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setEditOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700/50 rounded-lg transition-colors"
+              className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-fg-muted bg-bg-raised hover:bg-bg-hover border border-border/50 rounded-lg transition-colors"
             >
               <Pencil size={14} />
               {t('common.edit')}
@@ -226,7 +226,7 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
             {!deleteConfirm ? (
               <button
                 onClick={() => setDeleteConfirm(true)}
-                className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-red-400 bg-slate-800 hover:bg-red-600/10 border border-slate-700/50 hover:border-red-600/30 rounded-lg transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-danger bg-bg-raised hover:bg-red-600/10 border border-border/50 hover:border-red-600/30 rounded-lg transition-colors"
               >
                 <Trash2 size={14} />
               </button>
@@ -240,7 +240,7 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
                 </button>
                 <button
                   onClick={() => setDeleteConfirm(false)}
-                  className="px-3 py-2 text-sm font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700/50 rounded-lg transition-colors"
+                  className="px-3 py-2 text-sm font-medium text-fg-muted bg-bg-raised hover:bg-bg-hover border border-border/50 rounded-lg transition-colors"
                 >
                   {t('common.cancel')}
                 </button>
@@ -250,15 +250,15 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
         </div>
 
         {/* Stage change dropdown */}
-        <div className="mt-4 pt-4 border-t border-slate-700/30">
-          <label className="text-xs font-medium text-slate-400 uppercase tracking-wider mr-3">
+        <div className="mt-4 pt-4 border-t border-border/30">
+          <label className="text-xs font-medium text-fg-muted uppercase tracking-wider mr-3">
             {t('crm.stage')}
           </label>
           <div className="relative inline-block mt-1">
             <select
               value={deal.stage}
               onChange={(e) => handleStageChange(e.target.value as CrmDealStage)}
-              className="appearance-none bg-slate-900/50 text-white border border-slate-700/50 rounded-lg pl-3 pr-8 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 cursor-pointer transition-colors"
+              className="appearance-none bg-bg-app/50 text-fg border border-border/50 rounded-lg pl-3 pr-8 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 cursor-pointer transition-colors"
             >
               {STAGE_ORDER.map((s) => (
                 <option key={s} value={s}>
@@ -266,7 +266,7 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
                 </option>
               ))}
             </select>
-            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-muted pointer-events-none" />
           </div>
         </div>
       </div>
@@ -275,7 +275,7 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left — Activities */}
         <div className="lg:col-span-2">
-          <div className="bg-slate-800/40 border border-slate-700/30 rounded-xl p-5">
+          <div className="bg-bg-raised/40 border border-border/30 rounded-xl p-5">
             <ActivityLog dealId={dealId} companyId={deal.company_id} />
           </div>
         </div>
@@ -284,10 +284,10 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
         <div className="space-y-4">
           {/* Company */}
           {deal.company && (
-            <div className="bg-slate-800/40 border border-slate-700/30 rounded-xl p-4">
+            <div className="bg-bg-raised/40 border border-border/30 rounded-xl p-4">
               <div className="flex items-center gap-2 mb-2">
                 <Building2 size={14} className="text-accent-text" />
-                <h3 className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+                <h3 className="text-xs font-medium text-fg-subtle uppercase tracking-wider">
                   {t('crm.company')}
                 </h3>
               </div>
@@ -298,61 +298,61 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
                 {deal.company.name}
               </button>
               {asCompany(deal.company)?.domain && (
-                <p className="text-xs text-slate-500 mt-0.5 truncate">{asCompany(deal.company)!.domain}</p>
+                <p className="text-xs text-fg-subtle mt-0.5 truncate">{asCompany(deal.company)!.domain}</p>
               )}
             </div>
           )}
 
           {/* Contact */}
           {deal.contact && (
-            <div className="bg-slate-800/40 border border-slate-700/30 rounded-xl p-4">
+            <div className="bg-bg-raised/40 border border-border/30 rounded-xl p-4">
               <div className="flex items-center gap-2 mb-2">
                 <User size={14} className="text-accent-text" />
-                <h3 className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+                <h3 className="text-xs font-medium text-fg-subtle uppercase tracking-wider">
                   {t('crm.contact')}
                 </h3>
               </div>
-              <p className="text-sm font-medium text-white">
+              <p className="text-sm font-medium text-fg">
                 {deal.contact.first_name} {deal.contact.last_name}
               </p>
               {asContact(deal.contact)?.position && (
-                <p className="text-xs text-slate-400 mt-0.5">{asContact(deal.contact)!.position}</p>
+                <p className="text-xs text-fg-muted mt-0.5">{asContact(deal.contact)!.position}</p>
               )}
               {asContact(deal.contact)?.email && (
-                <p className="text-xs text-slate-500 mt-0.5 truncate">{asContact(deal.contact)!.email}</p>
+                <p className="text-xs text-fg-subtle mt-0.5 truncate">{asContact(deal.contact)!.email}</p>
               )}
               {asContact(deal.contact)?.phone && (
-                <p className="text-xs text-slate-500 mt-0.5">{asContact(deal.contact)!.phone}</p>
+                <p className="text-xs text-fg-subtle mt-0.5">{asContact(deal.contact)!.phone}</p>
               )}
             </div>
           )}
 
           {/* Partners */}
-          <div className="bg-slate-800/40 border border-slate-700/30 rounded-xl p-4">
+          <div className="bg-bg-raised/40 border border-border/30 rounded-xl p-4">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <HandshakeIcon size={14} className="text-accent-text" />
-                <h3 className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+                <h3 className="text-xs font-medium text-fg-subtle uppercase tracking-wider">
                   {t('crm.partners')}
                 </h3>
               </div>
               <button
                 onClick={() => { setSelectedPartnerCompanyId(''); setPartnerModalOpen(true); }}
-                className="p-1 text-slate-500 hover:text-accent-text transition-colors"
+                className="p-1 text-fg-subtle hover:text-accent-text transition-colors"
               >
                 <Plus size={14} />
               </button>
             </div>
             {partners.length === 0 ? (
-              <p className="text-xs text-slate-600 py-2">Brak partnerów</p>
+              <p className="text-xs text-fg-subtle py-2">Brak partnerów</p>
             ) : (
               <div className="space-y-1.5">
                 {partners.map((partner) => (
                   <div key={partner.id} className="flex items-center justify-between gap-2 py-1.5">
                     <div className="min-w-0">
-                      <p className="text-sm text-white truncate">{partner.company?.name ?? 'Unknown'}</p>
+                      <p className="text-sm text-fg truncate">{partner.company?.name ?? 'Unknown'}</p>
                       {partner.contact && (
-                        <p className="text-xs text-slate-500 truncate">
+                        <p className="text-xs text-fg-subtle truncate">
                           {partner.contact.first_name} {partner.contact.last_name}
                         </p>
                       )}
@@ -362,12 +362,12 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
                         <button onClick={() => handleRemovePartner(partner.id)} className="px-1.5 py-0.5 text-[10px] text-white bg-red-600 rounded">
                           {t('common.delete')}
                         </button>
-                        <button onClick={() => setPartnerDeleteConfirmId(null)} className="px-1.5 py-0.5 text-[10px] text-slate-300 bg-slate-700 rounded">
+                        <button onClick={() => setPartnerDeleteConfirmId(null)} className="px-1.5 py-0.5 text-[10px] text-fg-muted bg-bg-active rounded">
                           {t('common.cancel')}
                         </button>
                       </div>
                     ) : (
-                      <button onClick={() => setPartnerDeleteConfirmId(partner.id)} className="p-1 text-slate-600 hover:text-red-400 transition-colors shrink-0">
+                      <button onClick={() => setPartnerDeleteConfirmId(partner.id)} className="p-1 text-fg-subtle hover:text-danger transition-colors shrink-0">
                         <X size={12} />
                       </button>
                     )}
@@ -379,16 +379,16 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
 
           {/* Linked board */}
           {deal.board_id && (
-            <div className="bg-slate-800/40 border border-slate-700/30 rounded-xl p-4">
+            <div className="bg-bg-raised/40 border border-border/30 rounded-xl p-4">
               <div className="flex items-center gap-2 mb-2">
                 <LayoutDashboard size={14} className="text-accent-text" />
-                <h3 className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+                <h3 className="text-xs font-medium text-fg-subtle uppercase tracking-wider">
                   {t('crm.linkedBoard')}
                 </h3>
               </div>
               <button
                 onClick={() => router.push(`/board/${deal.board_id}`)}
-                className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-accent-text hover:text-white bg-accent/10 hover:bg-accent/20 rounded-lg transition-colors w-full justify-center"
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-accent-text hover:text-fg bg-accent/10 hover:bg-accent/20 rounded-lg transition-colors w-full justify-center"
               >
                 <ExternalLink size={14} />
                 Otwórz board
@@ -436,27 +436,27 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <DialogPanel className="bg-slate-900/95 border border-slate-700/50 rounded-xl p-6 w-full max-w-sm shadow-2xl">
+              <DialogPanel className="bg-bg-app/95 border border-border/50 rounded-xl p-6 w-full max-w-sm shadow-2xl">
                 <div className="flex items-center justify-between mb-5">
-                  <DialogTitle className="text-lg font-semibold text-white">
+                  <DialogTitle className="text-lg font-semibold text-fg">
                     {t('crm.addPartner')}
                   </DialogTitle>
                   <button
                     onClick={() => setPartnerModalOpen(false)}
-                    className="text-slate-400 hover:text-white transition-colors"
+                    className="text-fg-muted hover:text-fg transition-colors"
                   >
                     <X size={20} />
                   </button>
                 </div>
 
                 <div className="mb-5">
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                     {t('crm.company')}
                   </label>
                   <select
                     value={selectedPartnerCompanyId}
                     onChange={(e) => setSelectedPartnerCompanyId(e.target.value)}
-                    className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors"
+                    className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors"
                   >
                     <option value="">--</option>
                     {availablePartnerCompanies.map((c) => (
@@ -471,7 +471,7 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
                   <button
                     type="button"
                     onClick={() => setPartnerModalOpen(false)}
-                    className="px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700 border border-slate-700/50 transition-colors"
+                    className="px-4 py-2 bg-bg-raised text-fg rounded-lg hover:bg-bg-hover border border-border/50 transition-colors"
                   >
                     {t('common.cancel')}
                   </button>

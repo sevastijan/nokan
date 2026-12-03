@@ -49,8 +49,8 @@ const BugFields = ({ bugUrl, bugScenario, onBugUrlChange, onBugScenarioChange, h
 
      return (
           <div>
-               <p className="text-xs text-slate-400 mb-1">Gdzie występuje błąd?</p>
-               <p className="text-[11px] text-slate-500 mb-3">Wskaż, gdzie dokładnie występuje problem</p>
+               <p className="text-xs text-fg-muted mb-1">Gdzie występuje błąd?</p>
+               <p className="text-[11px] text-fg-subtle mb-3">Wskaż, gdzie dokładnie występuje problem</p>
 
                <div className={`space-y-2 ${showPlatformError ? 'ring-1 ring-red-500/40 rounded-lg p-1' : ''}`}>
                     {/* Web option */}
@@ -58,21 +58,21 @@ const BugFields = ({ bugUrl, bugScenario, onBugUrlChange, onBugScenarioChange, h
                          onClick={() => handlePlatformChange('web')}
                          className={`rounded-lg cursor-pointer transition ${
                               platform === 'web'
-                                   ? 'bg-slate-800 ring-1 ring-accent/40'
-                                   : 'bg-slate-800/50 hover:bg-slate-800'
+                                   ? 'bg-bg-raised ring-1 ring-accent/40'
+                                   : 'bg-bg-raised/50 hover:bg-bg-hover'
                          }`}
                     >
                          <div className="px-3 py-2.5">
                               <div className="flex items-center gap-2 mb-1">
                                    <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
-                                        platform === 'web' ? 'border-accent' : 'border-slate-600'
+                                        platform === 'web' ? 'border-accent' : 'border-border-control'
                                    }`}>
                                         {platform === 'web' && <div className="w-2 h-2 rounded-full bg-accent" />}
                                    </div>
-                                   <FiMonitor className={`w-4 h-4 shrink-0 ${platform === 'web' ? 'text-slate-200' : 'text-slate-500'}`} />
-                                   <p className={`text-sm ${platform === 'web' ? 'text-slate-200' : 'text-slate-400'}`}>Strona internetowa</p>
+                                   <FiMonitor className={`w-4 h-4 shrink-0 ${platform === 'web' ? 'text-fg' : 'text-fg-subtle'}`} />
+                                   <p className={`text-sm ${platform === 'web' ? 'text-fg' : 'text-fg-muted'}`}>Strona internetowa</p>
                               </div>
-                              <p className="text-[11px] text-slate-500 pl-6">Błąd na stronie www lub aplikacji webowej</p>
+                              <p className="text-[11px] text-fg-subtle pl-6">Błąd na stronie www lub aplikacji webowej</p>
                          </div>
                          {platform === 'web' && (
                               <div className="px-3 pb-3 pt-1">
@@ -83,10 +83,10 @@ const BugFields = ({ bugUrl, bugScenario, onBugUrlChange, onBugScenarioChange, h
                                         onBlur={() => setTouched(true)}
                                         onClick={(e) => e.stopPropagation()}
                                         placeholder="Wklej link do strony z błędem..."
-                                        className={`w-full bg-slate-900/50 rounded-md px-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none transition ${hasError && platform === 'web' ? 'ring-1 ring-red-500/50' : ''}`}
+                                        className={`w-full bg-bg-app/50 rounded-md px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:outline-none transition ${hasError && platform === 'web' ? 'ring-1 ring-red-500/50' : ''}`}
                                         autoFocus
                                    />
-                                   {hasError && platform === 'web' && <p className="text-[11px] text-red-400/70 mt-1">Podaj adres strony</p>}
+                                   {hasError && platform === 'web' && <p className="text-[11px] text-danger/70 mt-1">Podaj adres strony</p>}
                               </div>
                          )}
                     </div>
@@ -96,21 +96,21 @@ const BugFields = ({ bugUrl, bugScenario, onBugUrlChange, onBugScenarioChange, h
                          onClick={() => handlePlatformChange('mobile')}
                          className={`rounded-lg cursor-pointer transition ${
                               platform === 'mobile'
-                                   ? 'bg-slate-800 ring-1 ring-accent/40'
-                                   : 'bg-slate-800/50 hover:bg-slate-800'
+                                   ? 'bg-bg-raised ring-1 ring-accent/40'
+                                   : 'bg-bg-raised/50 hover:bg-bg-hover'
                          }`}
                     >
                          <div className="px-3 py-2.5">
                               <div className="flex items-center gap-2 mb-1">
                                    <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
-                                        platform === 'mobile' ? 'border-accent' : 'border-slate-600'
+                                        platform === 'mobile' ? 'border-accent' : 'border-border-control'
                                    }`}>
                                         {platform === 'mobile' && <div className="w-2 h-2 rounded-full bg-accent" />}
                                    </div>
-                                   <FiSmartphone className={`w-4 h-4 shrink-0 ${platform === 'mobile' ? 'text-slate-200' : 'text-slate-500'}`} />
-                                   <p className={`text-sm ${platform === 'mobile' ? 'text-slate-200' : 'text-slate-400'}`}>Aplikacja mobilna</p>
+                                   <FiSmartphone className={`w-4 h-4 shrink-0 ${platform === 'mobile' ? 'text-fg' : 'text-fg-subtle'}`} />
+                                   <p className={`text-sm ${platform === 'mobile' ? 'text-fg' : 'text-fg-muted'}`}>Aplikacja mobilna</p>
                               </div>
-                              <p className="text-[11px] text-slate-500 pl-6">Błąd w aplikacji na telefonie lub tablecie</p>
+                              <p className="text-[11px] text-fg-subtle pl-6">Błąd w aplikacji na telefonie lub tablecie</p>
                          </div>
                          {platform === 'mobile' && (
                               <div className="px-3 pb-3 pt-1">
@@ -121,15 +121,15 @@ const BugFields = ({ bugUrl, bugScenario, onBugUrlChange, onBugScenarioChange, h
                                         onBlur={() => setTouched(true)}
                                         onClick={(e) => e.stopPropagation()}
                                         placeholder="np. Profil użytkownika, Ustawienia → Powiadomienia"
-                                        className={`w-full bg-slate-900/50 rounded-md px-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none transition ${hasError && platform === 'mobile' ? 'ring-1 ring-red-500/50' : ''}`}
+                                        className={`w-full bg-bg-app/50 rounded-md px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:outline-none transition ${hasError && platform === 'mobile' ? 'ring-1 ring-red-500/50' : ''}`}
                                         autoFocus
                                    />
-                                   {hasError && platform === 'mobile' && <p className="text-[11px] text-red-400/70 mt-1">Opisz lokalizację błędu</p>}
+                                   {hasError && platform === 'mobile' && <p className="text-[11px] text-danger/70 mt-1">Opisz lokalizację błędu</p>}
                               </div>
                          )}
                     </div>
                </div>
-               {showPlatformError && <p className="text-[11px] text-red-400/70 mt-2">Wybierz, gdzie występuje błąd</p>}
+               {showPlatformError && <p className="text-[11px] text-danger/70 mt-2">Wybierz, gdzie występuje błąd</p>}
           </div>
      );
 };

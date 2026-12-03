@@ -139,7 +139,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
      if (loading) {
           return (
                <div className="relative">
-                    <div className="w-full min-h-[46px] p-3 bg-slate-700/50 border border-slate-600/50 rounded-lg text-slate-500 text-sm flex items-center gap-2">
+                    <div className="w-full min-h-[46px] p-3 bg-bg-active/50 border border-border-control/50 rounded-lg text-fg-subtle text-sm flex items-center gap-2">
                          <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
                               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
@@ -157,9 +157,9 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                     onClick={toggle}
                     className={`
                          w-full flex items-center justify-between px-3 py-2 min-h-[46px]
-                         bg-slate-700/50 border rounded-lg text-slate-200
+                         bg-bg-active/50 border rounded-lg text-fg
                          transition-all duration-200
-                         ${isOpen ? 'border-accent/50 ring-2 ring-accent/50 bg-slate-700/70' : 'border-slate-600/50 hover:border-slate-500'}
+                         ${isOpen ? 'border-accent/50 ring-2 ring-accent/50 bg-bg-active/70' : 'border-border-control/50 hover:border-border-control'}
                     `}
                >
                     <div className="flex items-center gap-2.5 truncate">
@@ -170,12 +170,12 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                               </>
                          ) : (
                               <>
-                                   <FaFlag className="w-3.5 h-3.5 text-slate-500" />
-                                   <span className="text-slate-500 truncate text-sm">{t('priority.selectPriority')}</span>
+                                   <FaFlag className="w-3.5 h-3.5 text-fg-subtle" />
+                                   <span className="text-fg-subtle truncate text-sm">{t('priority.selectPriority')}</span>
                               </>
                          )}
                     </div>
-                    <FaChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                    <FaChevronDown className={`w-3.5 h-3.5 text-fg-muted transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
                </button>
 
                <AnimatePresence>
@@ -185,7 +185,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                               animate={{ opacity: 1, y: 0, scale: 1 }}
                               exit={{ opacity: 0, y: -5, scale: 0.98 }}
                               transition={{ duration: 0.15 }}
-                              className="absolute z-50 mt-2 w-full bg-slate-800 backdrop-blur-xl border border-slate-700/50 rounded-xl shadow-2xl shadow-black/40 max-h-60 overflow-y-auto thin-scrollbar"
+                              className="absolute z-50 mt-2 w-full bg-bg-raised backdrop-blur-xl border border-border/50 rounded-xl shadow-2xl shadow-black/40 max-h-60 overflow-y-auto thin-scrollbar"
                          >
                               <button
                                    type="button"
@@ -193,16 +193,16 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                    className={`
                                         w-full flex items-center gap-2.5 px-3 py-2.5 text-left
                                         transition-all duration-150
-                                        ${selectedObj === null ? 'bg-slate-700/50' : 'hover:bg-slate-700/50'}
+                                        ${selectedObj === null ? 'bg-bg-active/50' : 'hover:bg-bg-hover/50'}
                                    `}
                               >
-                                   <FaTimes className="w-3.5 h-3.5 text-slate-400" />
-                                   <span className="text-slate-300 text-sm">{t('priority.noPriority')}</span>
+                                   <FaTimes className="w-3.5 h-3.5 text-fg-muted" />
+                                   <span className="text-fg-muted text-sm">{t('priority.noPriority')}</span>
                               </button>
 
-                              <div className="h-px bg-gradient-to-r from-transparent via-slate-600/50 to-transparent my-1" />
+                              <div className="h-px bg-gradient-to-r from-transparent via-bg-raised/50 to-transparent my-1" />
 
-                              {priorities.length === 0 && <div className="px-3 py-2 text-slate-400 text-sm text-center">{t('priority.noPrioritiesAvailable')}</div>}
+                              {priorities.length === 0 && <div className="px-3 py-2 text-fg-muted text-sm text-center">{t('priority.noPrioritiesAvailable')}</div>}
 
                               {priorities.map((p) => {
                                    const isSel = selectedObj?.id === p.id;
@@ -211,12 +211,12 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                    return (
                                         <div key={p.id} className="relative group">
                                              {editing ? (
-                                                  <div className="p-3 bg-slate-700 border-b border-slate-600">
+                                                  <div className="p-3 bg-bg-active border-b border-border-control">
                                                        <input
                                                             type="text"
                                                             value={formData.label}
                                                             onChange={(e) => setFormData((f) => ({ ...f, label: e.target.value }))}
-                                                            className="w-full mb-2 px-2 py-1 bg-slate-600 border border-slate-500 rounded text-white text-sm"
+                                                            className="w-full mb-2 px-2 py-1 bg-bg-active border border-border-control rounded text-fg text-sm"
                                                             placeholder={t('priority.name')}
                                                             disabled={operationLoading}
                                                        />
@@ -225,7 +225,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                                                  type="color"
                                                                  value={formData.color}
                                                                  onChange={(e) => setFormData((f) => ({ ...f, color: e.target.value }))}
-                                                                 className="w-8 h-8 rounded border border-slate-500"
+                                                                 className="w-8 h-8 rounded border border-border-control"
                                                                  disabled={operationLoading}
                                                             />
                                                             <FaFlag className="w-4 h-4" style={{ color: formData.color }} />
@@ -242,7 +242,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                                             <button
                                                                  onClick={handleCancel}
                                                                  disabled={operationLoading}
-                                                                 className="flex items-center gap-1 px-2 py-1 bg-slate-600 hover:bg-slate-500 disabled:opacity-50 text-white text-xs rounded"
+                                                                 className="flex items-center gap-1 px-2 py-1 bg-bg-active hover:bg-border-control disabled:opacity-50 text-fg text-xs rounded"
                                                             >
                                                                  <FaTimes className="w-3 h-3" />
                                                                  {t('priority.cancel')}
@@ -250,18 +250,18 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                                        </div>
                                                   </div>
                                              ) : (
-                                                  <div className="flex items-center border-b border-slate-600 last:border-b-0">
+                                                  <div className="flex items-center border-b border-border-control last:border-b-0">
                                                        <button
                                                             type="button"
                                                             onClick={() => handleSelect(p)}
                                                             className={`
                           w-full flex items-center gap-2 px-3 py-2 text-left 
-                          hover:bg-slate-700 transition-colors duration-150
+                          hover:bg-bg-hover transition-colors duration-150
                           ${isSel ? 'bg-accent/30' : ''}
                         `}
                                                        >
                                                             <FaFlag className="w-4 h-4" style={{ color: p.color }} />
-                                                            <span className="text-slate-200 truncate">{p.label}</span>
+                                                            <span className="text-fg truncate">{p.label}</span>
                                                        </button>
                                                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity p-2">
                                                             <button
@@ -280,7 +280,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                                                       handleDelete(p.id);
                                                                  }}
                                                                  disabled={operationLoading}
-                                                                 className="p-1 text-red-400 hover:text-red-300 disabled:opacity-50"
+                                                                 className="p-1 text-danger hover:text-danger disabled:opacity-50"
                                                             >
                                                                  <FaTrash className="w-3 h-3" />
                                                             </button>
@@ -292,12 +292,12 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                               })}
 
                               {isAddingNew ? (
-                                   <div className="p-3 bg-slate-700 border-t border-slate-600">
+                                   <div className="p-3 bg-bg-active border-t border-border-control">
                                         <input
                                              type="text"
                                              value={formData.label}
                                              onChange={(e) => setFormData((f) => ({ ...f, label: e.target.value }))}
-                                             className="w-full mb-2 px-2 py-1 bg-slate-600 border border-slate-500 rounded text-white text-sm"
+                                             className="w-full mb-2 px-2 py-1 bg-bg-active border border-border-control rounded text-fg text-sm"
                                              placeholder={t('priority.newPriorityName')}
                                              disabled={operationLoading}
                                         />
@@ -306,7 +306,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                                   type="color"
                                                   value={formData.color}
                                                   onChange={(e) => setFormData((f) => ({ ...f, color: e.target.value }))}
-                                                  className="w-8 h-8 rounded border border-slate-500"
+                                                  className="w-8 h-8 rounded border border-border-control"
                                                   disabled={operationLoading}
                                              />
                                              <FaFlag className="w-4 h-4" style={{ color: formData.color }} />
@@ -323,7 +323,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                              <button
                                                   onClick={handleCancel}
                                                   disabled={operationLoading}
-                                                  className="flex items-center gap-1 px-2 py-1 bg-slate-600 hover:bg-slate-500 disabled:opacity-50 text-white text-xs rounded"
+                                                  className="flex items-center gap-1 px-2 py-1 bg-bg-active hover:bg-border-control disabled:opacity-50 text-fg text-xs rounded"
                                              >
                                                   <FaTimes className="w-3 h-3" />
                                                   {t('priority.cancel')}
@@ -335,7 +335,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                         type="button"
                                         onClick={handleStartAdd}
                                         disabled={operationLoading}
-                                        className="w-full flex items-center gap-2 px-3 py-2 text-left text-accent-text hover:bg-slate-700 hover:text-accent-text transition-colors duration-150"
+                                        className="w-full flex items-center gap-2 px-3 py-2 text-left text-accent-text hover:bg-bg-hover hover:text-accent-text transition-colors duration-150"
                                    >
                                         <FaPlus className="w-4 h-4" />
                                         <span className="text-sm">{t('priority.addNewPriority')}</span>

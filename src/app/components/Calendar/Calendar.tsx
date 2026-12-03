@@ -38,14 +38,14 @@ import type { User } from '@/app/types/globalTypes';
    Board color palette — deterministic per index
    ────────────────────────────────────────────── */
 const BOARD_COLORS = [
-     { bg: 'bg-blue-500/20', border: 'border-blue-500/40', dot: 'bg-blue-500', bar: 'from-blue-600/80 to-blue-500/60', text: 'text-blue-400' },
+     { bg: 'bg-blue-500/20', border: 'border-blue-500/40', dot: 'bg-blue-500', bar: 'from-blue-600/80 to-blue-500/60', text: 'text-info' },
      { bg: 'bg-accent/20', border: 'border-accent/40', dot: 'bg-accent', bar: 'from-accent/80 to-accent/60', text: 'text-accent-text' },
-     { bg: 'bg-emerald-500/20', border: 'border-emerald-500/40', dot: 'bg-emerald-500', bar: 'from-emerald-600/80 to-emerald-500/60', text: 'text-emerald-400' },
-     { bg: 'bg-amber-500/20', border: 'border-amber-500/40', dot: 'bg-amber-500', bar: 'from-amber-600/80 to-amber-500/60', text: 'text-amber-400' },
-     { bg: 'bg-rose-500/20', border: 'border-rose-500/40', dot: 'bg-rose-500', bar: 'from-rose-600/80 to-rose-500/60', text: 'text-rose-400' },
-     { bg: 'bg-cyan-500/20', border: 'border-cyan-500/40', dot: 'bg-cyan-500', bar: 'from-cyan-600/80 to-cyan-500/60', text: 'text-cyan-400' },
+     { bg: 'bg-emerald-500/20', border: 'border-emerald-500/40', dot: 'bg-emerald-500', bar: 'from-emerald-600/80 to-emerald-500/60', text: 'text-accent-text' },
+     { bg: 'bg-amber-500/20', border: 'border-amber-500/40', dot: 'bg-amber-500', bar: 'from-amber-600/80 to-amber-500/60', text: 'text-warning' },
+     { bg: 'bg-rose-500/20', border: 'border-rose-500/40', dot: 'bg-rose-500', bar: 'from-rose-600/80 to-rose-500/60', text: 'text-danger' },
+     { bg: 'bg-cyan-500/20', border: 'border-cyan-500/40', dot: 'bg-cyan-500', bar: 'from-cyan-600/80 to-cyan-500/60', text: 'text-info' },
      { bg: 'bg-pink-500/20', border: 'border-pink-500/40', dot: 'bg-pink-500', bar: 'from-pink-600/80 to-pink-500/60', text: 'text-pink-400' },
-     { bg: 'bg-teal-500/20', border: 'border-teal-500/40', dot: 'bg-teal-500', bar: 'from-teal-600/80 to-teal-500/60', text: 'text-teal-400' },
+     { bg: 'bg-teal-500/20', border: 'border-teal-500/40', dot: 'bg-teal-500', bar: 'from-teal-600/80 to-teal-500/60', text: 'text-accent-text' },
 ];
 
 const MAX_VISIBLE_TASKS = 3;
@@ -377,8 +377,8 @@ const Calendar = () => {
           return (
                <div className="flex items-center justify-center min-h-[60vh]">
                     <div className="text-center">
-                         <CalendarIcon className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-                         <p className="text-slate-400 text-lg">{t('calendar.signInRequired')}</p>
+                         <CalendarIcon className="w-12 h-12 text-fg-subtle mx-auto mb-4" />
+                         <p className="text-fg-muted text-lg">{t('calendar.signInRequired')}</p>
                     </div>
                </div>
           );
@@ -387,8 +387,8 @@ const Calendar = () => {
           return (
                <div className="flex items-center justify-center min-h-[60vh]">
                     <div className="text-center">
-                         <CalendarIcon className="w-12 h-12 text-red-500/60 mx-auto mb-4" />
-                         <p className="text-red-400 text-lg">{t('calendar.loadFailed')}</p>
+                         <CalendarIcon className="w-12 h-12 text-danger/60 mx-auto mb-4" />
+                         <p className="text-danger text-lg">{t('calendar.loadFailed')}</p>
                     </div>
                </div>
           );
@@ -397,9 +397,9 @@ const Calendar = () => {
           return (
                <div className="flex items-center justify-center min-h-[60vh]">
                     <div className="text-center">
-                         <Layers className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-                         <p className="text-slate-400 text-lg">{t('calendar.noBoards')}</p>
-                         <p className="text-slate-500 text-sm mt-1">{t('calendar.createBoardHint')}</p>
+                         <Layers className="w-12 h-12 text-fg-subtle mx-auto mb-4" />
+                         <p className="text-fg-muted text-lg">{t('calendar.noBoards')}</p>
+                         <p className="text-fg-subtle text-sm mt-1">{t('calendar.createBoardHint')}</p>
                     </div>
                </div>
           );
@@ -419,13 +419,13 @@ const Calendar = () => {
           <>
                <div className="flex flex-col gap-4">
                     {/* ── Toolbar ────────────────────────── */}
-                    <div className="bg-slate-800/60 border border-slate-700/50 rounded-xl p-4">
+                    <div className="bg-bg-raised/60 border border-border/50 rounded-xl p-4">
                          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                               {/* Month nav */}
                               <div className="flex items-center gap-2">
                                    <button
                                         onClick={prevMonth}
-                                        className="p-2 rounded-lg hover:bg-slate-700/60 text-slate-400 hover:text-white transition-colors"
+                                        className="p-2 rounded-lg hover:bg-bg-hover/60 text-fg-muted hover:text-fg transition-colors"
                                         aria-label={t('calendar.prevMonth')}
                                    >
                                         <ChevronLeft className="w-5 h-5" />
@@ -440,7 +440,7 @@ const Calendar = () => {
                                              animate="center"
                                              exit="exit"
                                              transition={{ duration: 0.2 }}
-                                             className="text-white text-lg font-semibold min-w-[180px] text-center select-none"
+                                             className="text-fg text-lg font-semibold min-w-[180px] text-center select-none"
                                         >
                                              {capitalizedMonth}
                                         </motion.h2>
@@ -448,7 +448,7 @@ const Calendar = () => {
 
                                    <button
                                         onClick={nextMonth}
-                                        className="p-2 rounded-lg hover:bg-slate-700/60 text-slate-400 hover:text-white transition-colors"
+                                        className="p-2 rounded-lg hover:bg-bg-hover/60 text-fg-muted hover:text-fg transition-colors"
                                         aria-label={t('calendar.nextMonth')}
                                    >
                                         <ChevronRight className="w-5 h-5" />
@@ -470,8 +470,8 @@ const Calendar = () => {
                                         onClick={selectAllBoards}
                                         className={`px-3 py-1.5 text-xs font-medium rounded-full border transition-all ${
                                              selectedBoardIds.size === boards.length
-                                                  ? 'bg-white/10 border-white/30 text-white'
-                                                  : 'bg-transparent border-slate-600/50 text-slate-500 hover:text-slate-300 hover:border-slate-500'
+                                                  ? 'bg-white/10 border-white/30 text-fg'
+                                                  : 'bg-transparent border-border-control/50 text-fg-subtle hover:text-fg-muted hover:border-border-control'
                                         }`}
                                    >
                                         {t('calendar.allBoards')}
@@ -486,10 +486,10 @@ const Calendar = () => {
                                                   className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border transition-all ${
                                                        isActive
                                                             ? `${color.bg} ${color.border} ${color.text}`
-                                                            : 'bg-transparent border-slate-700/50 text-slate-500 hover:text-slate-400 hover:border-slate-600'
+                                                            : 'bg-transparent border-border/50 text-fg-subtle hover:text-fg-muted hover:border-border-control'
                                                   }`}
                                              >
-                                                  <span className={`w-2 h-2 rounded-full ${isActive ? color.dot : 'bg-slate-600'}`} />
+                                                  <span className={`w-2 h-2 rounded-full ${isActive ? color.dot : 'bg-bg-active'}`} />
                                                   {board.title}
                                              </button>
                                         );
@@ -499,11 +499,11 @@ const Calendar = () => {
                     </div>
 
                     {/* ── Calendar grid ──────────────────── */}
-                    <div className="bg-slate-800/60 border border-slate-700/50 rounded-xl overflow-hidden">
+                    <div className="bg-bg-raised/60 border border-border/50 rounded-xl overflow-hidden">
                          {/* Day names header */}
-                         <div className="grid grid-cols-7 border-b border-slate-700/50">
+                         <div className="grid grid-cols-7 border-b border-border/50">
                               {dayNames.map((d) => (
-                                   <div key={d} className="py-2.5 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                   <div key={d} className="py-2.5 text-center text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">
                                         {d}
                                    </div>
                               ))}
@@ -531,8 +531,8 @@ const Calendar = () => {
                                                   return (
                                                        <div
                                                             key={day.toISOString()}
-                                                            className={`relative border-b border-r border-slate-700/30 p-1.5 cursor-pointer group transition-colors ${
-                                                                 inMonth ? 'bg-slate-800/40 hover:bg-slate-700/40' : 'bg-slate-800/20'
+                                                            className={`relative border-b border-r border-border/30 p-1.5 cursor-pointer group transition-colors ${
+                                                                 inMonth ? 'bg-bg-raised/40 hover:bg-bg-hover/40' : 'bg-bg-raised/20'
                                                             } ${isToday ? 'ring-1 ring-inset ring-accent/50' : ''}`}
                                                             onClick={(e) => handleDateClick(day, e)}
                                                        >
@@ -542,16 +542,16 @@ const Calendar = () => {
                                                                            isToday
                                                                                 ? 'bg-accent text-accent-fg'
                                                                                 : inMonth
-                                                                                  ? 'text-slate-300'
-                                                                                  : 'text-slate-600'
+                                                                                  ? 'text-fg-muted'
+                                                                                  : 'text-fg-subtle'
                                                                       }`}
                                                                  >
                                                                       {format(day, 'd')}
                                                                  </span>
-                                                                 <Plus className="w-3.5 h-3.5 text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                                                 <Plus className="w-3.5 h-3.5 text-fg-subtle opacity-0 group-hover:opacity-100 transition-opacity" />
                                                             </div>
                                                             {overflow && (
-                                                                 <div className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[10px] text-slate-500 font-medium">
+                                                                 <div className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[10px] text-fg-subtle font-medium">
                                                                       +{overflow}
                                                                  </div>
                                                             )}
@@ -572,7 +572,7 @@ const Calendar = () => {
                                                             const priorityStyle = t.priorityId ? getPriorityStyleConfig(t.priorityId) : null;
 
                                                             // Use priority color for task bar border, board color for gradient
-                                                            const barGradient = boardColor?.bar ?? 'from-slate-600/80 to-slate-500/60';
+                                                            const barGradient = boardColor?.bar ?? 'from-bg-raised/80 to-bg-raised/60';
                                                             const borderClass = priorityStyle
                                                                  ? priorityStyle.borderColor
                                                                  : 'border-transparent';
@@ -580,7 +580,7 @@ const Calendar = () => {
                                                             return (
                                                                  <div
                                                                       key={t.id}
-                                                                      className={`absolute flex items-center bg-gradient-to-r ${barGradient} border ${borderClass} text-white text-[11px] px-1.5 rounded-md cursor-pointer pointer-events-auto hover:brightness-125 transition-all shadow-sm`}
+                                                                      className={`absolute flex items-center bg-gradient-to-r ${barGradient} border ${borderClass} text-fg text-[11px] px-1.5 rounded-md cursor-pointer pointer-events-auto hover:brightness-125 transition-all shadow-sm`}
                                                                       style={{
                                                                            left: `calc(${leftPct}% + 2px)`,
                                                                            width: `calc(${widthPct}% - 4px)`,
@@ -618,15 +618,15 @@ const Calendar = () => {
                     {boardPicker.visible && (
                          <motion.div
                               ref={boardPickerRef}
-                              className="fixed z-50 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl overflow-hidden"
+                              className="fixed z-50 bg-bg-raised border border-border rounded-xl shadow-2xl overflow-hidden"
                               style={{ left: boardPicker.x, top: boardPicker.y, transform: 'translate(-50%, -50%)' }}
                               initial={{ opacity: 0, scale: 0.9 }}
                               animate={{ opacity: 1, scale: 1 }}
                               exit={{ opacity: 0, scale: 0.9 }}
                               transition={{ duration: 0.15 }}
                          >
-                              <div className="px-3 py-2 border-b border-slate-700/50">
-                                   <p className="text-xs font-medium text-slate-400">{t('calendar.selectBoard')}</p>
+                              <div className="px-3 py-2 border-b border-border/50">
+                                   <p className="text-xs font-medium text-fg-muted">{t('calendar.selectBoard')}</p>
                               </div>
                               <div className="py-1 max-h-60 overflow-y-auto">
                                    {boards
@@ -637,7 +637,7 @@ const Calendar = () => {
                                                   <button
                                                        key={board.id}
                                                        onClick={() => handleBoardPickerSelect(board.id)}
-                                                       className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-300 hover:bg-slate-700/60 transition-colors"
+                                                       className="w-full flex items-center gap-2 px-3 py-2 text-sm text-fg-muted hover:bg-bg-hover/60 transition-colors"
                                                   >
                                                        <span className={`w-2.5 h-2.5 rounded-full ${color.dot}`} />
                                                        {board.title}
@@ -653,14 +653,14 @@ const Calendar = () => {
                <AnimatePresence>
                     {isTaskModalOpen && activeBoardForNew && (taskModalMode === 'edit' || (columns.length > 0 && selectedColumnForNew)) && (
                          <motion.div
-                              className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 sm:p-6"
+                              className="fixed inset-0 bg-bg-app/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 sm:p-6"
                               initial={{ opacity: 0 }}
                               animate={{ opacity: 1 }}
                               exit={{ opacity: 0 }}
                               onClick={closeTaskModal}
                          >
                               <motion.div
-                                   className="bg-slate-800 text-white rounded-xl max-w-3xl w-full max-h-[90vh] overflow-auto border border-slate-700/50 shadow-2xl"
+                                   className="bg-bg-raised text-fg rounded-xl max-w-3xl w-full max-h-[90vh] overflow-auto border border-border/50 shadow-2xl"
                                    initial={{ y: 30, opacity: 0 }}
                                    animate={{ y: 0, opacity: 1 }}
                                    exit={{ y: 30, opacity: 0 }}

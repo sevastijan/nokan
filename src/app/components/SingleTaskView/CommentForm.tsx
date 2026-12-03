@@ -30,7 +30,7 @@ const CommentForm = ({
                     {replyingTo && (
                          <div className="text-[11px] text-accent-text mb-1.5 flex items-center gap-2">
                               <span>{t('comments.replyTo', { name: replyingTo.authorName })}</span>
-                              <button onClick={onCancelReply} className="text-slate-500 hover:text-slate-300">
+                              <button onClick={onCancelReply} className="text-fg-subtle hover:text-fg-muted">
                                    <FaTimes size={10} />
                               </button>
                          </div>
@@ -42,7 +42,7 @@ const CommentForm = ({
                          taskId={taskId}
                     />
                     <div className="flex items-center justify-end mt-1">
-                         <span className="text-[10px] text-slate-600">Enter — wyślij · Shift+Enter — nowa linia · @ — oznacz</span>
+                         <span className="text-[10px] text-fg-subtle">Enter — wyślij · Shift+Enter — nowa linia · @ — oznacz</span>
                     </div>
                </div>
           </div>

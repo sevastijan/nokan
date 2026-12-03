@@ -94,14 +94,14 @@ export default function TaskDescription({ value, onChange, taskId, onImageClick,
 
      return (
           <div>
-               <div className="w-full bg-slate-800 rounded-lg overflow-hidden">
+               <div className="w-full bg-bg-raised rounded-lg overflow-hidden">
                     <LexicalComposer key={taskId || 'new'} initialConfig={editorConfig}>
                          <ToolbarPlugin taskId={taskId} uploading={uploading} onUploadStart={() => setUploading(true)} onUploadEnd={() => setUploading(false)} />
                          <div className="relative">
                               <RichTextPlugin
-                                   contentEditable={<ContentEditable className="outline-none p-3 min-h-[80px] text-sm text-slate-200" style={{ caretColor: '#a78bfa' }} data-lexical-editor />}
+                                   contentEditable={<ContentEditable className="outline-none p-3 min-h-[80px] text-sm text-fg" style={{ caretColor: '#a78bfa' }} data-lexical-editor />}
                                    placeholder={
-                                        <div className="absolute top-3 left-3 text-slate-500 pointer-events-none text-sm">Opisz zadanie...</div>
+                                        <div className="absolute top-3 left-3 text-fg-subtle pointer-events-none text-sm">Opisz zadanie...</div>
                                    }
                                    ErrorBoundary={LexicalErrorBoundary}
                               />

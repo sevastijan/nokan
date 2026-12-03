@@ -24,7 +24,7 @@ const TypingIndicator = ({ channelId, currentUserId }: TypingIndicatorProps) => 
 					<span className="w-1.5 h-1.5 rounded-full bg-accent animate-bounce" style={{ animationDelay: '150ms' }} />
 					<span className="w-1.5 h-1.5 rounded-full bg-accent animate-bounce" style={{ animationDelay: '300ms' }} />
 				</div>
-				<span className="text-xs text-slate-500">
+				<span className="text-xs text-fg-subtle">
 					{names} {t('chat.typing', { count: typingUsers.length })}
 				</span>
 			</div>

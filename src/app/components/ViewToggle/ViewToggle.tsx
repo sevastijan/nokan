@@ -6,15 +6,15 @@ import { ViewToggleProps } from "./types";
 
 const ViewToggle = ({ showCalendar, setShowCalendar }: ViewToggleProps) => {
   return (
-    <div className="flex items-center bg-slate-700/50 rounded-lg p-1 border border-slate-600/50">
+    <div className="flex items-center bg-bg-active/50 rounded-lg p-1 border border-border-control/50">
       <Button
         variant={!showCalendar ? "primary" : "ghost"}
         size="sm"
         onClick={() => setShowCalendar(false)}
         className={`flex items-center gap-2 rounded-md transition-all ${
           !showCalendar
-            ? "!bg-slate-600 !text-white shadow-sm border-slate-500"
-            : "!text-slate-300 hover:!text-slate-100 !bg-transparent hover:!bg-slate-600/50"
+            ? "!bg-bg-active !text-fg shadow-sm border-border-control"
+            : "!text-fg-muted hover:!text-fg !bg-transparent hover:!bg-bg-active/50"
         }`}
       >
         <FiGrid className="w-4 h-4" />
@@ -27,8 +27,8 @@ const ViewToggle = ({ showCalendar, setShowCalendar }: ViewToggleProps) => {
         onClick={() => setShowCalendar(true)}
         className={`flex items-center gap-2 rounded-md transition-all ${
           showCalendar
-            ? "!bg-slate-600 !text-white shadow-sm border-slate-500"
-            : "!text-slate-300 hover:!text-slate-100 !bg-transparent hover:!bg-slate-600/50"
+            ? "!bg-bg-active !text-fg shadow-sm border-border-control"
+            : "!text-fg-muted hover:!text-fg !bg-transparent hover:!bg-bg-active/50"
         }`}
       >
         <FiCalendar className="w-4 h-4" />

@@ -23,10 +23,10 @@ const TaskCompletionToggle = ({ completed, onToggle, disabled, disabledTooltip }
                     group flex items-center gap-1.5 md:gap-2.5 px-2.5 py-1.5 md:px-4 md:py-2 rounded-xl transition-all duration-300 shrink-0
                     ${
                          disabled
-                              ? 'bg-slate-700/30 border border-slate-600/30 opacity-60 cursor-not-allowed'
+                              ? 'bg-bg-active/30 border border-border-control/30 opacity-60 cursor-not-allowed'
                               : completed
                                    ? 'bg-gradient-to-r from-emerald-500/20 to-green-500/20 border border-emerald-500/40 shadow-lg shadow-emerald-500/10'
-                                   : 'bg-slate-700/40 border border-slate-600/50 hover:border-emerald-500/30 hover:bg-slate-700/60'
+                                   : 'bg-bg-active/40 border border-border-control/50 hover:border-emerald-500/30 hover:bg-bg-hover/60'
                     }
                `}
                title={disabled ? (disabledTooltip || t('completion.completeSubtasksFirst')) : completed ? t('completion.markIncomplete') : t('completion.markComplete')}
@@ -37,19 +37,19 @@ const TaskCompletionToggle = ({ completed, onToggle, disabled, disabledTooltip }
                          ${
                               completed
                                    ? 'bg-gradient-to-br from-emerald-400 to-green-500 shadow-md shadow-emerald-500/30'
-                                   : 'border-2 border-slate-500 group-hover:border-emerald-500/50'
+                                   : 'border-2 border-border-control group-hover:border-emerald-500/50'
                          }
                     `}
                >
                     {completed && (
                          <motion.div initial={{ scale: 0, rotate: -45 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 25 }}>
-                              <FiCheck className="w-3.5 h-3.5 text-white stroke-[3]" />
+                              <FiCheck className="w-3.5 h-3.5 text-fg stroke-[3]" />
                          </motion.div>
                     )}
                </div>
                <span
                     className={`text-xs md:text-sm font-medium transition-colors duration-300 whitespace-nowrap ${
-                         completed ? 'text-emerald-400' : 'text-slate-400 group-hover:text-slate-300'
+                         completed ? 'text-accent-text' : 'text-fg-muted group-hover:text-fg-muted'
                     }`}
                >
                     {completed ? t('completion.completed') : t('completion.todo')}

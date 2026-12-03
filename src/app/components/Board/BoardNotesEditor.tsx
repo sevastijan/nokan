@@ -27,14 +27,14 @@ import { $isLinkNode } from '@lexical/link';
 const editorConfig = {
      namespace: 'BoardNotesEditor',
      theme: {
-          root: 'border-none focus:outline-none text-slate-100',
+          root: 'border-none focus:outline-none text-fg',
           link: 'text-accent-text hover:text-accent-text underline cursor-pointer',
           text: {
                bold: 'font-bold',
                italic: 'italic',
                underline: 'underline',
                strikethrough: 'line-through',
-               code: 'bg-slate-700 px-1 py-0.5 rounded font-mono text-sm',
+               code: 'bg-bg-active px-1 py-0.5 rounded font-mono text-sm',
           },
           paragraph: 'mb-2',
           heading: {
@@ -50,8 +50,8 @@ const editorConfig = {
                     listitem: 'list-none',
                },
           },
-          quote: 'border-l-4 border-slate-600 pl-4 italic my-4 text-slate-300',
-          code: 'bg-slate-800 p-4 rounded-lg font-mono text-sm mb-4 block overflow-x-auto',
+          quote: 'border-l-4 border-border-control pl-4 italic my-4 text-fg-muted',
+          code: 'bg-bg-raised p-4 rounded-lg font-mono text-sm mb-4 block overflow-x-auto',
      },
      onError: (error: Error) => {
           console.error('Lexical Error:', error);
@@ -207,9 +207,9 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
      };
 
      return (
-          <div className="border-b border-slate-700 bg-slate-800/50">
+          <div className="border-b border-border bg-bg-raised/50">
                {/* First row - Text formatting */}
-               <div className="flex items-center gap-1 p-2 flex-wrap border-b border-slate-700/50">
+               <div className="flex items-center gap-1 p-2 flex-wrap border-b border-border/50">
                     {/* Block type dropdown */}
                     <select
                          value={blockType}
@@ -219,7 +219,7 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
                               else if (value === 'h1' || value === 'h2' || value === 'h3') formatHeading(value);
                               else if (value === 'quote') formatQuote();
                          }}
-                         className="px-3 py-1.5 bg-slate-700 text-slate-200 text-sm rounded hover:bg-slate-600 transition focus:outline-none focus:ring-2 focus:ring-accent"
+                         className="px-3 py-1.5 bg-bg-active text-fg text-sm rounded hover:bg-bg-hover transition focus:outline-none focus:ring-2 focus:ring-accent"
                     >
                          <option value="paragraph">{t('board.normal')}</option>
                          <option value="h1">{t('board.heading1')}</option>
@@ -232,7 +232,7 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
                     <select
                          value={fontSize}
                          onChange={(e) => handleFontSizeChange(e.target.value)}
-                         className="px-3 py-1.5 bg-slate-700 text-slate-200 text-sm rounded hover:bg-slate-600 transition focus:outline-none focus:ring-2 focus:ring-accent"
+                         className="px-3 py-1.5 bg-bg-active text-fg text-sm rounded hover:bg-bg-hover transition focus:outline-none focus:ring-2 focus:ring-accent"
                          title={t('board.fontSize')}
                     >
                          <option value="12px">12px</option>
@@ -247,90 +247,90 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
                          <option value="48px">48px</option>
                     </select>
 
-                    <div className="w-px h-6 bg-slate-700 mx-1" />
+                    <div className="w-px h-6 bg-bg-active mx-1" />
 
                     {/* Text formatting */}
                     <button
                          onClick={() => formatText('bold')}
-                         className={`p-2 rounded hover:bg-slate-700 transition ${isBold ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`}
+                         className={`p-2 rounded hover:bg-bg-hover transition ${isBold ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Bold (Ctrl+B)"
                     >
                          <FiBold className="w-4 h-4" />
                     </button>
                     <button
                          onClick={() => formatText('italic')}
-                         className={`p-2 rounded hover:bg-slate-700 transition ${isItalic ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`}
+                         className={`p-2 rounded hover:bg-bg-hover transition ${isItalic ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Italic (Ctrl+I)"
                     >
                          <FiItalic className="w-4 h-4" />
                     </button>
                     <button
                          onClick={() => formatText('underline')}
-                         className={`p-2 rounded hover:bg-slate-700 transition ${isUnderline ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`}
+                         className={`p-2 rounded hover:bg-bg-hover transition ${isUnderline ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Underline (Ctrl+U)"
                     >
                          <FiUnderline className="w-4 h-4" />
                     </button>
                     <button
                          onClick={() => formatText('strikethrough')}
-                         className={`p-2 rounded hover:bg-slate-700 transition ${isStrikethrough ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`}
+                         className={`p-2 rounded hover:bg-bg-hover transition ${isStrikethrough ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Strikethrough"
                     >
                          <span className="text-lg font-bold">S</span>
                     </button>
-                    <button onClick={() => formatText('code')} className={`p-2 rounded hover:bg-slate-700 transition ${isCode ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`} title="Code">
+                    <button onClick={() => formatText('code')} className={`p-2 rounded hover:bg-bg-hover transition ${isCode ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`} title="Code">
                          <FiCode className="w-4 h-4" />
                     </button>
 
-                    <div className="w-px h-6 bg-slate-700 mx-1" />
+                    <div className="w-px h-6 bg-bg-active mx-1" />
 
                     {/* Link */}
                     <button
                          onClick={insertLink}
-                         className={`p-2 rounded hover:bg-slate-700 transition ${isLink ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`}
+                         className={`p-2 rounded hover:bg-bg-hover transition ${isLink ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title={isLink ? 'Remove Link' : 'Insert Link'}
                     >
                          <FiLink className="w-4 h-4" />
                     </button>
 
-                    <div className="w-px h-6 bg-slate-700 mx-1" />
+                    <div className="w-px h-6 bg-bg-active mx-1" />
 
                     {/* Lists */}
                     <button
                          onClick={formatBulletList}
-                         className={`p-2 rounded hover:bg-slate-700 transition ${blockType === 'bullet' ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`}
+                         className={`p-2 rounded hover:bg-bg-hover transition ${blockType === 'bullet' ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Bullet List"
                     >
                          <FiList className="w-4 h-4" />
                     </button>
                     <button
                          onClick={formatNumberedList}
-                         className={`p-2 rounded hover:bg-slate-700 transition ${blockType === 'number' ? 'bg-slate-700 text-accent-text' : 'text-slate-300'}`}
+                         className={`p-2 rounded hover:bg-bg-hover transition ${blockType === 'number' ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Numbered List"
                     >
                          <span className="text-sm font-bold">1.</span>
                     </button>
 
-                    <div className="w-px h-6 bg-slate-700 mx-1" />
+                    <div className="w-px h-6 bg-bg-active mx-1" />
 
                     {/* Alignment */}
-                    <button onClick={() => formatAlign('left')} className="p-2 rounded hover:bg-slate-700 transition text-slate-300" title="Align Left">
+                    <button onClick={() => formatAlign('left')} className="p-2 rounded hover:bg-bg-hover transition text-fg-muted" title="Align Left">
                          <FiAlignLeft className="w-4 h-4" />
                     </button>
-                    <button onClick={() => formatAlign('center')} className="p-2 rounded hover:bg-slate-700 transition text-slate-300" title="Align Center">
+                    <button onClick={() => formatAlign('center')} className="p-2 rounded hover:bg-bg-hover transition text-fg-muted" title="Align Center">
                          <FiAlignCenter className="w-4 h-4" />
                     </button>
-                    <button onClick={() => formatAlign('right')} className="p-2 rounded hover:bg-slate-700 transition text-slate-300" title="Align Right">
+                    <button onClick={() => formatAlign('right')} className="p-2 rounded hover:bg-bg-hover transition text-fg-muted" title="Align Right">
                          <FiAlignRight className="w-4 h-4" />
                     </button>
 
-                    <div className="w-px h-6 bg-slate-700 mx-1" />
+                    <div className="w-px h-6 bg-bg-active mx-1" />
 
                     {/* Undo/Redo */}
-                    <button onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)} className="p-2 rounded hover:bg-slate-700 transition text-slate-300" title="Undo (Ctrl+Z)">
+                    <button onClick={() => editor.dispatchCommand(UNDO_COMMAND, undefined)} className="p-2 rounded hover:bg-bg-hover transition text-fg-muted" title="Undo (Ctrl+Z)">
                          ↶
                     </button>
-                    <button onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)} className="p-2 rounded hover:bg-slate-700 transition text-slate-300" title="Redo (Ctrl+Y)">
+                    <button onClick={() => editor.dispatchCommand(REDO_COMMAND, undefined)} className="p-2 rounded hover:bg-bg-hover transition text-fg-muted" title="Redo (Ctrl+Y)">
                          ↷
                     </button>
 
@@ -340,7 +340,7 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
                     <button
                          onClick={onSave}
                          disabled={isSaving}
-                         className="flex items-center gap-2 px-4 py-1.5 bg-accent hover:bg-accent-hover disabled:bg-slate-700 disabled:cursor-not-allowed text-accent-fg rounded transition text-sm font-medium"
+                         className="flex items-center gap-2 px-4 py-1.5 bg-accent hover:bg-accent-hover disabled:bg-bg-active disabled:cursor-not-allowed text-accent-fg rounded transition text-sm font-medium"
                     >
                          <FiSave className="w-4 h-4" />
                          {isSaving ? t('common.saving') : t('common.save')}
@@ -349,7 +349,7 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
 
                {/* Link input row */}
                {showLinkInput && (
-                    <div className="flex items-center gap-2 p-2 bg-slate-700/50">
+                    <div className="flex items-center gap-2 p-2 bg-bg-active/50">
                          <input
                               type="url"
                               value={linkUrl}
@@ -363,7 +363,7 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
                                    }
                               }}
                               placeholder="https://example.com"
-                              className="flex-1 px-3 py-1.5 bg-slate-700 text-slate-200 text-sm rounded focus:outline-none focus:ring-2 focus:ring-accent"
+                              className="flex-1 px-3 py-1.5 bg-bg-active text-fg text-sm rounded focus:outline-none focus:ring-2 focus:ring-accent"
                               autoFocus
                          />
                          <button onClick={confirmLink} className="px-3 py-1.5 bg-accent hover:bg-accent-hover text-accent-fg text-sm rounded transition">
@@ -374,7 +374,7 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
                                    setShowLinkInput(false);
                                    setLinkUrl('');
                               }}
-                              className="px-3 py-1.5 bg-slate-600 hover:bg-slate-500 text-white text-sm rounded transition"
+                              className="px-3 py-1.5 bg-bg-active hover:bg-border-control text-fg text-sm rounded transition"
                          >
                               {t('common.cancel')}
                          </button>
@@ -434,13 +434,13 @@ export default function BoardNotesEditor({ initialContent, onSave, isSaving }: B
      }, [editorContent, onSave]);
 
      return (
-          <div className="w-full h-full flex flex-col bg-slate-800 rounded-lg overflow-hidden border border-slate-700">
+          <div className="w-full h-full flex flex-col bg-bg-raised rounded-lg overflow-hidden border border-border">
                <LexicalComposer initialConfig={editorConfig}>
                     <ToolbarPlugin onSave={handleSave} isSaving={isSaving} />
-                    <div className="flex-1 overflow-y-auto relative bg-slate-900/50">
+                    <div className="flex-1 overflow-y-auto relative bg-bg-app/50">
                          <RichTextPlugin
                               contentEditable={<ContentEditable className="outline-none p-4 min-h-full" style={{ caretColor: '#33c4a8' }} />}
-                              placeholder={<div className="absolute top-4 left-4 text-slate-500 pointer-events-none">{t('board.notesPlaceholder')}</div>}
+                              placeholder={<div className="absolute top-4 left-4 text-fg-subtle pointer-events-none">{t('board.notesPlaceholder')}</div>}
                               ErrorBoundary={LexicalErrorBoundary}
                          />
                          <OnChangePlugin onChange={handleEditorChange} />

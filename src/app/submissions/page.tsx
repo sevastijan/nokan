@@ -17,8 +17,8 @@ type UserRole = 'OWNER' | 'PROJECT_MANAGER' | 'CLIENT' | 'MEMBER' | null;
 
 const priorityConfig: Record<string, { labelKey: string; color: string; bg: string; border: string; dot: string }> = {
      low: { labelKey: 'submissions.priorityLow', color: 'text-accent-text', bg: 'bg-accent/10', border: 'border-accent/20', dot: 'bg-accent' },
-     high: { labelKey: 'submissions.priorityHigh', color: 'text-amber-300', bg: 'bg-amber-500/10', border: 'border-amber-500/20', dot: 'bg-amber-400' },
-     urgent: { labelKey: 'submissions.priorityUrgent', color: 'text-red-300', bg: 'bg-red-500/10', border: 'border-red-500/20', dot: 'bg-red-400' },
+     high: { labelKey: 'submissions.priorityHigh', color: 'text-warning', bg: 'bg-amber-500/10', border: 'border-amber-500/20', dot: 'bg-amber-400' },
+     urgent: { labelKey: 'submissions.priorityUrgent', color: 'text-danger', bg: 'bg-red-500/10', border: 'border-red-500/20', dot: 'bg-red-400' },
 };
 
 const allowedPriorities = ['low', 'high', 'urgent'] as const;
@@ -168,10 +168,10 @@ export default function SubmissionsPage() {
                     {/* Empty state */}
                     {groupedSubmissions.length === 0 ? (
                          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="text-center py-20">
-                              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-800/60 border border-slate-700/50 mb-4">
-                                   <Inbox className="w-7 h-7 text-slate-500" />
+                              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-bg-raised/60 border border-border/50 mb-4">
+                                   <Inbox className="w-7 h-7 text-fg-subtle" />
                               </div>
-                              <p className="text-slate-400 text-base">{isAdmin ? t('submissions.noSubmissions') : t('submissions.noMySubmissions')}</p>
+                              <p className="text-fg-muted text-base">{isAdmin ? t('submissions.noSubmissions') : t('submissions.noMySubmissions')}</p>
                          </motion.div>
                     ) : (
                          <div className="space-y-4">
@@ -184,7 +184,7 @@ export default function SubmissionsPage() {
                                              initial={{ opacity: 0, y: 12 }}
                                              animate={{ opacity: 1, y: 0 }}
                                              transition={{ duration: 0.35, delay: groupIndex * 0.06 }}
-                                             className="rounded-xl bg-slate-800/40 border border-slate-700/40 overflow-hidden"
+                                             className="rounded-xl bg-bg-raised/40 border border-border/40 overflow-hidden"
                                         >
                                              {/* Board group header */}
                                              <button
@@ -194,21 +194,21 @@ export default function SubmissionsPage() {
                                                             [group.board]: !prev[group.board],
                                                        }))
                                                   }
-                                                  className="w-full text-left px-5 py-4 flex items-center justify-between hover:bg-slate-700/20 transition-colors cursor-pointer"
+                                                  className="w-full text-left px-5 py-4 flex items-center justify-between hover:bg-bg-hover/20 transition-colors cursor-pointer"
                                              >
                                                   <div className="flex items-center gap-3">
-                                                       <LayoutList className="w-4 h-4 text-slate-500" />
-                                                       <span className="text-sm font-semibold text-white">{group.board}</span>
-                                                       <span className="px-2 py-0.5 rounded-md bg-slate-700/50 text-slate-400 text-xs font-medium">{group.subs.length}</span>
+                                                       <LayoutList className="w-4 h-4 text-fg-subtle" />
+                                                       <span className="text-sm font-semibold text-fg">{group.board}</span>
+                                                       <span className="px-2 py-0.5 rounded-md bg-bg-active/50 text-fg-muted text-xs font-medium">{group.subs.length}</span>
                                                        {group.hasUrgent && (
-                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-medium">
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-500/10 border border-red-500/20 text-danger text-xs font-medium">
                                                                  <AlertTriangle className="w-3 h-3" />
                                                                  {t('submissions.priorityUrgent')}
                                                             </span>
                                                        )}
                                                   </div>
                                                   <motion.div animate={{ rotate: isExpanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
-                                                       <ChevronDown className="w-4 h-4 text-slate-500" />
+                                                       <ChevronDown className="w-4 h-4 text-fg-subtle" />
                                                   </motion.div>
                                              </button>
 
@@ -237,7 +237,7 @@ export default function SubmissionsPage() {
                                                                                 animate={{ opacity: 1, y: 0 }}
                                                                                 exit={{ opacity: 0, y: -8 }}
                                                                                 transition={{ duration: 0.25, delay: subIndex * 0.03 }}
-                                                                                className={`group relative flex gap-4 bg-slate-800/50 border border-slate-700/30 rounded-lg p-4 hover:bg-slate-800/70 hover:border-slate-600/40 transition-all ${
+                                                                                className={`group relative flex gap-4 bg-bg-raised/50 border border-border/30 rounded-lg p-4 hover:bg-bg-hover/70 hover:border-border-control/40 transition-all ${
                                                                                      isOwner && !editingId ? 'cursor-pointer' : ''
                                                                                 }`}
                                                                                 onClick={() => {
@@ -257,13 +257,13 @@ export default function SubmissionsPage() {
                                                                                                     type="text"
                                                                                                     value={editForm.title}
                                                                                                     onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
-                                                                                                    className="w-full px-3 py-2 bg-slate-700/60 border border-slate-600/50 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 transition-all"
+                                                                                                    className="w-full px-3 py-2 bg-bg-active/60 border border-border-control/50 rounded-lg text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 transition-all"
                                                                                                />
                                                                                                <textarea
                                                                                                     value={editForm.description}
                                                                                                     onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
                                                                                                     rows={3}
-                                                                                                    className="w-full px-3 py-2 bg-slate-700/60 border border-slate-600/50 rounded-lg text-sm text-white resize-none focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 transition-all"
+                                                                                                    className="w-full px-3 py-2 bg-bg-active/60 border border-border-control/50 rounded-lg text-sm text-fg resize-none focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 transition-all"
                                                                                                />
                                                                                                <div className="flex gap-2">
                                                                                                     <button
@@ -275,7 +275,7 @@ export default function SubmissionsPage() {
                                                                                                     </button>
                                                                                                     <button
                                                                                                          onClick={cancelEdit}
-                                                                                                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-600/60 hover:bg-slate-600 text-white text-xs font-medium rounded-lg transition-colors cursor-pointer"
+                                                                                                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-bg-active/60 hover:bg-bg-hover text-fg text-xs font-medium rounded-lg transition-colors cursor-pointer"
                                                                                                     >
                                                                                                          <X className="w-3 h-3" />
                                                                                                          {t('common.cancel')}
@@ -285,7 +285,7 @@ export default function SubmissionsPage() {
                                                                                      ) : (
                                                                                           <>
                                                                                                <div className="flex items-start justify-between gap-3 mb-1.5">
-                                                                                                    <h3 className="text-sm font-semibold text-white leading-snug">{sub.title}</h3>
+                                                                                                    <h3 className="text-sm font-semibold text-fg leading-snug">{sub.title}</h3>
                                                                                                     {!isOwner && (
                                                                                                          <div
                                                                                                               className="flex-shrink-0 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
@@ -296,7 +296,7 @@ export default function SubmissionsPage() {
                                                                                                                         e.stopPropagation();
                                                                                                                         startEdit(sub);
                                                                                                                    }}
-                                                                                                                   className="p-1.5 rounded-md text-slate-400 hover:text-accent-text hover:bg-accent/10 transition-all cursor-pointer"
+                                                                                                                   className="p-1.5 rounded-md text-fg-muted hover:text-accent-text hover:bg-accent/10 transition-all cursor-pointer"
                                                                                                                    title={t('common.edit')}
                                                                                                               >
                                                                                                                    <Pencil className="w-3.5 h-3.5" />
@@ -306,7 +306,7 @@ export default function SubmissionsPage() {
                                                                                                                         e.stopPropagation();
                                                                                                                         handleDelete(sub.submission_id, sub.id);
                                                                                                                    }}
-                                                                                                                   className="p-1.5 rounded-md text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer"
+                                                                                                                   className="p-1.5 rounded-md text-fg-muted hover:text-danger hover:bg-red-500/10 transition-all cursor-pointer"
                                                                                                                    title={t('common.delete')}
                                                                                                               >
                                                                                                                    <Trash2 className="w-3.5 h-3.5" />
@@ -316,7 +316,7 @@ export default function SubmissionsPage() {
                                                                                                </div>
 
                                                                                                {sub.description && (
-                                                                                                    <p className="text-xs text-slate-400 mb-3 whitespace-pre-wrap leading-relaxed line-clamp-2">{sub.description}</p>
+                                                                                                    <p className="text-xs text-fg-muted mb-3 whitespace-pre-wrap leading-relaxed line-clamp-2">{sub.description}</p>
                                                                                                )}
 
                                                                                                <div className="flex flex-wrap items-center gap-2">
@@ -328,14 +328,14 @@ export default function SubmissionsPage() {
 
                                                                                                     {/* Status badge */}
                                                                                                     {status && (
-                                                                                                         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-700/40 border border-slate-600/30 text-xs text-slate-300">
+                                                                                                         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-bg-active/40 border border-border-control/30 text-xs text-fg-muted">
                                                                                                               <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: status.color }} />
                                                                                                               {status.label}
                                                                                                          </span>
                                                                                                     )}
 
                                                                                                     {/* Date */}
-                                                                                                    <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                                                                                                    <span className="inline-flex items-center gap-1 text-xs text-fg-subtle">
                                                                                                          <Calendar className="w-3 h-3" />
                                                                                                          {createdAt}
                                                                                                     </span>

@@ -128,7 +128,7 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                     onClick={onClose}
                 >
                     <motion.div
-                        className="bg-slate-800 text-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col"
+                        className="bg-bg-raised text-fg rounded-lg w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col"
                         initial={{ scale: 0.8, opacity: 0, y: 50 }}
                         animate={{ scale: 1, opacity: 1, y: 0 }}
                         exit={{ scale: 0.8, opacity: 0, y: 50 }}
@@ -136,12 +136,12 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* Header */}
-                        <div className="border-b border-slate-700">
+                        <div className="border-b border-border">
                             <div className="flex items-center justify-between px-6 pt-5 pb-0">
                                 <h2 className="text-xl font-semibold">{t('board.integrations') || 'Integracje'}</h2>
                                 <button
                                     onClick={onClose}
-                                    className="p-2 hover:bg-slate-700 rounded-lg transition-colors"
+                                    className="p-2 hover:bg-bg-hover rounded-lg transition-colors"
                                 >
                                     <FiX size={20} />
                                 </button>
@@ -152,8 +152,8 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                                     onClick={() => setActiveTab('api')}
                                     className={`flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
                                         activeTab === 'api'
-                                            ? 'border-accent text-white bg-slate-700/30'
-                                            : 'border-transparent text-slate-400 hover:text-white'
+                                            ? 'border-accent text-fg bg-bg-active/30'
+                                            : 'border-transparent text-fg-muted hover:text-fg'
                                     }`}
                                 >
                                     <Code size={14} />
@@ -164,8 +164,8 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                                         onClick={() => setActiveTab('slack')}
                                         className={`flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
                                             activeTab === 'slack'
-                                                ? 'border-accent text-white bg-slate-700/30'
-                                                : 'border-transparent text-slate-400 hover:text-white'
+                                                ? 'border-accent text-fg bg-bg-active/30'
+                                                : 'border-transparent text-fg-muted hover:text-fg'
                                         }`}
                                     >
                                         <MessageSquare size={14} />
@@ -189,24 +189,24 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                             {createdToken && (
                                 <div className="mb-6 p-4 bg-amber-500/20 border border-amber-500 rounded-lg">
                                     <div className="flex items-start gap-3">
-                                        <FiAlertTriangle className="text-amber-500 mt-0.5 flex-shrink-0" size={20} />
+                                        <FiAlertTriangle className="text-warning mt-0.5 flex-shrink-0" size={20} />
                                         <div className="flex-1">
-                                            <p className="font-medium text-amber-500 mb-2">
+                                            <p className="font-medium text-warning mb-2">
                                                 {t('apiTokens.tokenCreated')}
                                             </p>
-                                            <div className="flex items-center gap-2 bg-slate-900 p-3 rounded font-mono text-sm break-all">
+                                            <div className="flex items-center gap-2 bg-bg-app p-3 rounded font-mono text-sm break-all">
                                                 <span className="flex-1">{createdToken}</span>
                                                 <button
                                                     onClick={() => copyToClipboard(createdToken)}
-                                                    className="p-2 hover:bg-slate-700 rounded transition-colors flex-shrink-0"
+                                                    className="p-2 hover:bg-bg-hover rounded transition-colors flex-shrink-0"
                                                     title={t('apiTokens.copy')}
                                                 >
-                                                    {copied ? <FiCheck className="text-green-500" /> : <FiCopy />}
+                                                    {copied ? <FiCheck className="text-accent-text" /> : <FiCopy />}
                                                 </button>
                                             </div>
                                             <button
                                                 onClick={() => setCreatedToken(null)}
-                                                className="mt-3 text-sm text-slate-400 hover:text-white"
+                                                className="mt-3 text-sm text-fg-muted hover:text-fg"
                                             >
                                                 {t('apiTokens.understood')}
                                             </button>
@@ -217,23 +217,23 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
 
                             {/* Create form */}
                             {showCreateForm ? (
-                                <div className="mb-6 p-4 bg-slate-700/50 rounded-lg">
+                                <div className="mb-6 p-4 bg-bg-active/50 rounded-lg">
                                     <h3 className="font-medium mb-4">{t('apiTokens.newToken')}</h3>
 
                                     <div className="space-y-4">
                                         <div>
-                                            <label className="block text-sm text-slate-400 mb-1">{t('apiTokens.name')}</label>
+                                            <label className="block text-sm text-fg-muted mb-1">{t('apiTokens.name')}</label>
                                             <input
                                                 type="text"
                                                 value={newToken.name}
                                                 onChange={(e) => setNewToken({ ...newToken, name: e.target.value })}
                                                 placeholder={t('apiTokens.namePlaceholder')}
-                                                className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 focus:outline-none focus:border-accent"
+                                                className="w-full bg-bg-raised border border-border-control rounded-lg px-3 py-2 focus:outline-none focus:border-accent"
                                             />
                                         </div>
 
                                         <div>
-                                            <label className="block text-sm text-slate-400 mb-2">{t('apiTokens.permissions')}</label>
+                                            <label className="block text-sm text-fg-muted mb-2">{t('apiTokens.permissions')}</label>
                                             <div className="flex flex-wrap gap-4">
                                                 {(['read', 'write', 'delete'] as const).map((perm) => (
                                                     <label key={perm} className="flex items-center gap-2 cursor-pointer">
@@ -249,7 +249,7 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                                                                     },
                                                                 })
                                                             }
-                                                            className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-accent-text focus:ring-accent"
+                                                            className="w-4 h-4 rounded border-border-control bg-bg-raised text-accent-text focus:ring-accent"
                                                         />
                                                         <span className="capitalize">{perm === 'delete' ? t('apiTokens.deletePermission') : t(`apiTokens.${perm}`)}</span>
                                                     </label>
@@ -258,14 +258,14 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                                         </div>
 
                                         <div>
-                                            <label className="block text-sm text-slate-400 mb-1">
+                                            <label className="block text-sm text-fg-muted mb-1">
                                                 {t('apiTokens.expirationDate')}
                                             </label>
                                             <input
                                                 type="datetime-local"
                                                 value={newToken.expiresAt}
                                                 onChange={(e) => setNewToken({ ...newToken, expiresAt: e.target.value })}
-                                                className="bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 focus:outline-none focus:border-accent"
+                                                className="bg-bg-raised border border-border-control rounded-lg px-3 py-2 focus:outline-none focus:border-accent"
                                             />
                                         </div>
                                     </div>
@@ -283,7 +283,7 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                                                 setShowCreateForm(false);
                                                 setNewToken(defaultNewToken);
                                             }}
-                                            className="px-4 py-2 bg-slate-600 hover:bg-slate-500 rounded-lg transition-colors"
+                                            className="px-4 py-2 bg-bg-active hover:bg-border-control rounded-lg transition-colors"
                                         >
                                             {t('common.cancel')}
                                         </button>
@@ -306,9 +306,9 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                                 </h3>
 
                                 {isLoading ? (
-                                    <div className="text-center py-8 text-slate-400">{t('common.loading')}</div>
+                                    <div className="text-center py-8 text-fg-muted">{t('common.loading')}</div>
                                 ) : activeTokens.length === 0 ? (
-                                    <div className="text-center py-8 text-slate-400">
+                                    <div className="text-center py-8 text-fg-muted">
                                         {t('apiTokens.noActiveTokens')}
                                     </div>
                                 ) : (
@@ -316,21 +316,21 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                                         {activeTokens.map((token: BoardApiTokenListItem) => (
                                             <div
                                                 key={token.id}
-                                                className="p-4 bg-slate-700/50 rounded-lg"
+                                                className="p-4 bg-bg-active/50 rounded-lg"
                                             >
                                                 <div className="flex items-start justify-between gap-4">
                                                     <div className="flex-1 min-w-0">
                                                         <div className="font-medium truncate">
                                                             {token.name || t('apiTokens.apiToken')}
                                                         </div>
-                                                        <div className="text-sm text-slate-400 font-mono mt-1">
+                                                        <div className="text-sm text-fg-muted font-mono mt-1">
                                                             {token.token_prefix}***
                                                         </div>
                                                     </div>
                                                     <button
                                                         onClick={() => handleRevoke(token.id)}
                                                         disabled={revoking === token.id}
-                                                        className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors disabled:opacity-50"
+                                                        className="p-2 text-danger hover:bg-red-500/20 rounded-lg transition-colors disabled:opacity-50"
                                                         title={t('apiTokens.revokeToken')}
                                                     >
                                                         <FiTrash2 />
@@ -339,7 +339,7 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
 
                                                 <div className="mt-3 flex flex-wrap gap-2">
                                                     {token.permissions.read && (
-                                                        <span className="px-2 py-0.5 text-xs bg-green-500/20 text-green-400 rounded">
+                                                        <span className="px-2 py-0.5 text-xs bg-green-500/20 text-accent-text rounded">
                                                             {t('apiTokens.read')}
                                                         </span>
                                                     )}
@@ -349,13 +349,13 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                                                         </span>
                                                     )}
                                                     {token.permissions.delete && (
-                                                        <span className="px-2 py-0.5 text-xs bg-red-500/20 text-red-400 rounded">
+                                                        <span className="px-2 py-0.5 text-xs bg-red-500/20 text-danger rounded">
                                                             {t('apiTokens.deletePermission')}
                                                         </span>
                                                     )}
                                                 </div>
 
-                                                <div className="mt-3 text-xs text-slate-500 space-y-1">
+                                                <div className="mt-3 text-xs text-fg-subtle space-y-1">
                                                     <div>Utworzono: {formatDate(token.created_at)}</div>
                                                     <div>Ostatnie użycie: {formatDate(token.last_used_at)}</div>
                                                     {token.expires_at && (
@@ -369,18 +369,18 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                             </div>
 
                             {/* API Documentation hint */}
-                            <div className="mt-8 p-4 bg-slate-700/30 rounded-lg">
+                            <div className="mt-8 p-4 bg-bg-active/30 rounded-lg">
                                 <h4 className="font-medium mb-2">{t('apiTokens.howToUse')}</h4>
-                                <p className="text-sm text-slate-400 mb-3">
+                                <p className="text-sm text-fg-muted mb-3">
                                     {t('apiTokens.useTokenHeader')}
                                 </p>
-                                <code className="block bg-slate-900 p-3 rounded text-sm font-mono text-green-400">
+                                <code className="block bg-bg-app p-3 rounded text-sm font-mono text-accent-text">
                                     {t('apiTokens.authExample')}
                                 </code>
-                                <p className="text-sm text-slate-400 mt-3">
+                                <p className="text-sm text-fg-muted mt-3">
                                     {t('apiTokens.endpoints')}
                                 </p>
-                                <ul className="text-sm text-slate-400 mt-2 space-y-1 list-disc list-inside">
+                                <ul className="text-sm text-fg-muted mt-2 space-y-1 list-disc list-inside">
                                     <li>{t('apiTokens.endpointGetBoard')}</li>
                                     <li>{t('apiTokens.endpointGetTickets')}</li>
                                     <li>{t('apiTokens.endpointCreateTicket')}</li>

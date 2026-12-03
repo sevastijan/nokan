@@ -20,8 +20,8 @@ const MessageList = ({ messages, currentUserId, isThread = false, isAdmin = fals
 	if (messages.length === 0) {
 		return (
 			<div className="flex flex-col items-center justify-center h-full text-center py-12">
-				<p className="text-sm text-slate-500">{t('chat.noMessages')}</p>
-				<p className="text-xs text-slate-600 mt-1">{t('chat.writeFirst')}</p>
+				<p className="text-sm text-fg-subtle">{t('chat.noMessages')}</p>
+				<p className="text-xs text-fg-subtle mt-1">{t('chat.writeFirst')}</p>
 			</div>
 		);
 	}
@@ -48,11 +48,11 @@ const MessageList = ({ messages, currentUserId, isThread = false, isAdmin = fals
 					<div key={msg.id}>
 						{showDateSeparator && (
 							<div className="flex items-center gap-3 py-3">
-								<div className="flex-1 h-px bg-slate-800" />
-								<span className="text-[11px] font-medium text-slate-500 shrink-0">
+								<div className="flex-1 h-px bg-bg-raised" />
+								<span className="text-[11px] font-medium text-fg-subtle shrink-0">
 									{formatDateSeparator(msg.created_at)}
 								</span>
-								<div className="flex-1 h-px bg-slate-800" />
+								<div className="flex-1 h-px bg-bg-raised" />
 							</div>
 						)}
 						<MessageItem

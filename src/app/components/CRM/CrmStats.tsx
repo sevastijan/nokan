@@ -70,10 +70,10 @@ const CrmStats = ({ deals, rates }: CrmStatsProps) => {
 
   const winRateColor =
     stats.winRate > 50
-      ? 'text-emerald-400'
+      ? 'text-accent-text'
       : stats.winRate > 25
-        ? 'text-amber-400'
-        : 'text-red-400';
+        ? 'text-warning'
+        : 'text-danger';
 
   const cards = [
     {
@@ -86,7 +86,7 @@ const CrmStats = ({ deals, rates }: CrmStatsProps) => {
       label: t('crm.stats.totalDeals'),
       value: String(stats.activeCount),
       icon: BarChart3,
-      accent: 'text-blue-400',
+      accent: 'text-info',
     },
     {
       label: t('crm.stats.winRate'),
@@ -98,7 +98,7 @@ const CrmStats = ({ deals, rates }: CrmStatsProps) => {
       label: t('crm.stats.wonDeals'),
       value: String(stats.wonCount),
       icon: Trophy,
-      accent: 'text-emerald-400',
+      accent: 'text-accent-text',
     },
   ];
 
@@ -109,11 +109,11 @@ const CrmStats = ({ deals, rates }: CrmStatsProps) => {
         return (
           <div
             key={card.label}
-            className="bg-slate-800 rounded-xl p-4 flex flex-col gap-2"
+            className="bg-bg-raised rounded-xl p-4 flex flex-col gap-2"
           >
             <div className="flex items-center gap-2">
               <Icon size={18} className={card.accent} />
-              <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
+              <span className="text-xs font-medium text-fg-muted uppercase tracking-wide">
                 {card.label}
               </span>
             </div>
