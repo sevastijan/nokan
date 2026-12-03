@@ -153,7 +153,7 @@ const AssigneesPicker = ({ assignees, availableUsers, canEdit, onAssigneesChange
                                              className={`px-3 py-2 cursor-pointer flex items-center gap-2.5 transition-colors ${selected ? 'bg-slate-700/50' : 'hover:bg-slate-700/30'}`}
                                              onClick={() => toggleUser(user.id)}
                                         >
-                                             <div className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${selected ? 'bg-brand-500' : 'border border-slate-600'}`}>
+                                             <div className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${selected ? 'bg-accent' : 'border border-slate-600'}`}>
                                                   {selected && <FiCheck className="w-3 h-3 text-white" />}
                                              </div>
                                              <Avatar src={image} alt={name} size={22} />
@@ -308,7 +308,7 @@ const DateField = ({ value, onChange, min }: { value: string; onChange: (v: stri
                                                   disabled={isDisabled(day)}
                                                   className={`w-7 h-7 rounded-md text-xs transition flex items-center justify-center ${
                                                        isSelected(day)
-                                                            ? 'bg-brand-500 text-white font-semibold'
+                                                            ? 'bg-accent text-accent-fg font-semibold'
                                                             : isToday(day)
                                                             ? 'bg-slate-700 text-white'
                                                             : isDisabled(day)
@@ -331,7 +331,7 @@ const DateField = ({ value, onChange, min }: { value: string; onChange: (v: stri
                                    setViewMonth(t.getMonth());
                                    setViewYear(t.getFullYear());
                               }}
-                              className="w-full mt-2 text-[10px] text-brand-400 hover:text-brand-300 transition py-1"
+                              className="w-full mt-2 text-[10px] text-accent-text hover:text-accent-text transition py-1"
                          >
                               Dzisiaj
                          </button>
@@ -425,7 +425,7 @@ const StatusPicker = ({ columns, value, onChange, completed, onCompletionToggle 
                               onClick={() => onCompletionToggle(!completed)}
                               className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition cursor-pointer ${
                                    completed
-                                        ? 'bg-brand-500 text-white'
+                                        ? 'bg-accent text-accent-fg'
                                         : 'bg-slate-800 border border-slate-700 text-slate-700 hover:border-slate-500 hover:text-slate-400'
                               }`}
                          >
@@ -449,7 +449,7 @@ const StatusPicker = ({ columns, value, onChange, completed, onCompletionToggle 
                                    >
                                         <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
                                         {col.title}
-                                        {col.id === value && <FiCheck className="w-3.5 h-3.5 ml-auto text-brand-400" />}
+                                        {col.id === value && <FiCheck className="w-3.5 h-3.5 ml-auto text-accent-text" />}
                                    </button>
                               );
                          })}
@@ -531,7 +531,7 @@ const PriorityPicker = ({ selectedPriority, onChange }: { selectedPriority: stri
                               >
                                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
                                    {getLabel(p)}
-                                   {p.id === selectedPriority && <FiCheck className="w-3.5 h-3.5 ml-auto text-brand-400" />}
+                                   {p.id === selectedPriority && <FiCheck className="w-3.5 h-3.5 ml-auto text-accent-text" />}
                               </button>
                          ))}
                     </div>
@@ -608,7 +608,7 @@ const TaskMetadataSidebar = ({ task, columns, selectedAssignees = [], localColum
                          <button
                               onClick={onRecurringModalOpen}
                               className={`inline-flex items-center gap-1.5 py-0.5 text-xs transition cursor-pointer ${
-                                   task.is_recurring ? 'text-brand-300 hover:text-brand-200' : 'text-slate-500 hover:text-slate-300'
+                                   task.is_recurring ? 'text-accent-text hover:text-accent-text' : 'text-slate-500 hover:text-slate-300'
                               }`}
                          >
                               {task.is_recurring && task.recurrence_interval && task.recurrence_type ? (
@@ -626,7 +626,7 @@ const TaskMetadataSidebar = ({ task, columns, selectedAssignees = [], localColum
                     {isSubtask && task.parent_id && onOpenTask && (
                          <div className="flex items-center justify-between md:block py-2 md:py-0 border-b border-slate-800/60 md:border-0">
                               <p className="text-xs text-slate-400 md:mb-2 shrink-0">{t('taskMeta.subtask')}</p>
-                              <button onClick={() => onOpenTask(task.parent_id!)} className="text-xs text-brand-400 hover:text-brand-300 transition">
+                              <button onClick={() => onOpenTask(task.parent_id!)} className="text-xs text-accent-text hover:text-accent-text transition">
                                    {t('taskMeta.viewStory')} →
                               </button>
                          </div>

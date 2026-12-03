@@ -11,7 +11,7 @@ interface MarkdownContentProps {
 
 // Mention component - highlighted @username
 const Mention = ({ name }: { name: string }) => (
-     <span className="inline-flex items-center rounded-md bg-brand-500/15 px-1.5 py-0.5 text-xs font-medium text-brand-300">@{name}</span>
+     <span className="inline-flex items-center rounded-md bg-accent/15 px-1.5 py-0.5 text-xs font-medium text-accent-text">@{name}</span>
 );
 
 const isHtml = (text: string) => /<[a-z][\s\S]*>/i.test(text);
@@ -19,11 +19,11 @@ const isHtml = (text: string) => /<[a-z][\s\S]*>/i.test(text);
 const HtmlContent = ({ content, onImageClick }: MarkdownContentProps) => {
      // Process mention tags in HTML: <span data-mention="Name">@{Name}</span> → styled mention
      const processedHtml = content
-          .replace(/@\{([^}]+)\}/g, '<span class="inline-flex items-center rounded-md bg-brand-500/15 px-1.5 py-0.5 text-xs font-medium text-brand-300">@$1</span>');
+          .replace(/@\{([^}]+)\}/g, '<span class="inline-flex items-center rounded-md bg-accent/15 px-1.5 py-0.5 text-xs font-medium text-accent-text">@$1</span>');
 
      return (
           <div
-               className="prose prose-sm max-w-none prose-invert prose-headings:text-gray-100 prose-p:text-gray-300 prose-a:text-brand-400 prose-a:underline hover:prose-a:text-brand-300 prose-strong:text-gray-100 prose-em:text-gray-200 prose-code:text-brand-300 prose-code:bg-gray-800 prose-code:px-1 prose-code:rounded prose-pre:bg-gray-900 prose-pre:p-0 prose-blockquote:border-l-brand-500 prose-blockquote:text-gray-400 prose-li:text-gray-300 [&_p]:my-0 [&_p]:leading-relaxed [&_img]:max-w-full [&_img]:rounded-lg [&_img]:cursor-pointer [&_img]:hover:opacity-90 [&_img]:transition-opacity [&_img]:mt-2 [&_img]:mb-3 [&_img]:shadow-md"
+               className="prose prose-sm max-w-none prose-invert prose-headings:text-gray-100 prose-p:text-gray-300 prose-a:text-accent-text prose-a:underline hover:prose-a:text-accent-text prose-strong:text-gray-100 prose-em:text-gray-200 prose-code:text-accent-text prose-code:bg-gray-800 prose-code:px-1 prose-code:rounded prose-pre:bg-gray-900 prose-pre:p-0 prose-blockquote:border-l-accent prose-blockquote:text-gray-400 prose-li:text-gray-300 [&_p]:my-0 [&_p]:leading-relaxed [&_img]:max-w-full [&_img]:rounded-lg [&_img]:cursor-pointer [&_img]:hover:opacity-90 [&_img]:transition-opacity [&_img]:mt-2 [&_img]:mb-3 [&_img]:shadow-md"
                onClick={(e) => {
                     const target = e.target as HTMLElement;
                     if (target.tagName === 'IMG' && onImageClick) {
@@ -41,7 +41,7 @@ const MarkdownContent = ({ content, onImageClick }: MarkdownContentProps) => {
      }
 
      return (
-          <div className="prose prose-sm max-w-none prose-invert prose-headings:text-gray-100 prose-p:text-gray-300 prose-a:text-brand-400 prose-a:underline hover:prose-a:text-brand-300 prose-strong:text-gray-100 prose-em:text-gray-200 prose-code:text-brand-300 prose-code:bg-gray-800 prose-code:px-1 prose-code:rounded prose-pre:bg-gray-900 prose-pre:p-0 prose-blockquote:border-l-brand-500 prose-blockquote:text-gray-400 prose-li:text-gray-300 prose-table:text-gray-300">
+          <div className="prose prose-sm max-w-none prose-invert prose-headings:text-gray-100 prose-p:text-gray-300 prose-a:text-accent-text prose-a:underline hover:prose-a:text-accent-text prose-strong:text-gray-100 prose-em:text-gray-200 prose-code:text-accent-text prose-code:bg-gray-800 prose-code:px-1 prose-code:rounded prose-pre:bg-gray-900 prose-pre:p-0 prose-blockquote:border-l-accent prose-blockquote:text-gray-400 prose-li:text-gray-300 prose-table:text-gray-300">
                <ReactMarkdown
                     remarkPlugins={[remarkGfm, remarkBreaks]}
                     components={{
@@ -62,7 +62,7 @@ const MarkdownContent = ({ content, onImageClick }: MarkdownContentProps) => {
 
                          // Links open in new tab
                          a: (props) => (
-                              <a href={props.href || '#'} target="_blank" rel="noopener noreferrer" className="text-brand-400 underline hover:text-brand-300 transition">
+                              <a href={props.href || '#'} target="_blank" rel="noopener noreferrer" className="text-accent-text underline hover:text-accent-text transition">
                                    {props.children}
                               </a>
                          ),
@@ -70,7 +70,7 @@ const MarkdownContent = ({ content, onImageClick }: MarkdownContentProps) => {
                          // Override text elements to inject mention highlighting
                          p: ({ children }) => <p className="mb-3">{renderWithMentions(children)}</p>,
                          li: ({ children }) => <li className="ml-6 mb-1">{renderWithMentions(children)}</li>,
-                         blockquote: ({ children }) => <blockquote className="border-l-4 border-brand-500 pl-4 italic my-4">{renderWithMentions(children)}</blockquote>,
+                         blockquote: ({ children }) => <blockquote className="border-l-4 border-accent pl-4 italic my-4">{renderWithMentions(children)}</blockquote>,
                          h1: ({ children }) => <h1 className="text-2xl font-bold mt-6 mb-3">{renderWithMentions(children)}</h1>,
                          h2: ({ children }) => <h2 className="text-xl font-bold mt-5 mb-2">{renderWithMentions(children)}</h2>,
                          h3: ({ children }) => <h3 className="text-lg font-bold mt-4 mb-2">{renderWithMentions(children)}</h3>,

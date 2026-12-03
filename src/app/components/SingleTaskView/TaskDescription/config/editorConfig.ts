@@ -9,7 +9,7 @@ export const editorConfig = {
      namespace: 'TaskDescriptionEditor',
      theme: {
           root: 'border-none focus:outline-none overflow-y-auto text-slate-200 text-sm',
-          link: 'text-brand-400 hover:text-brand-300 underline cursor-pointer',
+          link: 'text-accent-text hover:text-accent-text underline cursor-pointer',
           text: {
                bold: 'font-bold',
                italic: 'italic',

@@ -45,7 +45,7 @@ export default function LandingPage() {
 									<h1 className="text-5xl sm:text-6xl md:text-7xl font-black text-slate-100 leading-[0.95] tracking-tight">
 										{t('landing.heroTitle1')}
 										<br />
-										<span className="text-transparent bg-clip-text bg-linear-to-r from-brand-400 to-brand-300">
+										<span className="text-transparent bg-clip-text bg-linear-to-r from-accent to-accent">
 											{t('landing.heroTitle2')}
 										</span>
 									</h1>
@@ -70,7 +70,7 @@ export default function LandingPage() {
 										>
 											<span className="text-xs font-mono text-slate-600 mt-1 shrink-0">0{i + 1}</span>
 											<div>
-												<span className="text-sm font-medium text-slate-200 group-hover:text-brand-400 transition-colors">
+												<span className="text-sm font-medium text-slate-200 group-hover:text-accent-text transition-colors">
 													{f.label}
 												</span>
 												<span className="text-sm text-slate-500 ml-2">
@@ -91,7 +91,7 @@ export default function LandingPage() {
 							>
 								<div className="relative group rounded-2xl">
 									{/* Ambient glow behind card */}
-									<div className="absolute -inset-8 rounded-3xl bg-brand-500/[0.07] blur-3xl group-hover:bg-brand-500/[0.12] transition-all duration-1000 pointer-events-none" />
+									<div className="absolute -inset-8 rounded-3xl bg-accent/[0.07] blur-3xl group-hover:bg-accent/[0.12] transition-all duration-1000 pointer-events-none" />
 									<div className="relative bg-slate-900/80 backdrop-blur-2xl border border-slate-800/50 group-hover:border-slate-700/50 rounded-2xl p-8 shadow-2xl shadow-black/30 transition-colors duration-700">
 										<motion.p
 											initial={{ opacity: 0 }}

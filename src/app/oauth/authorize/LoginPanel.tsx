@@ -32,7 +32,7 @@ export default function LoginPanel({ callbackUrl }: LoginPanelProps) {
                <button
                     type="button"
                     onClick={() => signIn('google', { callbackUrl })}
-                    className="w-full flex items-center justify-center gap-3 h-12 bg-slate-800/40 hover:bg-slate-800/70 border border-slate-700/40 hover:border-slate-600/50 rounded-xl text-sm text-slate-300 hover:text-slate-100 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                    className="w-full flex items-center justify-center gap-3 h-12 bg-slate-800/40 hover:bg-slate-800/70 border border-slate-700/40 hover:border-slate-600/50 rounded-xl text-sm text-slate-300 hover:text-slate-100 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                >
                     Zaloguj przez Google
                </button>

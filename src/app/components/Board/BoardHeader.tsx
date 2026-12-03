@@ -178,7 +178,7 @@ const BoardHeader = ({
                               {/* Search toggle - always visible */}
                               <button
                                    className={`p-1.5 rounded-md transition-colors ${
-                                        searchTerm ? 'text-brand-400 bg-brand-500/10' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800'
+                                        searchTerm ? 'text-accent-text bg-accent/10' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800'
                                    }`}
                                    onClick={handleSearchIconClick}
                                    title={t('common.search')}
@@ -350,7 +350,7 @@ const BoardHeader = ({
                     )}
                </AnimatePresence>
 
-               {hasActiveFilters && <div className="absolute bottom-0 left-0 right-0 h-px bg-brand-500/50" />}
+               {hasActiveFilters && <div className="absolute bottom-0 left-0 right-0 h-px bg-accent/50" />}
 
           </header>
      );
