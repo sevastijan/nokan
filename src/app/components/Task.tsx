@@ -1,12 +1,11 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback, useMemo, useLayoutEffect, KeyboardEvent, MouseEvent } from 'react';
-import { useTranslation } from 'react-i18next';
-import { FiMoreVertical, FiFlag, FiCalendar, FiUserPlus, FiCornerDownRight, FiCheck, FiTrash2, FiEdit3, FiCircle, FiBookOpen, FiMessageCircle, FiRepeat } from 'react-icons/fi';
-import { FaFire } from 'react-icons/fa';
-import Avatar from './Avatar/Avatar';
+import { CalendarClock, CornerDownRight, MessageSquare, MoreHorizontal, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { Task as TaskType } from '@/app/types/globalTypes';
-import { getPriorityStyleConfig, truncateText } from '@/app/utils/helpers';
+import { Avatar, AvatarEmpty, Badge, PriorityIcon } from '@/components/ui';
+import { cn } from '@/lib/utils';
+import { formatRelativeDate, getDueState } from '@/lib/format-date';
 import { useOutsideClick } from '@/app/hooks/useOutsideClick';
 
 interface TaskProps {
@@ -20,11 +19,9 @@ interface TaskProps {
      activeFilterAssigneeId?: string | null;
 }
 
-const PRIORITY_LABELS: Record<string, string> = { Low: 'Niski', Normal: 'Normalny', Medium: 'Średni', High: 'Wysoki', Urgent: 'Pilny' };
-const TYPE_LABELS: Record<string, string> = { task: 'Zadanie', story: 'Story', bug: 'Błąd', subtask: 'Subtask' };
+const TYPE_LABELS: Record<string, string> = { task: 'Zadanie', story: 'Story', bug: 'Błąd', subtask: 'Podzadanie' };
 
 const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [], onFilterByAssignee, activeFilterAssigneeId }: TaskProps) => {
-     const { t } = useTranslation();
      const [menuOpen, setMenuOpen] = useState(false);
      const [focusedIndex, setFocusedIndex] = useState(0);
      const [isHovered, setIsHovered] = useState(false);
@@ -33,34 +30,11 @@ const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [],
      const menuRef = useRef<HTMLDivElement>(null);
      const [menuPos, setMenuPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
 
-     const getPlainTextFromHtml = useCallback((html: string | undefined): string => {
-          if (!html) return '';
-          const doc = new DOMParser().parseFromString(html, 'text/html');
-          return doc.body.textContent || '';
-     }, []);
-
-     const priorityConfig = useMemo(() => {
+     /** Priority level for the bar glyph; normal or unknown priority renders nothing. */
+     const priorityLevel = useMemo(() => {
           if (!task.priority) return null;
-
-          const customPriority = priorities.find((p) => p.id === task.priority);
-          if (customPriority) {
-               return {
-                    label: PRIORITY_LABELS[customPriority.label] || customPriority.label,
-                    dotColor: customPriority.color,
-                    cfg: { bgColor: 'bg-slate-700/80', textColor: 'text-white' },
-               };
-          }
-
-          const cfg = getPriorityStyleConfig(task.priority);
-          if (cfg) {
-               return {
-                    label: task.priority.charAt(0).toUpperCase() + task.priority.slice(1),
-                    dotColor: cfg.dotColor,
-                    cfg,
-               };
-          }
-
-          return null;
+          const custom = priorities.find((p) => p.id === task.priority);
+          return (custom?.label ?? task.priority).toLowerCase();
      }, [task.priority, priorities]);
 
      const assignees = task.collaborators || [];
@@ -85,7 +59,7 @@ const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [],
           () => [
                {
                     label: 'Edytuj',
-                    icon: FiEdit3,
+                    icon: Pencil,
                     action: () => {
                          onOpenTaskDetail(task.id);
                          closeMenu();
@@ -93,7 +67,7 @@ const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [],
                },
                {
                     label: 'Usuń',
-                    icon: FiTrash2,
+                    icon: Trash2,
                     destructive: true,
                     action: () => {
                          closeMenu();
@@ -158,29 +132,21 @@ const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [],
           if (!menuOpen) onOpenTaskDetail(task.id);
      };
 
-     const plainDescription = useMemo(() => getPlainTextFromHtml(task.description), [task.description, getPlainTextFromHtml]);
      const hasTitle = Boolean(task.title?.trim());
-     const hasDesc = Boolean(plainDescription.trim());
-     const showMeta = Boolean(priorityConfig || task.due_date || hasAssignees);
-     const isEmpty = !hasTitle && !hasDesc && !showMeta;
+     const dueValue = task.end_date || task.due_date || null;
+     const dueState = dueValue ? getDueState(dueValue) : null;
+     const commentCount = task.comment_count ?? 0;
 
      return (
           <div
                onClick={handleCardClick}
                onMouseEnter={() => setIsHovered(true)}
                onMouseLeave={() => setIsHovered(false)}
-               className={`
-                    relative cursor-pointer group transition-all duration-200
-                    ${isSubtask
-                         ? 'bg-slate-800/60 hover:bg-slate-750/70 border border-dashed border-slate-600/60 hover:border-orange-500/40 hover:shadow-lg hover:shadow-orange-900/10'
-                         : 'bg-slate-800/90 hover:bg-slate-750/95 border border-slate-700/60 hover:border-slate-600 hover:shadow-lg hover:shadow-black/20'
-                    }
-                    rounded-lg overflow-hidden
-                    ${isEmpty ? 'min-h-16' : ''}
-                    ${isCompleted ? 'opacity-60' : ''}
-               `}
+               className={cn(
+                    'group relative flex cursor-pointer flex-col gap-2 rounded-lg border bg-bg-raised p-3 shadow-card transition-colors',
+                    isSubtask ? 'border-dashed border-border hover:border-border-control' : 'border-border hover:border-border-control',
+               )}
           >
-
                <button
                     ref={triggerRef}
                     onClick={handleTriggerClick}
@@ -188,143 +154,103 @@ const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [],
                     aria-label="Opcje zadania"
                     aria-haspopup="true"
                     aria-expanded={menuOpen}
-                    className={`
-                         absolute top-2.5 right-2.5 p-1.5 rounded-md z-10 transition-all duration-150
-                         ${isHovered || menuOpen ? 'opacity-100' : 'opacity-0'}
-                         hover:bg-slate-700 focus:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-500
-                    `}
+                    className={cn(
+                         'absolute top-2 right-2 z-10 inline-flex size-6 items-center justify-center rounded-md text-fg-subtle transition-opacity',
+                         'hover:bg-bg-hover hover:text-fg focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent',
+                         isHovered || menuOpen ? 'opacity-100' : 'opacity-0',
+                    )}
                >
-                    <FiMoreVertical size={16} className="text-slate-400" />
+                    <MoreHorizontal className="size-4" strokeWidth={1.75} />
                </button>
 
-               {isEmpty ? (
-                    <div className="flex h-14 items-center justify-center px-4">
-                         <span className="text-slate-500 italic text-sm">Zadanie bez tytułu</span>
-                    </div>
-               ) : (
-                    <div className="p-3 flex flex-col gap-2">
-                         {/* Type + Priority pills */}
-                         <div className="flex items-center gap-1.5 flex-wrap">
-                              {isSubtask ? (
-                                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase text-orange-300 bg-orange-500/15">
-                                        <FiCornerDownRight className="w-2.5 h-2.5" /> {TYPE_LABELS.subtask}
-                                   </span>
-                              ) : isBug ? (
-                                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase text-red-300 bg-red-500/15">
-                                        <FaFire className="w-2.5 h-2.5" /> {TYPE_LABELS.bug}
-                                   </span>
-                              ) : isStory ? (
-                                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase text-accent-text bg-accent/15">
-                                        <FiBookOpen className="w-2.5 h-2.5" /> {TYPE_LABELS.story}
-                                   </span>
-                              ) : (
-                                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase text-slate-400 bg-slate-700/50">
-                                        <FiCircle className="w-2.5 h-2.5" /> {TYPE_LABELS.task}
-                                   </span>
-                              )}
-                              {priorityConfig && (
-                                   <span
-                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold"
-                                        style={{ color: priorityConfig.dotColor, backgroundColor: `${priorityConfig.dotColor}18` }}
-                                   >
-                                        <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: priorityConfig.dotColor }} />
-                                        {priorityConfig.label}
-                                   </span>
-                              )}
-                         </div>
+               <p className={cn('line-clamp-3 pr-6 text-body', isCompleted ? 'text-fg-subtle line-through' : 'text-fg')}>
+                    {task.is_recurring && <Repeat aria-label="Cykliczne" className="mr-1 inline size-3.5 align-[-2px] text-fg-subtle" strokeWidth={1.75} />}
+                    {hasTitle ? task.title : <span className="text-fg-subtle italic">Bez tytułu</span>}
+               </p>
 
-                         {/* Title */}
-                         <div className="flex items-start gap-1.5 pr-6">
-                              {task.is_recurring && <FiRepeat className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${isCompleted ? 'text-slate-400' : 'text-accent-text'}`} />}
-                              <h4 className={`font-medium text-sm leading-snug ${isCompleted ? 'line-through text-slate-400' : 'text-slate-100'}`}>
-                                   {hasTitle ? task.title : <span className="text-slate-500 italic font-normal">Bez tytułu</span>}
-                              </h4>
-                         </div>
-
-                         {/* Bottom row: due date, comments, assignees */}
-                         <div className="flex items-center justify-between gap-2 mt-0.5">
-                              <div className="flex items-center gap-2">
-                                   {(task.end_date || task.due_date) && (
-                                        <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                                             <FiCalendar size={10} />
-                                             {new Date(task.end_date || task.due_date!).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}
-                                        </span>
-                                   )}
-                                   {(task.comment_count ?? 0) > 0 && (
-                                        <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                                             <FiMessageCircle size={12} />
-                                             {task.comment_count}
-                                        </span>
-                                   )}
-                              </div>
-                              {hasAssignees ? (
-                                        <div className="flex items-center -space-x-1.5 shrink-0">
-                                             {assignees.slice(0, 3).map((assignee, idx) => (
-                                                  <button
-                                                       key={assignee.id}
-                                                       onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            onFilterByAssignee?.(assignee.id);
-                                                       }}
-                                                       style={{ zIndex: 3 - idx }}
-                                                       title={`Filtruj: ${assignee.custom_name || assignee.name || assignee.email || 'User'}`}
-                                                       className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
-                                                  >
-                                                       <Avatar
-                                                            src={assignee.custom_image || assignee.image || ''}
-                                                            alt={assignee.custom_name || assignee.name || assignee.email || 'User'}
-                                                            size={24}
-                                                            className={`
-                                                                 transition-all duration-150
-                                                                 ${assignee.id === activeFilterAssigneeId ? 'ring-2 ring-accent' : 'border border-slate-700'}
-                                                            `}
-                                                       />
-                                                  </button>
-                                             ))}
-
-                                             {assignees.length > 3 && (
-                                                  <button
-                                                       onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            if (assignees[0]) onFilterByAssignee?.(assignees[0].id);
-                                                       }}
-                                                       className={`
-                                                            w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center
-                                                            text-[10px] text-slate-300 font-medium
-                                                            focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400
-                                                            ${isFilteredByAnyAssignee ? 'ring-2 ring-accent' : 'border border-slate-600'}
-                                                       `}
-                                                       title="Filtruj przypisanych"
-                                                  >
-                                                       +{assignees.length - 3}
-                                                  </button>
-                                             )}
-                                        </div>
-                                   ) : (
+               <div className="flex min-h-5 items-center gap-2 text-caption text-fg-subtle [&_svg]:size-3.5">
+                    {isSubtask && (
+                         <Badge icon={<CornerDownRight />}>{TYPE_LABELS.subtask}</Badge>
+                    )}
+                    {!isSubtask && isBug && <Badge tone="danger">{TYPE_LABELS.bug}</Badge>}
+                    {!isSubtask && isStory && <Badge tone="info">{TYPE_LABELS.story}</Badge>}
+                    <PriorityIcon level={priorityLevel} />
+                    {dueValue && dueState && (
+                         <Badge tone={dueState === 'overdue' ? 'danger' : dueState === 'soon' ? 'warning' : 'neutral'} icon={<CalendarClock />}>
+                              {formatRelativeDate(dueValue)}
+                         </Badge>
+                    )}
+                    {commentCount > 0 && (
+                         <span className="inline-flex items-center gap-1" aria-label={`${commentCount} komentarzy`}>
+                              <MessageSquare strokeWidth={1.75} />
+                              {commentCount}
+                         </span>
+                    )}
+                    <span className="flex-1" />
+                    {hasAssignees ? (
+                         <span className="inline-flex items-center [&>*+*]:-ml-1.5">
+                              {assignees.slice(0, 3).map((assignee) => {
+                                   const name = assignee.custom_name || assignee.name || assignee.email || 'Użytkownik';
+                                   return (
                                         <button
+                                             key={assignee.id}
+                                             type="button"
                                              onClick={(e) => {
                                                   e.stopPropagation();
-                                                  onOpenTaskDetail(task.id);
+                                                  onFilterByAssignee?.(assignee.id);
                                              }}
-                                             className="w-6 h-6 rounded-full border border-dashed border-slate-600 hover:border-slate-500 hover:bg-slate-700/50 transition-colors flex items-center justify-center"
-                                             aria-label="Przypisz użytkownika"
+                                             title={`Filtruj: ${name}`}
+                                             className="rounded-full focus-visible:outline-2 focus-visible:outline-accent"
                                         >
-                                             <FiUserPlus size={12} className="text-slate-500" />
+                                             <Avatar
+                                                  name={name}
+                                                  src={assignee.custom_image || assignee.image}
+                                                  className={assignee.id === activeFilterAssigneeId ? 'ring-accent' : undefined}
+                                             />
                                         </button>
-                                   )}
-                         </div>
-                    </div>
-               )}
+                                   );
+                              })}
+                              {assignees.length > 3 && (
+                                   <button
+                                        type="button"
+                                        onClick={(e) => {
+                                             e.stopPropagation();
+                                             if (assignees[0]) onFilterByAssignee?.(assignees[0].id);
+                                        }}
+                                        title="Filtruj przypisanych"
+                                        className={cn(
+                                             'inline-grid size-6 place-items-center rounded-full bg-bg-active text-[11px] font-semibold text-fg-muted ring-2 ring-bg-raised',
+                                             isFilteredByAnyAssignee && 'ring-accent',
+                                        )}
+                                   >
+                                        +{assignees.length - 3}
+                                   </button>
+                              )}
+                         </span>
+                    ) : (
+                         <button
+                              type="button"
+                              onClick={(e) => {
+                                   e.stopPropagation();
+                                   onOpenTaskDetail(task.id);
+                              }}
+                              aria-label="Przypisz osobę"
+                              className="rounded-full opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent"
+                         >
+                              <AvatarEmpty label="Przypisz osobę" />
+                         </button>
+                    )}
+               </div>
 
                {menuOpen && (
                     <>
-                         <div className="fixed inset-0 z-40" onClick={closeMenu} />
+                         <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); closeMenu(); }} />
                          <div
                               ref={menuRef}
                               role="menu"
                               tabIndex={-1}
                               onKeyDown={handleMenuKeyDown}
-                              className="fixed z-50 bg-slate-800 border border-slate-700 rounded-lg shadow-xl shadow-black/30 overflow-hidden min-w-36 py-1"
+                              className="fixed z-50 min-w-36 overflow-hidden rounded-lg bg-bg-raised py-1 shadow-overlay"
                               style={{ top: menuPos.top, left: menuPos.left }}
                          >
                               {menuItems.map((item, idx) => {
@@ -338,13 +264,12 @@ const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [],
                                                   e.stopPropagation();
                                                   item.action();
                                              }}
-                                             className={`
-                                                  w-full px-3 py-2 text-left text-sm flex items-center gap-2
-                                                  hover:bg-slate-700 focus:bg-slate-700 focus:outline-none transition-colors
-                                                  ${item.destructive ? 'text-red-400' : 'text-slate-300'}
-                                             `}
+                                             className={cn(
+                                                  'flex w-full items-center gap-2 px-3 py-1.5 text-left text-body transition-colors hover:bg-bg-hover focus:bg-bg-hover focus:outline-none',
+                                                  item.destructive ? 'text-danger' : 'text-fg',
+                                             )}
                                         >
-                                             <Icon size={14} />
+                                             <Icon className="size-4" strokeWidth={1.75} />
                                              {item.label}
                                         </button>
                                    );
