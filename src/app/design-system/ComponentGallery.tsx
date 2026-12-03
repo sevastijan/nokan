@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from 'react';
 import { Calendar, CalendarClock, Hash, Inbox, LayoutDashboard, MessageSquare, MoreHorizontal, Plus, Search, Trash2 } from 'lucide-react';
+import Task from '@/app/components/Task';
+import type { Task as TaskType } from '@/app/types/globalTypes';
 import { NavGroupLabel, NavItem, PageHeader, ProjectAvatar } from '@/components/layout';
 import {
      Avatar,
@@ -39,6 +41,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
           </section>
      );
 }
+
+/** Sample cards rendered with the real board TaskCard. */
+const SAMPLE_TASKS = [
+     { id: 's1', title: 'Integracja z Apple Health', priority: 'high', due_date: new Date(Date.now() + 86_400_000).toISOString(), comment_count: 3, collaborators: [{ id: 'u1', name: 'Seb Ślęczka' }, { id: 'u2', name: 'Martin Harmony' }] },
+     { id: 's2', title: 'Crash przy zmianie języka na Androidzie', type: 'bug', priority: 'urgent', due_date: new Date(Date.now() - 2 * 86_400_000).toISOString() },
+     { id: 's3', title: 'Opis onboardingu w App Store', completed: true, collaborators: [{ id: 'u1', name: 'Seb Ślęczka' }] },
+] as unknown as TaskType[];
 
 /**
  * Interactive gallery of every design-system component and state.
@@ -97,6 +106,14 @@ export default function ComponentGallery() {
                          </div>
                     </div>
                </section>
+
+               <Section title="TaskCard">
+                    <div className="flex w-column flex-col gap-2 rounded-lg border border-border-subtle bg-bg-surface p-2">
+                         {SAMPLE_TASKS.map((task, index) => (
+                              <Task key={task.id} task={task} taskIndex={index} columnId="c1" onRemoveTask={() => undefined} onOpenTaskDetail={() => undefined} />
+                         ))}
+                    </div>
+               </Section>
 
                <Section title="Button">
                     <Button variant="primary" leadingIcon={<Plus />}>

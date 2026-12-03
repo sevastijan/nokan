@@ -19,7 +19,8 @@ import BoardHeader from '@/app/components/Board/BoardHeader';
 import { getSubtaskPreference } from '@/app/hooks/useSubtaskPreference';
 import TaskViewSkeleton from '@/app/components/SingleTaskView/TaskViewSkeleton';
 import { useUpdateTaskMutation } from '@/app/store/apiSlice';
-import { FiX } from 'react-icons/fi';
+import { AlertTriangle, X } from 'lucide-react';
+import { Badge, Button, EmptyState, IconButton } from '@/components/ui';
 import SingleTaskView from '@/app/components/SingleTaskView/SingleTaskView';
 
 const ListView = dynamic(() => import('@/app/components/ListView/ListView'), {
@@ -657,19 +658,22 @@ export default function Page() {
 
      if (boardError) {
           return (
-               <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white">
-                    <div className="text-center">
-                         <h2 className="text-2xl font-bold text-red-400 mb-4">{t('board.loadingError')}</h2>
-                         <button onClick={() => router.push('/dashboard')} className="px-6 py-3 bg-accent hover:bg-accent-hover text-accent-fg font-medium rounded-xl transition">
-                              {t('board.backToDashboard')}
-                         </button>
-                    </div>
+               <div className="flex flex-1 items-center justify-center">
+                    <EmptyState
+                         icon={<AlertTriangle />}
+                         title={t('board.loadingError')}
+                         action={
+                              <Button variant="primary" onClick={() => router.push('/dashboard')}>
+                                   {t('board.backToDashboard')}
+                              </Button>
+                         }
+                    />
                </div>
           );
      }
 
      return (
-          <div className="min-h-screen bg-slate-900 flex flex-col">
+          <div className="flex min-h-full flex-1 flex-col">
                <BoardHeader
                     boardTitle={boardTitle}
                     onTitleChange={onBoardTitleChange}
@@ -696,15 +700,11 @@ export default function Page() {
                     onShowSubtasksChange={setShowSubtasks}
                />
                {filterAssignee && activeFilteredAssignee && (
-                    <div className="px-4 md:px-6 pt-4">
-                         <div className="inline-flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2">
-                              <span className="text-sm text-slate-400">
-                                   Filtr: <span className="text-slate-200">{activeFilteredAssignee.name}</span>
-                              </span>
-                              <button onClick={() => handleFilterByAssignee(filterAssignee)} className="p-1 hover:bg-slate-700 rounded transition-colors" aria-label={t('common.clearFilters')}>
-                                   <FiX size={14} className="text-slate-400 hover:text-slate-200" />
-                              </button>
-                         </div>
+                    <div className="px-4 pt-3 md:px-6">
+                         <Badge tone="outline" className="h-7 gap-2 pr-1 text-small">
+                              Filtr: <span className="text-fg">{activeFilteredAssignee.name}</span>
+                              <IconButton aria-label={t('common.clearFilters')} size="sm" className="size-5" icon={<X />} onClick={() => handleFilterByAssignee(filterAssignee)} />
+                         </Badge>
                     </div>
                )}
                {viewMode === 'columns' ? (
@@ -717,13 +717,13 @@ export default function Page() {
                                              columnsContainerRef.current = el;
                                         }}
                                         {...provider.droppableProps}
-                                        className="flex-1 flex overflow-x-auto gap-4 p-4 md:p-6 scrollbar-thin scrollbar-thumb-slate-700"
+                                        className="flex flex-1 items-start gap-3 overflow-x-auto p-4 md:px-6"
                                         style={{ overflowAnchor: 'none' }}
                                    >
                                         {filteredColumns.map((col, idx) => (
                                              <Draggable key={col.id} draggableId={col.id} index={idx}>
                                                   {(prov) => (
-                                                       <div ref={prov.innerRef} {...prov.draggableProps} style={prov.draggableProps.style} className="shrink-0 w-[88vw] sm:w-80 lg:w-96">
+                                                       <div ref={prov.innerRef} {...prov.draggableProps} style={prov.draggableProps.style} className="w-[88vw] max-h-full shrink-0 sm:w-column">
                                                             <Column
                                                                  column={col}
                                                                  colIndex={idx}
