@@ -11,6 +11,11 @@ export interface SlackIntegration {
   created_at?: string;
 }
 
+/**
+ * Slack integration as the browser sees it: without the bot access token.
+ */
+export type SlackIntegrationPublic = Omit<SlackIntegration, 'access_token'>;
+
 export type SlackChangeType =
   | 'comment'
   | 'assigned'

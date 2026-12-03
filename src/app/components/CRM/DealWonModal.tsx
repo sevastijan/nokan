@@ -123,7 +123,7 @@ const DealWonModal = ({ isOpen, onClose, deal, onBoardCreated }: DealWonModalPro
                     onClick={() => setSelectedTemplateIdx(idx)}
                     className={`w-full text-left px-4 py-3 rounded-lg border transition-all ${
                       selectedTemplateIdx === idx
-                        ? 'border-brand-500/60 bg-brand-500/10 ring-1 ring-brand-500/30'
+                        ? 'border-accent/60 bg-accent/10 ring-1 ring-accent/30'
                         : 'border-slate-700/50 bg-slate-800/50 hover:bg-slate-800 hover:border-slate-600'
                     }`}
                   >
@@ -135,7 +135,7 @@ const DealWonModal = ({ isOpen, onClose, deal, onBoardCreated }: DealWonModalPro
                         )}
                       </div>
                       {selectedTemplateIdx === idx && (
-                        <Check size={16} className="text-brand-400 shrink-0" />
+                        <Check size={16} className="text-accent-text shrink-0" />
                       )}
                     </div>
                   </button>

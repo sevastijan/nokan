@@ -71,6 +71,8 @@ export interface PublicApiResponse<T> {
             remaining: number;
             reset_at: string;
         };
+        /** True when POST matched an existing ticket by external reference. */
+        idempotent_replay?: boolean;
     };
 }
 
@@ -101,6 +103,8 @@ export interface PublicTicket {
     completed: boolean;
     created_at: string;
     updated_at: string;
+    external_source?: string | null;
+    external_id?: string | null;
     column?: { id: string; title: string };
     status?: { id: string; label: string; color: string } | null;
 }
@@ -110,6 +114,8 @@ export interface PublicTicketDetail extends PublicTicket {
         id: string;
         content: string;
         created_at: string;
+        /** "api" for comments posted through the public API, "team" for comments written in Nokan. */
+        source?: 'api' | 'team';
         author?: { name: string };
     }>;
     attachments?: Array<{
@@ -127,6 +133,10 @@ export interface CreateTicketInput {
     description?: string;
     priority?: string;
     status_id?: string;
+    /** System that sends the ticket, e.g. "frostbase". Requires external_id. */
+    external_source?: string;
+    /** Ticket id in the sending system. Retrying with the same pair returns the existing ticket. */
+    external_id?: string;
 }
 
 export interface UpdateTicketInput {

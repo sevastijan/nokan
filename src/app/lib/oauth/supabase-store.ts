@@ -17,6 +17,7 @@ interface TokenRow {
      client_id: string;
      user_id: string;
      scope: string;
+     board_id: string | null;
      access_expires_at: string;
      refresh_expires_at: string;
      revoked_at: string | null;
@@ -36,13 +37,14 @@ function toTokenRecord(row: TokenRow): TokenRecord {
           clientId: row.client_id,
           userId: row.user_id,
           scope: row.scope,
+          boardId: row.board_id ?? null,
           accessExpiresAt: new Date(row.access_expires_at),
           refreshExpiresAt: new Date(row.refresh_expires_at),
           revokedAt: row.revoked_at ? new Date(row.revoked_at) : null,
      };
 }
 
-const TOKEN_COLUMNS = 'id, access_hash, refresh_hash, client_id, user_id, scope, access_expires_at, refresh_expires_at, revoked_at';
+const TOKEN_COLUMNS = 'id, access_hash, refresh_hash, client_id, user_id, scope, board_id, access_expires_at, refresh_expires_at, revoked_at';
 
 /**
  * OAuth storage backed by the `oauth_*` tables.
@@ -75,6 +77,7 @@ export class SupabaseOAuthStore implements OAuthStore {
                redirect_uri: code.redirectUri,
                code_challenge: code.codeChallenge,
                scope: code.scope,
+               board_id: code.boardId,
                expires_at: code.expiresAt.toISOString(),
           });
           if (error) throw error;
@@ -84,7 +87,7 @@ export class SupabaseOAuthStore implements OAuthStore {
      async findCode(codeHash: string): Promise<AuthorizationCodeRecord | null> {
           const { data, error } = await this.db
                .from('oauth_authorization_codes')
-               .select('code_hash, client_id, user_id, redirect_uri, code_challenge, scope, expires_at, used_at')
+               .select('code_hash, client_id, user_id, redirect_uri, code_challenge, scope, board_id, expires_at, used_at')
                .eq('code_hash', codeHash)
                .maybeSingle();
           if (error) throw error;
@@ -96,6 +99,7 @@ export class SupabaseOAuthStore implements OAuthStore {
                redirectUri: data.redirect_uri,
                codeChallenge: data.code_challenge,
                scope: data.scope,
+               boardId: data.board_id ?? null,
                expiresAt: new Date(data.expires_at),
                usedAt: data.used_at ? new Date(data.used_at) : null,
           };
@@ -122,6 +126,7 @@ export class SupabaseOAuthStore implements OAuthStore {
                client_id: token.clientId,
                user_id: token.userId,
                scope: token.scope,
+               board_id: token.boardId,
                access_expires_at: token.accessExpiresAt.toISOString(),
                refresh_expires_at: token.refreshExpiresAt.toISOString(),
           });
@@ -152,6 +157,12 @@ export class SupabaseOAuthStore implements OAuthStore {
                .select('id');
           if (error) throw error;
           return (data?.length ?? 0) === 1;
+     }
+
+     /** @inheritdoc */
+     async revokeById(tokenId: string, now: Date): Promise<void> {
+          const { error } = await this.db.from('oauth_tokens').update({ revoked_at: now.toISOString() }).eq('id', tokenId).is('revoked_at', null);
+          if (error) throw error;
      }
 
      /** @inheritdoc */

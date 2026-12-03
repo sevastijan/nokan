@@ -74,7 +74,7 @@ const ActivityForm = ({ isOpen, onClose, companyId, dealId, contactId }: Activit
   };
 
   const inputClasses =
-    'w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500/50 placeholder-slate-500 transition-colors';
+    'w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors';
 
   return (
     <Transition show={isOpen} as={Fragment}>
@@ -188,7 +188,7 @@ const ActivityForm = ({ isOpen, onClose, companyId, dealId, contactId }: Activit
                   <button
                     type="submit"
                     disabled={!subject.trim() || isLoading}
-                    className="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="px-4 py-2 bg-accent text-accent-fg rounded-lg hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     {isLoading ? t('common.saving') : t('common.save')}
                   </button>

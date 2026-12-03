@@ -4,8 +4,32 @@
  * @module lib/oauth/config
  */
 
-/** The only scope the Nokan MCP server grants. */
+/** Scope of MCP clients: the user's boards through the MCP server. */
 export const OAUTH_SCOPE = 'nokan:mcp';
+
+/**
+ * Scope of app connectors (e.g. FrostBase support): tickets on ONE board the
+ * user picks on the consent screen, through the public tickets API only.
+ */
+export const TICKETS_SCOPE = 'nokan:tickets';
+
+/** Scopes this server grants. */
+export type OAuthScope = typeof OAUTH_SCOPE | typeof TICKETS_SCOPE;
+
+/**
+ * Parses the `scope` parameter of an authorize request. A missing scope means
+ * MCP, so existing MCP clients keep working unchanged.
+ *
+ * @param raw - Raw `scope` value
+ * @returns Granted scope, or null when unsupported
+ * @example parseScope(undefined) // 'nokan:mcp'
+ */
+export function parseScope(raw: string | undefined): OAuthScope | null {
+     const value = raw?.trim();
+     if (!value || value === OAUTH_SCOPE) return OAUTH_SCOPE;
+     if (value === TICKETS_SCOPE) return TICKETS_SCOPE;
+     return null;
+}
 
 /** Lifetime of an access token (seconds). */
 export const ACCESS_TTL_SECONDS = 60 * 60;

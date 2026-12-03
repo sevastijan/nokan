@@ -1,7 +1,8 @@
 /**
- * OAuth consent screen for MCP clients. Validates the request (client and
- * redirect URI first), asks anonymous visitors to sign in and lets the
- * signed-in user allow or deny access to their boards.
+ * OAuth consent screen. Validates the request (client and redirect URI first),
+ * asks anonymous visitors to sign in and lets the signed-in user allow or deny
+ * access: all their boards for MCP clients (scope nokan:mcp), or tickets on
+ * one board they pick for app connectors such as FrostBase (scope nokan:tickets).
  *
  * @module app/oauth/authorize
  */
@@ -11,6 +12,8 @@ import { redirect } from 'next/navigation';
 import { authOptions } from '@/app/lib/auth';
 import { AUTHORIZE_PARAM_KEYS, validateAuthorizeRequest, type AuthorizeParams } from '@/app/lib/oauth/authorize';
 import { getOAuthService } from '@/app/lib/oauth/supabase-store';
+import { TICKETS_SCOPE } from '@/app/lib/oauth/config';
+import { listGrantableBoards } from '@/app/lib/oauth/board-access';
 import { decideConsent } from './actions';
 import LoginPanel from './LoginPanel';
 
@@ -80,18 +83,52 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
           );
      }
 
+     const tickets = request.scope === TICKETS_SCOPE;
+     const boards = tickets ? await listGrantableBoards(session.user.id) : [];
+
      return (
           <Card>
                <div className="space-y-3">
                     <h1 className="text-xl font-semibold text-slate-100 leading-snug">
                          <strong>{request.clientName}</strong> chce dostępu do Nokana jako <strong>{session.user.email}</strong>
                     </h1>
-                    <p className="text-sm text-slate-400">
-                         Aplikacja będzie mogła czytać tablice, do których masz dostęp, oraz tworzyć, edytować i przenosić zadania i komentarze w Twoim imieniu. Nie może
-                         usuwać zadań ani tablic. Każda zmiana trafia do dziennika audytu.
-                    </p>
+                    {tickets ? (
+                         <p className="text-sm text-slate-400">
+                              Aplikacja będzie mogła tworzyć zgłoszenia na wybranej tablicy oraz czytać ich status i komentarze. Nie widzi innych tablic i nie może
+                              usuwać zadań. Dostęp możesz odebrać, rozłączając Nokana w aplikacji.
+                         </p>
+                    ) : (
+                         <p className="text-sm text-slate-400">
+                              Aplikacja będzie mogła czytać tablice, do których masz dostęp, oraz tworzyć, edytować i przenosić zadania i komentarze w Twoim imieniu. Nie może
+                              usuwać zadań ani tablic. Każda zmiana trafia do dziennika audytu.
+                         </p>
+                    )}
                </div>
                <form action={decideConsent} className="space-y-3">
+                    <input type="hidden" name="scope" value={request.scope} />
+                    {tickets && (
+                         <div className="space-y-1">
+                              <label htmlFor="board_id" className="block text-sm font-medium text-slate-200">
+                                   Tablica na zgłoszenia
+                              </label>
+                              {boards.length > 0 ? (
+                                   <select
+                                        id="board_id"
+                                        name="board_id"
+                                        required
+                                        className="w-full h-11 rounded-xl border border-slate-700 bg-slate-800/60 px-3 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                   >
+                                        {boards.map((b) => (
+                                             <option key={b.id} value={b.id}>
+                                                  {b.title}
+                                             </option>
+                                        ))}
+                                   </select>
+                              ) : (
+                                   <p className="text-sm text-amber-300">Nie masz żadnej tablicy. Utwórz tablicę w Nokanie i wróć tutaj.</p>
+                              )}
+                         </div>
+                    )}
                     <input type="hidden" name="client_id" value={request.clientId} />
                     <input type="hidden" name="redirect_uri" value={request.redirectUri} />
                     <input type="hidden" name="code_challenge" value={request.codeChallenge} />
@@ -100,7 +137,8 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
                          type="submit"
                          name="decision"
                          value="approve"
-                         className="w-full h-12 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                         disabled={tickets && boards.length === 0}
+                         className="w-full h-12 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                          Zezwól
                     </button>

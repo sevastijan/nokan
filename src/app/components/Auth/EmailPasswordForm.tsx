@@ -11,10 +11,10 @@ type Accent = 'brand' | 'indigo';
 
 const ACCENTS: Record<Accent, { button: string; link: string; focus: string; tab: string }> = {
 	brand: {
-		button: 'bg-brand-600 hover:bg-brand-500',
-		link: 'text-brand-400 hover:text-brand-300',
-		focus: 'focus:border-brand-500/60',
-		tab: 'bg-brand-600/15 text-brand-300',
+		button: 'bg-accent hover:bg-accent-hover',
+		link: 'text-accent-text hover:text-accent-text',
+		focus: 'focus:border-accent/60',
+		tab: 'bg-accent/15 text-accent-text',
 	},
 	indigo: {
 		button: 'bg-indigo-600 hover:bg-indigo-500',

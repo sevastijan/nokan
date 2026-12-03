@@ -33,8 +33,7 @@ const CompanyList = () => {
   return (
     <>
       {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-bold text-white">{t('crm.companies')}</h1>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-end gap-3 mb-6">
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <div className="relative flex-1 sm:flex-initial">
             <Search
@@ -46,12 +45,12 @@ const CompanyList = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('crm.search')}
-              className="w-full sm:w-64 bg-slate-800/60 text-white border border-slate-700/50 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500/50 placeholder-slate-500 transition-colors"
+              className="w-full sm:w-64 bg-slate-800/60 text-white border border-slate-700/50 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors"
             />
           </div>
           <button
             onClick={() => setFormOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 transition-colors shrink-0"
+            className="flex items-center gap-2 px-4 py-2 bg-accent text-accent-fg text-sm font-medium rounded-lg hover:bg-accent-hover transition-colors shrink-0"
           >
             <Plus size={16} />
             <span className="hidden sm:inline">{t('crm.newCompany')}</span>
@@ -96,7 +95,7 @@ const CompanyList = () => {
                 {/* Name */}
                 <div className="md:col-span-4 flex items-center gap-3 min-w-0">
                   <div className="w-9 h-9 rounded-lg bg-slate-700/60 flex items-center justify-center shrink-0">
-                    <Building2 size={16} className="text-slate-400 group-hover:text-brand-400 transition-colors" />
+                    <Building2 size={16} className="text-slate-400 group-hover:text-accent-text transition-colors" />
                   </div>
                   <span className="text-sm font-medium text-white truncate">
                     {company.name}

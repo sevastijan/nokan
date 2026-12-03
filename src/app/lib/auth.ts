@@ -33,16 +33,14 @@ export const authOptions: NextAuthOptions = {
 				const bcrypt = (await import('bcryptjs')).default;
 				const supabase = getSupabaseAdmin();
 				const email = credentials.email.trim().toLowerCase();
-				const { data: user, error } = await supabase
-					.from('users')
-					.select('id, email, name, image, password_hash')
-					.eq('email', email)
-					.not('password_hash', 'is', null)
-					.maybeSingle();
+				const { data: user, error } = await supabase.from('users').select('id, email, name, image').eq('email', email).maybeSingle();
+				if (error || !user) return null;
 
-				if (error || !user?.password_hash) return null;
+				// The hash lives in user_credentials, a table the browser's anon key cannot read
+				const { data: stored } = await supabase.from('user_credentials').select('password_hash').eq('user_id', user.id).maybeSingle();
+				if (!stored?.password_hash) return null;
 
-				const isValid = await bcrypt.compare(credentials.password, user.password_hash);
+				const isValid = await bcrypt.compare(credentials.password, stored.password_hash);
 				if (!isValid) return null;
 
 				return {

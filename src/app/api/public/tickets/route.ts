@@ -9,6 +9,10 @@ import { getSupabaseAdmin } from '@/app/lib/supabase';
 import { authenticatePublicApi, successResponse } from '@/app/lib/public-api/auth-middleware';
 import { notifySlackSafely } from '@/app/lib/slack/sendSlackNotification';
 import type { PublicTicket, PublicApiResponse, CreateTicketInput } from '@/app/lib/public-api/types';
+import { findTicketIdByExternalRef, parseExternalRef, UNIQUE_VIOLATION } from '@/app/lib/public-api/external-ref';
+
+/** Columns returned for a ticket. */
+const TICKET_FIELDS = 'id, title, description, priority, column_id, status_id, completed, created_at, updated_at, external_source, external_id';
 
 /**
  * GET /api/public/tickets
@@ -32,6 +36,8 @@ export async function GET(request: NextRequest) {
     const columnId = searchParams.get('column_id');
     const statusId = searchParams.get('status_id');
     const completed = searchParams.get('completed');
+    const externalSource = searchParams.get('external_source');
+    const externalId = searchParams.get('external_id');
 
     const supabase = getSupabaseAdmin();
 
@@ -39,7 +45,7 @@ export async function GET(request: NextRequest) {
     let query = supabase
         .from('tasks')
         .select(`
-            id, title, description, priority, column_id, status_id, completed, created_at, updated_at,
+            ${TICKET_FIELDS},
             columns!tasks_column_id_fkey(id, title)
         `, { count: 'exact' })
         .eq('board_id', context.boardId)
@@ -50,6 +56,12 @@ export async function GET(request: NextRequest) {
     // Apply filters
     if (columnId) {
         query = query.eq('column_id', columnId);
+    }
+    if (externalSource) {
+        query = query.eq('external_source', externalSource);
+    }
+    if (externalId) {
+        query = query.eq('external_id', externalId);
     }
     if (statusId) {
         query = query.eq('status_id', statusId);
@@ -84,6 +96,8 @@ export async function GET(request: NextRequest) {
         completed: boolean;
         created_at: string;
         updated_at: string;
+        external_source: string | null;
+        external_id: string | null;
         columns: { id: string; title: string } | { id: string; title: string }[];
     }
 
@@ -109,6 +123,8 @@ export async function GET(request: NextRequest) {
         completed: t.completed,
         created_at: t.created_at,
         updated_at: t.updated_at,
+        external_source: t.external_source,
+        external_id: t.external_id,
         column: getColumnData(t.columns),
         status: t.status_id ? statusMap.get(t.status_id) || null : null,
     }));
@@ -155,7 +171,20 @@ export async function POST(request: NextRequest) {
         return successResponse({ error: 'title is required and must be non-empty string' }, headers, 400);
     }
 
+    const externalRef = parseExternalRef(body.external_source, body.external_id);
+    if (!externalRef.ok) {
+        return successResponse({ error: externalRef.error }, headers, 400);
+    }
+
     const supabase = getSupabaseAdmin();
+
+    // Idempotent intake: a retried request returns the ticket created the first time
+    if (externalRef.ref) {
+        const existingId = await findTicketIdByExternalRef(supabase, context.boardId, externalRef.ref);
+        if (existingId) {
+            return replayExistingTicket(supabase, existingId, headers);
+        }
+    }
 
     // Get column_id - use provided one or default to first column (Backlog)
     let column_id = providedColumnId;
@@ -280,11 +309,19 @@ export async function POST(request: NextRequest) {
             completed: false,
             sort_order: nextSortOrder,
             type: 'task',
+            external_source: externalRef.ref?.source ?? null,
+            external_id: externalRef.ref?.id ?? null,
         })
-        .select(`
-            id, title, description, priority, column_id, status_id, completed, created_at, updated_at
-        `)
+        .select(TICKET_FIELDS)
         .single();
+
+    // A concurrent request with the same external reference won the race
+    if (error && error.code === UNIQUE_VIOLATION && externalRef.ref) {
+        const existingId = await findTicketIdByExternalRef(supabase, context.boardId, externalRef.ref);
+        if (existingId) {
+            return replayExistingTicket(supabase, existingId, headers);
+        }
+    }
 
     if (error) {
         console.error('Error creating ticket:', error);
@@ -321,8 +358,34 @@ export async function POST(request: NextRequest) {
             completed: ticket.completed,
             created_at: ticket.created_at,
             updated_at: ticket.updated_at,
+            external_source: ticket.external_source,
+            external_id: ticket.external_id,
         },
     };
 
     return successResponse(response, headers, 201);
+}
+
+/**
+ * Responds with a ticket that already exists for the given external reference.
+ *
+ * @param supabase - Supabase client (service role)
+ * @param ticketId - Existing ticket id
+ * @param headers - Rate-limit headers from authentication
+ * @returns 200 response with `meta.idempotent_replay = true`
+ */
+async function replayExistingTicket(
+    supabase: ReturnType<typeof getSupabaseAdmin>,
+    ticketId: string,
+    headers: Record<string, string>
+) {
+    const { data: ticket, error } = await supabase.from('tasks').select(TICKET_FIELDS).eq('id', ticketId).single();
+    if (error || !ticket) {
+        return successResponse({ error: 'Failed to load existing ticket' }, headers, 500);
+    }
+    const response: PublicApiResponse<PublicTicket> = {
+        data: ticket as PublicTicket,
+        meta: { idempotent_replay: true },
+    };
+    return successResponse(response, headers, 200);
 }

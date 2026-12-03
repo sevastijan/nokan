@@ -80,7 +80,7 @@ const CrmStats = ({ deals, rates }: CrmStatsProps) => {
       label: t('crm.stats.pipelineValue'),
       value: `${formatValue(stats.totalValuePln)} PLN`,
       icon: TrendingUp,
-      accent: 'text-brand-400',
+      accent: 'text-accent-text',
     },
     {
       label: t('crm.stats.totalDeals'),

@@ -172,7 +172,7 @@ const BoardModal = ({
       .slice(0, 2)
       .toUpperCase();
     return (
-      <div className="w-8 h-8 rounded-full bg-brand-600/30 flex items-center justify-center text-xs font-medium text-brand-300">
+      <div className="w-8 h-8 rounded-full bg-accent/30 flex items-center justify-center text-xs font-medium text-accent-text">
         {initials}
       </div>
     );
@@ -227,7 +227,7 @@ const BoardModal = ({
                       type="text"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500/50 placeholder-slate-500 transition-colors"
+                      className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors"
                       placeholder={t('boardModal.enterTitle')}
                     />
                   </div>
@@ -261,7 +261,7 @@ const BoardModal = ({
                         type="text"
                         value={memberSearch}
                         onChange={(e) => setMemberSearch(e.target.value)}
-                        className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500/50 placeholder-slate-500 transition-colors"
+                        className="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors"
                         placeholder={t('boardModal.searchUsers')}
                       />
                     </div>
@@ -290,9 +290,9 @@ const BoardModal = ({
                                 onClick={() => toggleMember(user.id)}
                                 className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                                   isCreator
-                                    ? "bg-brand-600/10 cursor-default"
+                                    ? "bg-accent/10 cursor-default"
                                     : isSelected
-                                    ? "bg-brand-600/15 hover:bg-brand-600/20 cursor-pointer"
+                                    ? "bg-accent/15 hover:bg-accent/20 cursor-pointer"
                                     : "hover:bg-slate-800/60 cursor-pointer"
                                 }`}
                               >
@@ -301,7 +301,7 @@ const BoardModal = ({
                                   <div className="text-sm font-medium text-white truncate">
                                     {user.custom_name || user.name || t('common.unknown')}
                                     {isCreator && (
-                                      <span className="ml-2 text-xs text-brand-400 font-normal">
+                                      <span className="ml-2 text-xs text-accent-text font-normal">
                                         {t('boardModal.creator')}
                                       </span>
                                     )}
@@ -311,10 +311,10 @@ const BoardModal = ({
                                   </div>
                                 </div>
                                 {isCreator ? (
-                                  <div className="w-7 h-7 rounded-full bg-brand-600/20 flex items-center justify-center">
+                                  <div className="w-7 h-7 rounded-full bg-accent/20 flex items-center justify-center">
                                     <UserPlus
                                       size={14}
-                                      className="text-brand-400"
+                                      className="text-accent-text"
                                     />
                                   </div>
                                 ) : isSelected ? (
@@ -336,7 +336,7 @@ const BoardModal = ({
                                       e.stopPropagation();
                                       toggleMember(user.id);
                                     }}
-                                    className="w-7 h-7 rounded-full bg-slate-700/50 flex items-center justify-center hover:bg-brand-600/20 transition-colors"
+                                    className="w-7 h-7 rounded-full bg-slate-700/50 flex items-center justify-center hover:bg-accent/20 transition-colors"
                                   >
                                     <UserPlus
                                       size={14}
@@ -384,7 +384,7 @@ const BoardModal = ({
                   <button
                     onClick={handleSaveClick}
                     disabled={!title.trim()}
-                    className="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="px-4 py-2 bg-accent text-accent-fg rounded-lg hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     {mode === "create" ? t('boardModal.create') : t('boardModal.save')}
                   </button>
