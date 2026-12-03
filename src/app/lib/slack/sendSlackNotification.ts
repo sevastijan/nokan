@@ -6,7 +6,7 @@
  * @module lib/slack/sendSlackNotification
  */
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/server/db/client';
 import { buildSlackMessage } from '@/app/lib/slack/messageBuilder';
 import { stripHtml } from '@/app/lib/slackNotification';
 import type { SlackNotificationPayload } from '@/app/types/slackTypes';
@@ -28,13 +28,13 @@ const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://nokan.nkdlab.space'
  * Resolves `changedBy` to a display name: a user id becomes the user's name,
  * any other value (an e-mail, "API") is used as is.
  *
- * @param db - Supabase client with the service role key
+ * @param db - Prisma client
  * @param changedBy - User id or free-text author
  * @returns Display name
  */
-async function resolveAuthor(db: SupabaseClient, changedBy: string): Promise<string> {
+async function resolveAuthor(db: Db, changedBy: string): Promise<string> {
      if (!UUID_RE.test(changedBy)) return changedBy || 'Ktoś';
-     const { data: user } = await db.from('users').select('name, custom_name').eq('id', changedBy).maybeSingle();
+     const user = await db.users.findUnique({ where: { id: changedBy }, select: { name: true, custom_name: true } });
      return user?.custom_name || user?.name || 'Ktoś';
 }
 
@@ -42,27 +42,25 @@ async function resolveAuthor(db: SupabaseClient, changedBy: string): Promise<str
  * Posts a task change to the board's Slack channel, when the board has an
  * active Slack integration. A revoked token deactivates the integration.
  *
- * @param db - Supabase client with the service role key
+ * @param db - Prisma client
  * @param payload - Change to announce
  * @param fetchImpl - HTTP client, injectable for tests
  * @returns Whether the message was sent, and why not
  * @example await sendSlackNotification(db, { boardId, taskId, taskTitle, changeType: 'comment', changedBy: userId, details: 'Gotowe' })
  */
 export async function sendSlackNotification(
-     db: SupabaseClient,
+     db: Db,
      payload: SlackNotificationPayload,
      fetchImpl: typeof fetch = fetch
 ): Promise<SlackSendResult> {
-     const { data: integration } = await db
-          .from('slack_integrations')
-          .select('id, access_token, channel_id')
-          .eq('board_id', payload.boardId)
-          .eq('active', true)
-          .maybeSingle();
+     const integration = await db.slack_integrations.findFirst({
+          where: { board_id: payload.boardId, active: true },
+          select: { id: true, access_token: true, channel_id: true },
+     });
      if (!integration) return { sent: false, reason: 'no_integration' };
 
-     const [{ data: board }, author] = await Promise.all([
-          db.from('boards').select('title').eq('id', payload.boardId).maybeSingle(),
+     const [board, author] = await Promise.all([
+          db.boards.findUnique({ where: { id: payload.boardId }, select: { title: true } }),
           resolveAuthor(db, payload.changedBy),
      ]);
 
@@ -85,7 +83,7 @@ export async function sendSlackNotification(
 
      console.error('[slack] chat.postMessage failed:', result.error);
      if (result.error && DEAD_TOKEN_ERRORS.has(result.error)) {
-          await db.from('slack_integrations').update({ active: false }).eq('id', integration.id);
+          await db.slack_integrations.update({ where: { id: integration.id }, data: { active: false } });
           return { sent: false, reason: 'deactivated' };
      }
      return { sent: false, reason: 'slack_error' };
@@ -95,10 +93,10 @@ export async function sendSlackNotification(
  * Fire-and-report variant for callers that must not fail when Slack does:
  * errors are logged and swallowed.
  *
- * @param db - Supabase client with the service role key
+ * @param db - Prisma client
  * @param payload - Change to announce
  */
-export async function notifySlackSafely(db: SupabaseClient, payload: SlackNotificationPayload): Promise<void> {
+export async function notifySlackSafely(db: Db, payload: SlackNotificationPayload): Promise<void> {
      try {
           await sendSlackNotification(db, payload);
      } catch (err) {

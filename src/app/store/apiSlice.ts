@@ -1,9 +1,10 @@
 /**
- * Main API slice using Redux Toolkit Query (RTK Query) with fakeBaseQuery.
- * Handles all interactions with the Supabase backend.
+ * Main API slice using Redux Toolkit Query (RTK Query).
+ * Endpoints call server procedures through POST /api/rpc/<name> (see rpcBaseQuery).
  * Includes chat + chat management endpoints.
  */
-import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi } from '@reduxjs/toolkit/query/react';
+import { rpcBaseQuery } from './rpcBaseQuery';
 import { boardEndpoints } from './endpoints/boardEndpoints';
 import { columnEndpoints } from './endpoints/columnEndpoints';
 import { taskEndpoints } from './endpoints/taskEndpoints';
@@ -29,11 +30,11 @@ import { invitationEndpoints } from './endpoints/invitationEndpoints';
 export type UserRole = 'OWNER' | 'PROJECT_MANAGER' | 'MEMBER' | 'CLIENT';
 
 /**
- * The main API slice using RTK Query with fakeBaseQuery.
+ * The main API slice using RTK Query with the RPC base query.
  */
 export const apiSlice = createApi({
      reducerPath: 'api',
-     baseQuery: fakeBaseQuery(),
+     baseQuery: rpcBaseQuery,
      tagTypes: [
           'Board',
           'BoardOrder',
