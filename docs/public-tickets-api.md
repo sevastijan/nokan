@@ -1,35 +1,46 @@
-# Public Tickets API: idempotent intake from other systems
+# Konektor aplikacji do Nokana (OAuth, scope `nokan:tickets`)
 
-Board-scoped API (`/api/public/tickets`, token `Authorization: Bearer <board token>`) used by
-other systems to file tickets on a Nokan board. First consumer: FrostBase support tickets
-("Zgłoś problem" in the CRM) land on the support board.
+Aplikacje (pierwsza: FrostBase, zgłoszenia supportowe) łączą się z Nokanem jak "Zaloguj przez Google":
+bez kopiowania tokenów. Użytkownik klika w aplikacji "Połącz z Nokanem", loguje się w Nokanie, wybiera
+tablicę i klika "Zezwól". Aplikacja dostaje parę tokenów OAuth ograniczoną do tej jednej tablicy.
 
-## Create a ticket
+## Przepływ (OAuth 2.1, authorization code + PKCE S256, klient publiczny)
+
+1. Rejestracja klienta (raz, RFC 7591): `POST /api/oauth/register`
+   `{ "client_name": "FrostBase", "redirect_uris": ["https://<api aplikacji>/.../callback"] }`.
+   Adres powrotu musi być na liście `OAUTH_APP_REDIRECT_URIS` (env Nokana, https, dokładne dopasowanie, po przecinku).
+2. Przekierowanie użytkownika: `GET /oauth/authorize?response_type=code&client_id=...&redirect_uri=...&scope=nokan:tickets&code_challenge=...&code_challenge_method=S256&state=...`
+3. Ekran zgody: logowanie, wybór tablicy (tylko tablice, do których użytkownik ma dostęp), "Zezwól"/"Odmów".
+4. `POST /api/oauth/token` (`grant_type=authorization_code`) zwraca `access_token` (1 h), `refresh_token` (30 dni, rotowany),
+   `scope: "nokan:tickets"`, `board_id`.
+5. Odświeżanie: `grant_type=refresh_token`; stary refresh token przestaje działać (replay = odmowa).
+6. Rozłączenie: `POST /api/oauth/revoke` (`token`, `client_id`, RFC 7009).
+
+## Granice uprawnień
+
+- Token `nokan:tickets` działa tylko w `/api/public/tickets*` i tylko na wybranej tablicy: odczyt i tworzenie, bez usuwania.
+- Nie działa w serwerze MCP (`/api/mcp` przyjmuje wyłącznie `nokan:mcp`).
+- Przestaje działać, gdy osoba, która go nadała, traci dostęp do tablicy.
+- Brak parametru `scope` = `nokan:mcp`, więc istniejący klienci MCP działają bez zmian.
+
+## Idempotentne tworzenie zgłoszeń
 
 ```
 POST /api/public/tickets
-{
-  "title": "[FrostBase] Nie mogę wystawić faktury",
-  "description": "markdown",
-  "priority": "High",
-  "external_source": "frostbase",
-  "external_id": "<support ticket uuid in FrostBase>"
-}
+Authorization: Bearer nmcp_at_...
+{ "title": "...", "description": "markdown", "priority": "High",
+  "external_source": "frostbase", "external_id": "<id w aplikacji>" }
 ```
 
-- `external_source` + `external_id` are optional and must come together.
-- The pair is unique per board (`idx_tasks_external_ref`, migration `020_add_task_external_ref.sql`).
-- First call: `201` with the new ticket.
-- Retry with the same pair: `200`, the same ticket, `meta.idempotent_replay = true`. No duplicate,
-  even under concurrent retries (unique index + re-read on `23505`).
+- Para `external_source` + `external_id` jest unikalna per tablica: pierwsze wywołanie `201`, ponowienie `200`
+  z tym samym zgłoszeniem i `meta.idempotent_replay = true` (także przy wyścigu).
+- `GET /api/public/tickets?external_source=...&external_id=...` znajduje zgłoszenie po id aplikacji.
+- `GET /api/public/tickets/:id` zwraca kolumnę, status, `completed` i komentarze z `source`: `team` (napisany w Nokanie) albo `api`.
 
-## Read status back
+Tokeny tablic (`nkn_live_...`) nadal działają dla dotychczasowych integracji.
 
-- `GET /api/public/tickets?external_source=frostbase&external_id=<id>` finds the ticket by the sender's id.
-- `GET /api/public/tickets/:id` returns column, status, `completed` and comments. Each comment has
-  `source`: `team` (written in Nokan, i.e. a reply for the customer) or `api` (posted by the sender).
+## Wdrożenie
 
-## Deploy
-
-Run `supabase/migrations/020_add_task_external_ref.sql` in the Supabase SQL editor before deploying
-the code (the route selects the new columns).
+1. Supabase: `020_add_task_external_ref.sql`, `021_add_oauth_board_grants.sql`.
+2. Env Nokana: `OAUTH_APP_REDIRECT_URIS=https://<api FrostBase>/api/integrations/nokan/callback`.
+3. Deploy.

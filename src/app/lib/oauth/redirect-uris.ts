@@ -15,15 +15,34 @@ const EXACT_REDIRECTS = new Set([
 const CHATGPT_CALLBACK = /^https:\/\/chatgpt\.com\/connector\/oauth\/[A-Za-z0-9_-]{1,200}$/;
 
 /**
- * Whether a redirect URI may be registered: a known hosted callback or a
- * loopback http URL on any port (Claude Code, MCP Inspector, local agents).
+ * Callbacks of our own apps that connect to Nokan (e.g. FrostBase), from
+ * `OAUTH_APP_REDIRECT_URIS`: comma-separated, exact, https only.
+ *
+ * @param env - Environment, injectable for tests
+ * @returns Allowed app callbacks
+ * @example OAUTH_APP_REDIRECT_URIS=https://api.frostbase.pl/api/integrations/nokan/callback
+ */
+export function appRedirectUris(env: Record<string, string | undefined> = process.env): Set<string> {
+     return new Set(
+          (env.OAUTH_APP_REDIRECT_URIS ?? '')
+               .split(',')
+               .map((u) => u.trim())
+               .filter((u) => u.startsWith('https://'))
+     );
+}
+
+/**
+ * Whether a redirect URI may be registered: a known hosted callback, an app
+ * callback from `OAUTH_APP_REDIRECT_URIS`, or a loopback http URL on any port
+ * (Claude Code, MCP Inspector, local agents).
  *
  * @param uri - Redirect URI from the registration request
+ * @param env - Environment, injectable for tests
  * @returns True when the URI is allowed
  * @example isAllowedRedirectUri('http://localhost:33418/callback') // true
  */
-export function isAllowedRedirectUri(uri: string): boolean {
-     if (EXACT_REDIRECTS.has(uri) || CHATGPT_CALLBACK.test(uri)) return true;
+export function isAllowedRedirectUri(uri: string, env: Record<string, string | undefined> = process.env): boolean {
+     if (EXACT_REDIRECTS.has(uri) || CHATGPT_CALLBACK.test(uri) || appRedirectUris(env).has(uri)) return true;
      let url: URL;
      try {
           url = new URL(uri);

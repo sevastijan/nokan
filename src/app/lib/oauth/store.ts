@@ -21,6 +21,8 @@ export interface AuthorizationCodeRecord {
      redirectUri: string;
      codeChallenge: string;
      scope: string;
+     /** Board the grant is limited to (scope nokan:tickets); null for MCP. */
+     boardId: string | null;
      expiresAt: Date;
      usedAt: Date | null;
 }
@@ -33,6 +35,8 @@ export interface TokenRecord {
      clientId: string;
      userId: string;
      scope: string;
+     /** Board the grant is limited to (scope nokan:tickets); null for MCP. */
+     boardId: string | null;
      accessExpiresAt: Date;
      refreshExpiresAt: Date;
      revokedAt: Date | null;
@@ -96,6 +100,14 @@ export interface OAuthStore {
       * @returns True when this call revoked it
       */
      revokeByRefresh(refreshHash: string, now: Date): Promise<boolean>;
+
+     /**
+      * Revokes a token pair by row id (idempotent).
+      *
+      * @param tokenId - Token row id
+      * @param now - Current time
+      */
+     revokeById(tokenId: string, now: Date): Promise<void>;
 
      /**
       * Records the last use of a token (best effort).

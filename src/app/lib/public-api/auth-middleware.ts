@@ -8,6 +8,9 @@ import { getSupabaseAdmin } from '@/app/lib/supabase';
 import { hashToken, validateTokenFormat, extractTokenFromHeader } from './token-utils';
 import { checkRateLimit, getRateLimitHeaders } from './rate-limiter';
 import type { PublicApiContext, ApiTokenPermissions, PublicApiErrorResponse } from './types';
+import { connectorContext, isOAuthAccessToken } from './connector-auth';
+import { getOAuthService } from '@/app/lib/oauth/supabase-store';
+import { userCanAccessBoard } from '@/app/lib/oauth/board-access';
 
 export type AuthResult =
     | { success: true; context: PublicApiContext }
@@ -29,6 +32,14 @@ export async function validatePublicApiToken(request: NextRequest): Promise<Auth
                 { status: 401 }
             ),
         };
+    }
+
+    // OAuth connector token (scope nokan:tickets), limited to one board
+    if (isOAuthAccessToken(token)) {
+        const result = await connectorContext(await getOAuthService().resolveAccessToken(token), userCanAccessBoard);
+        return result.ok
+            ? { success: true, context: result.context }
+            : { success: false, error: NextResponse.json({ error: result.error }, { status: 401 }) };
     }
 
     // Quick format validation
