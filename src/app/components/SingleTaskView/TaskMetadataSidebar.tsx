@@ -113,7 +113,7 @@ const AssigneesPicker = ({ assignees, availableUsers, canEdit, onAssigneesChange
      return (
           <div className="relative" ref={ref}>
                <div className="flex items-center justify-between md:block">
-                    <p className="text-xs text-slate-400 md:mb-2 shrink-0">{label}</p>
+                    <p className="text-xs text-fg-muted md:mb-2 shrink-0">{label}</p>
                     <div className="group/assignees flex items-center gap-1.5 cursor-pointer" onClick={() => canEdit && setOpen((p) => !p)}>
                     {assignees.length > 0 ? (
                          <div className="flex -space-x-1.5 group-hover/assignees:brightness-110 transition">
@@ -121,28 +121,28 @@ const AssigneesPicker = ({ assignees, availableUsers, canEdit, onAssigneesChange
                                    const { name, image } = getDisplayData(a);
                                    return (
                                         <div key={a.id} className="relative group/av">
-                                             <Avatar src={image} alt={name} size={28} className="ring-2 ring-slate-900" />
-                                             <div className="hidden md:block absolute bottom-full left-0 mb-1.5 px-2 py-1 bg-slate-800 border border-slate-700 rounded text-[10px] text-slate-200 whitespace-nowrap opacity-0 group-hover/av:opacity-100 transition pointer-events-none z-10 max-w-[180px] truncate">
+                                             <Avatar src={image} alt={name} size={28} className="ring-2 ring-bg-raised" />
+                                             <div className="hidden md:block absolute bottom-full left-0 mb-1.5 px-2 py-1 bg-bg-raised border border-border rounded text-[10px] text-fg whitespace-nowrap opacity-0 group-hover/av:opacity-100 transition pointer-events-none z-10 max-w-[180px] truncate">
                                                   {name}
                                              </div>
                                         </div>
                                    );
                               })}
                               {assignees.length > 3 && (
-                                   <div className="w-7 h-7 rounded-full bg-slate-700 ring-2 ring-slate-900 flex items-center justify-center">
-                                        <span className="text-[9px] font-medium text-slate-300">+{assignees.length - 3}</span>
+                                   <div className="w-7 h-7 rounded-full bg-bg-active ring-2 ring-bg-raised flex items-center justify-center">
+                                        <span className="text-[9px] font-medium text-fg-muted">+{assignees.length - 3}</span>
                                    </div>
                               )}
                          </div>
                     ) : (
-                         <span className="text-sm text-slate-600 group-hover/assignees:text-slate-400 transition">{noAssignedLabel}</span>
+                         <span className="text-sm text-fg-subtle group-hover/assignees:text-fg-muted transition">{noAssignedLabel}</span>
                     )}
                </div>
                </div>
 
                {/* Dropdown */}
                {open && (
-                    <div className="absolute right-0 md:left-0 md:right-0 mt-2 min-w-[220px] bg-slate-800 border border-slate-700 rounded-lg shadow-xl shadow-black/30 z-50 overflow-hidden">
+                    <div className="absolute right-0 md:left-0 md:right-0 mt-2 min-w-[220px] bg-bg-raised border border-border rounded-lg shadow-xl shadow-black/30 z-50 overflow-hidden">
                          <ul className="max-h-52 overflow-auto py-1">
                               {availableUsers.map((user) => {
                                    const selected = isSelected(user.id);
@@ -150,14 +150,14 @@ const AssigneesPicker = ({ assignees, availableUsers, canEdit, onAssigneesChange
                                    return (
                                         <li
                                              key={user.id}
-                                             className={`px-3 py-2 cursor-pointer flex items-center gap-2.5 transition-colors ${selected ? 'bg-slate-700/50' : 'hover:bg-slate-700/30'}`}
+                                             className={`px-3 py-2 cursor-pointer flex items-center gap-2.5 transition-colors ${selected ? 'bg-bg-active/50' : 'hover:bg-bg-hover/30'}`}
                                              onClick={() => toggleUser(user.id)}
                                         >
-                                             <div className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${selected ? 'bg-accent' : 'border border-slate-600'}`}>
-                                                  {selected && <FiCheck className="w-3 h-3 text-white" />}
+                                             <div className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${selected ? 'bg-accent' : 'border border-border-control'}`}>
+                                                  {selected && <FiCheck className="w-3 h-3 text-fg" />}
                                              </div>
                                              <Avatar src={image} alt={name} size={22} />
-                                             <span className={`text-sm truncate ${selected ? 'text-slate-200' : 'text-slate-400'}`}>{name}</span>
+                                             <span className={`text-sm truncate ${selected ? 'text-fg' : 'text-fg-muted'}`}>{name}</span>
                                         </li>
                                    );
                               })}
@@ -255,12 +255,12 @@ const DateField = ({ value, onChange, min }: { value: string; onChange: (v: stri
                                    onClick={() => setOpen((p) => !p)}
                                    className="inline-flex items-center gap-1 py-0.5 text-sm transition cursor-pointer group/date"
                               >
-                                   <span className="text-slate-300 text-xs group-hover/date:text-white transition">{formatDisplayDate(value)}</span>
-                                   <span className="hidden md:inline text-slate-500 text-sm opacity-0 group-hover/date:opacity-100 transition">&#8250;</span>
+                                   <span className="text-fg-muted text-xs group-hover/date:text-fg transition">{formatDisplayDate(value)}</span>
+                                   <span className="hidden md:inline text-fg-subtle text-sm opacity-0 group-hover/date:opacity-100 transition">&#8250;</span>
                               </button>
                               <button
                                    onClick={() => onChange('')}
-                                   className="hidden md:block absolute -right-5 top-0.5 opacity-0 group-hover:opacity-100 text-slate-600 hover:text-slate-400 transition p-0.5"
+                                   className="hidden md:block absolute -right-5 top-0.5 opacity-0 group-hover:opacity-100 text-fg-subtle hover:text-fg-muted transition p-0.5"
                               >
                                    <FiX className="w-3 h-3" />
                               </button>
@@ -268,7 +268,7 @@ const DateField = ({ value, onChange, min }: { value: string; onChange: (v: stri
                     ) : (
                          <button
                               onClick={() => setOpen((p) => !p)}
-                              className="inline-flex items-center gap-1.5 py-0.5 text-xs text-slate-500 hover:text-slate-300 transition cursor-pointer"
+                              className="inline-flex items-center gap-1.5 py-0.5 text-xs text-fg-subtle hover:text-fg-muted transition cursor-pointer"
                          >
                               <FiCalendar className="w-3 h-3" />
                               <span>Ustaw</span>
@@ -277,16 +277,16 @@ const DateField = ({ value, onChange, min }: { value: string; onChange: (v: stri
                </div>
 
                {open && (
-                    <div className="absolute right-0 md:left-0 md:right-auto mt-1 bg-slate-800 border border-slate-700 rounded-lg shadow-xl shadow-black/40 z-[200] p-3 w-[250px]">
+                    <div className="absolute right-0 md:left-0 md:right-auto mt-1 bg-bg-raised border border-border rounded-lg shadow-xl shadow-black/40 z-[200] p-3 w-[250px]">
                          {/* Month/Year header */}
                          <div className="flex items-center justify-between mb-3">
-                              <button onClick={prevMonth} className="p-1 rounded hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition">
+                              <button onClick={prevMonth} className="p-1 rounded hover:bg-bg-hover text-fg-muted hover:text-fg transition">
                                    <FiChevronLeft className="w-4 h-4" />
                               </button>
-                              <span className="text-xs font-medium text-slate-200">
+                              <span className="text-xs font-medium text-fg">
                                    {MONTHS_PL[viewMonth]} {viewYear}
                               </span>
-                              <button onClick={nextMonth} className="p-1 rounded hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition">
+                              <button onClick={nextMonth} className="p-1 rounded hover:bg-bg-hover text-fg-muted hover:text-fg transition">
                                    <FiChevronRight className="w-4 h-4" />
                               </button>
                          </div>
@@ -294,7 +294,7 @@ const DateField = ({ value, onChange, min }: { value: string; onChange: (v: stri
                          {/* Day headers */}
                          <div className="grid grid-cols-7 gap-0 mb-1">
                               {DAYS_PL.map((d) => (
-                                   <div key={d} className="text-center text-[10px] font-medium text-slate-500 py-1">{d}</div>
+                                   <div key={d} className="text-center text-[10px] font-medium text-fg-subtle py-1">{d}</div>
                               ))}
                          </div>
 
@@ -310,10 +310,10 @@ const DateField = ({ value, onChange, min }: { value: string; onChange: (v: stri
                                                        isSelected(day)
                                                             ? 'bg-accent text-accent-fg font-semibold'
                                                             : isToday(day)
-                                                            ? 'bg-slate-700 text-white'
+                                                            ? 'bg-bg-active text-fg'
                                                             : isDisabled(day)
-                                                            ? 'text-slate-700 cursor-not-allowed'
-                                                            : 'text-slate-300 hover:bg-slate-700 cursor-pointer'
+                                                            ? 'text-fg-subtle cursor-not-allowed'
+                                                            : 'text-fg-muted hover:bg-bg-hover cursor-pointer'
                                                   }`}
                                              >
                                                   {day}
@@ -338,7 +338,7 @@ const DateField = ({ value, onChange, min }: { value: string; onChange: (v: stri
                          {value && (
                               <button
                                    onClick={() => { onChange(''); setOpen(false); }}
-                                   className="w-full text-[10px] text-red-400/70 hover:text-red-400 transition py-1"
+                                   className="w-full text-[10px] text-danger/70 hover:text-danger transition py-1"
                               >
                                    Usuń termin
                               </button>
@@ -404,14 +404,14 @@ const StatusPicker = ({ columns, value, onChange, completed, onCompletionToggle 
                     <div className="flex items-center rounded-md overflow-hidden" style={{ backgroundColor: currentColor }}>
                          <button
                               onClick={() => setOpen((p) => !p)}
-                              className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white hover:brightness-110 transition cursor-pointer"
+                              className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-fg hover:brightness-110 transition cursor-pointer"
                          >
                               {current?.title || '—'}
                          </button>
                          {nextColumn && !completed && (
                               <button
                                    onClick={() => onChange(nextColumn.id)}
-                                   className="px-1.5 py-1 border-l border-white/20 text-white/70 hover:text-white hover:brightness-110 transition cursor-pointer"
+                                   className="px-1.5 py-1 border-l border-white/20 text-fg/70 hover:text-fg hover:brightness-110 transition cursor-pointer"
                                    title={nextColumn.title}
                               >
                                    <FiChevronRight className="w-3 h-3" />
@@ -426,7 +426,7 @@ const StatusPicker = ({ columns, value, onChange, completed, onCompletionToggle 
                               className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition cursor-pointer ${
                                    completed
                                         ? 'bg-accent text-accent-fg'
-                                        : 'bg-slate-800 border border-slate-700 text-slate-700 hover:border-slate-500 hover:text-slate-400'
+                                        : 'bg-bg-raised border border-border text-fg-subtle hover:border-border-control hover:text-fg-muted'
                               }`}
                          >
                               <FiCheck className="w-3 h-3" />
@@ -436,7 +436,7 @@ const StatusPicker = ({ columns, value, onChange, completed, onCompletionToggle 
 
                {/* Dropdown */}
                {open && (
-                    <div className="absolute right-0 md:left-0 md:right-auto mt-2 min-w-[200px] bg-slate-800 border border-slate-700 rounded-lg shadow-xl shadow-black/30 z-50 overflow-hidden py-1">
+                    <div className="absolute right-0 md:left-0 md:right-auto mt-2 min-w-[200px] bg-bg-raised border border-border rounded-lg shadow-xl shadow-black/30 z-50 overflow-hidden py-1">
                          {columns.map((col, idx) => {
                               const color = getColColor(col, idx);
                               return (
@@ -444,7 +444,7 @@ const StatusPicker = ({ columns, value, onChange, completed, onCompletionToggle 
                                         key={col.id}
                                         onClick={() => { onChange(col.id); setOpen(false); }}
                                         className={`w-full px-3 py-2 flex items-center gap-2.5 text-sm transition-colors ${
-                                             col.id === value ? 'bg-slate-700/60 text-white' : 'text-slate-400 hover:bg-slate-700/30 hover:text-slate-200'
+                                             col.id === value ? 'bg-bg-active/60 text-fg' : 'text-fg-muted hover:bg-bg-hover/30 hover:text-fg'
                                         }`}
                                    >
                                         <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
@@ -509,16 +509,16 @@ const PriorityPicker = ({ selectedPriority, onChange }: { selectedPriority: stri
                     {current ? (
                          <>
                               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: current.color }} />
-                              <span className="text-slate-300 text-xs group-hover/pri:text-white transition">{getLabel(current)}</span>
-                              <span className="hidden md:inline text-slate-500 text-sm opacity-0 group-hover/pri:opacity-100 transition">&#8250;</span>
+                              <span className="text-fg-muted text-xs group-hover/pri:text-fg transition">{getLabel(current)}</span>
+                              <span className="hidden md:inline text-fg-subtle text-sm opacity-0 group-hover/pri:opacity-100 transition">&#8250;</span>
                          </>
                     ) : (
-                         <span className="text-slate-500 text-xs group-hover/pri:text-slate-200 transition">—</span>
+                         <span className="text-fg-subtle text-xs group-hover/pri:text-fg transition">—</span>
                     )}
                </button>
 
                {open && (
-                    <div className="absolute right-0 md:left-0 md:right-auto mt-1 min-w-[150px] bg-slate-800 border border-slate-700 rounded-lg shadow-xl shadow-black/30 z-50 overflow-hidden py-1">
+                    <div className="absolute right-0 md:left-0 md:right-auto mt-1 min-w-[150px] bg-bg-raised border border-border rounded-lg shadow-xl shadow-black/30 z-50 overflow-hidden py-1">
                          {priorities
                               .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
                               .map((p) => (
@@ -526,7 +526,7 @@ const PriorityPicker = ({ selectedPriority, onChange }: { selectedPriority: stri
                                    key={p.id}
                                    onClick={() => { onChange(p.id); setOpen(false); }}
                                    className={`w-full px-3 py-2 flex items-center gap-2.5 text-sm transition-colors ${
-                                        p.id === selectedPriority ? 'bg-slate-700/60 text-white' : 'text-slate-400 hover:bg-slate-700/30 hover:text-slate-200'
+                                        p.id === selectedPriority ? 'bg-bg-active/60 text-fg' : 'text-fg-muted hover:bg-bg-hover/30 hover:text-fg'
                                    }`}
                               >
                                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
@@ -549,27 +549,27 @@ const TaskMetadataSidebar = ({ task, columns, selectedAssignees = [], localColum
      const creatorDisplay = getDisplayData(task.creator);
 
      return (
-          <aside className="w-full md:w-72 lg:w-80 md:bg-slate-900 md:border-l border-slate-800 overflow-visible text-white shrink-0 md:sticky md:top-0 md:self-start">
+          <aside className="w-full md:w-72 lg:w-80 md:bg-bg-app md:border-l border-border-subtle overflow-visible text-fg shrink-0 md:sticky md:top-0 md:self-start">
                <div className="py-3 md:p-5 space-y-0 md:space-y-5">
 
                     {/* Mobile: compact rows / Desktop: stacked sections */}
 
                     {/* Status */}
-                    <div className="flex items-center justify-between md:block py-2 md:py-0 border-b border-slate-800/60 md:border-0">
-                         <p className="text-xs text-slate-400 md:mb-2 shrink-0">Status</p>
+                    <div className="flex items-center justify-between md:block py-2 md:py-0 border-b border-border-subtle/60 md:border-0">
+                         <p className="text-xs text-fg-muted md:mb-2 shrink-0">Status</p>
                          <div className="relative">
                               {onColumnChange ? (
                                    <StatusPicker columns={columns} value={localColumnId || ''} onChange={onColumnChange} completed={completed} onCompletionToggle={onCompletionToggle} />
                               ) : (
-                                   <p className="text-sm text-slate-200">{currentColumnTitle}</p>
+                                   <p className="text-sm text-fg">{currentColumnTitle}</p>
                               )}
                          </div>
                     </div>
 
                     {/* Priority */}
                     {onPriorityChange && (
-                         <div className="flex items-center justify-between md:block py-2 md:py-0 border-b border-slate-800/60 md:border-0">
-                              <p className="text-xs text-slate-400 md:mb-2 shrink-0">{t('listView.priority')}</p>
+                         <div className="flex items-center justify-between md:block py-2 md:py-0 border-b border-border-subtle/60 md:border-0">
+                              <p className="text-xs text-fg-muted md:mb-2 shrink-0">{t('listView.priority')}</p>
                               <div className="relative">
                                    <PriorityPicker selectedPriority={selectedPriority ?? null} onChange={onPriorityChange} />
                               </div>
@@ -577,7 +577,7 @@ const TaskMetadataSidebar = ({ task, columns, selectedAssignees = [], localColum
                     )}
 
                     {/* Assignees */}
-                    <div className="py-2 md:py-0 border-b border-slate-800/60 md:border-0">
+                    <div className="py-2 md:py-0 border-b border-border-subtle/60 md:border-0">
                          <AssigneesPicker
                               assignees={formAssignees || assignees}
                               availableUsers={availableUsers || []}
@@ -591,24 +591,24 @@ const TaskMetadataSidebar = ({ task, columns, selectedAssignees = [], localColum
                     {/* Dates */}
                     {onDateChange && (
                          <>
-                              <div className="flex items-center justify-between md:block py-2 md:py-0 border-b border-slate-800/60 md:border-0">
-                                   <p className="text-xs text-slate-400 md:mb-2 shrink-0">{t('taskDates.startDate')}</p>
+                              <div className="flex items-center justify-between md:block py-2 md:py-0 border-b border-border-subtle/60 md:border-0">
+                                   <p className="text-xs text-fg-muted md:mb-2 shrink-0">{t('taskDates.startDate')}</p>
                                    <DateField value={startDate || ''} onChange={(v) => onDateChange('start', v)} />
                               </div>
-                              <div className="flex items-center justify-between md:block py-2 md:py-0 border-b border-slate-800/60 md:border-0">
-                                   <p className="text-xs text-slate-400 md:mb-2 shrink-0">{t('taskDates.dueDate')}</p>
+                              <div className="flex items-center justify-between md:block py-2 md:py-0 border-b border-border-subtle/60 md:border-0">
+                                   <p className="text-xs text-fg-muted md:mb-2 shrink-0">{t('taskDates.dueDate')}</p>
                                    <DateField value={endDate || ''} onChange={(v) => onDateChange('end', v)} min={startDate || undefined} />
                               </div>
                          </>
                     )}
 
                     {/* Recurring */}
-                    <div className="flex items-center justify-between md:block py-2 md:py-0 border-b border-slate-800/60 md:border-0">
-                         <p className="text-xs text-slate-400 md:mb-2 shrink-0">Cykliczność</p>
+                    <div className="flex items-center justify-between md:block py-2 md:py-0 border-b border-border-subtle/60 md:border-0">
+                         <p className="text-xs text-fg-muted md:mb-2 shrink-0">Cykliczność</p>
                          <button
                               onClick={onRecurringModalOpen}
                               className={`inline-flex items-center gap-1.5 py-0.5 text-xs transition cursor-pointer ${
-                                   task.is_recurring ? 'text-accent-text hover:text-accent-text' : 'text-slate-500 hover:text-slate-300'
+                                   task.is_recurring ? 'text-accent-text hover:text-accent-text' : 'text-fg-subtle hover:text-fg-muted'
                               }`}
                          >
                               {task.is_recurring && task.recurrence_interval && task.recurrence_type ? (
@@ -624,8 +624,8 @@ const TaskMetadataSidebar = ({ task, columns, selectedAssignees = [], localColum
 
                     {/* Subtask parent link */}
                     {isSubtask && task.parent_id && onOpenTask && (
-                         <div className="flex items-center justify-between md:block py-2 md:py-0 border-b border-slate-800/60 md:border-0">
-                              <p className="text-xs text-slate-400 md:mb-2 shrink-0">{t('taskMeta.subtask')}</p>
+                         <div className="flex items-center justify-between md:block py-2 md:py-0 border-b border-border-subtle/60 md:border-0">
+                              <p className="text-xs text-fg-muted md:mb-2 shrink-0">{t('taskMeta.subtask')}</p>
                               <button onClick={() => onOpenTask(task.parent_id!)} className="text-xs text-accent-text hover:text-accent-text transition">
                                    {t('taskMeta.viewStory')} →
                               </button>

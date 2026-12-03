@@ -19,7 +19,7 @@ import Loader from '@/app/components/Loader';
 // ---------------------------------------------------------------------------
 
 const STAGE_DOT_COLORS: Record<CrmDealStage, string> = {
-  lead: 'bg-slate-500',
+  lead: 'bg-border-control',
   qualification: 'bg-blue-500',
   proposal: 'bg-amber-500',
   negotiation: 'bg-purple-500',
@@ -175,8 +175,8 @@ const CrmDashboard = () => {
   if (!deals || deals.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-24 gap-4">
-        <Inbox size={48} className="text-slate-600" />
-        <p className="text-slate-400 text-lg">Dodaj pierwszy deal w Pipeline</p>
+        <Inbox size={48} className="text-fg-subtle" />
+        <p className="text-fg-muted text-lg">Dodaj pierwszy deal w Pipeline</p>
       </div>
     );
   }
@@ -189,13 +189,13 @@ const CrmDashboard = () => {
     <div className="flex flex-col gap-6">
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1.5 text-slate-500">
+        <div className="flex items-center gap-1.5 text-fg-subtle">
           <Filter size={14} />
           <span className="text-xs font-medium uppercase tracking-wide">Filtry</span>
         </div>
 
         {/* Period pills */}
-        <div className="flex items-center gap-1 bg-slate-800/60 rounded-lg p-0.5">
+        <div className="flex items-center gap-1 bg-bg-raised/60 rounded-lg p-0.5">
           {PERIOD_OPTIONS.map((opt) => (
             <button
               key={opt.value}
@@ -203,7 +203,7 @@ const CrmDashboard = () => {
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer ${
                 period === opt.value
                   ? 'bg-accent/20 text-accent-text'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                  : 'text-fg-muted hover:text-fg hover:bg-bg-hover/50'
               }`}
             >
               {opt.label}
@@ -215,7 +215,7 @@ const CrmDashboard = () => {
         <select
           value={source}
           onChange={(e) => setSource(e.target.value)}
-          className="bg-slate-800/60 border border-slate-700/50 text-sm text-slate-300 rounded-lg px-3 py-1.5 cursor-pointer focus:outline-none focus:border-accent/50"
+          className="bg-bg-raised/60 border border-border/50 text-sm text-fg-muted rounded-lg px-3 py-1.5 cursor-pointer focus:outline-none focus:border-accent/50"
         >
           <option value="all">Wszystkie źródła</option>
           {availableSources.map((s) => (
@@ -227,7 +227,7 @@ const CrmDashboard = () => {
         {hasActiveFilters && (
           <button
             onClick={() => { setPeriod('all'); setSource('all'); }}
-            className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
+            className="flex items-center gap-1 text-xs text-fg-subtle hover:text-fg-muted transition-colors cursor-pointer"
           >
             <X size={12} />
             Wyczyść
@@ -236,7 +236,7 @@ const CrmDashboard = () => {
 
         {/* Active filter count */}
         {hasActiveFilters && (
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-fg-subtle">
             {filteredDeals.length} z {deals.length} dealów
           </span>
         )}
@@ -248,15 +248,15 @@ const CrmDashboard = () => {
       {/* Two-column layout */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Recent Activities */}
-        <div className="bg-slate-800 rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wide mb-4">
+        <div className="bg-bg-raised rounded-xl p-5">
+          <h3 className="text-sm font-semibold text-fg-muted uppercase tracking-wide mb-4">
             {t('crm.activities')}
           </h3>
 
           {activitiesLoading ? (
             <Loader />
           ) : recentActivities.length === 0 ? (
-            <p className="text-slate-500 text-sm py-4">{t('crm.noActivities')}</p>
+            <p className="text-fg-subtle text-sm py-4">{t('crm.noActivities')}</p>
           ) : (
             <div className="flex flex-col gap-3">
               {recentActivities.map((activity) => {
@@ -268,20 +268,20 @@ const CrmDashboard = () => {
                 return (
                   <div
                     key={activity.id}
-                    className="flex items-start gap-3 py-2 border-b border-slate-700/50 last:border-b-0"
+                    className="flex items-start gap-3 py-2 border-b border-border/50 last:border-b-0"
                   >
-                    <div className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center">
-                      <Icon size={14} className="text-slate-400" />
+                    <div className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-bg-active flex items-center justify-center">
+                      <Icon size={14} className="text-fg-muted" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm text-slate-200 truncate">
+                      <p className="text-sm text-fg truncate">
                         {activity.subject ?? t(`crm.activityTypes.${activity.type}`)}
                       </p>
                       <div className="flex items-center gap-2 mt-0.5">
                         {companyName && (
-                          <span className="text-xs text-slate-500 truncate">{companyName}</span>
+                          <span className="text-xs text-fg-subtle truncate">{companyName}</span>
                         )}
-                        <span className="text-xs text-slate-600">{formatDate(activity.date)}</span>
+                        <span className="text-xs text-fg-subtle">{formatDate(activity.date)}</span>
                       </div>
                     </div>
                   </div>
@@ -292,8 +292,8 @@ const CrmDashboard = () => {
         </div>
 
         {/* Stage Breakdown */}
-        <div className="bg-slate-800 rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wide mb-4">
+        <div className="bg-bg-raised rounded-xl p-5">
+          <h3 className="text-sm font-semibold text-fg-muted uppercase tracking-wide mb-4">
             {t('crm.stage')}
           </h3>
 
@@ -301,16 +301,16 @@ const CrmDashboard = () => {
             {stageBreakdown.map((row) => (
               <div
                 key={row.stage}
-                className="flex items-center gap-3 py-2 border-b border-slate-700/50 last:border-b-0"
+                className="flex items-center gap-3 py-2 border-b border-border/50 last:border-b-0"
               >
                 <span
                   className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${STAGE_DOT_COLORS[row.stage]}`}
                 />
-                <span className="text-sm text-slate-300 flex-1">{row.label}</span>
-                <span className="text-sm font-medium text-slate-400 tabular-nums w-8 text-right">
+                <span className="text-sm text-fg-muted flex-1">{row.label}</span>
+                <span className="text-sm font-medium text-fg-muted tabular-nums w-8 text-right">
                   {row.count}
                 </span>
-                <span className="text-sm font-medium text-slate-200 tabular-nums min-w-[100px] text-right">
+                <span className="text-sm font-medium text-fg tabular-nums min-w-[100px] text-right">
                   {formatValue(row.valuePln)} PLN
                 </span>
               </div>

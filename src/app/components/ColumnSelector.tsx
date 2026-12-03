@@ -42,8 +42,8 @@ const ColumnSelector = ({ columns, value, onChange, label, disabled = false }: C
      if (disabled || !Array.isArray(columns) || columns.length === 0) {
           return (
                <div className="relative w-full">
-                    {label && <span className="block text-sm font-medium text-slate-300 mb-2">{label}</span>}
-                    <div className="w-full px-3 py-2.5 min-h-[46px] bg-slate-700/50 border border-slate-600/50 rounded-lg text-slate-500 text-sm flex items-center">
+                    {label && <span className="block text-sm font-medium text-fg-muted mb-2">{label}</span>}
+                    <div className="w-full px-3 py-2.5 min-h-[46px] bg-bg-active/50 border border-border-control/50 rounded-lg text-fg-subtle text-sm flex items-center">
                          {columns.length === 0 ? t('column.noColumns') : t('common.disabled')}
                     </div>
                </div>
@@ -54,23 +54,23 @@ const ColumnSelector = ({ columns, value, onChange, label, disabled = false }: C
 
      return (
           <div ref={ref} className="relative w-full">
-               {label && <span className="block text-sm font-medium text-slate-300 mb-2">{label}</span>}
+               {label && <span className="block text-sm font-medium text-fg-muted mb-2">{label}</span>}
                <button
                     type="button"
                     className={`
                          w-full flex items-center justify-between px-3 py-2 min-h-[46px]
-                         bg-slate-700/50 border rounded-lg text-slate-200
+                         bg-bg-active/50 border rounded-lg text-fg
                          transition-all duration-200
-                         ${open ? 'border-accent/50 ring-2 ring-accent/50 bg-slate-700/70' : 'border-slate-600/50 hover:border-slate-500'}
+                         ${open ? 'border-accent/50 ring-2 ring-accent/50 bg-bg-active/70' : 'border-border-control/50 hover:border-border-control'}
                     `}
                     onClick={() => setOpen((v) => !v)}
                >
                     <span className="flex items-center gap-2.5 min-w-0">
-                         <FiColumns className="w-4 h-4 text-slate-400" />
+                         <FiColumns className="w-4 h-4 text-fg-muted" />
                          <span className="truncate text-sm font-medium">{selected.title}</span>
                     </span>
                     <motion.div animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }} className="ml-2 shrink-0">
-                         <FiChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                         <FiChevronDown className="w-3.5 h-3.5 text-fg-muted" />
                     </motion.div>
                </button>
                <AnimatePresence>
@@ -80,7 +80,7 @@ const ColumnSelector = ({ columns, value, onChange, label, disabled = false }: C
                               animate={{ opacity: 1, y: 0, scale: 1 }}
                               exit={{ opacity: 0, y: -5, scale: 0.98 }}
                               transition={{ duration: 0.15 }}
-                              className="absolute left-0 right-0 mt-2 z-50 rounded-xl bg-slate-800 backdrop-blur-xl border border-slate-700/50 shadow-2xl shadow-black/40 py-1 overflow-auto thin-scrollbar"
+                              className="absolute left-0 right-0 mt-2 z-50 rounded-xl bg-bg-raised backdrop-blur-xl border border-border/50 shadow-2xl shadow-black/40 py-1 overflow-auto thin-scrollbar"
                               role="listbox"
                               style={{ maxHeight: '15rem' }}
                          >
@@ -93,7 +93,7 @@ const ColumnSelector = ({ columns, value, onChange, label, disabled = false }: C
                                                   className={`
                                                        w-full flex items-center px-3 py-2.5 text-left gap-2.5
                                                        transition-all duration-150
-                                                       ${isSelected ? 'bg-accent/15' : 'hover:bg-slate-700/50'}
+                                                       ${isSelected ? 'bg-accent/15' : 'hover:bg-bg-hover/50'}
                                                   `}
                                                   onClick={() => {
                                                        onChange(col.id);
@@ -102,8 +102,8 @@ const ColumnSelector = ({ columns, value, onChange, label, disabled = false }: C
                                                   role="option"
                                                   aria-selected={isSelected}
                                              >
-                                                  <FiColumns className={`w-4 h-4 ${isSelected ? 'text-accent-text' : 'text-slate-400'}`} />
-                                                  <span className={`flex-1 truncate text-sm font-medium ${isSelected ? 'text-white' : 'text-slate-300'}`}>
+                                                  <FiColumns className={`w-4 h-4 ${isSelected ? 'text-accent-text' : 'text-fg-muted'}`} />
+                                                  <span className={`flex-1 truncate text-sm font-medium ${isSelected ? 'text-fg' : 'text-fg-muted'}`}>
                                                        {col.title}
                                                   </span>
                                                   {isSelected && <FiCheck className="w-4 h-4 text-accent-text stroke-[3]" />}

@@ -27,7 +27,7 @@ const SubtaskItem = ({ subtask, onToggleComplete, onDelete, onOpen, isDragging =
                animate={{ opacity: 1, y: 0 }}
                exit={{ opacity: 0, height: 0 }}
                className={`group flex items-center gap-2 py-1.5 cursor-pointer transition ${
-                    isDragging ? 'bg-slate-800 rounded-lg px-2 shadow-lg' : ''
+                    isDragging ? 'bg-bg-raised rounded-lg px-2 shadow-lg' : ''
                }`}
                onClick={() => onOpen?.(subtask.id)}
           >
@@ -36,7 +36,7 @@ const SubtaskItem = ({ subtask, onToggleComplete, onDelete, onOpen, isDragging =
                     {...dragHandleProps}
                     className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing"
                >
-                    <FaGripVertical className="w-3 h-3 text-slate-600" />
+                    <FaGripVertical className="w-3 h-3 text-fg-subtle" />
                </div>
 
                {/* Checkbox */}
@@ -45,15 +45,15 @@ const SubtaskItem = ({ subtask, onToggleComplete, onDelete, onOpen, isDragging =
                     className={`shrink-0 w-4 h-4 rounded border flex items-center justify-center transition ${
                          subtask.completed
                               ? 'bg-accent border-accent'
-                              : 'border-slate-600 hover:border-slate-400'
+                              : 'border-border-control hover:border-border-control'
                     }`}
                >
-                    {subtask.completed && <FiCheck className="w-2.5 h-2.5 text-white" />}
+                    {subtask.completed && <FiCheck className="w-2.5 h-2.5 text-fg" />}
                </button>
 
                {/* Title */}
                <span className={`flex-1 text-sm truncate transition ${
-                    subtask.completed ? 'line-through text-slate-500' : 'text-slate-300 group-hover:text-slate-100'
+                    subtask.completed ? 'line-through text-fg-subtle' : 'text-fg-muted group-hover:text-fg'
                }`}>
                     {subtask.title}
                </span>
@@ -72,7 +72,7 @@ const SubtaskItem = ({ subtask, onToggleComplete, onDelete, onOpen, isDragging =
                {/* Delete */}
                <button
                     onClick={(e) => { e.stopPropagation(); onDelete(subtask.id); }}
-                    className="shrink-0 opacity-0 group-hover:opacity-100 text-slate-600 hover:text-red-400 transition p-0.5"
+                    className="shrink-0 opacity-0 group-hover:opacity-100 text-fg-subtle hover:text-danger transition p-0.5"
                >
                     <FiTrash2 className="w-3 h-3" />
                </button>

@@ -31,9 +31,9 @@ const DocsLayout = ({ children, activePageId }: DocsLayoutProps) => {
   const hasActivePage = !!activePageId;
 
   return (
-    <div className={`min-h-screen bg-slate-900 flex`}>
+    <div className={`min-h-screen bg-bg-app flex`}>
       {/* Desktop: sidebar always visible */}
-      <div className="hidden md:block w-64 shrink-0 border-r border-slate-800/80 bg-slate-900 overflow-y-auto h-[calc(100vh-var(--spacing-topbar))] sticky top-topbar">
+      <div className="hidden md:block w-64 shrink-0 border-r border-border-subtle/80 bg-bg-app overflow-y-auto h-[calc(100vh-var(--spacing-topbar))] sticky top-topbar">
         <PageTree activePageId={activePageId} userId={currentUser?.id} />
       </div>
 
@@ -42,27 +42,27 @@ const DocsLayout = ({ children, activePageId }: DocsLayoutProps) => {
         {hasActivePage ? (
           <>
             {/* Back button to page list */}
-            <div className="bg-slate-900 border-b border-slate-800/50 px-3 py-2 mt-3">
+            <div className="bg-bg-app border-b border-border-subtle/50 px-3 py-2 mt-3">
               <button
                 onClick={() => router.push('/docs')}
-                className="flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors"
+                className="flex items-center gap-2 text-sm text-fg-muted hover:text-fg transition-colors"
               >
                 <ArrowLeft size={16} />
                 Dokumenty
               </button>
             </div>
-            <div className="bg-[#0a0f1a]">{children}</div>
+            <div className="bg-bg-app">{children}</div>
           </>
         ) : (
           /* Full screen page tree on mobile */
-          <div className="bg-slate-900 min-h-[calc(100vh-2.75rem)]">
+          <div className="bg-bg-app min-h-[calc(100vh-2.75rem)]">
             <PageTree activePageId={activePageId} userId={currentUser?.id} />
           </div>
         )}
       </div>
 
       {/* Desktop: content */}
-      <div className="hidden md:block flex-1 min-w-0 overflow-y-auto bg-[#0a0f1a]">
+      <div className="hidden md:block flex-1 min-w-0 overflow-y-auto bg-bg-app">
         {children}
       </div>
     </div>

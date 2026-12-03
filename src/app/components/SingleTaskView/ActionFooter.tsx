@@ -40,9 +40,9 @@ const ActionFooter = ({ isNewTask, hasUnsavedChanges, isSaving, onSave, onClose,
                {/* Footer Container */}
                <div className="relative">
                     {/* Gradient separator */}
-                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-slate-600/50 to-transparent" />
+                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-bg-raised/50 to-transparent" />
 
-                    <div className="bg-gradient-to-t from-slate-900/50 to-slate-800/30 backdrop-blur-sm px-3 py-2.5 md:px-6 md:py-4">
+                    <div className="bg-gradient-to-t from-bg-app/50 to-bg-surface/30 backdrop-blur-sm px-3 py-2.5 md:px-6 md:py-4">
                          <div className="flex items-center justify-between gap-2 md:gap-4">
                               {/* Left side: Delete button */}
                               <div className="flex items-center">
@@ -53,7 +53,7 @@ const ActionFooter = ({ isNewTask, hasUnsavedChanges, isSaving, onSave, onClose,
                                              onClick={handleDeleteClick}
                                              disabled={isSaving}
                                              className="flex items-center gap-1.5 md:gap-2 px-2.5 py-2 md:px-4 md:py-2.5 rounded-lg text-sm font-medium
-                                                       text-red-400 bg-red-500/10 border border-red-500/20
+                                                       text-danger bg-red-500/10 border border-red-500/20
                                                        hover:bg-red-500/20 hover:border-red-500/30
                                                        disabled:opacity-50 disabled:cursor-not-allowed
                                                        transition-all duration-200"
@@ -72,8 +72,8 @@ const ActionFooter = ({ isNewTask, hasUnsavedChanges, isSaving, onSave, onClose,
                                         onClick={handleCloseClick}
                                         disabled={isSaving}
                                         className="flex items-center gap-1.5 md:gap-2 px-3 py-2 md:px-4 md:py-2.5 rounded-lg text-sm font-medium
-                                                  text-slate-300 bg-slate-700/50 border border-slate-600/50
-                                                  hover:bg-slate-700 hover:border-slate-500
+                                                  text-fg-muted bg-bg-active/50 border border-border-control/50
+                                                  hover:bg-bg-hover hover:border-border-control
                                                   disabled:opacity-50 disabled:cursor-not-allowed
                                                   transition-all duration-200"
                                    >
@@ -91,8 +91,8 @@ const ActionFooter = ({ isNewTask, hasUnsavedChanges, isSaving, onSave, onClose,
                                              transition-all duration-200 shadow-lg
                                              ${
                                                   canSave && !isSaving
-                                                       ? 'bg-gradient-to-r from-accent to-accent hover:from-accent hover:to-accent text-white shadow-accent/25 border border-accent/30'
-                                                       : 'bg-slate-700 text-slate-400 cursor-not-allowed border border-slate-600'
+                                                       ? 'bg-gradient-to-r from-accent to-accent hover:from-accent hover:to-accent text-fg shadow-accent/25 border border-accent/30'
+                                                       : 'bg-bg-active text-fg-muted cursor-not-allowed border border-border-control'
                                              }
                                         `}
                                    >

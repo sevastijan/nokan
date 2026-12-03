@@ -74,7 +74,7 @@ const ActivityForm = ({ isOpen, onClose, companyId, dealId, contactId }: Activit
   };
 
   const inputClasses =
-    'w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder-slate-500 transition-colors';
+    'w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors';
 
   return (
     <Transition show={isOpen} as={Fragment}>
@@ -101,15 +101,15 @@ const ActivityForm = ({ isOpen, onClose, companyId, dealId, contactId }: Activit
             leaveFrom="opacity-100 scale-100"
             leaveTo="opacity-0 scale-95"
           >
-            <DialogPanel className="bg-slate-900/95 border border-slate-700/50 rounded-xl p-6 w-full max-w-lg shadow-2xl">
+            <DialogPanel className="bg-bg-app/95 border border-border/50 rounded-xl p-6 w-full max-w-lg shadow-2xl">
               {/* Header */}
               <div className="flex items-center justify-between mb-5">
-                <DialogTitle className="text-xl font-semibold text-white">
+                <DialogTitle className="text-xl font-semibold text-fg">
                   {t('crm.newActivity')}
                 </DialogTitle>
                 <button
                   onClick={onClose}
-                  className="text-slate-400 hover:text-white transition-colors"
+                  className="text-fg-muted hover:text-fg transition-colors"
                 >
                   <X size={20} />
                 </button>
@@ -118,7 +118,7 @@ const ActivityForm = ({ isOpen, onClose, companyId, dealId, contactId }: Activit
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Type */}
                 <div>
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                     {t('crm.activityType')}
                   </label>
                   <select
@@ -136,8 +136,8 @@ const ActivityForm = ({ isOpen, onClose, companyId, dealId, contactId }: Activit
 
                 {/* Subject */}
                 <div>
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
-                    {t('crm.subject')} <span className="text-red-400">*</span>
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
+                    {t('crm.subject')} <span className="text-danger">*</span>
                   </label>
                   <input
                     type="text"
@@ -151,7 +151,7 @@ const ActivityForm = ({ isOpen, onClose, companyId, dealId, contactId }: Activit
 
                 {/* Body */}
                 <div>
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                     {t('crm.body')}
                   </label>
                   <textarea
@@ -165,7 +165,7 @@ const ActivityForm = ({ isOpen, onClose, companyId, dealId, contactId }: Activit
 
                 {/* Date */}
                 <div>
-                  <label className="block text-sm font-medium mb-1.5 text-slate-300">
+                  <label className="block text-sm font-medium mb-1.5 text-fg-muted">
                     {t('crm.date')}
                   </label>
                   <input
@@ -181,7 +181,7 @@ const ActivityForm = ({ isOpen, onClose, companyId, dealId, contactId }: Activit
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700 border border-slate-700/50 transition-colors"
+                    className="px-4 py-2 bg-bg-raised text-fg rounded-lg hover:bg-bg-hover border border-border/50 transition-colors"
                   >
                     {t('common.cancel')}
                   </button>

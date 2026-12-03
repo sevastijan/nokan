@@ -96,7 +96,7 @@ const DroppableColumn = ({ stage, isOver, children }: DroppableColumnProps) => {
       ref={setNodeRef}
       data-stage={stage}
       className={`flex-1 p-2 space-y-2 transition-colors min-h-[120px] ${
-        isOver ? 'bg-slate-700/20' : 'bg-transparent'
+        isOver ? 'bg-bg-active/20' : 'bg-transparent'
       }`}
     >
       {children}
@@ -281,21 +281,21 @@ const PipelineBoard = () => {
             return (
               <div
                 key={stage}
-                className="flex-shrink-0 w-[280px] flex flex-col border border-slate-700/50 rounded-lg overflow-hidden"
+                className="flex-shrink-0 w-[280px] flex flex-col border border-border/50 rounded-lg overflow-hidden"
               >
                 {/* Column header */}
-                <div className="flex items-center gap-2 px-3 py-3 bg-slate-800/60 border-b border-slate-700/50">
+                <div className="flex items-center gap-2 px-3 py-3 bg-bg-raised/60 border-b border-border/50">
                   <div
                     className="w-3 h-3 rounded-full shrink-0"
                     style={{ backgroundColor: STAGE_HEADER_COLORS[stage] }}
                   />
-                  <span className="text-sm font-semibold text-white">
+                  <span className="text-sm font-semibold text-fg">
                     {STAGE_LABELS[stage]}
                   </span>
-                  <span className="text-xs font-medium text-slate-400 bg-slate-700/50 px-1.5 py-0.5 rounded">
+                  <span className="text-xs font-medium text-fg-muted bg-bg-active/50 px-1.5 py-0.5 rounded">
                     {stageDeals.length}
                   </span>
-                  <span className="ml-auto text-xs text-slate-500">
+                  <span className="ml-auto text-xs text-fg-subtle">
                     {formatValue(stageTotals[stage])} PLN
                   </span>
                 </div>
@@ -308,7 +308,7 @@ const PipelineBoard = () => {
                 >
                   <DroppableColumn stage={stage} isOver={isOver}>
                     {stageDeals.length === 0 && !isOver && (
-                      <div className="flex items-center justify-center h-20 text-xs text-slate-500">
+                      <div className="flex items-center justify-center h-20 text-xs text-fg-subtle">
                         {t('crm.noDeals')}
                       </div>
                     )}
@@ -319,7 +319,7 @@ const PipelineBoard = () => {
 
                     {/* Drop indicator when dragging over empty column */}
                     {isOver && stageDeals.length === 0 && (
-                      <div className="h-16 rounded-lg border-2 border-dashed border-slate-600/50" />
+                      <div className="h-16 rounded-lg border-2 border-dashed border-border-control/50" />
                     )}
                   </DroppableColumn>
                 </SortableContext>

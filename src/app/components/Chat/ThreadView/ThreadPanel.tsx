@@ -59,17 +59,17 @@ const ThreadPanel = () => {
 	return (
 		<div className="flex flex-col h-full">
 			{/* Header */}
-			<div className="flex items-center gap-3 px-4 py-3 border-b border-slate-800/80">
+			<div className="flex items-center gap-3 px-4 py-3 border-b border-border-subtle/80">
 				<button
 					onClick={closeThread}
-					className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer"
+					className="p-1.5 rounded-lg text-fg-muted hover:text-fg hover:bg-bg-hover/60 transition cursor-pointer"
 				>
 					<ArrowLeft className="w-4 h-4" />
 				</button>
 				<div className="flex items-center gap-2">
 					<MessageSquare className="w-4 h-4 text-accent-text" />
-					<h3 className="text-sm font-semibold text-white">{t('chat.thread')}</h3>
-					<span className="text-xs text-slate-500">
+					<h3 className="text-sm font-semibold text-fg">{t('chat.thread')}</h3>
+					<span className="text-xs text-fg-subtle">
 						{threadMessages.length} {t('chat.reply', { count: threadMessages.length })}
 					</span>
 				</div>
@@ -77,7 +77,7 @@ const ThreadPanel = () => {
 
 			{/* Parent message */}
 			{parentMessage && (
-				<div className="px-4 py-3 border-b border-slate-800/50 bg-slate-800/20">
+				<div className="px-4 py-3 border-b border-border-subtle/50 bg-bg-raised/20">
 					<MessageItem
 						message={parentMessage}
 						currentUserId={currentUser?.id ?? ''}
@@ -96,9 +96,9 @@ const ThreadPanel = () => {
 					</div>
 				) : threadMessages.length === 0 ? (
 					<div className="flex flex-col items-center justify-center h-full text-center">
-						<MessageSquare className="w-8 h-8 text-slate-600 mb-2" />
-						<p className="text-sm text-slate-500">{t('chat.noReplies')}</p>
-						<p className="text-xs text-slate-600 mt-1">{t('chat.startDiscussion')}</p>
+						<MessageSquare className="w-8 h-8 text-fg-subtle mb-2" />
+						<p className="text-sm text-fg-subtle">{t('chat.noReplies')}</p>
+						<p className="text-xs text-fg-subtle mt-1">{t('chat.startDiscussion')}</p>
 					</div>
 				) : (
 					<MessageList messages={threadMessages} currentUserId={currentUser?.id ?? ''} isThread onMessageUpdate={broadcastMessageUpdate} onReactionUpdate={broadcastReactionUpdate} />

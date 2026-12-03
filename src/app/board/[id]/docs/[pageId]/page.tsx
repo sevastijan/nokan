@@ -24,7 +24,7 @@ export default function BoardDocPage() {
   if (!page) {
     return (
       <BoardDocsLayout boardId={id}>
-        <div className="p-8 text-slate-400">Strona nie znaleziona</div>
+        <div className="p-8 text-fg-muted">Strona nie znaleziona</div>
       </BoardDocsLayout>
     );
   }

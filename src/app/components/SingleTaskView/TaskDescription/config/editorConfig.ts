@@ -8,14 +8,14 @@ import { MentionNode } from '../nodes/MentionNode';
 export const editorConfig = {
      namespace: 'TaskDescriptionEditor',
      theme: {
-          root: 'border-none focus:outline-none overflow-y-auto text-slate-200 text-sm',
+          root: 'border-none focus:outline-none overflow-y-auto text-fg text-sm',
           link: 'text-accent-text hover:text-accent-text underline cursor-pointer',
           text: {
                bold: 'font-bold',
                italic: 'italic',
                underline: 'underline',
                strikethrough: 'line-through',
-               code: 'bg-slate-700 px-1 py-0.5 rounded font-mono text-sm',
+               code: 'bg-bg-active px-1 py-0.5 rounded font-mono text-sm',
           },
           paragraph: 'mb-2',
           heading: {
@@ -28,8 +28,8 @@ export const editorConfig = {
                ol: 'list-decimal ml-6 mb-2',
                listitem: 'mb-1',
           },
-          quote: 'border-l-4 border-slate-600 pl-4 italic my-3 text-slate-300',
-          code: 'bg-slate-800 p-3 rounded-lg font-mono text-sm mb-3 block overflow-x-auto',
+          quote: 'border-l-4 border-border-control pl-4 italic my-3 text-fg-muted',
+          code: 'bg-bg-raised p-3 rounded-lg font-mono text-sm mb-3 block overflow-x-auto',
      },
      onError: (error: Error) => {
           console.error('Lexical Error:', error);

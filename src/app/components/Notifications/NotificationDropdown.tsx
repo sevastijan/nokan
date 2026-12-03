@@ -53,10 +53,10 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
 
      return (
           <Menu as="div" className="relative">
-               <MenuButton className="relative p-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700/50 transition-all cursor-pointer">
+               <MenuButton className="relative p-2.5 rounded-xl text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition-all cursor-pointer">
                     <Bell className="w-4 h-4" />
                     {unreadCount > 0 && (
-                         <span className="absolute -top-1 -right-1 bg-rose-500/90 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center text-[10px] font-bold shadow-lg">
+                         <span className="absolute -top-1 -right-1 bg-rose-500/90 text-fg text-xs rounded-full w-5 h-5 flex items-center justify-center text-[10px] font-bold shadow-lg">
                               {unreadCount}
                          </span>
                     )}
@@ -71,22 +71,22 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                     leaveFrom="opacity-100 scale-100 translate-y-0"
                     leaveTo="opacity-0 scale-95 translate-y-1"
                >
-                    <MenuItems className="absolute right-0 md:left-0 md:right-auto z-30 mt-3 w-96 max-w-[calc(100vw-2rem)] bg-slate-900 border border-slate-700/80 rounded-xl shadow-2xl overflow-hidden">
+                    <MenuItems className="absolute right-0 md:left-0 md:right-auto z-30 mt-3 w-96 max-w-[calc(100vw-2rem)] bg-bg-app border border-border/80 rounded-xl shadow-2xl overflow-hidden">
                          {/* Header */}
-                         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-700/60">
-                              <span className="font-semibold text-white text-sm">{t('notifications.title')}</span>
+                         <div className="flex items-center justify-between px-4 py-3 border-b border-border/60">
+                              <span className="font-semibold text-fg text-sm">{t('notifications.title')}</span>
                               <div className="flex items-center gap-2">
                                    {unreadCount > 0 && (
                                         <button
                                              onClick={onMarkAllRead}
-                                             className="text-xs text-emerald-400 hover:text-emerald-300 flex items-center gap-1 cursor-pointer transition-colors"
+                                             className="text-xs text-accent-text hover:text-accent-text flex items-center gap-1 cursor-pointer transition-colors"
                                              title={t('notifications.markAll')}
                                         >
                                              <CheckCheck className="w-3.5 h-3.5" />
                                              <span>{t('notifications.markAll')}</span>
                                         </button>
                                    )}
-                                   <span className="w-px h-3.5 bg-slate-700" />
+                                   <span className="w-px h-3.5 bg-bg-active" />
                                    <button
                                         onClick={() => setShowRead(!showRead)}
                                         className="text-xs text-accent-text hover:text-accent-text cursor-pointer transition-colors"
@@ -99,7 +99,7 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                          {/* Notification list */}
                          <div className="max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent">
                               {filteredNotifications.length === 0 ? (
-                                   <div className="flex flex-col items-center justify-center py-10 px-4 text-slate-500">
+                                   <div className="flex flex-col items-center justify-center py-10 px-4 text-fg-subtle">
                                         <BellOff className="w-8 h-8 mb-2 opacity-50" />
                                         <span className="text-sm">{showRead ? t('notifications.noNotifications') : t('notifications.noUnread')}</span>
                                    </div>
@@ -114,8 +114,8 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                                                        exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }}
                                                        transition={{ type: 'spring', stiffness: 400, damping: 30, delay: i * 0.04 }}
                                                        className={`group flex gap-3 px-4 py-3 ${
-                                                            n.read ? 'opacity-60' : 'bg-slate-800/40'
-                                                       } data-[focus]:bg-slate-800/60 hover:bg-slate-800/60 cursor-pointer transition-colors`}
+                                                            n.read ? 'opacity-60' : 'bg-bg-raised/40'
+                                                       } data-[focus]:bg-bg-hover/60 hover:bg-bg-hover/60 cursor-pointer transition-colors`}
                                                        onClick={() => {
                                                             if (n.board_id && n.task_id) {
                                                                  onNavigate(n.board_id, n.task_id);
@@ -130,19 +130,19 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                                                        {/* Content */}
                                                        <div className="flex-1 min-w-0">
                                                             <div className="flex items-center gap-2">
-                                                                 <span className="font-medium text-sm text-white truncate">
+                                                                 <span className="font-medium text-sm text-fg truncate">
                                                                       {notificationTypeLabels[n.type]?.icon}
                                                                       {notificationTypeLabels[n.type]?.label || n.type || t('notifications.title')}
                                                                  </span>
                                                                  {n.board_id && (
-                                                                      <span className="flex-shrink-0 bg-slate-700/30 px-1.5 py-0.5 rounded text-[11px] text-slate-400 border border-slate-600/30">
+                                                                      <span className="flex-shrink-0 bg-bg-active/30 px-1.5 py-0.5 rounded text-[11px] text-fg-muted border border-border-control/30">
                                                                            {getBoardName(n.board_id)}
                                                                       </span>
                                                                  )}
                                                                  {n.task_id && <ExternalLink className="flex-shrink-0 w-3 h-3 text-accent-text/70" />}
                                                             </div>
-                                                            <p className="text-xs text-slate-400 mt-0.5 break-words line-clamp-2">{n.message}</p>
-                                                            <span className="text-[10px] text-slate-500 mt-1 block">
+                                                            <p className="text-xs text-fg-muted mt-0.5 break-words line-clamp-2">{n.message}</p>
+                                                            <span className="text-[10px] text-fg-subtle mt-1 block">
                                                                  {new Date(n.created_at).toLocaleString()}
                                                             </span>
                                                        </div>
@@ -156,7 +156,7 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                                                                            e.stopPropagation();
                                                                            if (n.id) onMarkRead(n.id);
                                                                       }}
-                                                                      className="p-1 rounded-md text-emerald-400 hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                                                                      className="p-1 rounded-md text-accent-text hover:bg-emerald-500/10 transition-colors cursor-pointer"
                                                                  >
                                                                       <Check className="w-3.5 h-3.5" />
                                                                  </button>
@@ -167,7 +167,7 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                                                                       e.stopPropagation();
                                                                       if (n.id) onDelete(n.id);
                                                                  }}
-                                                                 className="p-1 rounded-md text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                                                                 className="p-1 rounded-md text-danger hover:bg-red-500/10 transition-colors cursor-pointer"
                                                             >
                                                                  <Trash2 className="w-3.5 h-3.5" />
                                                             </button>

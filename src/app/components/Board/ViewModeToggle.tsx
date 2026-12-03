@@ -11,12 +11,12 @@ interface ViewModeToggleProps {
 const ViewModeToggle = ({ viewMode, onViewModeChange }: ViewModeToggleProps) => {
      const { t } = useTranslation();
      return (
-          <div className="flex bg-slate-800/50 rounded-lg p-0.5 border border-slate-700/50">
+          <div className="flex bg-bg-raised/50 rounded-lg p-0.5 border border-border/50">
                <button
                     onClick={() => onViewModeChange('columns')}
                     className={`
                          flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md transition-colors
-                         ${viewMode === 'columns' ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'}
+                         ${viewMode === 'columns' ? 'bg-bg-active text-fg' : 'text-fg-muted hover:text-fg'}
                     `}
                >
                     <FiGrid className="w-4 h-4" />
@@ -26,7 +26,7 @@ const ViewModeToggle = ({ viewMode, onViewModeChange }: ViewModeToggleProps) => 
                     onClick={() => onViewModeChange('list')}
                     className={`
                          flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md transition-colors
-                         ${viewMode === 'list' ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'}
+                         ${viewMode === 'list' ? 'bg-bg-active text-fg' : 'text-fg-muted hover:text-fg'}
                     `}
                >
                     <FiList className="w-4 h-4" />

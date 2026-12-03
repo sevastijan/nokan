@@ -18,9 +18,9 @@ const ACCENTS: Record<Accent, { button: string; link: string; focus: string; tab
 	},
 	indigo: {
 		button: 'bg-indigo-600 hover:bg-indigo-500',
-		link: 'text-indigo-400 hover:text-indigo-300',
+		link: 'text-info hover:text-info',
 		focus: 'focus:border-indigo-500/60',
-		tab: 'bg-indigo-600/15 text-indigo-300',
+		tab: 'bg-indigo-600/15 text-info',
 	},
 };
 
@@ -62,7 +62,7 @@ export default function EmailPasswordForm({
 	const c = ACCENTS[accent];
 	const inputClass = useMemo(
 		() =>
-			`w-full h-11 px-3.5 bg-slate-800/50 border border-slate-700/50 rounded-xl text-sm text-slate-200 placeholder-slate-500 outline-none transition-colors disabled:opacity-60 ${c.focus}`,
+			`w-full h-11 px-3.5 bg-bg-raised/50 border border-border/50 rounded-xl text-sm text-fg placeholder:text-fg-subtle outline-none transition-colors disabled:opacity-60 ${c.focus}`,
 		[c.focus]
 	);
 
@@ -153,7 +153,7 @@ export default function EmailPasswordForm({
 	return (
 		<div className="space-y-4">
 			{/* Mode tabs */}
-			<div className="flex gap-1 p-1 bg-slate-800/40 rounded-xl" role="tablist">
+			<div className="flex gap-1 p-1 bg-bg-raised/40 rounded-xl" role="tablist">
 				{(['login', 'register'] as const).map((value) => (
 					<button
 						key={value}
@@ -161,8 +161,8 @@ export default function EmailPasswordForm({
 						role="tab"
 						aria-selected={mode === value}
 						onClick={() => switchMode(value)}
-						className={`flex-1 h-9 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 ${
-							mode === value ? c.tab : 'text-slate-500 hover:text-slate-300'
+						className={`flex-1 h-9 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-control ${
+							mode === value ? c.tab : 'text-fg-subtle hover:text-fg-muted'
 						}`}
 					>
 						{t(value === 'login' ? 'auth.tabLogin' : 'auth.tabRegister')}
@@ -265,7 +265,7 @@ export default function EmailPasswordForm({
 							animate={{ opacity: 1, y: 0 }}
 							exit={{ opacity: 0 }}
 							role="alert"
-							className="flex items-start gap-2 text-xs text-red-400"
+							className="flex items-start gap-2 text-xs text-danger"
 						>
 							<FiAlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
 							{error}
@@ -277,7 +277,7 @@ export default function EmailPasswordForm({
 					whileTap={{ scale: 0.98 }}
 					type="submit"
 					disabled={submitting}
-					className={`w-full h-11 rounded-xl text-sm font-medium text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 focus-visible:ring-slate-400 ${c.button}`}
+					className={`w-full h-11 rounded-xl text-sm font-medium text-fg transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-bg-app focus-visible:ring-border-control ${c.button}`}
 				>
 					{submitting
 						? t(isRegister ? 'auth.registering' : 'auth.signingIn')
@@ -285,7 +285,7 @@ export default function EmailPasswordForm({
 				</motion.button>
 			</form>
 
-			<p className="text-center text-xs text-slate-500">
+			<p className="text-center text-xs text-fg-subtle">
 				{t(isRegister ? 'auth.alreadyHaveAccount' : 'auth.noAccount')}{' '}
 				<button
 					type="button"

@@ -35,16 +35,16 @@ const DealCard = ({ deal, isDragOverlay }: DealCardProps) => {
       whileHover={isDragOverlay ? undefined : { scale: 1.02, y: -1 }}
       transition={{ duration: 0.15 }}
       onClick={handleClick}
-      className="relative bg-slate-800 rounded-lg px-3 py-2.5 cursor-pointer border border-slate-700/50 hover:shadow-lg hover:shadow-black/20 transition-shadow group"
+      className="relative bg-bg-raised rounded-lg px-3 py-2.5 cursor-pointer border border-border/50 hover:shadow-lg hover:shadow-black/20 transition-shadow group"
     >
       {/* Title */}
-      <p className="text-sm font-semibold text-white leading-snug truncate">
+      <p className="text-sm font-semibold text-fg leading-snug truncate">
         {deal.title}
       </p>
 
       {/* Company */}
       {deal.company?.name && (
-        <p className="text-xs text-slate-400 mt-0.5 truncate">
+        <p className="text-xs text-fg-muted mt-0.5 truncate">
           {deal.company.name}
         </p>
       )}
@@ -55,7 +55,7 @@ const DealCard = ({ deal, isDragOverlay }: DealCardProps) => {
           {formatValue(deal.value)}{deal.value_max > deal.value ? ` – ${formatValue(deal.value_max)}` : ''} {deal.currency}
         </span>
         {deal.expected_close_date && (
-          <span className="text-[10px] text-slate-500">
+          <span className="text-[10px] text-fg-subtle">
             {formatDate(deal.expected_close_date)}
           </span>
         )}

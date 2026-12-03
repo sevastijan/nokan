@@ -27,15 +27,15 @@ const ListView = dynamic(() => import('@/app/components/ListView/ListView'), {
           <div className="w-full max-w-5xl mx-auto animate-pulse">
                <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-3">
                     {[...Array(5)].map((_, i) => (
-                         <div key={i} className="col-span-2 h-4 bg-slate-700/30 rounded" />
+                         <div key={i} className="col-span-2 h-4 bg-bg-active/30 rounded" />
                     ))}
                </div>
-               <div className="bg-slate-800/30 rounded-xl border border-slate-700/50 overflow-hidden">
+               <div className="bg-bg-raised/30 rounded-xl border border-border/50 overflow-hidden">
                     {[...Array(6)].map((_, i) => (
-                         <div key={i} className="px-5 py-4 border-b border-slate-700/30 last:border-b-0">
+                         <div key={i} className="px-5 py-4 border-b border-border/30 last:border-b-0">
                               <div className="flex items-center gap-3">
-                                   <div className="w-2 h-2 rounded-full bg-slate-700/50" />
-                                   <div className="h-5 bg-slate-700/30 rounded flex-1 max-w-xs" />
+                                   <div className="w-2 h-2 rounded-full bg-bg-active/50" />
+                                   <div className="h-5 bg-bg-active/30 rounded flex-1 max-w-xs" />
                               </div>
                          </div>
                     ))}
@@ -45,16 +45,16 @@ const ListView = dynamic(() => import('@/app/components/ListView/ListView'), {
 });
 
 const AddColumnPopup = dynamic(() => import('@/app/components/TaskColumn/AddColumnPopup'), {
-     loading: () => <div className="text-slate-400">{/* Loading */}</div>,
+     loading: () => <div className="text-fg-muted">{/* Loading */}</div>,
 });
 
 const BoardNotesModal = dynamic(() => import('@/app/components/Board/BoardNotesModal'), {
-     loading: () => <div className="text-slate-400">{/* Loading notes */}</div>,
+     loading: () => <div className="text-fg-muted">{/* Loading notes */}</div>,
      ssr: false,
 });
 
 const ApiTokensModal = dynamic(() => import('@/app/components/Board/ApiTokensModal'), {
-     loading: () => <div className="text-slate-400">{/* Loading */}</div>,
+     loading: () => <div className="text-fg-muted">{/* Loading */}</div>,
      ssr: false,
 });
 
@@ -553,9 +553,9 @@ export default function Page() {
 
      if (!boardId) {
           return (
-               <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white">
+               <div className="min-h-screen flex items-center justify-center bg-bg-app text-fg">
                     <div className="text-center">
-                         <h2 className="text-2xl font-bold text-red-400 mb-4">{t('board.noBoardId')}</h2>
+                         <h2 className="text-2xl font-bold text-danger mb-4">{t('board.noBoardId')}</h2>
                          <button onClick={() => router.push('/dashboard')} className="px-6 py-3 bg-accent hover:bg-accent-hover text-accent-fg font-medium rounded-xl transition">
                               {t('board.backToDashboard')}
                          </button>
@@ -566,10 +566,10 @@ export default function Page() {
 
      if (accessDenied) {
           return (
-               <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white">
+               <div className="min-h-screen flex items-center justify-center bg-bg-app text-fg">
                     <div className="text-center">
-                         <h2 className="text-2xl font-bold text-red-400 mb-2">{t('board.accessDenied', 'Brak dostępu')}</h2>
-                         <p className="text-slate-400 mb-6">{t('board.accessDeniedDesc', 'Nie masz uprawnień do tej tablicy.')}</p>
+                         <h2 className="text-2xl font-bold text-danger mb-2">{t('board.accessDenied', 'Brak dostępu')}</h2>
+                         <p className="text-fg-muted mb-6">{t('board.accessDeniedDesc', 'Nie masz uprawnień do tej tablicy.')}</p>
                          <button onClick={() => router.push('/dashboard')} className="px-6 py-3 bg-accent hover:bg-accent-hover text-accent-fg font-medium rounded-xl transition">
                               {t('board.backToDashboard')}
                          </button>

@@ -88,17 +88,17 @@ function HistoryItem({ snapshot, columns }: { snapshot: TaskSnapshot; columns: C
           <div className="flex gap-3 py-2.5">
                <div className="shrink-0 mt-0.5">
                     {user.image ? <Avatar src={user.image} alt={user.name} size={28} /> : (
-                         <div className="w-7 h-7 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center">
-                              <div className="w-1.5 h-1.5 rounded-full bg-slate-500" />
+                         <div className="w-7 h-7 rounded-full bg-bg-raised border border-border flex items-center justify-center">
+                              <div className="w-1.5 h-1.5 rounded-full bg-border-control" />
                          </div>
                     )}
                </div>
                <div className="flex-1 min-w-0">
                     <div className="flex items-baseline gap-2">
-                         <span className="text-sm font-medium text-slate-200">{user.name}</span>
-                         <span className="text-xs text-slate-600">{timeAgo(snapshot.created_at)}</span>
+                         <span className="text-sm font-medium text-fg">{user.name}</span>
+                         <span className="text-xs text-fg-subtle">{timeAgo(snapshot.created_at)}</span>
                     </div>
-                    <p className="text-sm text-slate-400 mt-0.5">{summary}</p>
+                    <p className="text-sm text-fg-muted mt-0.5">{summary}</p>
                </div>
           </div>
      );
@@ -113,14 +113,14 @@ function CommentItem({ comment, onImagePreview }: { comment: Comment; onImagePre
                </div>
                <div className="flex-1 min-w-0">
                     <div className="flex items-baseline gap-2">
-                         <span className="text-sm font-medium text-slate-200">{author.name}</span>
-                         <span className="text-xs text-slate-600">{timeAgo(comment.created_at)}</span>
+                         <span className="text-sm font-medium text-fg">{author.name}</span>
+                         <span className="text-xs text-fg-subtle">{timeAgo(comment.created_at)}</span>
                     </div>
-                    <div className="text-sm text-slate-300 mt-0.5 [&_p]:my-0 [&_p]:leading-relaxed">
+                    <div className="text-sm text-fg-muted mt-0.5 [&_p]:my-0 [&_p]:leading-relaxed">
                          <MarkdownContent content={comment.content} onImageClick={onImagePreview} />
                     </div>
                     {comment.replies && comment.replies.length > 0 && (
-                         <div className="mt-2 ml-2 pl-3 border-l border-slate-800 space-y-2">
+                         <div className="mt-2 ml-2 pl-3 border-l border-border-subtle space-y-2">
                               {comment.replies.map((reply) => {
                                    const replyAuthor = getDisplayData(reply.author);
                                    return (
@@ -128,10 +128,10 @@ function CommentItem({ comment, onImagePreview }: { comment: Comment; onImagePre
                                              <Avatar src={replyAuthor.image} alt={replyAuthor.name} size={28} />
                                              <div className="min-w-0">
                                                   <div className="flex items-baseline gap-2">
-                                                       <span className="text-sm font-medium text-slate-200">{replyAuthor.name}</span>
-                                                       <span className="text-xs text-slate-600">{timeAgo(reply.created_at)}</span>
+                                                       <span className="text-sm font-medium text-fg">{replyAuthor.name}</span>
+                                                       <span className="text-xs text-fg-subtle">{timeAgo(reply.created_at)}</span>
                                                   </div>
-                                                  <div className="text-sm text-slate-300 mt-0.5 [&_p]:my-0 [&_p]:leading-relaxed">
+                                                  <div className="text-sm text-fg-muted mt-0.5 [&_p]:my-0 [&_p]:leading-relaxed">
                                                        <MarkdownContent content={reply.content} onImageClick={onImagePreview} />
                                                   </div>
                                              </div>
@@ -242,7 +242,7 @@ export default function ActivityFeed({ taskId, comments, currentUser, task, colu
                                    key={f.value}
                                    onClick={() => setFilter(f.value)}
                                    className={`px-2.5 py-1 text-xs rounded-md transition cursor-pointer ${
-                                        filter === f.value ? 'bg-slate-800 text-slate-200' : 'text-slate-500 hover:text-slate-300'
+                                        filter === f.value ? 'bg-bg-raised text-fg' : 'text-fg-subtle hover:text-fg-muted'
                                    }`}
                               >
                                    {f.label}
@@ -267,23 +267,23 @@ export default function ActivityFeed({ taskId, comments, currentUser, task, colu
                                         {task.creator ? (
                                              <Avatar src={task.creator.custom_image || task.creator.image || ''} alt={task.creator.custom_name || task.creator.name || ''} size={28} />
                                         ) : (
-                                             <div className="w-7 h-7 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center">
+                                             <div className="w-7 h-7 rounded-full bg-bg-raised border border-border flex items-center justify-center">
                                                   <div className="w-1.5 h-1.5 rounded-full bg-accent" />
                                              </div>
                                         )}
                                    </div>
                                    <div className="flex-1">
                                         <div className="flex items-baseline gap-2">
-                                             <span className="text-sm font-medium text-slate-200">{task.creator?.custom_name || task.creator?.name || 'Użytkownik'}</span>
-                                             <span className="text-xs text-slate-600">{timeAgo(task.created_at)}</span>
+                                             <span className="text-sm font-medium text-fg">{task.creator?.custom_name || task.creator?.name || 'Użytkownik'}</span>
+                                             <span className="text-xs text-fg-subtle">{timeAgo(task.created_at)}</span>
                                         </div>
-                                        <p className="text-sm text-slate-400 mt-0.5">utworzył(a) zadanie</p>
+                                        <p className="text-sm text-fg-muted mt-0.5">utworzył(a) zadanie</p>
                                    </div>
                               </div>
                          )}
 
                          {timeline.length === 0 ? (
-                              <p className="text-xs text-slate-600 py-4 text-center">Brak aktywności</p>
+                              <p className="text-xs text-fg-subtle py-4 text-center">Brak aktywności</p>
                          ) : (
                               timeline.map((item) =>
                                    item.type === 'history'
@@ -294,7 +294,7 @@ export default function ActivityFeed({ taskId, comments, currentUser, task, colu
 
                          {/* Comment form - after all entries */}
                          {filter !== 'history' && (
-                              <div className="mt-4 pt-3 border-t border-slate-800/40">
+                              <div className="mt-4 pt-3 border-t border-border-subtle/40">
                                    <CommentForm currentUser={currentUser} taskId={taskId} onAddComment={addComment} teamMembers={teamMembers} />
                               </div>
                          )}

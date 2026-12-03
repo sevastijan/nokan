@@ -107,12 +107,12 @@ const MiniChat = ({ channelId, minimized, style }: MiniChatProps) => {
 
 	return (
 		<div
-			className="flex flex-col bg-slate-900 border border-slate-700/60 rounded-t-xl shadow-2xl shadow-black/40 overflow-hidden w-[320px] max-w-[calc(100vw-2rem)]"
+			className="flex flex-col bg-bg-app border border-border/60 rounded-t-xl shadow-2xl shadow-black/40 overflow-hidden w-[320px] max-w-[calc(100vw-2rem)]"
 			style={{ height: minimized ? 48 : 420, ...style }}
 		>
 			{/* Header */}
 			<div
-				className="flex items-center gap-2 px-3 py-2.5 bg-slate-800/80 border-b border-slate-700/40 shrink-0 cursor-pointer select-none"
+				className="flex items-center gap-2 px-3 py-2.5 bg-bg-raised/80 border-b border-border/40 shrink-0 cursor-pointer select-none"
 				onClick={() => toggleMinimizeMiniChat(channelId)}
 			>
 				{isDm ? (
@@ -125,7 +125,7 @@ const MiniChat = ({ channelId, minimized, style }: MiniChatProps) => {
 						<span className="text-[10px] font-bold text-accent-text">#</span>
 					</div>
 				)}
-				<span className="text-sm font-semibold text-white truncate flex-1">{headerName}</span>
+				<span className="text-sm font-semibold text-fg truncate flex-1">{headerName}</span>
 				<div className="flex items-center gap-0.5">
 					<button
 						onClick={(e) => {
@@ -134,20 +134,20 @@ const MiniChat = ({ channelId, minimized, style }: MiniChatProps) => {
 							router.push(`/chat?channel=${channelId}`);
 							closeMiniChat(channelId);
 						}}
-						className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/50 transition"
+						className="p-1 rounded text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition"
 						title="Otwórz pełny czat"
 					>
 						<Expand className="w-3.5 h-3.5" />
 					</button>
 					<button
 						onClick={(e) => { e.stopPropagation(); toggleMinimizeMiniChat(channelId); }}
-						className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700/50 transition"
+						className="p-1 rounded text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition"
 					>
 						{minimized ? <Maximize2 className="w-3.5 h-3.5" /> : <Minus className="w-3.5 h-3.5" />}
 					</button>
 					<button
 						onClick={(e) => { e.stopPropagation(); closeMiniChat(channelId); }}
-						className="p-1 rounded text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition"
+						className="p-1 rounded text-fg-muted hover:text-danger hover:bg-red-500/10 transition"
 					>
 						<X className="w-3.5 h-3.5" />
 					</button>
@@ -165,7 +165,7 @@ const MiniChat = ({ channelId, minimized, style }: MiniChatProps) => {
 									<div className="w-5 h-5 border-2 border-accent border-t-transparent rounded-full animate-spin" />
 								</div>
 							) : messages.length === 0 ? (
-								<p className="text-center text-xs text-slate-600 py-8">Rozpocznij rozmowę</p>
+								<p className="text-center text-xs text-fg-subtle py-8">Rozpocznij rozmowę</p>
 							) : (
 								<div className="space-y-1">
 									{messages.map((msg) => {
@@ -181,16 +181,16 @@ const MiniChat = ({ channelId, minimized, style }: MiniChatProps) => {
 														className={`px-3 py-1.5 rounded-2xl text-sm ${
 															isOwn
 																? 'bg-accent text-accent-fg rounded-br-sm'
-																: 'bg-slate-800 text-slate-200 rounded-bl-sm'
+																: 'bg-bg-raised text-fg rounded-bl-sm'
 														}`}
 													>
 														{msg.is_deleted ? (
-															<span className="italic text-slate-500 text-xs">[Usunięta]</span>
+															<span className="italic text-fg-subtle text-xs">[Usunięta]</span>
 														) : (
 															<span className="whitespace-pre-wrap break-words"><LinkifyText text={msg.content} /></span>
 														)}
 													</div>
-													<span className={`text-[10px] text-slate-600 mt-0.5 block ${isOwn ? 'text-right' : ''}`}>
+													<span className={`text-[10px] text-fg-subtle mt-0.5 block ${isOwn ? 'text-right' : ''}`}>
 														{formatMessageTime(msg.created_at)}
 													</span>
 												</div>
@@ -211,7 +211,7 @@ const MiniChat = ({ channelId, minimized, style }: MiniChatProps) => {
 									<span className="w-1 h-1 rounded-full bg-accent animate-bounce" style={{ animationDelay: '150ms' }} />
 									<span className="w-1 h-1 rounded-full bg-accent animate-bounce" style={{ animationDelay: '300ms' }} />
 								</div>
-								<span className="text-[10px] text-slate-500">
+								<span className="text-[10px] text-fg-subtle">
 									{typingUsers.map((u) => u.userName).join(', ')} {typingUsers.length === 1 ? 'pisze' : 'piszą'}...
 								</span>
 							</div>
@@ -219,14 +219,14 @@ const MiniChat = ({ channelId, minimized, style }: MiniChatProps) => {
 					)}
 
 					{/* Input */}
-					<div className="shrink-0 px-2 py-2 border-t border-slate-800/60">
+					<div className="shrink-0 px-2 py-2 border-t border-border-subtle/60">
 						<input
 							ref={inputRef}
 							type="text"
 							placeholder="Aa..."
 							onKeyDown={handleKeyDown}
 							onChange={() => sendTyping(myName)}
-							className="w-full px-3 py-2 bg-slate-800/60 border border-slate-700/40 rounded-full text-sm text-white placeholder-slate-500 focus:outline-none focus:border-accent/40"
+							className="w-full px-3 py-2 bg-bg-raised/60 border border-border/40 rounded-full text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:border-accent/40"
 						/>
 					</div>
 				</>

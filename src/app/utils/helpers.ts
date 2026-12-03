@@ -70,9 +70,9 @@ export function getPriorityStyleConfig(priorityId: string): PriorityStyleConfig 
                dotColor: '#eab308',
           },
           low: {
-               bgColor: 'bg-slate-700/40',
-               textColor: 'text-slate-400',
-               borderColor: 'border-slate-600/30',
+               bgColor: 'bg-bg-active/40',
+               textColor: 'text-fg-muted',
+               borderColor: 'border-border-control/30',
                dotColor: '#64748b',
           },
      };

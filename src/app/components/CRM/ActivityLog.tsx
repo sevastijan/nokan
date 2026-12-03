@@ -26,10 +26,10 @@ const TYPE_ICONS: Record<CrmActivityType, typeof Mail> = {
 };
 
 const TYPE_COLORS: Record<CrmActivityType, string> = {
-  email: 'text-blue-400 bg-blue-500/10',
-  call: 'text-emerald-400 bg-emerald-500/10',
-  meeting: 'text-purple-400 bg-purple-500/10',
-  note: 'text-amber-400 bg-amber-500/10',
+  email: 'text-info bg-blue-500/10',
+  call: 'text-accent-text bg-emerald-500/10',
+  meeting: 'text-col-violet bg-purple-500/10',
+  note: 'text-warning bg-amber-500/10',
 };
 
 type FilterType = 'all' | CrmActivityType;
@@ -86,13 +86,13 @@ const ActivityLog = ({ companyId, dealId, limit }: ActivityLogProps) => {
     <div>
       {/* Header row */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-        <h3 className="text-sm font-medium text-slate-400 uppercase tracking-wider">
+        <h3 className="text-sm font-medium text-fg-muted uppercase tracking-wider">
           {t('crm.activities')}
         </h3>
         {companyId && (
           <button
             onClick={() => setFormOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-accent-text hover:text-white bg-accent/10 hover:bg-accent/20 rounded-lg transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-accent-text hover:text-fg bg-accent/10 hover:bg-accent/20 rounded-lg transition-colors"
           >
             <Plus size={14} />
             {t('crm.newActivity')}
@@ -109,7 +109,7 @@ const ActivityLog = ({ companyId, dealId, limit }: ActivityLogProps) => {
             className={`px-3 py-1.5 text-xs font-medium rounded-full border transition-all ${
               filter === opt
                 ? 'bg-accent/20 text-accent-text border-accent/40'
-                : 'bg-slate-800/40 text-slate-400 border-slate-700/30 hover:text-white hover:border-slate-600'
+                : 'bg-bg-raised/40 text-fg-muted border-border/30 hover:text-fg hover:border-border-control'
             }`}
           >
             {filterLabels[opt]}
@@ -123,9 +123,9 @@ const ActivityLog = ({ companyId, dealId, limit }: ActivityLogProps) => {
           <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" />
         </div>
       ) : filteredActivities.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 text-center bg-slate-800/20 rounded-xl border border-slate-700/20">
-          <Activity size={28} className="text-slate-500 mb-3" />
-          <p className="text-sm text-slate-400">{t('crm.noActivities')}</p>
+        <div className="flex flex-col items-center justify-center py-12 text-center bg-bg-raised/20 rounded-xl border border-border/20">
+          <Activity size={28} className="text-fg-subtle mb-3" />
+          <p className="text-sm text-fg-muted">{t('crm.noActivities')}</p>
         </div>
       ) : (
         <AnimatePresence mode="popLayout">
@@ -142,7 +142,7 @@ const ActivityLog = ({ companyId, dealId, limit }: ActivityLogProps) => {
                   exit={{ opacity: 0, x: -12 }}
                   transition={{ duration: 0.12, delay: index * 0.02 }}
                   layout
-                  className="flex items-start gap-3 px-4 py-3 bg-slate-800/40 border border-slate-700/50 rounded-xl hover:bg-slate-800/60 transition-all group"
+                  className="flex items-start gap-3 px-4 py-3 bg-bg-raised/40 border border-border/50 rounded-xl hover:bg-bg-hover/60 transition-all group"
                 >
                   {/* Type icon */}
                   <div
@@ -155,11 +155,11 @@ const ActivityLog = ({ companyId, dealId, limit }: ActivityLogProps) => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-white truncate">
+                        <p className="text-sm font-medium text-fg truncate">
                           {activity.subject || t(`crm.activityTypes.${activity.type}`)}
                         </p>
                         {activity.body && (
-                          <p className="text-xs text-slate-400 mt-0.5 line-clamp-2">
+                          <p className="text-xs text-fg-muted mt-0.5 line-clamp-2">
                             {activity.body}
                           </p>
                         )}
@@ -177,7 +177,7 @@ const ActivityLog = ({ companyId, dealId, limit }: ActivityLogProps) => {
                             </button>
                             <button
                               onClick={() => setConfirmDeleteId(null)}
-                              className="px-2 py-1 text-xs text-slate-300 bg-slate-700 hover:bg-slate-600 rounded-md transition-colors"
+                              className="px-2 py-1 text-xs text-fg-muted bg-bg-active hover:bg-bg-hover rounded-md transition-colors"
                             >
                               {t('common.cancel')}
                             </button>
@@ -185,7 +185,7 @@ const ActivityLog = ({ companyId, dealId, limit }: ActivityLogProps) => {
                         ) : (
                           <button
                             onClick={() => setConfirmDeleteId(activity.id)}
-                            className="p-1.5 text-slate-500 hover:text-red-400 hover:bg-red-600/10 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+                            className="p-1.5 text-fg-subtle hover:text-danger hover:bg-red-600/10 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -195,7 +195,7 @@ const ActivityLog = ({ companyId, dealId, limit }: ActivityLogProps) => {
 
                     {/* Meta row */}
                     <div className="flex items-center gap-3 mt-1.5">
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs text-fg-subtle">
                         {new Date(activity.date).toLocaleDateString('pl-PL', {
                           day: '2-digit',
                           month: '2-digit',
@@ -213,11 +213,11 @@ const ActivityLog = ({ companyId, dealId, limit }: ActivityLogProps) => {
                               className="w-4 h-4 rounded-full object-cover"
                             />
                           ) : (
-                            <div className="w-4 h-4 rounded-full bg-slate-600 flex items-center justify-center text-[8px] font-medium text-slate-300">
+                            <div className="w-4 h-4 rounded-full bg-bg-active flex items-center justify-center text-[8px] font-medium text-fg-muted">
                               {activity.creator.name?.charAt(0)?.toUpperCase() ?? '?'}
                             </div>
                           )}
-                          <span className="text-xs text-slate-500">
+                          <span className="text-xs text-fg-subtle">
                             {activity.creator.name}
                           </span>
                         </div>

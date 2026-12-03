@@ -48,7 +48,7 @@ export const UserTaskItem = ({ task, onToggleComplete }: UserTaskItemProps) => {
                initial={{ opacity: 0, y: 12 }}
                animate={{ opacity: 1, y: 0 }}
                exit={{ opacity: 0, y: -8 }}
-               className="group relative cursor-pointer bg-slate-800/60 border border-slate-700/50 rounded-xl hover:bg-slate-800/90 hover:border-slate-600/50 transition-all duration-200 overflow-hidden"
+               className="group relative cursor-pointer bg-bg-raised/60 border border-border/50 rounded-xl hover:bg-bg-hover/90 hover:border-border-control/50 transition-all duration-200 overflow-hidden"
                onClick={handleClick}
           >
                {/* Priority color bar */}
@@ -62,7 +62,7 @@ export const UserTaskItem = ({ task, onToggleComplete }: UserTaskItemProps) => {
                               onToggleComplete(task.id, !task.completed);
                          }}
                          className={`shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all duration-200 cursor-pointer ${
-                              task.completed ? 'bg-emerald-500/20 border-emerald-500 text-emerald-400' : 'border-slate-600 hover:border-slate-400 text-transparent hover:text-slate-500'
+                              task.completed ? 'bg-emerald-500/20 border-emerald-500 text-accent-text' : 'border-border-control hover:border-border-control text-transparent hover:text-fg-subtle'
                          }`}
                          aria-label={task.completed ? t('userTasks.markIncomplete') : t('userTasks.markComplete')}
                     >
@@ -71,17 +71,17 @@ export const UserTaskItem = ({ task, onToggleComplete }: UserTaskItemProps) => {
 
                     {/* Title */}
                     <div className="flex-1 min-w-0">
-                         <p className={`text-sm font-medium truncate ${task.completed ? 'text-slate-500 line-through' : 'text-white'}`}>{task.title}</p>
+                         <p className={`text-sm font-medium truncate ${task.completed ? 'text-fg-subtle line-through' : 'text-fg'}`}>{task.title}</p>
                     </div>
 
                     {/* Board badge */}
-                    <span className="hidden sm:inline-flex shrink-0 items-center px-2 py-0.5 rounded-md bg-slate-700/50 border border-slate-600/30 text-xs text-slate-400 max-w-35 truncate">
+                    <span className="hidden sm:inline-flex shrink-0 items-center px-2 py-0.5 rounded-md bg-bg-active/50 border border-border-control/30 text-xs text-fg-muted max-w-35 truncate">
                          {task.board_title}
                     </span>
 
                     {/* Due date */}
                     {task.due_date && (
-                         <span className={`hidden md:inline-flex shrink-0 items-center gap-1 text-xs ${isOverdue ? 'text-red-400' : 'text-slate-400'}`}>
+                         <span className={`hidden md:inline-flex shrink-0 items-center gap-1 text-xs ${isOverdue ? 'text-danger' : 'text-fg-muted'}`}>
                               <Calendar className="w-3 h-3" />
                               {formatDueDate(task.due_date)}
                          </span>
@@ -101,10 +101,10 @@ export const UserTaskItem = ({ task, onToggleComplete }: UserTaskItemProps) => {
                     {visibleCollaborators.length > 0 && (
                          <div className="hidden lg:flex items-center -space-x-1.5 shrink-0">
                               {visibleCollaborators.map((collab) => (
-                                   <Avatar key={collab.id} src={collab.custom_image || collab.image || undefined} alt={collab.custom_name || collab.name} size={24} className="ring-2 ring-slate-800" />
+                                   <Avatar key={collab.id} src={collab.custom_image || collab.image || undefined} alt={collab.custom_name || collab.name} size={24} className="ring-2 ring-bg-raised" />
                               ))}
                               {overflowCount > 0 && (
-                                   <div className="w-6 h-6 rounded-full bg-slate-700 border-2 border-slate-800 flex items-center justify-center text-[10px] text-slate-400 font-medium">
+                                   <div className="w-6 h-6 rounded-full bg-bg-active border-2 border-border-subtle flex items-center justify-center text-[10px] text-fg-muted font-medium">
                                         +{overflowCount}
                                    </div>
                               )}

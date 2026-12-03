@@ -28,13 +28,13 @@ const BoardDocsLayout = ({ boardId, activePageId, children }: BoardDocsLayoutPro
   const hasActivePage = !!activePageId;
 
   return (
-    <div className={`min-h-screen bg-slate-900 flex ${dmSans.className}`}>
+    <div className={`min-h-screen bg-bg-app flex ${dmSans.className}`}>
       {/* Desktop: sidebar always visible */}
-      <div className="hidden md:flex flex-col w-64 shrink-0 border-r border-slate-800/80 bg-slate-900 overflow-y-auto h-screen sticky top-0">
+      <div className="hidden md:flex flex-col w-64 shrink-0 border-r border-border-subtle/80 bg-bg-app overflow-y-auto h-screen sticky top-0">
         <div className="px-3 pt-3 pb-1">
           <button
             onClick={() => router.push(`/board/${boardId}`)}
-            className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-300 transition-colors"
+            className="flex items-center gap-1.5 text-xs text-fg-subtle hover:text-fg-muted transition-colors"
           >
             <ArrowLeft size={14} />
             {t('docs.backToBoard', 'Board')}
@@ -47,23 +47,23 @@ const BoardDocsLayout = ({ boardId, activePageId, children }: BoardDocsLayoutPro
       <div className="md:hidden flex-1 min-w-0">
         {hasActivePage ? (
           <>
-            <div className="bg-slate-900 border-b border-slate-800/50 px-3 py-2 mt-3">
+            <div className="bg-bg-app border-b border-border-subtle/50 px-3 py-2 mt-3">
               <button
                 onClick={() => router.push(`/board/${boardId}/docs`)}
-                className="flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors"
+                className="flex items-center gap-2 text-sm text-fg-muted hover:text-fg transition-colors"
               >
                 <ArrowLeft size={16} />
                 {t('docs.title', 'Dokumenty')}
               </button>
             </div>
-            <div className="bg-[#0a0f1a]">{children}</div>
+            <div className="bg-bg-app">{children}</div>
           </>
         ) : (
-          <div className="bg-slate-900 min-h-[calc(100vh-2.75rem)]">
+          <div className="bg-bg-app min-h-[calc(100vh-2.75rem)]">
             <div className="px-3 pt-3 pb-1">
               <button
                 onClick={() => router.push(`/board/${boardId}`)}
-                className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-300 transition-colors"
+                className="flex items-center gap-1.5 text-xs text-fg-subtle hover:text-fg-muted transition-colors"
               >
                 <ArrowLeft size={14} />
                 {t('docs.backToBoard', 'Board')}
@@ -75,7 +75,7 @@ const BoardDocsLayout = ({ boardId, activePageId, children }: BoardDocsLayoutPro
       </div>
 
       {/* Desktop: content */}
-      <div className="hidden md:block flex-1 min-w-0 overflow-y-auto bg-[#0a0f1a]">
+      <div className="hidden md:block flex-1 min-w-0 overflow-y-auto bg-bg-app">
         {children}
       </div>
     </div>

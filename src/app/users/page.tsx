@@ -124,9 +124,9 @@ export default function UsersManagementPage() {
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                          <motion.aside initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.4 }} className="lg:col-span-1">
-                              <div className="bg-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 sticky top-4 shadow-2xl">
+                              <div className="bg-bg-raised/40 backdrop-blur-xl border border-border/50 rounded-2xl p-6 sticky top-4 shadow-2xl">
                                    <div className="flex items-center justify-between mb-6">
-                                        <h2 className="text-xl font-semibold text-white flex items-center gap-3">
+                                        <h2 className="text-xl font-semibold text-fg flex items-center gap-3">
                                              <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 2, repeat: Infinity }}>
                                                   <Users className="w-6 h-6 text-accent-text" />
                                              </motion.div>
@@ -142,7 +142,7 @@ export default function UsersManagementPage() {
                                    </div>
                                    <div className="max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-800/50 pr-2 space-y-2">
                                         {filteredClients.length === 0 ? (
-                                             <p className="text-slate-400 text-center py-8">{t('users.noClients')}</p>
+                                             <p className="text-fg-muted text-center py-8">{t('users.noClients')}</p>
                                         ) : (
                                              filteredClients.map((client, i) => (
                                                   <motion.button
@@ -155,7 +155,7 @@ export default function UsersManagementPage() {
                                                        className={`w-full text-left p-4 rounded-xl flex items-center cursor-pointer gap-3 border transition-all ${
                                                             selectedClientId === client.id
                                                                  ? 'bg-accent text-accent-fg border-accent shadow-lg shadow-accent/30'
-                                                                 : 'bg-slate-800/50 border-slate-700/50 hover:bg-slate-700/70 hover:border-slate-600 text-slate-200'
+                                                                 : 'bg-bg-raised/50 border-border/50 hover:bg-bg-hover/70 hover:border-border-control text-fg'
                                                        }`}
                                                   >
                                                        <div
@@ -179,48 +179,48 @@ export default function UsersManagementPage() {
 
                          <motion.main initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.5 }} className="lg:col-span-2 space-y-6">
                               {selectedClientId ? (
-                                   <div className="bg-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 shadow-2xl">
+                                   <div className="bg-bg-raised/40 backdrop-blur-xl border border-border/50 rounded-2xl p-6 shadow-2xl">
                                         {selectedClient && (
-                                             <div className="mb-6 p-5 bg-slate-800 rounded-xl border border-slate-700">
+                                             <div className="mb-6 p-5 bg-bg-raised rounded-xl border border-border">
                                                   <div className="flex items-center gap-4 mb-3">
                                                        <div className="w-12 h-12 rounded-full bg-accent flex items-center justify-center text-xl font-bold text-accent-fg shadow-lg">
                                                             {selectedClient.name?.[0]?.toUpperCase() || '?'}
                                                        </div>
                                                        <div>
-                                                            <h3 className="text-xl font-bold text-white">{selectedClient.name || t('common.noName')}</h3>
-                                                            <p className="text-slate-400">{selectedClient.email}</p>
+                                                            <h3 className="text-xl font-bold text-fg">{selectedClient.name || t('common.noName')}</h3>
+                                                            <p className="text-fg-muted">{selectedClient.email}</p>
                                                        </div>
                                                   </div>
                                                   <div className="flex gap-4 text-sm">
-                                                       <div className="px-4 py-2 bg-slate-800/50 rounded-lg border border-slate-700/50">
-                                                            <span className="text-slate-400">{t('users.assigned')} </span>
-                                                            <span className="text-white font-semibold">{assignedBoardsCount}</span>
+                                                       <div className="px-4 py-2 bg-bg-raised/50 rounded-lg border border-border/50">
+                                                            <span className="text-fg-muted">{t('users.assigned')} </span>
+                                                            <span className="text-fg font-semibold">{assignedBoardsCount}</span>
                                                        </div>
-                                                       <div className="px-4 py-2 bg-slate-800/50 rounded-lg border border-slate-700/50">
-                                                            <span className="text-slate-400">{t('users.allBoards')} </span>
-                                                            <span className="text-white font-semibold">{allBoards.length}</span>
+                                                       <div className="px-4 py-2 bg-bg-raised/50 rounded-lg border border-border/50">
+                                                            <span className="text-fg-muted">{t('users.allBoards')} </span>
+                                                            <span className="text-fg font-semibold">{allBoards.length}</span>
                                                        </div>
                                                   </div>
                                              </div>
                                         )}
                                         <div className="relative mb-4">
-                                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-subtle" />
                                              <input
                                                   type="text"
                                                   placeholder={t('users.searchBoard')}
                                                   value={boardSearch}
                                                   onChange={(e) => setBoardSearch(e.target.value)}
-                                                  className="w-full pl-11 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-accent transition-all"
+                                                  className="w-full pl-11 pr-4 py-3 bg-bg-active/50 border border-border-control/50 rounded-xl text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-accent transition-all"
                                              />
                                         </div>
-                                        <h2 className="text-2xl font-semibold text-white mb-4 flex items-center gap-2">
+                                        <h2 className="text-2xl font-semibold text-fg mb-4 flex items-center gap-2">
                                              <Briefcase className="w-6 h-6 text-accent-text" />
                                              {t('users.clientBoards')}
                                         </h2>
                                         {loadingAssignments ? (
                                              <Loader text={t('users.loading')} />
                                         ) : boardsToShow.length === 0 ? (
-                                             <p className="text-slate-400 text-center py-12">{t('users.noBoards')}</p>
+                                             <p className="text-fg-muted text-center py-12">{t('users.noBoards')}</p>
                                         ) : (
                                              <div className="space-y-3">
                                                   {boardsToShow.map((board, i) => (
@@ -232,20 +232,20 @@ export default function UsersManagementPage() {
                                                             className={`relative flex items-center justify-between cursor-pointer p-5 rounded-xl border overflow-hidden ${
                                                                  board.isAssigned
                                                                       ? 'bg-gradient-to-r from-green-900/20 to-emerald-900/20 border-green-500/30'
-                                                                      : 'bg-slate-700/30 border-slate-600/50 hover:border-slate-500'
+                                                                      : 'bg-bg-active/30 border-border-control/50 hover:border-border-control'
                                                             }`}
                                                        >
                                                             <div className="flex-1 min-w-0 mr-4">
                                                                  <div className="flex items-center gap-3 mb-2">
-                                                                      <h3 className="font-semibold text-white truncate text-lg">{board.title}</h3>
+                                                                      <h3 className="font-semibold text-fg truncate text-lg">{board.title}</h3>
                                                                       {board.isAssigned && (
-                                                                           <span className="flex items-center gap-1 px-2 py-1 bg-green-500/20 text-green-400 rounded-lg text-xs border border-green-500/30">
+                                                                           <span className="flex items-center gap-1 px-2 py-1 bg-green-500/20 text-accent-text rounded-lg text-xs border border-green-500/30">
                                                                                 <Check className="w-3 h-3" />
                                                                                 {t('users.isAssigned')}
                                                                            </span>
                                                                       )}
                                                                  </div>
-                                                                 <div className="flex gap-4 text-sm text-slate-400">
+                                                                 <div className="flex gap-4 text-sm text-fg-muted">
                                                                       <span>✓ {board._count?.tasks || 0} zadań</span>
                                                                       <span>👥 {board._count?.teamMembers || 0} członków</span>
                                                                  </div>
@@ -255,7 +255,7 @@ export default function UsersManagementPage() {
                                                                       whileTap={{ scale: 0.95 }}
                                                                       onClick={() => handleRemove(board.assignmentId!)}
                                                                       disabled={isProcessing}
-                                                                      className="px-5 py-2.5 bg-gradient-to-r cursor-pointer from-red-600 to-pink-600 hover:from-red-500 hover:to-pink-500 text-white font-semibold rounded-xl disabled:opacity-50 shadow-lg flex items-center gap-2"
+                                                                      className="px-5 py-2.5 bg-gradient-to-r cursor-pointer from-red-600 to-pink-600 hover:from-red-500 hover:to-pink-500 text-fg font-semibold rounded-xl disabled:opacity-50 shadow-lg flex items-center gap-2"
                                                                  >
                                                                       <UserX className="w-4 h-4" />
                                                                       {t('users.unassign')}
@@ -277,7 +277,7 @@ export default function UsersManagementPage() {
                                                        <motion.button
                                                             whileTap={{ scale: 0.98 }}
                                                             onClick={handleLoadMoreBoards}
-                                                            className="w-full mt-4 px-6 py-3 bg-slate-700/50 cursor-pointer hover:bg-slate-700 text-slate-300 border border-slate-600 rounded-xl font-medium"
+                                                            className="w-full mt-4 px-6 py-3 bg-bg-active/50 cursor-pointer hover:bg-bg-hover text-fg-muted border border-border-control rounded-xl font-medium"
                                                        >
                                                             {t('users.loadMore')} ({filteredBoards.length - visibleBoards})
                                                        </motion.button>
@@ -286,21 +286,21 @@ export default function UsersManagementPage() {
                                         )}
                                    </div>
                               ) : (
-                                   <div className="bg-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-20 text-center shadow-2xl">
+                                   <div className="bg-bg-raised/40 backdrop-blur-xl border border-border/50 rounded-2xl p-20 text-center shadow-2xl">
                                         <motion.div className="text-7xl mb-4">👈</motion.div>
-                                        <p className="text-slate-400 text-lg">{t('users.selectClientToManage')}</p>
+                                        <p className="text-fg-muted text-lg">{t('users.selectClientToManage')}</p>
                                    </div>
                               )}
 
-                              <div className="bg-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 shadow-2xl">
-                                   <h2 className="text-2xl font-semibold text-white mb-5 flex items-center gap-3">
+                              <div className="bg-bg-raised/40 backdrop-blur-xl border border-border/50 rounded-2xl p-6 shadow-2xl">
+                                   <h2 className="text-2xl font-semibold text-fg mb-5 flex items-center gap-3">
                                         <Shield className="w-6 h-6 text-accent-text" />
                                         {t('users.allUsers')}
                                         <span className="px-3 py-1 rounded-full bg-accent/20 text-accent-text text-sm border border-accent/30">{filteredUsers.length}</span>
                                    </h2>
                                    <div className="max-h-[500px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-800/50 pr-2 space-y-3">
                                         {filteredUsers.length === 0 ? (
-                                             <p className="text-slate-400 text-center py-8">{t('users.noUsers')}</p>
+                                             <p className="text-fg-muted text-center py-8">{t('users.noUsers')}</p>
                                         ) : (
                                              filteredUsers.map((user, i) => (
                                                   <motion.div
@@ -308,16 +308,16 @@ export default function UsersManagementPage() {
                                                        initial={{ opacity: 0, x: -20 }}
                                                        animate={{ opacity: 1, x: 0 }}
                                                        transition={{ delay: i * 0.03 }}
-                                                       className="flex items-center justify-between cursor-pointer p-4 bg-slate-700/30 rounded-xl border border-slate-600/50 hover:border-slate-500 transition-all"
+                                                       className="flex items-center justify-between cursor-pointer p-4 bg-bg-active/30 rounded-xl border border-border-control/50 hover:border-border-control transition-all"
                                                   >
                                                        <div className="flex items-center gap-4">
-                                                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-cyan-500 flex items-center justify-center text-white font-bold">
+                                                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-cyan-500 flex items-center justify-center text-fg font-bold">
                                                                  {user.name?.[0]?.toUpperCase() || '?'}
                                                             </div>
                                                             <div>
-                                                                 <p className="font-medium text-white">{user.name || t('common.noName')}</p>
-                                                                 <p className="text-sm text-slate-400">{user.email}</p>
-                                                                 <p className="text-xs text-slate-500 mt-1">{t('users.role')} {user.role ? t(`roles.${user.role}`) : t('users.noRole')}</p>
+                                                                 <p className="font-medium text-fg">{user.name || t('common.noName')}</p>
+                                                                 <p className="text-sm text-fg-muted">{user.email}</p>
+                                                                 <p className="text-xs text-fg-subtle mt-1">{t('users.role')} {user.role ? t(`roles.${user.role}`) : t('users.noRole')}</p>
                                                             </div>
                                                        </div>
                                                        {user.role === 'CLIENT' ? (
@@ -325,7 +325,7 @@ export default function UsersManagementPage() {
                                                                  whileTap={{ scale: 0.95 }}
                                                                  onClick={() => handleRoleChange(user.id, false)}
                                                                  disabled={isProcessing}
-                                                                 className="px-3 py-1 bg-gradient-to-r cursor-pointer from-red-600 to-pink-600 hover:from-red-500 hover:to-pink-500 text-white rounded-lg text-sm disabled:opacity-50 shadow-lg"
+                                                                 className="px-3 py-1 bg-gradient-to-r cursor-pointer from-red-600 to-pink-600 hover:from-red-500 hover:to-pink-500 text-fg rounded-lg text-sm disabled:opacity-50 shadow-lg"
                                                             >
                                                                  {t('users.removeClient')}
                                                             </motion.button>
@@ -334,7 +334,7 @@ export default function UsersManagementPage() {
                                                                  whileTap={{ scale: 0.95 }}
                                                                  onClick={() => handleRoleChange(user.id, true)}
                                                                  disabled={isProcessing}
-                                                                 className="px-3 py-1 bg-gradient-to-r cursor-pointer from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white rounded-lg text-sm disabled:opacity-50 shadow-lg"
+                                                                 className="px-3 py-1 bg-gradient-to-r cursor-pointer from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-fg rounded-lg text-sm disabled:opacity-50 shadow-lg"
                                                             >
                                                                  {t('users.grantClient')}
                                                             </motion.button>

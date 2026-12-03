@@ -287,7 +287,7 @@ export default function DashboardPage() {
      // nothing else is visible during that gap.
      if (authStatus !== 'authenticated' || dataLoading) {
           return (
-               <div className="fixed inset-0 z-50 bg-slate-900">
+               <div className="fixed inset-0 z-50 bg-bg-app">
                     <Loader text={t('common.loading')} />
                </div>
           );
@@ -295,8 +295,8 @@ export default function DashboardPage() {
 
      return (
           <>
-               <div className="min-h-screen bg-slate-900">
-                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-800/40 via-transparent to-transparent pointer-events-none" />
+               <div className="min-h-screen bg-bg-app">
+                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-bg-surface/40 via-transparent to-transparent pointer-events-none" />
 
                     <div className="relative">
                          <section className="px-4 sm:px-6 lg:px-8 pt-14 md:pt-8 pb-12">
@@ -359,17 +359,17 @@ export default function DashboardPage() {
                                                        </DndContext>
                                                   ) : (
                                                        <div className="flex flex-col items-center justify-center py-20 px-4">
-                                                            <div className="w-20 h-20 bg-slate-800 rounded-2xl flex items-center justify-center mb-6 border border-slate-700">
-                                                                 <Layers className="w-10 h-10 text-slate-400" />
+                                                            <div className="w-20 h-20 bg-bg-raised rounded-2xl flex items-center justify-center mb-6 border border-border">
+                                                                 <Layers className="w-10 h-10 text-fg-muted" />
                                                             </div>
-                                                            <h3 className="text-2xl font-semibold text-white mb-2">{hasActiveFilters ? t('dashboard.noProjectsFound') : t('dashboard.noProjects')}</h3>
-                                                            <p className="text-slate-400 text-center max-w-md mb-6">
+                                                            <h3 className="text-2xl font-semibold text-fg mb-2">{hasActiveFilters ? t('dashboard.noProjectsFound') : t('dashboard.noProjects')}</h3>
+                                                            <p className="text-fg-muted text-center max-w-md mb-6">
                                                                  {hasActiveFilters ? t('dashboard.tryChangingSearch') : t('dashboard.startCreatingProject')}
                                                             </p>
                                                             {hasActiveFilters ? (
                                                                  <button
                                                                       onClick={handleClearFilters}
-                                                                      className="px-6 py-3 bg-slate-800 hover:bg-slate-700 text-white font-medium rounded-xl transition-all duration-200 border border-slate-700 hover:border-slate-600 cursor-pointer"
+                                                                      className="px-6 py-3 bg-bg-raised hover:bg-bg-hover text-fg font-medium rounded-xl transition-all duration-200 border border-border hover:border-border-control cursor-pointer"
                                                                       aria-label={t('common.clearFilters')}
                                                                  >
                                                                       {t('common.clearFilters')}
@@ -410,19 +410,19 @@ export default function DashboardPage() {
 
 
                          {hasAssignedBoards && (
-                              <section className="px-4 sm:px-6 lg:px-8 pb-20 border-t border-slate-800/50 pt-12">
+                              <section className="px-4 sm:px-6 lg:px-8 pb-20 border-t border-border-subtle/50 pt-12">
                                    <div className="max-w-7xl mx-auto">
                                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
                                              <div>
-                                                  <h2 className="text-2xl font-bold text-white mb-1 flex items-center gap-2">
+                                                  <h2 className="text-2xl font-bold text-fg mb-1 flex items-center gap-2">
                                                        <div className="w-1.5 h-6 bg-accent rounded-full" />
                                                        {t('dashboard.assignedProjects')}
                                                   </h2>
-                                                  <p className="text-slate-400 text-sm">{t('dashboard.projectsSharedByAdmin')}</p>
+                                                  <p className="text-fg-muted text-sm">{t('dashboard.projectsSharedByAdmin')}</p>
                                              </div>
                                              <button
                                                   onClick={() => router.push('/submissions')}
-                                                  className="group px-5 py-2.5 bg-slate-800/80 hover:bg-slate-700/80 text-white text-sm font-medium rounded-xl transition-all duration-200 border border-slate-700/50 hover:border-slate-600/50 backdrop-blur-sm flex items-center gap-2 cursor-pointer w-fit"
+                                                  className="group px-5 py-2.5 bg-bg-raised/80 hover:bg-bg-hover/80 text-fg text-sm font-medium rounded-xl transition-all duration-200 border border-border/50 hover:border-border-control/50 backdrop-blur-sm flex items-center gap-2 cursor-pointer w-fit"
                                                   aria-label={t('dashboard.checkSubmissions')}
                                              >
                                                   {t('dashboard.checkSubmissions')}
@@ -437,13 +437,13 @@ export default function DashboardPage() {
                                                   return (
                                                        <div
                                                             key={board.id}
-                                                            className="group relative bg-slate-800/60 border border-slate-700 rounded-xl p-6 hover:border-slate-600 transition-all duration-300 hover:shadow-lg overflow-hidden"
+                                                            className="group relative bg-bg-raised/60 border border-border rounded-xl p-6 hover:border-border-control transition-all duration-300 hover:shadow-lg overflow-hidden"
                                                        >
-                                                            <div className="absolute inset-0 bg-slate-700/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                                                            <div className="absolute inset-0 bg-bg-active/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
                                                             <div className="relative">
-                                                                 <h3 className="text-lg font-semibold text-white mb-2 line-clamp-2 min-h-[3.5rem]">{board.title}</h3>
-                                                                 <p className="text-sm text-slate-400 mb-5">
+                                                                 <h3 className="text-lg font-semibold text-fg mb-2 line-clamp-2 min-h-[3.5rem]">{board.title}</h3>
+                                                                 <p className="text-sm text-fg-muted mb-5">
                                                                       {taskCount} {t('dashboard.task', { count: taskCount })}
                                                                  </p>
                                                                  <button
@@ -488,20 +488,20 @@ function TaskStats({ active, completed, overdue }: { active: number; completed: 
 
      return (
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
-               <div className="flex items-center gap-3 bg-slate-800/60 border border-slate-700/50 rounded-xl px-4 py-3">
+               <div className="flex items-center gap-3 bg-bg-raised/60 border border-border/50 rounded-xl px-4 py-3">
                     <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-500/15">
-                         <svg className="w-4.5 h-4.5 text-emerald-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                         <svg className="w-4.5 h-4.5 text-accent-text" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
                               <path d="m9 12 2 2 4-4" />
                          </svg>
                     </div>
                     <div>
-                         <p className="text-xs text-slate-400">{t('dashboard.active')}</p>
-                         <p className="text-lg font-semibold text-white leading-tight">{active}</p>
+                         <p className="text-xs text-fg-muted">{t('dashboard.active')}</p>
+                         <p className="text-lg font-semibold text-fg leading-tight">{active}</p>
                     </div>
                </div>
 
-               <div className="flex items-center gap-3 bg-slate-800/60 border border-slate-700/50 rounded-xl px-4 py-3">
+               <div className="flex items-center gap-3 bg-bg-raised/60 border border-border/50 rounded-xl px-4 py-3">
                     <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-accent/15">
                          <svg className="w-4.5 h-4.5 text-accent-text" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
@@ -509,21 +509,21 @@ function TaskStats({ active, completed, overdue }: { active: number; completed: 
                          </svg>
                     </div>
                     <div>
-                         <p className="text-xs text-slate-400">{t('dashboard.completed')}</p>
-                         <p className="text-lg font-semibold text-white leading-tight">{completed}</p>
+                         <p className="text-xs text-fg-muted">{t('dashboard.completed')}</p>
+                         <p className="text-lg font-semibold text-fg leading-tight">{completed}</p>
                     </div>
                </div>
 
-               <div className="flex items-center gap-3 bg-slate-800/60 border border-slate-700/50 rounded-xl px-4 py-3">
+               <div className="flex items-center gap-3 bg-bg-raised/60 border border-border/50 rounded-xl px-4 py-3">
                     <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-red-500/15">
-                         <svg className="w-4.5 h-4.5 text-red-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                         <svg className="w-4.5 h-4.5 text-danger" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <circle cx="12" cy="12" r="10" />
                               <polyline points="12 6 12 12 16 14" />
                          </svg>
                     </div>
                     <div>
-                         <p className="text-xs text-slate-400">{t('dashboard.overdue')}</p>
-                         <p className="text-lg font-semibold text-white leading-tight">{overdue}</p>
+                         <p className="text-xs text-fg-muted">{t('dashboard.overdue')}</p>
+                         <p className="text-lg font-semibold text-fg leading-tight">{overdue}</p>
                     </div>
                </div>
           </div>

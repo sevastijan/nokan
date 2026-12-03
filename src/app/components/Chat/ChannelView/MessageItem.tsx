@@ -100,7 +100,7 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 		return (
 			<div className={`flex items-start gap-3 px-2 py-1 ${isGrouped ? 'pl-[52px]' : ''}`}>
 				{!isGrouped && <div className="w-8 h-8 shrink-0" />}
-				<p className="text-sm text-slate-600 italic">[Wiadomość usunięta]</p>
+				<p className="text-sm text-fg-subtle italic">[Wiadomość usunięta]</p>
 			</div>
 		);
 	}
@@ -109,7 +109,7 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 		<div
 			className={`group relative flex items-start gap-3 px-3 rounded-lg transition-colors ${
 				isGrouped ? 'pl-[56px] py-0.5' : 'py-2'
-			} ${isHovered ? 'bg-slate-800/20' : 'hover:bg-slate-800/10'} ${
+			} ${isHovered ? 'bg-bg-raised/20' : 'hover:bg-bg-hover/10'} ${
 				message.is_pinned ? 'border-l-2 border-amber-500/30' : ''
 			}`}
 			onMouseEnter={() => setIsHovered(true)}
@@ -124,8 +124,8 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 			<div className="flex-1 min-w-0">
 				{!isGrouped && (
 					<div className="flex items-baseline gap-2 mb-0.5">
-						<span className="text-sm font-semibold text-white">{displayName}</span>
-						<span className="text-[11px] text-slate-500">{formatMessageTime(message.created_at)}</span>
+						<span className="text-sm font-semibold text-fg">{displayName}</span>
+						<span className="text-[11px] text-fg-subtle">{formatMessageTime(message.created_at)}</span>
 					</div>
 				)}
 
@@ -135,21 +135,21 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 							value={editContent}
 							onChange={(e) => setEditContent(e.target.value)}
 							onKeyDown={handleEditKeyDown}
-							className="w-full px-3 py-2 bg-slate-800 border border-accent/30 rounded-lg text-sm text-white resize-none focus:outline-none focus:ring-1 focus:ring-accent/50"
+							className="w-full px-3 py-2 bg-bg-raised border border-accent/30 rounded-lg text-sm text-fg resize-none focus:outline-none focus:ring-1 focus:ring-accent/50"
 							rows={2}
 							autoFocus
 						/>
-						<div className="flex items-center gap-2 mt-1 text-xs text-slate-500">
+						<div className="flex items-center gap-2 mt-1 text-xs text-fg-subtle">
 							<span>Enter = zapisz</span>
 							<span>Escape = anuluj</span>
 						</div>
 					</div>
 				) : (
 					<>
-						<p className="text-sm text-slate-300 whitespace-pre-wrap break-words">
+						<p className="text-sm text-fg-muted whitespace-pre-wrap break-words">
 							<LinkifyText text={message.content} />
 							{message.is_edited && (
-								<span className="text-[10px] text-slate-600 ml-1">(edytowano)</span>
+								<span className="text-[10px] text-fg-subtle ml-1">(edytowano)</span>
 							)}
 						</p>
 
@@ -183,11 +183,11 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 
 			{/* Action toolbar */}
 			{isHovered && !isEditing && (
-				<div className="absolute right-2 -top-3 flex items-center gap-0.5 bg-slate-800 border border-slate-700/50 rounded-lg p-0.5 shadow-lg z-10">
+				<div className="absolute right-2 -top-3 flex items-center gap-0.5 bg-bg-raised border border-border/50 rounded-lg p-0.5 shadow-lg z-10">
 					{!isThreadParent && !message.parent_id && (
 						<button
 							onClick={() => openThread(message.id)}
-							className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-slate-700/50 transition cursor-pointer"
+							className="p-1.5 rounded text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition cursor-pointer"
 							title="Odpowiedz w wątku"
 						>
 							<MessageSquare className="w-3.5 h-3.5" />
@@ -196,7 +196,7 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 					<div className="relative">
 						<button
 							onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-							className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-slate-700/50 transition cursor-pointer"
+							className="p-1.5 rounded text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition cursor-pointer"
 							title="Reakcja"
 						>
 							<SmilePlus className="w-3.5 h-3.5" />
@@ -210,8 +210,8 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 							onClick={handleTogglePin}
 							className={`p-1.5 rounded transition cursor-pointer ${
 								message.is_pinned
-									? 'text-amber-400 hover:text-amber-300 hover:bg-amber-500/10'
-									: 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+									? 'text-warning hover:text-warning hover:bg-amber-500/10'
+									: 'text-fg-muted hover:text-fg hover:bg-bg-hover/50'
 							}`}
 							title={message.is_pinned ? 'Odepnij' : 'Przypnij'}
 						>
@@ -222,14 +222,14 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 						<>
 							<button
 								onClick={() => { setIsEditing(true); setEditContent(message.content); }}
-								className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-slate-700/50 transition cursor-pointer"
+								className="p-1.5 rounded text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition cursor-pointer"
 								title="Edytuj"
 							>
 								<Pencil className="w-3.5 h-3.5" />
 							</button>
 							<button
 								onClick={handleDelete}
-								className="p-1.5 rounded text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition cursor-pointer"
+								className="p-1.5 rounded text-fg-muted hover:text-danger hover:bg-red-500/10 transition cursor-pointer"
 								title="Usuń"
 							>
 								<Trash2 className="w-3.5 h-3.5" />

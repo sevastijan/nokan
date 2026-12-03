@@ -34,14 +34,14 @@ interface CommentEditorProps {
 const commentEditorConfig = {
   namespace: 'CommentEditor',
   theme: {
-    root: 'border-none focus:outline-none text-slate-200 text-sm',
+    root: 'border-none focus:outline-none text-fg text-sm',
     link: 'text-accent-text hover:text-accent-text underline cursor-pointer',
     text: {
       bold: 'font-bold',
       italic: 'italic',
       underline: 'underline',
       strikethrough: 'line-through',
-      code: 'bg-slate-700 px-1 py-0.5 rounded font-mono text-sm',
+      code: 'bg-bg-active px-1 py-0.5 rounded font-mono text-sm',
     },
     paragraph: 'mb-1',
     heading: {
@@ -54,8 +54,8 @@ const commentEditorConfig = {
       ol: 'list-decimal ml-6 mb-1',
       listitem: 'mb-0.5',
     },
-    quote: 'border-l-4 border-slate-600 pl-4 italic my-2 text-slate-300',
-    code: 'bg-slate-800 p-2 rounded-lg font-mono text-sm mb-2 block overflow-x-auto',
+    quote: 'border-l-4 border-border-control pl-4 italic my-2 text-fg-muted',
+    code: 'bg-bg-raised p-2 rounded-lg font-mono text-sm mb-2 block overflow-x-auto',
   },
   onError: (error: Error) => {
     console.error('Comment Editor Error:', error);
@@ -114,7 +114,7 @@ export default function CommentEditor({ placeholder, teamMembers, onSubmit, disa
   }, [onSubmit]);
 
   return (
-    <div className={`w-full bg-slate-800 rounded-lg overflow-hidden ${disabled ? 'opacity-50 pointer-events-none' : ''}`}>
+    <div className={`w-full bg-bg-raised rounded-lg overflow-hidden ${disabled ? 'opacity-50 pointer-events-none' : ''}`}>
       <LexicalComposer initialConfig={commentEditorConfig}>
         <ToolbarPlugin
           taskId={taskId}
@@ -126,12 +126,12 @@ export default function CommentEditor({ placeholder, teamMembers, onSubmit, disa
           <RichTextPlugin
             contentEditable={
               <ContentEditable
-                className="outline-none px-3 py-2 min-h-[60px] max-h-[200px] overflow-y-auto text-sm text-slate-200"
+                className="outline-none px-3 py-2 min-h-[60px] max-h-[200px] overflow-y-auto text-sm text-fg"
                 style={{ caretColor: '#a78bfa' }}
               />
             }
             placeholder={
-              <div className="absolute top-2 left-3 text-slate-500 pointer-events-none text-sm">
+              <div className="absolute top-2 left-3 text-fg-subtle pointer-events-none text-sm">
                 {placeholder || 'Napisz komentarz...'}
               </div>
             }
