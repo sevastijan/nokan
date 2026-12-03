@@ -1,0 +1,59 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { findColumn, getAwaitingApproval, getColumnRole, getPersonalStats, getProjectProgress, getRecentActivity, getTodayTasks } from '../../src/lib/dashboard';
+
+const columns = [
+     { id: 'q', board_id: 'b1', title: 'Kolejka', order: 0 },
+     { id: 'p', board_id: 'b1', title: 'W toku', order: 1 },
+     { id: 'r', board_id: 'b1', title: 'Do akceptacji', order: 2 },
+     { id: 'd', board_id: 'b1', title: 'Gotowe', order: 3 },
+     { id: 'x', board_id: 'b2', title: 'Ready for testing', order: 0 },
+];
+
+const tasks = [
+     { id: '1', title: 'A', board_id: 'b1', column_id: 'r', completed: false, updated_at: '2026-12-02T10:00:00Z' },
+     { id: '2', title: 'B', board_id: 'b1', column_id: 'p', completed: false, updated_at: '2026-12-03T09:00:00Z', agent_autonomy: 'approval', agent_output_url: 'https://pr' },
+     { id: '3', title: 'C', board_id: 'b1', column_id: 'd', completed: false, updated_at: '2026-12-01T09:00:00Z' },
+     { id: '4', title: 'D', board_id: 'b1', column_id: 'q', completed: true, updated_at: '2026-12-03T11:00:00Z' },
+     { id: '5', title: 'E', board_id: 'b2', column_id: 'x', completed: false, updated_at: null },
+];
+
+test('column roles from Polish and English names', () => {
+     assert.equal(getColumnRole('Do akceptacji'), 'review');
+     assert.equal(getColumnRole('Ready for testing'), 'review');
+     assert.equal(getColumnRole('In Progress'), 'progress');
+     assert.equal(getColumnRole('Gotowe'), 'done');
+     assert.equal(getColumnRole('Backlog'), 'queue');
+     assert.equal(getColumnRole('Pomysły'), 'other');
+     assert.equal(findColumn(columns, 'b1', 'done')?.id, 'd');
+     assert.equal(findColumn(columns, 'b2', 'done'), undefined);
+});
+
+test('awaiting approval: review columns and agent results, newest first', () => {
+     assert.deepEqual(getAwaitingApproval(columns, tasks).map((t) => t.id), ['2', '1', '5']);
+});
+
+test('project progress counts completed and done-column tasks', () => {
+     const progress = getProjectProgress(columns, tasks);
+     assert.deepEqual(progress.get('b1'), { total: 4, done: 2 });
+     assert.deepEqual(progress.get('b2'), { total: 1, done: 0 });
+});
+
+test('recent activity skips tasks without updates', () => {
+     assert.deepEqual(getRecentActivity(tasks, 3).map((t) => t.id), ['4', '2', '1']);
+});
+
+test('today list and personal stats', () => {
+     const now = new Date(2026, 11, 3, 10, 0);
+     const mine = [
+          { id: 'a', completed: false, due_date: '2026-12-03' },
+          { id: 'b', completed: false, due_date: '2026-12-01' },
+          { id: 'c', completed: false, due_date: '2026-12-10' },
+          { id: 'd', completed: false, due_date: null },
+          { id: 'e', completed: true, due_date: '2026-12-02', updated_at: '2026-11-30T10:00:00Z' },
+          { id: 'f', completed: true, updated_at: '2026-11-20T10:00:00Z' },
+     ];
+     assert.deepEqual(getTodayTasks(mine, now, 2).map((t) => t.id), ['b', 'a']);
+     assert.deepEqual(getTodayTasks(mine, now, 3).map((t) => t.id), ['b', 'a', 'c']);
+     assert.deepEqual(getPersonalStats(mine, now), { dueToday: 1, overdue: 1, doneThisWeek: 1 });
+});

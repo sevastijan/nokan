@@ -30,23 +30,6 @@ function getInitials(title: string): string {
      return title.slice(0, 2).toUpperCase();
 }
 
-const AVATAR_COLORS = [
-     'bg-bg-active',
-     'bg-bg-active/80',
-     'bg-zinc-700',
-     'bg-zinc-700/80',
-     'bg-neutral-700',
-     'bg-stone-700',
-     'bg-bg-active',
-     'bg-bg-active/60',
-];
-
-function getColorForId(id: string): string {
-     let hash = 0;
-     for (let i = 0; i < id.length; i++) hash = id.charCodeAt(i) + ((hash << 5) - hash);
-     return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
-}
-
 export const BoardListItem = ({ board, avatarUrl, isFavorite, sortable, onToggleFavorite, onEdit, onDelete, onBoardClick }: BoardListItemProps) => {
      const { t } = useTranslation();
      const taskCount = board._count?.tasks ?? 0;
@@ -67,9 +50,9 @@ export const BoardListItem = ({ board, avatarUrl, isFavorite, sortable, onToggle
           : undefined;
 
      return (
-          <div ref={setNodeRef} style={style}>
+          <div ref={setNodeRef} style={style} className="border-b border-border-subtle last:border-b-0">
                <div
-                    className="group relative flex items-center gap-3 cursor-pointer py-3 transition-colors duration-100"
+                    className="group relative flex cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors hover:bg-bg-hover"
                     onClick={onBoardClick}
                >
                     {/* Avatar */}
@@ -78,19 +61,19 @@ export const BoardListItem = ({ board, avatarUrl, isFavorite, sortable, onToggle
                               <img
                                    src={avatarUrl}
                                    alt={board.title}
-                                   className="w-9 h-9 rounded-lg object-cover"
+                                   className="size-8 rounded-md object-cover"
                               />
                          ) : (
-                              <div className={`w-9 h-9 rounded-lg ${getColorForId(board.id)} flex items-center justify-center border border-border-control/30`}>
-                                   <span className="text-[11px] font-semibold text-fg-muted">{getInitials(board.title)}</span>
+                              <div className="flex size-8 items-center justify-center rounded-md bg-bg-active">
+                                   <span className="text-caption font-semibold text-fg-muted">{getInitials(board.title)}</span>
                               </div>
                          )}
                     </div>
 
                     {/* Title + meta */}
                     <div className="flex-1 min-w-0">
-                         <h3 className="text-sm font-medium text-fg truncate leading-tight group-hover:text-fg">{board.title}</h3>
-                         <p className="text-[12px] text-fg-subtle mt-0.5">
+                         <h3 className="truncate text-body font-medium text-fg">{board.title}</h3>
+                         <p className="text-caption text-fg-subtle">
                               {taskCount} {taskCount === 1 ? 'zadanie' : taskCount < 5 ? 'zadania' : 'zadań'}
                               {memberCount > 0 && <span className="text-fg-subtle"> · </span>}
                               {memberCount > 0 && <span>{memberCount} {memberCount === 1 ? 'osoba' : memberCount < 5 ? 'osoby' : 'osób'}</span>}
@@ -104,19 +87,19 @@ export const BoardListItem = ({ board, avatarUrl, isFavorite, sortable, onToggle
                                    e.stopPropagation();
                                    onToggleFavorite?.();
                               }}
-                              className="p-1.5 rounded-md hover:bg-bg-hover/60 transition cursor-pointer"
+                              className="inline-grid size-7 place-items-center rounded-md transition hover:bg-bg-active"
                               aria-label={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
                          >
                               <Star
                                    className={`w-3.5 h-3.5 transition ${
-                                        isFavorite ? 'fill-amber-400 text-warning' : 'text-fg-subtle hover:text-fg-muted'
+                                        isFavorite ? 'fill-warning text-warning' : 'text-fg-subtle hover:text-fg-muted'
                                    }`}
                               />
                          </button>
 
                          <Menu as="div" className="relative">
                               <Menu.Button
-                                   className="p-1.5 rounded-md text-fg-subtle hover:text-fg-muted hover:bg-bg-hover/60 transition cursor-pointer"
+                                   className="inline-grid size-7 place-items-center rounded-md text-fg-subtle transition hover:bg-bg-active hover:text-fg"
                                    onClick={(e: React.MouseEvent) => e.stopPropagation()}
                                    aria-label={t('dashboard.boardActions')}
                               >
@@ -131,12 +114,12 @@ export const BoardListItem = ({ board, avatarUrl, isFavorite, sortable, onToggle
                                    leaveFrom="opacity-100 scale-100"
                                    leaveTo="opacity-0 scale-95"
                               >
-                                   <Menu.Items className="absolute right-0 mt-1 w-36 bg-bg-raised border border-border/50 rounded-lg shadow-xl z-30 py-1 focus:outline-none">
+                                   <Menu.Items className="absolute right-0 z-30 mt-1 w-40 rounded-lg bg-bg-raised py-1 shadow-overlay focus:outline-none">
                                         <Menu.Item>
                                              {({ active }) => (
                                                   <button
-                                                       className={`w-full px-3 py-2 text-left text-sm flex items-center gap-2 ${
-                                                            active ? 'bg-bg-active/50 text-fg' : 'text-fg-muted'
+                                                       className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-body ${
+                                                            active ? 'bg-bg-hover text-fg' : 'text-fg'
                                                        }`}
                                                        onClick={(e) => {
                                                             e.stopPropagation();
@@ -150,8 +133,8 @@ export const BoardListItem = ({ board, avatarUrl, isFavorite, sortable, onToggle
                                         <Menu.Item>
                                              {({ active }) => (
                                                   <button
-                                                       className={`w-full px-3 py-2 text-left text-sm flex items-center gap-2 ${
-                                                            active ? 'bg-red-600/20 text-danger' : 'text-danger'
+                                                       className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-body ${
+                                                            active ? 'bg-bg-hover text-danger' : 'text-danger'
                                                        }`}
                                                        onClick={(e) => {
                                                             e.stopPropagation();
@@ -172,7 +155,7 @@ export const BoardListItem = ({ board, avatarUrl, isFavorite, sortable, onToggle
                                    ref={setActivatorNodeRef}
                                    {...attributes}
                                    {...listeners}
-                                   className="p-1.5 rounded-md cursor-grab active:cursor-grabbing hover:bg-bg-hover/60 transition touch-none"
+                                   className="inline-grid size-7 cursor-grab touch-none place-items-center rounded-md transition hover:bg-bg-active active:cursor-grabbing"
                               >
                                    <GripVertical className="w-3.5 h-3.5 text-fg-subtle" />
                               </div>
@@ -180,8 +163,6 @@ export const BoardListItem = ({ board, avatarUrl, isFavorite, sortable, onToggle
                     </div>
                </div>
 
-               {/* Separator */}
-               <div className="border-b border-border-subtle/60" />
           </div>
      );
 };
