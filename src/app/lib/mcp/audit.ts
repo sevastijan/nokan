@@ -4,7 +4,8 @@
  * @module lib/mcp/audit
  */
 
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '@/server/db/client';
+import type { Prisma } from '@/generated/prisma/client';
 import type { AuditEntry } from './tool';
 
 /** Credential-looking fragments scrubbed from free-text messages. */
@@ -31,23 +32,24 @@ export function redactMessage(message: string): string {
  * Builds an audit writer for one request. The writer never throws: a failed
  * audit write must not turn an executed action into a reported error.
  *
- * @param db - Supabase client with the service role key
+ * @param db - Prisma client
  * @param who - User and client of the request
  * @returns Audit writer
  */
-export function createAuditWriter(db: SupabaseClient, who: { userId: string; email: string; clientId: string; requestId: string }) {
+export function createAuditWriter(db: Db, who: { userId: string; email: string; clientId: string; requestId: string }) {
      return async (entry: AuditEntry): Promise<void> => {
           try {
-               const { error } = await db.from('mcp_audit_log').insert({
-                    user_id: who.userId,
-                    user_email: who.email,
-                    client_id: who.clientId,
-                    tool: entry.tool,
-                    args: entry.args ?? {},
-                    outcome: entry.outcome,
-                    message: entry.message === undefined ? null : redactMessage(entry.message),
+               await db.mcp_audit_log.create({
+                    data: {
+                         user_id: who.userId,
+                         user_email: who.email,
+                         client_id: who.clientId,
+                         tool: entry.tool,
+                         args: (entry.args ?? {}) as Prisma.InputJsonValue,
+                         outcome: entry.outcome,
+                         message: entry.message === undefined ? null : redactMessage(entry.message),
+                    },
                });
-               if (error) throw error;
           } catch (err) {
                console.error('[mcp] audit write failed', { tool: entry.tool, requestId: who.requestId, err });
           }

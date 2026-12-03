@@ -7,7 +7,7 @@
 
 import { checkRateLimit } from '@/app/lib/public-api/rate-limiter';
 import { ClientRegistrationError } from '@/app/lib/oauth/service';
-import { getOAuthService } from '@/app/lib/oauth/supabase-store';
+import { getOAuthService } from '@/app/lib/oauth/prisma-store';
 import { corsPreflight, getClientIp, json, NO_STORE, oauthError, withCors } from '@/app/lib/oauth/http';
 
 export const runtime = 'nodejs';

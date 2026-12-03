@@ -1,0 +1,894 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  previewFeatures     = ["partialIndexes"]
+  // Extensionless imports so Turbopack (Next build) resolves the generated .ts files
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model app_settings {
+  key        String    @id
+  value      String
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model board_api_tokens {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  board_id              String    @db.Uuid
+  token_hash            String    @unique @db.VarChar(64)
+  token_prefix          String    @db.VarChar(16)
+  name                  String?   @db.VarChar(255)
+  permissions           Json      @default("{\"read\": true, \"write\": false, \"delete\": false}")
+  created_by            String?   @db.Uuid
+  created_at            DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime? @default(now()) @db.Timestamptz(6)
+  last_used_at          DateTime? @db.Timestamptz(6)
+  expires_at            DateTime? @db.Timestamptz(6)
+  is_active             Boolean?  @default(true)
+  rate_limit_per_minute Int?      @default(60)
+  boards                boards    @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users                 users?    @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+
+  @@index([is_active], map: "idx_board_api_tokens_active", where: raw("(is_active = true)"))
+  @@index([board_id], map: "idx_board_api_tokens_board")
+  @@index([token_hash], map: "idx_board_api_tokens_hash")
+}
+
+model board_clients {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  board_id                  String    @db.Uuid
+  client_id                 String    @db.Uuid
+  assigned_by               String?   @db.Uuid
+  can_delete_own            Boolean?  @default(true)
+  can_edit_after_submission Boolean?  @default(true)
+  created_at                DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime? @default(now()) @db.Timestamptz(6)
+  client_external_id        String?
+  assigned_by_user          users?    @relation("board_clients_assigned_byTousers", fields: [assigned_by], references: [id], onUpdate: NoAction)
+  boards                    boards    @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  client                    users     @relation("board_clients_client_idTousers", fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([board_id, client_id])
+  @@index([assigned_by], map: "idx_board_clients_assigned_by")
+  @@index([board_id], map: "idx_board_clients_board_id")
+  @@index([client_id], map: "idx_board_clients_client_id")
+  @@index([client_external_id], map: "idx_board_clients_external_id")
+}
+
+model board_favorites {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  board_id   String    @db.Uuid
+  user_id    String    @db.Uuid
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  boards     boards    @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([board_id, user_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model board_invitations {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  board_id   String    @db.Uuid
+  email      String
+  invited_by String    @db.Uuid
+  token      String    @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  role       String?   @default("MEMBER")
+  status     String?   @default("pending")
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  expires_at DateTime? @default(dbgenerated("(now() + '7 days'::interval)")) @db.Timestamptz(6)
+  boards     boards    @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users      users     @relation(fields: [invited_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([token], map: "idx_board_invitations_token")
+}
+
+model board_notes {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  board_id   String   @unique @db.Uuid
+  content    Json     @default("{}")
+  created_at DateTime @default(dbgenerated("timezone('utc'::text, now())")) @db.Timestamptz(6)
+  updated_at DateTime @default(dbgenerated("timezone('utc'::text, now())")) @db.Timestamptz(6)
+  boards     boards   @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([board_id])
+}
+
+model board_order {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String    @unique @db.Uuid
+  board_ids  String[]  @default([])
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model board_templates {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name             String
+  description      String?
+  is_custom        Boolean?           @default(true)
+  created_at       DateTime?          @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?          @default(now()) @db.Timestamptz(6)
+  template_columns template_columns[]
+  template_tasks   template_tasks[]
+}
+
+model boards {
+  id                        String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at                DateTime                    @default(now()) @db.Timestamptz(6)
+  title                     String?                     @default("Board title")
+  user_id                   String?                     @db.Uuid
+  owner                     String                      @default("")
+  updated_at                DateTime?                   @default(now()) @db.Timestamptz(6)
+  board_api_tokens          board_api_tokens[]
+  board_clients             board_clients[]
+  board_favorites           board_favorites[]
+  board_invitations         board_invitations[]
+  board_notes               board_notes?
+  users                     users?                      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  columns                   columns[]
+  crm_deal_boards           crm_deal_boards[]
+  oauth_authorization_codes oauth_authorization_codes[]
+  oauth_tokens              oauth_tokens[]
+  priorities                priorities[]
+  slack_integrations        slack_integrations?
+  statuses                  statuses[]
+  submissions               submissions[]
+  tasks                     tasks[]
+  teams                     teams?
+  wiki_pages                wiki_pages[]
+
+  @@index([owner], map: "idx_boards_owner")
+}
+
+model chat_attachments {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  message_id    String        @db.Uuid
+  file_name     String
+  file_path     String
+  file_size     BigInt
+  mime_type     String
+  uploaded_by   String        @db.Uuid
+  created_at    DateTime      @default(now()) @db.Timestamptz(6)
+  chat_messages chat_messages @relation(fields: [message_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users         users         @relation(fields: [uploaded_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model chat_channel_members {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  channel_id    String        @db.Uuid
+  user_id       String        @db.Uuid
+  role          String        @default("member") @db.VarChar(10)
+  last_read_at  DateTime?     @default(now()) @db.Timestamptz(6)
+  muted         Boolean       @default(false)
+  joined_at     DateTime      @default(now()) @db.Timestamptz(6)
+  chat_channels chat_channels @relation(fields: [channel_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users         users         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([channel_id, user_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model chat_channels {
+  id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                 String?
+  type                 String                 @db.VarChar(10)
+  description          String?
+  created_by           String                 @db.Uuid
+  avatar_url           String?
+  created_at           DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime               @default(now()) @db.Timestamptz(6)
+  chat_channel_members chat_channel_members[]
+  users                users                  @relation(fields: [created_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  chat_messages        chat_messages[]
+}
+
+model chat_messages {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  channel_id       String             @db.Uuid
+  user_id          String             @db.Uuid
+  content          String
+  parent_id        String?            @db.Uuid
+  is_edited        Boolean            @default(false)
+  is_deleted       Boolean            @default(false)
+  created_at       DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime           @default(now()) @db.Timestamptz(6)
+  is_pinned        Boolean            @default(false)
+  pinned_by        String?            @db.Uuid
+  pinned_at        DateTime?          @db.Timestamptz(6)
+  chat_attachments chat_attachments[]
+  chat_channels    chat_channels      @relation(fields: [channel_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  parent           chat_messages?     @relation("chat_messagesTochat_messages", fields: [parent_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  replies          chat_messages[]    @relation("chat_messagesTochat_messages")
+  pinned_by_user   users?             @relation("chat_messages_pinned_byTousers", fields: [pinned_by], references: [id], onUpdate: NoAction)
+  user             users              @relation("chat_messages_user_idTousers", fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  chat_reactions   chat_reactions[]
+
+  @@index([channel_id, created_at(sort: Desc)], map: "idx_chat_messages_channel")
+  @@index([parent_id], map: "idx_chat_messages_parent", where: raw("(parent_id IS NOT NULL)"))
+  @@index([channel_id], map: "idx_chat_messages_pinned", where: raw("(is_pinned = true)"))
+}
+
+model chat_reactions {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  message_id    String        @db.Uuid
+  user_id       String        @db.Uuid
+  emoji         String
+  created_at    DateTime      @default(now()) @db.Timestamptz(6)
+  chat_messages chat_messages @relation(fields: [message_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users         users         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([message_id, user_id, emoji])
+}
+
+model columns {
+  id                         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  board_id                   String?       @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title                      String?
+  order                      Int?          @db.SmallInt
+  boards                     boards?       @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_board")
+  submissions                submissions[]
+  tasks_by_column            tasks[]       @relation("tasks_column_idTocolumns")
+  tasks_by_recurrence_column tasks[]       @relation("tasks_recurrence_column_idTocolumns")
+}
+
+model comment_images {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  comment_id    String?        @db.Uuid
+  file_name     String
+  file_path     String
+  file_size     Int
+  mime_type     String
+  uploaded_by   String?        @db.Uuid
+  created_at    DateTime?      @default(now()) @db.Timestamptz(6)
+  task_comments task_comments? @relation(fields: [comment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users         users?         @relation(fields: [uploaded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([comment_id], map: "idx_comment_images_comment_id")
+  @@index([uploaded_by], map: "idx_comment_images_uploaded_by")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model crm_activities {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id    String        @db.Uuid
+  contact_id    String?       @db.Uuid
+  deal_id       String?       @db.Uuid
+  type          String
+  subject       String?
+  body          String?
+  date          DateTime?     @default(now()) @db.Timestamptz(6)
+  created_by    String?       @db.Uuid
+  created_at    DateTime?     @default(now()) @db.Timestamptz(6)
+  crm_companies crm_companies @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  crm_contacts  crm_contacts? @relation(fields: [contact_id], references: [id], onUpdate: NoAction)
+  users         users?        @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+  crm_deals     crm_deals?    @relation(fields: [deal_id], references: [id], onUpdate: NoAction)
+
+  @@index([company_id], map: "idx_crm_activities_company_id")
+  @@index([deal_id], map: "idx_crm_activities_deal_id")
+}
+
+model crm_api_keys {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name       String
+  key_hash   String    @unique
+  created_by String?   @db.Uuid
+  active     Boolean?  @default(true)
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  users      users?    @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+
+  @@index([key_hash], map: "idx_crm_api_keys_hash")
+}
+
+model crm_companies {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name              String
+  domain            String?
+  address           String?
+  phone             String?
+  email             String?
+  industry          String?
+  notes             String?
+  created_by        String?             @db.Uuid
+  created_at        DateTime?           @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime?           @default(now()) @db.Timestamptz(6)
+  crm_activities    crm_activities[]
+  users             users?              @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+  crm_contacts      crm_contacts[]
+  crm_deal_partners crm_deal_partners[]
+  crm_deals         crm_deals[]
+}
+
+model crm_contacts {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id        String              @db.Uuid
+  first_name        String
+  last_name         String
+  email             String?
+  phone             String?
+  position          String?
+  notes             String?
+  created_at        DateTime?           @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime?           @default(now()) @db.Timestamptz(6)
+  crm_activities    crm_activities[]
+  crm_companies     crm_companies       @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  crm_deal_contacts crm_deal_contacts[]
+  crm_deal_partners crm_deal_partners[]
+  crm_deals         crm_deals[]
+
+  @@index([company_id], map: "idx_crm_contacts_company_id")
+}
+
+model crm_deal_boards {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deal_id    String    @unique @db.Uuid
+  board_id   String    @db.Uuid
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  boards     boards    @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  crm_deals  crm_deals @relation(fields: [deal_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([board_id], map: "idx_crm_deal_boards_board_id")
+}
+
+model crm_deal_contacts {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deal_id      String       @db.Uuid
+  contact_id   String       @db.Uuid
+  crm_contacts crm_contacts @relation(fields: [contact_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  crm_deals    crm_deals    @relation(fields: [deal_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([deal_id, contact_id])
+  @@index([contact_id], map: "idx_crm_deal_contacts_contact")
+  @@index([deal_id], map: "idx_crm_deal_contacts_deal")
+}
+
+model crm_deal_partners {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deal_id       String        @db.Uuid
+  company_id    String        @db.Uuid
+  contact_id    String?       @db.Uuid
+  crm_companies crm_companies @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  crm_contacts  crm_contacts? @relation(fields: [contact_id], references: [id], onUpdate: NoAction)
+  crm_deals     crm_deals     @relation(fields: [deal_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([deal_id, company_id])
+}
+
+model crm_deal_sources {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name       String    @unique
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model crm_deals {
+  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title               String
+  company_id          String              @db.Uuid
+  contact_id          String?             @db.Uuid
+  stage               String              @default("lead")
+  value               Decimal?            @default(0) @db.Decimal
+  value_max           Decimal?            @default(0) @db.Decimal
+  currency            String?             @default("PLN")
+  probability         Int?                @default(10)
+  expected_close_date DateTime?           @db.Date
+  notes               String?
+  created_by          String?             @db.Uuid
+  created_at          DateTime?           @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime?           @default(now()) @db.Timestamptz(6)
+  source              String?
+  crm_activities      crm_activities[]
+  crm_deal_boards     crm_deal_boards?
+  crm_deal_contacts   crm_deal_contacts[]
+  crm_deal_partners   crm_deal_partners[]
+  crm_companies       crm_companies       @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  crm_contacts        crm_contacts?       @relation(fields: [contact_id], references: [id], onUpdate: NoAction)
+  users               users?              @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+
+  @@index([company_id], map: "idx_crm_deals_company_id")
+  @@index([stage], map: "idx_crm_deals_stage")
+}
+
+model crm_exchange_rates {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  currency    String    @unique
+  rate_to_pln Decimal   @db.Decimal
+  fetched_at  DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model dashboards {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title      String
+  owner      String?
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+  users      users?    @relation(fields: [owner], references: [email], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model mcp_audit_log {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String?  @db.Uuid
+  user_email String?  @db.VarChar(255)
+  client_id  String?  @db.VarChar(100)
+  tool       String   @db.VarChar(100)
+  args       Json     @default("{}")
+  outcome    String   @db.VarChar(20)
+  message    String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  users      users?   @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@index([created_at], map: "idx_mcp_audit_created")
+  @@index([user_id], map: "idx_mcp_audit_user")
+}
+
+model notification_preferences {
+  id                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                    String?   @unique @db.Uuid
+  email_task_assigned        Boolean?  @default(true)
+  email_status_changed       Boolean?  @default(true)
+  email_new_comment          Boolean?  @default(true)
+  email_due_date_changed     Boolean?  @default(true)
+  created_at                 DateTime? @default(now()) @db.Timestamp(6)
+  updated_at                 DateTime? @default(now()) @db.Timestamp(6)
+  email_task_unassigned      Boolean?  @default(true)
+  email_priority_changed     Boolean?  @default(true)
+  email_collaborator_added   Boolean?  @default(true)
+  email_collaborator_removed Boolean?  @default(true)
+  push_enabled               Boolean   @default(true)
+  push_chat_enabled          Boolean   @default(true)
+  email_mention              Boolean?  @default(true)
+  email_new_submission       Boolean?  @default(true)
+  users                      users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model notifications {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String    @db.Uuid
+  type       String
+  task_id    String?   @db.Uuid
+  board_id   String?   @db.Uuid
+  message    String?
+  read       Boolean?  @default(false)
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([user_id, read, created_at(sort: Desc)], map: "notifications_user_idx")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model oauth_authorization_codes {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code_hash      String        @unique @db.VarChar(64)
+  client_id      String        @db.VarChar(100)
+  user_id        String        @db.Uuid
+  redirect_uri   String
+  code_challenge String        @db.VarChar(128)
+  scope          String        @db.VarChar(100)
+  expires_at     DateTime      @db.Timestamptz(6)
+  used_at        DateTime?     @db.Timestamptz(6)
+  created_at     DateTime      @default(now()) @db.Timestamptz(6)
+  board_id       String?       @db.Uuid
+  boards         boards?       @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  oauth_clients  oauth_clients @relation(fields: [client_id], references: [client_id], onDelete: Cascade, onUpdate: NoAction)
+  users          users         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id], map: "idx_oauth_codes_user")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model oauth_clients {
+  id                        String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  client_id                 String                      @unique @db.VarChar(100)
+  name                      String                      @db.VarChar(100)
+  redirect_uris             String[]
+  created_at                DateTime                    @default(now()) @db.Timestamptz(6)
+  oauth_authorization_codes oauth_authorization_codes[]
+  oauth_tokens              oauth_tokens[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model oauth_tokens {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  access_hash        String        @unique @db.VarChar(64)
+  refresh_hash       String        @unique @db.VarChar(64)
+  client_id          String        @db.VarChar(100)
+  user_id            String        @db.Uuid
+  scope              String        @db.VarChar(100)
+  access_expires_at  DateTime      @db.Timestamptz(6)
+  refresh_expires_at DateTime      @db.Timestamptz(6)
+  revoked_at         DateTime?     @db.Timestamptz(6)
+  last_used_at       DateTime?     @db.Timestamptz(6)
+  created_at         DateTime      @default(now()) @db.Timestamptz(6)
+  board_id           String?       @db.Uuid
+  boards             boards?       @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  oauth_clients      oauth_clients @relation(fields: [client_id], references: [client_id], onDelete: Cascade, onUpdate: NoAction)
+  users              users         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id], map: "idx_oauth_tokens_user")
+}
+
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model priorities {
+  id                   String        @id @default(dbgenerated("gen_random_uuid()"))
+  label                String        @unique(map: "priorities_label_unique")
+  color                String
+  order_index          Int           @default(0)
+  is_system            Boolean?      @default(false)
+  board_id             String?       @db.Uuid
+  created_at           DateTime?     @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime?     @default(now()) @db.Timestamptz(6)
+  boards               boards?       @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  submissions          submissions[]
+  tasks_by_priority    tasks[]       @relation("tasks_priorityTopriorities")
+  tasks_by_priority_id tasks[]       @relation("tasks_priority_idTopriorities")
+
+  @@unique([board_id, label])
+  @@index([board_id], map: "idx_priorities_board_id")
+  @@index([order_index], map: "idx_priorities_order")
+}
+
+model profiles {
+  id        String    @id
+  name      String?
+  email     String?
+  image     String?
+  last_seen DateTime? @db.Timestamptz(6)
+}
+
+model push_subscriptions {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String   @db.Uuid
+  endpoint   String
+  p256dh     String
+  auth       String
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  users      users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([user_id, endpoint])
+}
+
+model slack_integrations {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  board_id       String    @unique @db.Uuid
+  channel_id     String
+  channel_name   String?
+  workspace_name String?
+  team_id        String?
+  access_token   String
+  created_by     String?   @db.Uuid
+  active         Boolean?  @default(true)
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+  boards         boards    @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users          users?    @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+
+  @@index([board_id], map: "idx_slack_integrations_board")
+}
+
+model statuses {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  board_id    String    @db.Uuid
+  label       String    @db.VarChar(100)
+  color       String    @default("#94a3b8") @db.VarChar(7)
+  order_index Int       @default(0)
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+  boards      boards    @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([board_id], map: "idx_statuses_board_id")
+  @@index([board_id, order_index], map: "idx_statuses_order")
+}
+
+model submissions {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title       String      @db.VarChar(255)
+  description String
+  priority    String      @default("medium") @db.VarChar(50)
+  client_id   String      @db.Uuid
+  board_id    String      @db.Uuid
+  column_id   String      @db.Uuid
+  task_id     String?     @unique @db.Uuid
+  status      String      @default("pending") @db.VarChar(50)
+  created_at  DateTime?   @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime?   @default(now()) @db.Timestamptz(6)
+  priority_id String?
+  status_id   String?
+  boards      boards      @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users       users       @relation(fields: [client_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  columns     columns     @relation(fields: [column_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  priorities  priorities? @relation(fields: [priority_id], references: [id], onUpdate: NoAction)
+  tasks       tasks?      @relation(fields: [task_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([board_id], map: "idx_submissions_board_id")
+  @@index([client_id], map: "idx_submissions_client_id")
+  @@index([created_at(sort: Desc)], map: "idx_submissions_created_at")
+  @@index([status], map: "idx_submissions_status")
+  @@index([task_id], map: "idx_submissions_task_id")
+}
+
+model task_attachments {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  task_id     String   @db.Uuid
+  file_name   String
+  file_path   String
+  file_size   Int?
+  mime_type   String?
+  uploaded_by String?  @db.Uuid
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @default(now()) @db.Timestamptz(6)
+  tasks       tasks    @relation(fields: [task_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users       users?   @relation(fields: [uploaded_by], references: [id], onUpdate: NoAction)
+
+  @@index([task_id], map: "idx_task_attachments_task_id")
+}
+
+model task_collaborators {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  task_id    String?   @db.Uuid
+  user_id    String?   @db.Uuid
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  tasks      tasks?    @relation(fields: [task_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users      users?    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([task_id, user_id])
+  @@index([task_id], map: "idx_task_collaborators_task_id")
+  @@index([user_id], map: "idx_task_collaborators_user_id")
+}
+
+model task_comments {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  task_id        String           @db.Uuid
+  user_id        String?          @db.Uuid
+  content        String
+  created_at     DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime         @default(now()) @db.Timestamptz(6)
+  parent_id      String?          @db.Uuid
+  mentions       Json?            @default("[]")
+  source         String?          @default("user") @db.VarChar(50)
+  author_email   String?          @db.VarChar(255)
+  comment_images comment_images[]
+  parent         task_comments?   @relation("task_commentsTotask_comments", fields: [parent_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  replies        task_comments[]  @relation("task_commentsTotask_comments")
+  tasks          tasks            @relation(fields: [task_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users          users?           @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([created_at(sort: Desc)], map: "idx_task_comments_created_at")
+  @@index([parent_id], map: "idx_task_comments_parent_id")
+  @@index([task_id], map: "idx_task_comments_task_id")
+}
+
+model task_images {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  task_id     String    @db.Uuid
+  file_name   String
+  file_path   String
+  file_size   Int
+  mime_type   String
+  uploaded_by String    @db.Uuid
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  tasks       tasks     @relation(fields: [task_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users       users     @relation(fields: [uploaded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([task_id], map: "idx_task_images_task_id")
+  @@index([uploaded_by], map: "idx_task_images_uploaded_by")
+}
+
+model task_snapshots {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  task_id        String   @db.Uuid
+  version        Int      @default(1)
+  changed_by     String?  @db.Uuid
+  snapshot       Json
+  changed_fields String[]
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  users          users?   @relation(fields: [changed_by], references: [id], onUpdate: NoAction)
+  tasks          tasks    @relation(fields: [task_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([task_id, version])
+  @@index([created_at(sort: Desc)], map: "idx_task_snapshots_created_at")
+  @@index([task_id], map: "idx_task_snapshots_task_id")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tasks {
+  id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title                String?
+  description          String?
+  board_id             String               @db.Uuid
+  column_id            String               @db.Uuid
+  user_id              String?              @db.Uuid
+  priority             String?
+  sort_order           Int                  @default(0)
+  completed            Boolean              @default(false)
+  start_date           DateTime?            @db.Date
+  end_date             DateTime?            @db.Date
+  due_date             DateTime?            @db.Date
+  created_at           DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime             @default(now()) @db.Timestamptz(6)
+  priority_id          String?
+  status_id            String?
+  created_by           String?              @db.Uuid
+  recurrence_column_id String?              @db.Uuid
+  is_recurring         Boolean?             @default(false)
+  recurrence_type      String?
+  recurrence_interval  Int?                 @default(1)
+  next_occurrence_date DateTime?            @db.Date
+  type                 String?              @default("task") @db.VarChar(20)
+  parent_id            String?              @db.Uuid
+  bug_url              String?
+  bug_scenario         String?
+  agent_track          String?              @db.VarChar(20)
+  agent_autonomy       String?              @db.VarChar(20)
+  agent_goal           String?
+  agent_context        String?
+  definition_of_done   String?
+  estimate_hours       Decimal?             @db.Decimal(5, 1)
+  agent_output_url     String?
+  external_source      String?              @db.VarChar(50)
+  external_id          String?              @db.VarChar(200)
+  submissions          submissions?
+  task_attachments     task_attachments[]
+  task_collaborators   task_collaborators[]
+  task_comments        task_comments[]
+  task_images          task_images[]
+  task_snapshots       task_snapshots[]
+  boards               boards               @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  column               columns              @relation("tasks_column_idTocolumns", fields: [column_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  created_by_user      users?               @relation("tasks_created_byTousers", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  parent               tasks?               @relation("tasksTotasks", fields: [parent_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "tasks_parent_fk")
+  subtasks             tasks[]              @relation("tasksTotasks")
+  priority_ref         priorities?          @relation("tasks_priorityTopriorities", fields: [priority], references: [id], onUpdate: NoAction)
+  priority_id_ref      priorities?          @relation("tasks_priority_idTopriorities", fields: [priority_id], references: [id], onUpdate: NoAction)
+  recurrence_column    columns?             @relation("tasks_recurrence_column_idTocolumns", fields: [recurrence_column_id], references: [id], onUpdate: NoAction)
+  user                 users?               @relation("tasks_user_idTousers", fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@unique([board_id, external_source, external_id], map: "idx_tasks_external_ref", where: raw("(external_id IS NOT NULL)"))
+  @@index([board_id, agent_track], map: "idx_tasks_agent_track", where: raw("(agent_track IS NOT NULL)"))
+  @@index([board_id], map: "idx_tasks_board_id")
+  @@index([column_id], map: "idx_tasks_column_id")
+  @@index([parent_id], map: "idx_tasks_parent_id", where: raw("(parent_id IS NOT NULL)"))
+  @@index([type], map: "idx_tasks_type")
+  @@index([user_id], map: "idx_tasks_user_id")
+}
+
+model team_members {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  team_id    String    @db.Uuid
+  user_id    String    @db.Uuid
+  created_at DateTime? @default(dbgenerated("timezone('utc'::text, now())")) @db.Timestamptz(6)
+  teams      teams     @relation(fields: [team_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_team_id")
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_team_members_user_id")
+}
+
+model teams {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  created_at   DateTime?      @default(dbgenerated("timezone('utc'::text, now())")) @db.Timestamptz(6)
+  board_id     String?        @unique(map: "idx_teams_board_id_unique") @db.Uuid
+  owner_id     String?        @db.Uuid
+  team_members team_members[]
+  users        users?         @relation(fields: [owner_id], references: [id], onUpdate: NoAction, map: "fk_teams_owner")
+  boards       boards?        @relation(fields: [board_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model template_columns {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  template_id     String?          @db.Uuid
+  title           String
+  order           Int
+  created_at      DateTime?        @default(now()) @db.Timestamptz(6)
+  board_templates board_templates? @relation(fields: [template_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  template_tasks  template_tasks[]
+}
+
+model template_tasks {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  template_id      String?           @db.Uuid
+  column_id        String?           @db.Uuid
+  title            String
+  description      String?
+  sort_order       Int?              @default(0)
+  created_at       DateTime?         @default(now()) @db.Timestamptz(6)
+  template_columns template_columns? @relation(fields: [column_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  board_templates  board_templates?  @relation(fields: [template_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model users {
+  id                           String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  google_id                    String?                     @unique
+  email                        String                      @unique
+  name                         String?
+  created_at                   DateTime?                   @default(now()) @db.Timestamptz(6)
+  image                        String?
+  role                         user_role?                  @default(CLIENT)
+  external_id                  String?                     @unique
+  custom_image                 String?
+  custom_name                  String?
+  github_id                    String?
+  board_api_tokens             board_api_tokens[]
+  board_clients_by_assigned_by board_clients[]             @relation("board_clients_assigned_byTousers")
+  board_clients_by_client      board_clients[]             @relation("board_clients_client_idTousers")
+  board_favorites              board_favorites[]
+  board_invitations            board_invitations[]
+  board_order                  board_order?
+  boards                       boards[]
+  chat_attachments             chat_attachments[]
+  chat_channel_members         chat_channel_members[]
+  chat_channels                chat_channels[]
+  chat_messages_by_pinned_by   chat_messages[]             @relation("chat_messages_pinned_byTousers")
+  chat_messages_by_user        chat_messages[]             @relation("chat_messages_user_idTousers")
+  chat_reactions               chat_reactions[]
+  comment_images               comment_images[]
+  crm_activities               crm_activities[]
+  crm_api_keys                 crm_api_keys[]
+  crm_companies                crm_companies[]
+  crm_deals                    crm_deals[]
+  dashboards                   dashboards[]
+  mcp_audit_log                mcp_audit_log[]
+  notification_preferences     notification_preferences?
+  oauth_authorization_codes    oauth_authorization_codes[]
+  oauth_tokens                 oauth_tokens[]
+  push_subscriptions           push_subscriptions[]
+  slack_integrations           slack_integrations[]
+  submissions                  submissions[]
+  task_attachments             task_attachments[]
+  task_collaborators           task_collaborators[]
+  task_comments                task_comments[]
+  task_images                  task_images[]
+  task_snapshots               task_snapshots[]
+  tasks_by_created_by          tasks[]                     @relation("tasks_created_byTousers")
+  tasks_by_user                tasks[]                     @relation("tasks_user_idTousers")
+  team_members                 team_members[]
+  teams                        teams[]
+  user_credentials             user_credentials?
+  wiki_pages_by_created_by     wiki_pages[]                @relation("wiki_pages_created_byTousers")
+  wiki_pages_by_updated_by     wiki_pages[]                @relation("wiki_pages_updated_byTousers")
+
+  @@index([custom_image], map: "idx_users_custom_image")
+  @@index([google_id], map: "idx_users_google_id")
+}
+
+model wiki_pages {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title           String       @default("Nowa strona")
+  content         Json?
+  icon            String?
+  parent_id       String?      @db.Uuid
+  sort_order      Int?         @default(0)
+  created_by      String?      @db.Uuid
+  updated_by      String?      @db.Uuid
+  created_at      DateTime?    @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime?    @default(now()) @db.Timestamptz(6)
+  board_id        String?      @db.Uuid
+  boards          boards?      @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  created_by_user users?       @relation("wiki_pages_created_byTousers", fields: [created_by], references: [id], onUpdate: NoAction)
+  parent          wiki_pages?  @relation("wiki_pagesTowiki_pages", fields: [parent_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  children        wiki_pages[] @relation("wiki_pagesTowiki_pages")
+  updated_by_user users?       @relation("wiki_pages_updated_byTousers", fields: [updated_by], references: [id], onUpdate: NoAction)
+
+  @@index([board_id], map: "idx_wiki_pages_board")
+  @@index([parent_id], map: "idx_wiki_pages_parent")
+}
+
+model user_credentials {
+  user_id       String   @id @db.Uuid
+  password_hash String
+  updated_at    DateTime @default(now()) @db.Timestamptz(6)
+  users         users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+enum user_role {
+  OWNER
+  PROJECT_MANAGER
+  MEMBER
+  CLIENT
+}

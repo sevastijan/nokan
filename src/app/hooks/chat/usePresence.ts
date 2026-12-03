@@ -1,45 +1,25 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
-import { getSupabase } from '@/app/lib/supabase';
+import { subscribeRealtime } from '@/app/lib/realtime/client';
 import { setOnlineUserIds } from '@/app/store/slices/chatUiSlice';
 import type { AppDispatch } from '@/app/store';
 
 /**
- * Supabase Presence for online/offline status.
- * Tracks all online users globally via a single 'online-users' channel.
+ * Online/offline status of all users, from the realtime stream's presence events.
+ * Being connected to the stream is what makes the current user online.
  * Dispatches to Redux so any component can read via selector.
+ *
+ * @param currentUserId - Signed-in user, or null when signed out
  */
 export function usePresence(currentUserId: string | null) {
 	const dispatch = useDispatch<AppDispatch>();
-	const channelRef = useRef<ReturnType<ReturnType<typeof getSupabase>['channel']> | null>(null);
 
 	useEffect(() => {
 		if (!currentUserId) return;
-
-		const supabase = getSupabase();
-		const channel = supabase.channel('online-users', {
-			config: { presence: { key: currentUserId } },
+		return subscribeRealtime((event) => {
+			if (event.type === 'presence') dispatch(setOnlineUserIds(event.userIds));
 		});
-
-		channel
-			.on('presence', { event: 'sync' }, () => {
-				const state = channel.presenceState();
-				const ids = Object.keys(state);
-				dispatch(setOnlineUserIds(ids));
-			})
-			.subscribe(async (status) => {
-				if (status === 'SUBSCRIBED') {
-					await channel.track({ user_id: currentUserId, online_at: new Date().toISOString() });
-				}
-			});
-
-		channelRef.current = channel;
-
-		return () => {
-			supabase.removeChannel(channel);
-			channelRef.current = null;
-		};
 	}, [currentUserId, dispatch]);
 }

@@ -2,9 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
-import { fetchOrCreateUserFromSession } from '@/app/lib/api';
+import { fetchCurrentUser } from '@/app/lib/api';
 import { User } from '@/app/types/globalTypes';
-import { Session } from 'next-auth';
 
 export function useCurrentUser() {
      const { data: session, status: authStatus } = useSession();
@@ -12,11 +11,11 @@ export function useCurrentUser() {
      const [loading, setLoading] = useState<boolean>(false);
      const [error, setError] = useState<Error | null>(null);
 
-     const fetchUser = useCallback(async (sess: Session) => {
+     const fetchUser = useCallback(async () => {
           setLoading(true);
           setError(null);
           try {
-               const userRow = await fetchOrCreateUserFromSession(sess);
+               const userRow = await fetchCurrentUser();
                if (userRow) {
                     setCurrentUser(userRow as User);
                } else {
@@ -34,7 +33,7 @@ export function useCurrentUser() {
 
      useEffect(() => {
           if (authStatus === 'authenticated' && session) {
-               fetchUser(session);
+               fetchUser();
           } else if (authStatus === 'unauthenticated') {
                setCurrentUser(null);
                setError(null);
@@ -46,7 +45,7 @@ export function useCurrentUser() {
 
      const refetchUser = useCallback(() => {
           if (session && authStatus === 'authenticated') {
-               fetchUser(session);
+               fetchUser();
           }
      }, [session, authStatus, fetchUser]);
 

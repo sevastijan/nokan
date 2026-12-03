@@ -2,12 +2,12 @@
 
 import { useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
-import { getSupabase } from '@/app/lib/supabase';
+import { subscribeRealtime } from '@/app/lib/realtime/client';
 import { apiSlice } from '@/app/store/apiSlice';
 import type { AppDispatch } from '@/app/store';
 
 /**
- * Global Postgres Changes listener on notifications table.
+ * Global listener of the current user's new notifications.
  * Runs at app root (ClientLayout).
  *
  * Responsibilities:
@@ -75,63 +75,37 @@ export function useGlobalNotification(currentUserId: string | null) {
      useEffect(() => {
           if (!currentUserId) return;
 
-          const supabase = getSupabase();
+          return subscribeRealtime((event) => {
+               if (event.type !== 'notification') return;
 
-          const channel = supabase
-               .channel('global-notifications')
-               .on(
-                    'postgres_changes',
-                    {
-                         event: 'INSERT',
-                         schema: 'public',
-                         table: 'notifications',
-                         filter: `user_id=eq.${currentUserId}`,
-                    },
-                    (payload) => {
-                         const record = payload.new as Record<string, unknown>;
+               // Invalidate notification cache so dropdown updates live
+               dispatch(apiSlice.util.invalidateTags([{ type: 'Notification', id: currentUserId }]));
 
-                         // Invalidate notification cache so dropdown updates live
-                         dispatch(apiSlice.util.invalidateTags([{ type: 'Notification', id: currentUserId }]));
+               const message = event.message;
+               const preview = message.length > 80 ? message.slice(0, 80) + '...' : message;
 
-                         const message = (record.message as string) || '';
-                         const preview = message.length > 80 ? message.slice(0, 80) + '...' : message;
+               if (audioRef.current) {
+                    audioRef.current.currentTime = 0;
+                    audioRef.current.play().catch(() => {});
+               }
 
-                         // Play notification sound
-                         if (audioRef.current) {
-                              audioRef.current.currentTime = 0;
-                              audioRef.current.play().catch(() => {});
-                         }
-
-                         // Tab title flash (only when not focused)
-                         if (!document.hasFocus()) {
-                              if (!titleIntervalRef.current) {
-                                   let flash = true;
-                                   titleIntervalRef.current = setInterval(() => {
-                                        document.title = flash ? originalTitleRef.current : 'Nowe powiadomienie!';
-                                        flash = !flash;
-                                   }, 1500);
-                                   document.title = 'Nowe powiadomienie!';
-                              }
-
-                              // Browser push notification
-                              try {
-                                   if ('Notification' in window && Notification.permission === 'granted') {
-                                        new Notification('Nowe powiadomienie', {
-                                             body: preview,
-                                             icon: '/icon-192x192.png',
-                                             tag: `notification-${record.id}`,
-                                        });
-                                   }
-                              } catch {
-                                   // Notification API not available
-                              }
-                         }
-                    },
-               )
-               .subscribe();
-
-          return () => {
-               supabase.removeChannel(channel);
-          };
+               // Tab title flash and browser notification only when not focused
+               if (document.hasFocus()) return;
+               if (!titleIntervalRef.current) {
+                    let flash = true;
+                    titleIntervalRef.current = setInterval(() => {
+                         document.title = flash ? originalTitleRef.current : 'Nowe powiadomienie!';
+                         flash = !flash;
+                    }, 1500);
+                    document.title = 'Nowe powiadomienie!';
+               }
+               try {
+                    if ('Notification' in window && Notification.permission === 'granted') {
+                         new Notification('Nowe powiadomienie', { body: preview, icon: '/icon-192x192.png', tag: `notification-${event.id}` });
+                    }
+               } catch {
+                    // Notification API not available
+               }
+          });
      }, [currentUserId, dispatch]);
 }

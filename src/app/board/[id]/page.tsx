@@ -8,7 +8,7 @@ import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
-import { getSupabase } from '@/app/lib/supabase';
+import { callRpc } from '@/app/store/rpcBaseQuery';
 import { triggerSlackNotification } from '@/app/lib/slackNotification';
 import { useBoard } from '@/app/hooks/useBoard';
 import Column from '@/app/components/Column';
@@ -17,8 +17,7 @@ import { getPriorities } from '@/app/lib/api';
 import { Column as ColumnType, User, Priority, AssigneeOption, TaskTypeFilter } from '@/app/types/globalTypes';
 import BoardHeader from '@/app/components/Board/BoardHeader';
 import { getSubtaskPreference } from '@/app/hooks/useSubtaskPreference';
-import TaskViewSkeleton from '@/app/components/SingleTaskView/TaskViewSkeleton';
-import { useUpdateTaskMutation } from '@/app/store/apiSlice';
+import { useUpdateTaskMutation, useGetCurrentUserQuery } from '@/app/store/apiSlice';
 import { AlertTriangle, X } from 'lucide-react';
 import { Badge, Button, EmptyState, IconButton } from '@/components/ui';
 import SingleTaskView from '@/app/components/SingleTaskView/SingleTaskView';
@@ -184,36 +183,17 @@ export default function Page() {
                });
      }, []);
 
+     const { data: sessionUser } = useGetCurrentUserQuery({ user: session?.user ?? undefined }, { skip: !session?.user?.email });
      useEffect(() => {
-          if (!session?.user?.email) return;
-          (async () => {
-               const { data } = await getSupabase().from('users').select('*').eq('email', session.user.email).single();
-               if (data) {
-                    setCurrentUser({
-                         id: data.id,
-                         name: data.name!,
-                         email: data.email,
-                         image: data.image || undefined,
-                         custom_name: data.custom_name || undefined,
-                         custom_image: data.custom_image || undefined,
-                         role: data.role || undefined,
-                         created_at: data.created_at!,
-                    });
-               } else {
-                    const { data: newUser } = await getSupabase().from('users').insert({ email: session.user.email, name: session.user.name, image: session.user.image }).select().single();
-                    setCurrentUser({
-                         id: newUser.id,
-                         name: newUser.name!,
-                         email: newUser.email,
-                         image: newUser.image || undefined,
-                         custom_name: newUser.custom_name || undefined,
-                         custom_image: newUser.custom_image || undefined,
-                         role: newUser.role || undefined,
-                         created_at: newUser.created_at!,
-                    });
-               }
-          })();
-     }, [session?.user?.email, session?.user?.name, session?.user?.image]);
+          if (!sessionUser) return;
+          setCurrentUser({
+               ...sessionUser,
+               image: sessionUser.image || undefined,
+               custom_name: sessionUser.custom_name || undefined,
+               custom_image: sessionUser.custom_image || undefined,
+               role: sessionUser.role || undefined,
+          });
+     }, [sessionUser]);
 
      useEffect(() => {
           if (currentUser?.id) {
@@ -225,41 +205,8 @@ export default function Page() {
           if (status === 'unauthenticated') router.push('/auth/signin');
      }, [status, router]);
 
-     // Board access check - verify user is owner or team member
-     const [accessDenied, setAccessDenied] = useState(false);
-     useEffect(() => {
-          if (!currentUser?.id || !board?.id) return;
-
-          const checkAccess = async () => {
-               // Owner always has access
-               if (board.user_id === currentUser.id) return;
-
-               // Check team membership
-               const { data: team } = await getSupabase()
-                    .from('teams')
-                    .select('id')
-                    .eq('board_id', board.id)
-                    .maybeSingle();
-
-               if (!team) {
-                    setAccessDenied(true);
-                    return;
-               }
-
-               const { data: membership } = await getSupabase()
-                    .from('team_members')
-                    .select('id')
-                    .eq('team_id', team.id)
-                    .eq('user_id', currentUser.id)
-                    .maybeSingle();
-
-               if (!membership) {
-                    setAccessDenied(true);
-               }
-          };
-
-          checkAccess();
-     }, [currentUser?.id, board?.id, board?.user_id]);
+     // The server answers 404 for boards the user cannot open
+     const accessDenied = !!boardError && typeof boardError === 'object' && 'status' in boardError && boardError.status === 404;
 
      // Same rule the API route enforces: board creator, or a global management role.
      const canManageApiTokens =
@@ -342,11 +289,7 @@ export default function Page() {
                     setLocalColumns(cols);
 
                     try {
-                         const updates = await Promise.all(cols.map((c, i) => getSupabase().from('columns').update({ order: i }).eq('id', c.id)));
-                         const hasError = updates.some((u) => u.error);
-                         if (hasError) {
-                              console.error('Error updating column order:', updates.find((u) => u.error)?.error);
-                         }
+                         await callRpc('reorderColumns', { boardId: boardId!, columnIds: cols.map((c) => c.id) });
                     } catch (err) {
                          console.error('Error updating column order:', err);
                     }
@@ -375,14 +318,7 @@ export default function Page() {
                          setLocalColumns([...cols]);
 
                          try {
-                              const updates = await Promise.all(updatedTasks.map((t) => getSupabase().from('tasks').update({ sort_order: t.order }).eq('id', t.id)));
-                              const errors = updates.filter((u) => u.error);
-                              if (errors.length > 0) {
-                                   console.error(
-                                        '[DnD] DB errors:',
-                                        errors.map((e) => e.error),
-                                   );
-                              }
+                              await callRpc('reorderTasks', { boardId: boardId!, tasks: updatedTasks.map((t) => ({ id: t.id, sort_order: t.order })) });
                          } catch (err) {
                               console.error('[DnD] Exception:', err);
                          }
@@ -392,7 +328,7 @@ export default function Page() {
                          const isTaskNotCompleted = !movedTask.completed;
 
                          if (isDoneColumn && isTaskNotCompleted && movedTask.type === 'story') {
-                              const { data: storySubtasks } = await getSupabase().from('tasks').select('id, completed').eq('parent_id', movedTask.id);
+                              const storySubtasks = await callRpc('getSubtasks', { storyId: movedTask.id });
                               const incompleteCount = storySubtasks?.filter((s) => !s.completed).length || 0;
                               if (incompleteCount > 0) {
                                    toast.warning(t('task.cannotCompleteStory', { count: incompleteCount }), {
@@ -417,23 +353,13 @@ export default function Page() {
                          setLocalColumns([...cols]);
 
                          try {
-                              const updates = await Promise.all([
-                                   ...updatedSrc.map((t) => getSupabase().from('tasks').update({ sort_order: t.order }).eq('id', t.id)),
-                                   ...updatedDst.map((t) => getSupabase().from('tasks').update({ sort_order: t.order, column_id: t.column_id }).eq('id', t.id)),
-                              ]);
-                              const errors = updates.filter((u) => u.error);
-                              if (errors.length > 0) {
-                                   console.error(
-                                        '[DnD] DB errors:',
-                                        errors.map((e) => e.error),
-                                   );
-                              }
-
-                              // Sync status with column — find status matching destination column name
+                              // Sync status with column: the status whose label matches the destination column
                               const matchingStatus = statuses.find((s) => s.label.toLowerCase() === dstCol.title?.toLowerCase());
-                              if (matchingStatus) {
-                                   await getSupabase().from('tasks').update({ status_id: matchingStatus.id }).eq('id', movedTask.id);
-                              }
+                              await callRpc('reorderTasks', {
+                                   boardId: boardId!,
+                                   tasks: [...updatedSrc.map((t) => ({ id: t.id, sort_order: t.order })), ...updatedDst.map((t) => ({ id: t.id, sort_order: t.order, column_id: dstCol.id }))],
+                                   statusChange: matchingStatus ? { taskId: movedTask.id, statusId: matchingStatus.id } : undefined,
+                              });
 
                               // Slack notification for column change
                               if (currentUser?.id && boardId) {

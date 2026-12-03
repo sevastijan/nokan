@@ -5,14 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { useGetTaskSnapshotsQuery, useAddNotificationMutation } from '@/app/store/apiSlice';
-import { getSupabase } from '@/app/lib/supabase';
+import { callRpc } from '@/app/store/rpcBaseQuery';
 import type { Comment, TaskSnapshot, Column, User, TaskDetail } from '@/app/types/globalTypes';
 import { extractMentionedUserIds } from '@/app/lib/mentionUtils';
 import { triggerEmailNotification } from '@/app/lib/email/triggerNotification';
 import { triggerSlackNotification } from '@/app/lib/slackNotification';
 import CommentForm from './CommentForm';
 import Avatar from '../Avatar/Avatar';
-import { formatDate } from '@/app/utils/helpers';
 import MarkdownContent from '../MarkdownContent/MarkdownContent';
 
 type FilterType = 'all' | 'comments' | 'history';
@@ -181,10 +180,7 @@ export default function ActivityFeed({ taskId, comments, currentUser, task, colu
      const addComment = useCallback(async (content: string, parentId?: string) => {
           if (!content.trim() || !taskId) return;
           try {
-               const { error } = await getSupabase().from('task_comments').insert({
-                    task_id: taskId, user_id: currentUser.id, content: content.trim(), parent_id: parentId || null,
-               });
-               if (error) throw error;
+               await callRpc('addTaskComment', { taskId, content, parentId: parentId || null });
 
                const mentionedIds = extractMentionedUserIds(content, teamMembers);
                const currentUserName = currentUser.custom_name || currentUser.name || t('common.unknown');

@@ -17,7 +17,7 @@ const CLEANUP_INTERVAL = 5 * 60 * 1000;
 
 // Start cleanup interval
 if (typeof setInterval !== 'undefined') {
-    setInterval(() => {
+    const timer = setInterval(() => {
         const now = Date.now();
         for (const [key, value] of rateLimitStore.entries()) {
             if (value.resetAt < now) {
@@ -25,6 +25,8 @@ if (typeof setInterval !== 'undefined') {
             }
         }
     }, CLEANUP_INTERVAL);
+    // Do not keep a process (tests, scripts) alive just for cleanup
+    (timer as { unref?: () => void }).unref?.();
 }
 
 export interface RateLimitResult {

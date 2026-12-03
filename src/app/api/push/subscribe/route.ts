@@ -1,87 +1,45 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getToken } from 'next-auth/jwt';
-import { createClient } from '@supabase/supabase-js';
+/**
+ * Web push subscriptions of the signed-in user: save (POST) and remove (DELETE).
+ *
+ * @module app/api/push/subscribe
+ */
 
-function getServiceSupabase() {
-	return createClient(
-		process.env.NEXT_PUBLIC_SUPABASE_URL!,
-		process.env.SERVICE_ROLE_KEY!
-	);
-}
+import { NextRequest } from 'next/server';
+import { withUser } from '@/server/http/route';
+import { badRequest } from '@/server/rpc/errors';
 
-// POST — save push subscription for current user
+export const dynamic = 'force-dynamic';
+
+/**
+ * @param req - Incoming request (JSON: { subscription: PushSubscriptionJSON })
+ * @returns { success: true }
+ */
 export async function POST(req: NextRequest) {
-	const token = await getToken({ req });
-	if (!token?.email) {
-		return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-	}
-
-	const { subscription } = await req.json();
-	if (!subscription?.endpoint || !subscription?.keys?.p256dh || !subscription?.keys?.auth) {
-		return NextResponse.json({ error: 'Invalid subscription' }, { status: 400 });
-	}
-
-	const supabase = getServiceSupabase();
-
-	// Resolve user id from email
-	const { data: user } = await supabase
-		.from('users')
-		.select('id')
-		.eq('email', token.email)
-		.single();
-
-	if (!user) {
-		return NextResponse.json({ error: 'User not found' }, { status: 404 });
-	}
-
-	const { error } = await supabase
-		.from('push_subscriptions')
-		.upsert(
-			{
-				user_id: user.id,
-				endpoint: subscription.endpoint,
-				p256dh: subscription.keys.p256dh,
-				auth: subscription.keys.auth,
-			},
-			{ onConflict: 'user_id,endpoint' }
-		);
-
-	if (error) {
-		return NextResponse.json({ error: error.message }, { status: 500 });
-	}
-
-	return NextResponse.json({ success: true });
+     return withUser('push/subscribe', async ({ db, user }) => {
+          const body = (await req.json().catch(() => ({}))) as { subscription?: { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } };
+          const sub = body.subscription;
+          const endpoint = sub?.endpoint;
+          const p256dh = sub?.keys?.p256dh;
+          const auth = sub?.keys?.auth;
+          if (typeof endpoint !== 'string' || !/^https:\/\//.test(endpoint) || typeof p256dh !== 'string' || typeof auth !== 'string') throw badRequest('Invalid subscription');
+          await db.push_subscriptions.upsert({
+               where: { user_id_endpoint: { user_id: user.id, endpoint } },
+               update: { p256dh, auth },
+               create: { user_id: user.id, endpoint, p256dh, auth },
+          });
+          return { success: true };
+     });
 }
 
-// DELETE — remove push subscription for current user
+/**
+ * @param req - Incoming request (JSON: { endpoint })
+ * @returns { success: true }
+ */
 export async function DELETE(req: NextRequest) {
-	const token = await getToken({ req });
-	if (!token?.email) {
-		return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-	}
-
-	const { endpoint } = await req.json();
-	if (!endpoint) {
-		return NextResponse.json({ error: 'Missing endpoint' }, { status: 400 });
-	}
-
-	const supabase = getServiceSupabase();
-
-	const { data: user } = await supabase
-		.from('users')
-		.select('id')
-		.eq('email', token.email)
-		.single();
-
-	if (!user) {
-		return NextResponse.json({ error: 'User not found' }, { status: 404 });
-	}
-
-	await supabase
-		.from('push_subscriptions')
-		.delete()
-		.eq('user_id', user.id)
-		.eq('endpoint', endpoint);
-
-	return NextResponse.json({ success: true });
+     return withUser('push/subscribe', async ({ db, user }) => {
+          const body = (await req.json().catch(() => ({}))) as { endpoint?: unknown };
+          if (typeof body.endpoint !== 'string' || !body.endpoint) throw badRequest('Missing endpoint');
+          await db.push_subscriptions.deleteMany({ where: { user_id: user.id, endpoint: body.endpoint } });
+          return { success: true };
+     });
 }

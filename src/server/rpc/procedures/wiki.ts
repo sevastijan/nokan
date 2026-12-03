@@ -1,0 +1,132 @@
+/**
+ * Wiki: the workspace wiki (pages without a board) and per-board wikis.
+ *
+ * @module server/rpc/procedures/wiki
+ */
+
+import type { WikiPage } from '@/app/types/wikiTypes';
+import type { Db } from '@/server/db/client';
+import type { CurrentUser } from '@/server/auth/current-user';
+import { procedure } from '../procedure';
+import { badRequest, forbidden, notFound } from '../errors';
+import { serialize } from '@/server/db/serialize';
+import { assertBoardAccess } from '@/server/auth/access';
+
+/** List columns (no content). */
+const LIST_SELECT = { id: true, title: true, icon: true, parent_id: true, sort_order: true, created_by: true, updated_by: true, created_at: true, updated_at: true, board_id: true } as const;
+
+/**
+ * The workspace wiki is for team members, not clients.
+ *
+ * @param user - Caller.
+ */
+function assertWorkspaceWiki(user: CurrentUser): void {
+     if (user.role === 'CLIENT') throw forbidden();
+}
+
+/**
+ * Checks access to the wiki a page (or a new page) belongs to.
+ *
+ * @param db - Prisma client.
+ * @param user - Caller.
+ * @param boardId - Board of the page, null for the workspace wiki.
+ */
+async function assertWikiScope(db: Db, user: CurrentUser, boardId: string | null): Promise<void> {
+     if (boardId) await assertBoardAccess(db, user, boardId);
+     else assertWorkspaceWiki(user);
+}
+
+/**
+ * Loads a page and checks access to its wiki.
+ *
+ * @param db - Prisma client.
+ * @param user - Caller.
+ * @param id - Page id.
+ * @returns The page's board id.
+ */
+async function assertPageAccess(db: Db, user: CurrentUser, id: string): Promise<string | null> {
+     const page = await db.wiki_pages.findUnique({ where: { id }, select: { board_id: true } });
+     if (!page) throw notFound('Page not found');
+     await assertWikiScope(db, user, page.board_id);
+     return page.board_id;
+}
+
+/**
+ * Creates a page at the end of its siblings. A child goes into its parent's wiki.
+ *
+ * @param db - Prisma client.
+ * @param user - Caller (becomes the author).
+ * @param input - Title, icon, parent and board.
+ * @returns The new page.
+ */
+async function createPage(db: Db, user: CurrentUser, input: { title?: string; parent_id?: string | null; icon?: string; board_id: string | null }): Promise<WikiPage> {
+     let boardId = input.board_id;
+     if (input.parent_id) {
+          const parentBoard = await assertPageAccess(db, user, input.parent_id);
+          if (parentBoard !== boardId) throw badRequest('Parent page belongs to another wiki');
+          boardId = parentBoard;
+     } else {
+          await assertWikiScope(db, user, boardId);
+     }
+     const last = await db.wiki_pages.findFirst({
+          where: input.parent_id ? { parent_id: input.parent_id } : { parent_id: null, board_id: boardId },
+          orderBy: { sort_order: 'desc' },
+          select: { sort_order: true },
+     });
+     const row = await db.wiki_pages.create({
+          data: { title: input.title, icon: input.icon, parent_id: input.parent_id ?? null, board_id: boardId, created_by: user.id, sort_order: (last?.sort_order ?? -1) + 1 },
+     });
+     return serialize<WikiPage>('wiki_pages', row);
+}
+
+export const wikiProcedures = {
+     getWikiPages: procedure<void, WikiPage[]>(async ({ db, user }) => {
+          assertWorkspaceWiki(user);
+          const rows = await db.wiki_pages.findMany({ where: { board_id: null }, select: LIST_SELECT, orderBy: { sort_order: 'asc' } });
+          return serialize<WikiPage[]>('wiki_pages', rows);
+     }),
+
+     getWikiBoardPages: procedure<string, WikiPage[]>(async ({ db, user }, boardId) => {
+          await assertBoardAccess(db, user, boardId);
+          const rows = await db.wiki_pages.findMany({ where: { board_id: boardId }, select: LIST_SELECT, orderBy: { sort_order: 'asc' } });
+          return serialize<WikiPage[]>('wiki_pages', rows);
+     }),
+
+     getWikiPageById: procedure<string, WikiPage>(async ({ db, user }, id) => {
+          await assertPageAccess(db, user, id);
+          return serialize<WikiPage>('wiki_pages', await db.wiki_pages.findUnique({ where: { id } }));
+     }),
+
+     createWikiPage: procedure<{ title?: string; parent_id?: string | null; icon?: string; created_by?: string }, WikiPage>(async ({ db, user }, input) => createPage(db, user, { ...input, board_id: null })),
+
+     createWikiBoardPage: procedure<{ title?: string; parent_id?: string | null; icon?: string; created_by?: string; board_id: string }, WikiPage>(async ({ db, user }, input) => createPage(db, user, input)),
+
+     /** Updates title, icon or content; records the editor. */
+     updateWikiPage: procedure<{ id: string; data: Partial<WikiPage> }, WikiPage>(async ({ db, user }, { id, data }) => {
+          await assertPageAccess(db, user, id);
+          const fields: { title?: string; icon?: string | null; content?: object } = {};
+          if (data.title !== undefined) fields.title = data.title;
+          if (data.icon !== undefined) fields.icon = data.icon;
+          if (data.content !== undefined) fields.content = data.content as object;
+          const row = await db.wiki_pages.update({ where: { id }, data: { ...fields, updated_by: user.id, updated_at: new Date() } });
+          return serialize<WikiPage>('wiki_pages', row);
+     }),
+
+     deleteWikiPage: procedure<string, null>(async ({ db, user }, id) => {
+          await assertPageAccess(db, user, id);
+          await db.wiki_pages.delete({ where: { id } });
+          return null;
+     }),
+
+     /** Moves pages within one wiki (parent and order). */
+     reorderWikiPages: procedure<{ pages: { id: string; parent_id: string | null; sort_order: number }[] }, null>(async ({ db, user }, { pages }) => {
+          const ids = [...new Set(pages.flatMap((p) => [p.id, ...(p.parent_id ? [p.parent_id] : [])]))];
+          const rows = await db.wiki_pages.findMany({ where: { id: { in: ids } }, select: { id: true, board_id: true } });
+          if (rows.length !== ids.length) throw notFound('Page not found');
+          const boards = new Set(rows.map((r) => r.board_id));
+          if (boards.size > 1) throw badRequest('Pages belong to different wikis');
+          await assertWikiScope(db, user, rows[0]?.board_id ?? null);
+          await db.$transaction(pages.map((p) => db.wiki_pages.update({ where: { id: p.id }, data: { parent_id: p.parent_id, sort_order: p.sort_order } })));
+          return null;
+     }),
+};

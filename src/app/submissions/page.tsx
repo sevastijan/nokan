@@ -4,8 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { useGetClientSubmissionsQuery, useGetAllSubmissionsQuery, useUpdateSubmissionMutation, useDeleteSubmissionMutation } from '@/app/store/apiSlice';
-import { getSupabase } from '@/app/lib/supabase';
+import { useGetClientSubmissionsQuery, useGetAllSubmissionsQuery, useUpdateSubmissionMutation, useDeleteSubmissionMutation, useGetCurrentUserQuery } from '@/app/store/apiSlice';
 import Loader from '@/app/components/Loader';
 import { ClientSubmission as ImportedClientSubmission } from '@/app/types/globalTypes';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -29,32 +28,21 @@ type SubmissionWithBoardTitle = ImportedClientSubmission & { board_title?: strin
 
 export default function SubmissionsPage() {
      const { t } = useTranslation();
-     const { data: session, status: authStatus } = useSession();
+     const { status: authStatus } = useSession();
      const router = useRouter();
 
      const [userId, setUserId] = useState<string | null>(null);
      const [userRole, setUserRole] = useState<UserRole>(null);
      const [loadingUser, setLoadingUser] = useState(true);
 
+     const { data: me, isLoading: loadingMe } = useGetCurrentUserQuery({}, { skip: authStatus !== 'authenticated' });
      useEffect(() => {
-          if (authStatus === 'authenticated' && session?.user?.email) {
-               getSupabase()
-                    .from('users')
-                    .select('id, role')
-                    .eq('email', session.user.email)
-                    .single()
-                    .then(({ data }) => {
-
-                         if (data) {
-                              setUserId(data.id);
-                              setUserRole(data.role);
-                         }
-                         setLoadingUser(false);
-                    });
-          } else if (authStatus === 'unauthenticated') {
-               setLoadingUser(false);
+          if (me) {
+               setUserId(me.id);
+               setUserRole((me.role ?? null) as UserRole);
           }
-     }, [authStatus, session?.user?.email]);
+          if (authStatus === 'unauthenticated' || (authStatus === 'authenticated' && !loadingMe)) setLoadingUser(false);
+     }, [me, loadingMe, authStatus]);
 
      const isAdmin = userRole === 'OWNER' || userRole === 'PROJECT_MANAGER';
      const isOwner = userRole === 'OWNER';

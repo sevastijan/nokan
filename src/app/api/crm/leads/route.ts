@@ -1,208 +1,28 @@
+/**
+ * POST /api/crm/leads: lead intake from outside forms, authenticated by the
+ * `x-api-key` header (keys managed in the CRM settings).
+ *
+ * @module app/api/crm/leads
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-import crypto from 'crypto';
+import { getDb } from '@/server/db/client';
+import { errorResponse } from '@/server/http/route';
+import { createLead, isValidCrmKey } from '@/server/services/crmLeads';
 
 export const dynamic = 'force-dynamic';
 
-function getServiceSupabase() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SERVICE_ROLE_KEY!,
-  );
-}
-
-interface LeadPayload {
-  // Contact
-  first_name: string;
-  last_name: string;
-  email?: string;
-  phone?: string;
-  position?: string;
-  // Company
-  company_name?: string;
-  company_domain?: string;
-  company_industry?: string;
-  // Deal
-  title: string;
-  value?: number;
-  value_max?: number;
-  currency?: string;
-  source?: string;
-  notes?: string;
-}
-
-async function validateApiKey(request: NextRequest): Promise<boolean> {
-  const apiKey = request.headers.get('x-api-key');
-  if (!apiKey) return false;
-
-  const keyHash = crypto.createHash('sha256').update(apiKey).digest('hex');
-  const supabase = getServiceSupabase();
-
-  const { data } = await supabase
-    .from('crm_api_keys')
-    .select('id')
-    .eq('key_hash', keyHash)
-    .eq('active', true)
-    .single();
-
-  return !!data;
-}
-
-async function notifyOwners(supabase: ReturnType<typeof getServiceSupabase>, lead: LeadPayload, contactName: string) {
-  try {
-    const { data: owners } = await supabase
-      .from('users')
-      .select('id, email')
-      .eq('role', 'OWNER');
-
-    if (!owners || owners.length === 0) return;
-
-    const { newCrmLeadTemplate } = await import('@/app/lib/email/templates');
-
-    for (const owner of owners) {
-      // In-app notification
-      await supabase.from('notifications').insert({
-        user_id: owner.id,
-        type: 'new_submission',
-        message: `Nowy lead: ${lead.title} od ${contactName} (${lead.company_name || 'brak firmy'})`,
-        read: false,
-      });
-
-      // Email notification
-      if (owner.email) {
-        try {
-          const { Resend } = await import('resend');
-          const resend = new Resend(process.env.RESEND_API_KEY);
-          const html = newCrmLeadTemplate(
-            lead.title,
-            contactName,
-            'https://nokan.nkdlab.space/crm/pipeline',
-            lead.company_name,
-            lead.email,
-            lead.phone,
-            lead.source,
-            lead.value,
-            lead.value_max,
-            lead.currency,
-            lead.notes,
-          );
-          await resend.emails.send({
-            from: process.env.EMAIL_FROM || 'noreply@example.com',
-            to: owner.email,
-            subject: `Nowy lead CRM: ${lead.title}`,
-            html,
-          });
-        } catch {
-          // Email is best-effort
-        }
-      }
-    }
-  } catch {
-    // Notifications are best-effort
-  }
-}
-
+/**
+ * @param request - JSON LeadPayload
+ * @returns 201 { success, deal_id, company_id, contact_id }
+ */
 export async function POST(request: NextRequest) {
-  try {
-    // Validate API key
-    const isValid = await validateApiKey(request);
-    if (!isValid) {
-      return NextResponse.json({ error: 'Invalid or missing API key' }, { status: 401 });
-    }
-
-    const body: LeadPayload = await request.json();
-
-    // Validate required fields
-    if (!body.title || !body.first_name || !body.last_name) {
-      return NextResponse.json(
-        { error: 'Missing required fields: title, first_name, last_name' },
-        { status: 400 },
-      );
-    }
-
-    const supabase = getServiceSupabase();
-
-    // 1. Create company (if name provided)
-    let companyId: string | null = null;
-    if (body.company_name) {
-      const { data: company, error: companyErr } = await supabase
-        .from('crm_companies')
-        .insert({
-          name: body.company_name,
-          domain: body.company_domain || null,
-          industry: body.company_industry || null,
-        })
-        .select('id')
-        .single();
-
-      if (companyErr) {
-        console.error('[crm/leads] company create error:', companyErr);
-        return NextResponse.json({ error: 'Failed to create company' }, { status: 500 });
-      }
-      companyId = company.id;
-    }
-
-    // 2. Create contact (linked to company if exists)
-    const { data: contact, error: contactErr } = await supabase
-      .from('crm_contacts')
-      .insert({
-        first_name: body.first_name,
-        last_name: body.last_name,
-        email: body.email || null,
-        phone: body.phone || null,
-        position: body.position || null,
-        company_id: companyId,
-      })
-      .select('id')
-      .single();
-
-    if (contactErr) {
-      console.error('[crm/leads] contact create error:', contactErr);
-      return NextResponse.json({ error: 'Failed to create contact' }, { status: 500 });
-    }
-
-    // 3. Create deal (stage: lead)
-    const { data: deal, error: dealErr } = await supabase
-      .from('crm_deals')
-      .insert({
-        title: body.title,
-        company_id: companyId,
-        contact_id: contact.id,
-        stage: 'lead',
-        value: body.value || 0,
-        value_max: body.value_max || 0,
-        currency: body.currency || 'PLN',
-        probability: 10,
-        source: body.source || null,
-        notes: body.notes || null,
-      })
-      .select('id')
-      .single();
-
-    if (dealErr) {
-      console.error('[crm/leads] deal create error:', dealErr);
-      return NextResponse.json({ error: 'Failed to create deal' }, { status: 500 });
-    }
-
-    // 4. Link contact to deal via crm_deal_contacts
-    await supabase.from('crm_deal_contacts').insert({
-      deal_id: deal.id,
-      contact_id: contact.id,
-    });
-
-    // 5. Notify owners
-    const contactName = `${body.first_name} ${body.last_name}`;
-    await notifyOwners(supabase, body, contactName);
-
-    return NextResponse.json({
-      success: true,
-      deal_id: deal.id,
-      company_id: companyId,
-      contact_id: contact.id,
-    }, { status: 201 });
-
-  } catch (error) {
-    console.error('[crm/leads] error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+     try {
+          const db = getDb();
+          if (!(await isValidCrmKey(db, request.headers.get('x-api-key')))) return NextResponse.json({ error: 'Invalid or missing API key' }, { status: 401 });
+          const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+          return NextResponse.json(await createLead(db, body), { status: 201 });
+     } catch (err) {
+          return errorResponse(err, 'crm/leads');
+     }
 }

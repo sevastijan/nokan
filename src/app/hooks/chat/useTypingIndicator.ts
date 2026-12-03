@@ -1,62 +1,56 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { getSupabase } from '@/app/lib/supabase';
+import { subscribeRealtime, sendTypingSignal } from '@/app/lib/realtime/client';
 
 interface TypingUser {
 	userId: string;
 	userName: string;
 }
 
+/** How long a typing user stays shown without a new signal. */
+const TYPING_TTL_MS = 3000;
+/** Minimum gap between two signals sent by this client. */
+const SEND_INTERVAL_MS = 1000;
+
 /**
- * Supabase Broadcast for typing indicators.
- * Sends typing events debounced (500ms), clears after 3s timeout.
+ * Typing indicators of a channel or thread.
+ * Signals are throttled when sending and expire after 3 s when receiving.
+ *
+ * @param channelId - Channel id, or "thread:<parentId>"
+ * @param currentUserId - Signed-in user (own signals are ignored)
+ * @returns Users typing now and a function to announce own typing
  */
 export function useTypingIndicator(channelId: string, currentUserId: string) {
 	const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
-	const channelRef = useRef<ReturnType<ReturnType<typeof getSupabase>['channel']> | null>(null);
 	const timeoutsRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
 	const lastSentRef = useRef<number>(0);
 
 	useEffect(() => {
 		if (!channelId || !currentUserId) return;
+		const timeouts = timeoutsRef.current;
 
-		const supabase = getSupabase();
-		const channel = supabase.channel(`typing:${channelId}`);
+		const unsubscribe = subscribeRealtime((event) => {
+			if (event.type !== 'typing' || event.channelId !== channelId || event.userId === currentUserId) return;
+			const { userId, name: userName } = event;
 
-		channel
-			.on('broadcast', { event: 'typing' }, (payload) => {
-				const { userId, userName } = payload.payload as TypingUser;
-				if (userId === currentUserId) return;
+			setTypingUsers((prev) => (prev.some((u) => u.userId === userId) ? prev : [...prev, { userId, userName }]));
 
-				setTypingUsers((prev) => {
-					const exists = prev.find((u) => u.userId === userId);
-					if (!exists) return [...prev, { userId, userName }];
-					return prev;
-				});
-
-				// Clear existing timeout for this user
-				const existing = timeoutsRef.current.get(userId);
-				if (existing) clearTimeout(existing);
-
-				// Set new timeout to remove after 3s
-				const timeout = setTimeout(() => {
+			const existing = timeouts.get(userId);
+			if (existing) clearTimeout(existing);
+			timeouts.set(
+				userId,
+				setTimeout(() => {
 					setTypingUsers((prev) => prev.filter((u) => u.userId !== userId));
-					timeoutsRef.current.delete(userId);
-				}, 3000);
-
-				timeoutsRef.current.set(userId, timeout);
-			})
-			.subscribe();
-
-		channelRef.current = channel;
+					timeouts.delete(userId);
+				}, TYPING_TTL_MS)
+			);
+		});
 
 		return () => {
-			supabase.removeChannel(channel);
-			channelRef.current = null;
-			// Clear all timeouts
-			timeoutsRef.current.forEach((t) => clearTimeout(t));
-			timeoutsRef.current.clear();
+			unsubscribe();
+			timeouts.forEach((t) => clearTimeout(t));
+			timeouts.clear();
 			setTypingUsers([]);
 		};
 	}, [channelId, currentUserId]);
@@ -64,17 +58,11 @@ export function useTypingIndicator(channelId: string, currentUserId: string) {
 	const sendTyping = useCallback(
 		(userName: string) => {
 			const now = Date.now();
-			// Debounce: only send every 500ms
-			if (now - lastSentRef.current < 500) return;
+			if (!channelId || now - lastSentRef.current < SEND_INTERVAL_MS) return;
 			lastSentRef.current = now;
-
-			channelRef.current?.send({
-				type: 'broadcast',
-				event: 'typing',
-				payload: { userId: currentUserId, userName },
-			});
+			sendTypingSignal(channelId, userName);
 		},
-		[currentUserId]
+		[channelId]
 	);
 
 	return { typingUsers, sendTyping };

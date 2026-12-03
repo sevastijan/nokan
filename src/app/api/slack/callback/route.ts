@@ -1,124 +1,89 @@
+/**
+ * GET /api/slack/callback: Slack's redirect after the app install. The signed
+ * state carries the board and the owner who started the install; the same
+ * owner must still be signed in.
+ *
+ * @module app/api/slack/callback
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/lib/auth';
-import { createClient } from '@supabase/supabase-js';
+import { getDb } from '@/server/db/client';
+import { getCurrentUser, isOwner } from '@/server/auth/current-user';
+import { readState } from '@/server/http/signedState';
+import { getAppUrl } from '@/app/lib/oauth/config';
 
 export const dynamic = 'force-dynamic';
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://nokan.nkdlab.space';
-
-function getServiceSupabase() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SERVICE_ROLE_KEY!,
-  );
+/** Fields of Slack's oauth.v2.access answer that we use. */
+interface SlackOAuthResponse {
+     ok: boolean;
+     error?: string;
+     access_token?: string;
+     team?: { id?: string; name?: string };
+     incoming_webhook?: { channel_id?: string; channel?: string };
 }
 
+/**
+ * Exchanges the code with Slack.
+ *
+ * @param code - Authorization code
+ * @param clientId - Slack app client id
+ * @param clientSecret - Slack app client secret
+ * @returns Slack's answer
+ */
+async function exchangeCode(code: string, clientId: string, clientSecret: string): Promise<SlackOAuthResponse> {
+     const res = await fetch('https://slack.com/api/oauth.v2.access', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: `${getAppUrl()}/api/slack/callback` }),
+     });
+     return (await res.json()) as SlackOAuthResponse;
+}
+
+/**
+ * @param request - Incoming request (?code=&state=)
+ * @returns Redirect back to the board with ?slack=connected|error
+ */
 export async function GET(request: NextRequest) {
-  let boardId: string | null = null;
+     const appUrl = getAppUrl();
+     const params = request.nextUrl.searchParams;
+     const state = readState<{ boardId: string; userId: string }>(params.get('state'));
+     const code = params.get('code');
+     if (!state || !code) return NextResponse.redirect(`${appUrl}/dashboard?slack=error`);
+     const back = (result: 'connected' | 'error') => NextResponse.redirect(`${appUrl}/board/${encodeURIComponent(state.boardId)}?slack=${result}`);
 
-  try {
-    const { searchParams } = new URL(request.url);
-    const code = searchParams.get('code');
-    const state = searchParams.get('state');
+     try {
+          const user = await getCurrentUser();
+          if (!user || user.id !== state.userId || !isOwner(user)) return back('error');
 
-    // Decode state to extract boardId
-    if (state) {
-      try {
-        const decoded = JSON.parse(Buffer.from(state, 'base64').toString());
-        boardId = decoded.boardId || null;
-      } catch {
-        // Invalid state
-      }
-    }
+          const db = getDb();
+          const settings = await db.app_settings.findMany({ where: { key: { in: ['slack_client_id', 'slack_client_secret'] } } });
+          const clientId = settings.find((s) => s.key === 'slack_client_id')?.value;
+          const clientSecret = settings.find((s) => s.key === 'slack_client_secret')?.value;
+          if (!clientId || !clientSecret) {
+               console.error('[slack/callback] Missing Slack credentials in app_settings');
+               return back('error');
+          }
 
-    if (!code || !boardId) {
-      return NextResponse.redirect(`${APP_URL}/dashboard?slack=error`);
-    }
+          const data = await exchangeCode(code, clientId, clientSecret);
+          if (!data.ok || !data.access_token) {
+               console.error('[slack/callback] OAuth error:', data.error);
+               return back('error');
+          }
 
-    const supabase = getServiceSupabase();
-
-    // Read Slack credentials from app settings
-    const [clientIdResult, clientSecretResult] = await Promise.all([
-      supabase
-        .from('app_settings')
-        .select('value')
-        .eq('key', 'slack_client_id')
-        .single(),
-      supabase
-        .from('app_settings')
-        .select('value')
-        .eq('key', 'slack_client_secret')
-        .single(),
-    ]);
-
-    const clientId = clientIdResult.data?.value;
-    const clientSecret = clientSecretResult.data?.value;
-
-    if (!clientId || !clientSecret) {
-      console.error('[slack/callback] Missing Slack credentials in app_settings');
-      return NextResponse.redirect(`${APP_URL}/board/${boardId}?slack=error`);
-    }
-
-    // Exchange code for token
-    const tokenResponse = await fetch('https://slack.com/api/oauth.v2.access', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        code,
-        client_id: clientId,
-        client_secret: clientSecret,
-        redirect_uri: `${APP_URL}/api/slack/callback`,
-      }),
-    });
-
-    const data = await tokenResponse.json();
-
-    if (!data.ok) {
-      console.error('[slack/callback] OAuth error:', data.error);
-      return NextResponse.redirect(`${APP_URL}/board/${boardId}?slack=error`);
-    }
-
-    // Get session for created_by
-    const session = await getServerSession(authOptions);
-    let createdBy: string | null = null;
-
-    if (session?.user?.email) {
-      const { data: user } = await supabase
-        .from('users')
-        .select('id')
-        .eq('email', session.user.email)
-        .single();
-
-      createdBy = user?.id || null;
-    }
-
-    // Upsert Slack integration
-    const { error: upsertError } = await supabase
-      .from('slack_integrations')
-      .upsert(
-        {
-          board_id: boardId,
-          channel_id: data.incoming_webhook?.channel_id || 'pending',
-          channel_name: data.incoming_webhook?.channel || null,
-          workspace_name: data.team?.name || null,
-          team_id: data.team?.id || null,
-          access_token: data.access_token,
-          active: true,
-          ...(createdBy ? { created_by: createdBy } : {}),
-        },
-        { onConflict: 'board_id' },
-      );
-
-    if (upsertError) {
-      console.error('[slack/callback] upsert error:', upsertError);
-      return NextResponse.redirect(`${APP_URL}/board/${boardId}?slack=error`);
-    }
-
-    return NextResponse.redirect(`${APP_URL}/board/${boardId}?slack=connected`);
-  } catch (error) {
-    console.error('[slack/callback] error:', error);
-    const redirectPath = boardId ? `/board/${boardId}?slack=error` : '/dashboard?slack=error';
-    return NextResponse.redirect(`${APP_URL}${redirectPath}`);
-  }
+          const fields = {
+               channel_id: data.incoming_webhook?.channel_id || 'pending',
+               channel_name: data.incoming_webhook?.channel ?? null,
+               workspace_name: data.team?.name ?? null,
+               team_id: data.team?.id ?? null,
+               access_token: data.access_token,
+               active: true,
+               created_by: user.id,
+          };
+          await db.slack_integrations.upsert({ where: { board_id: state.boardId }, update: fields, create: { board_id: state.boardId, ...fields } });
+          return back('connected');
+     } catch (error) {
+          console.error('[slack/callback] error:', error);
+          return back('error');
+     }
 }
