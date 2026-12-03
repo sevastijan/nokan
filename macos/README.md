@@ -26,7 +26,7 @@ cd macos
 scripts/build-app.sh --install
 ```
 
-Option B, download the `Nokan-macOS` artifact of the "macOS client" GitHub Actions run, unzip, move `Nokan.app` to `/Applications`, then once:
+Option B, use "Pobierz dla macOS" in Nokan > Settings (latest GitHub release), or the `Nokan-macOS` artifact of the "macOS client" GitHub Actions run. Unzip, move `Nokan.app` to `/Applications`, then once:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Nokan.app
@@ -35,6 +35,17 @@ xattr -dr com.apple.quarantine /Applications/Nokan.app
 The app is signed ad hoc, so without that command Gatekeeper refuses to open a downloaded copy.
 
 On first launch allow notifications. If launch at login needs approval, macOS opens System Settings > General > Login Items.
+
+Publish a new build for the Settings download (needs an authenticated `gh`):
+
+```bash
+cd macos
+scripts/build-app.sh --release
+```
+
+## Design
+
+The UI is the web app, so it follows the Nokan design system automatically. The few native surfaces (window background, offline page) use the same tokens in `Sources/NokanMac/DesignTokens.swift`; keep them in sync with `src/app/styles/globals.css`.
 
 ## Development
 

@@ -41,6 +41,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKNaviga
         webView.allowsBackForwardNavigationGestures = true
         webView.allowsMagnification = true
         if #available(macOS 13.3, *) { webView.isInspectable = true }
+        // Design-system background instead of a white flash while a page loads.
+        webView.underPageBackgroundColor = DesignTokens.backgroundApp
         self.webView = webView
 
         let window = NSWindow(
@@ -53,6 +55,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKNaviga
         window.minSize = NSSize(width: 800, height: 500)
         window.tabbingMode = .disallowed
         window.isReleasedWhenClosed = false
+        window.backgroundColor = DesignTokens.backgroundApp
         window.contentView = webView
         if !window.setFrameUsingName(Self.frameName) { window.center() }
         window.setFrameAutosaveName(Self.frameName)

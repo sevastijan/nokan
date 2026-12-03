@@ -5,6 +5,8 @@
 # Usage:
 #   macos/scripts/build-app.sh            # build into macos/build/Nokan.app
 #   macos/scripts/build-app.sh --install  # build, copy to /Applications and open
+#   macos/scripts/build-app.sh --release  # build and publish Nokan-macOS.zip as the latest GitHub release
+#                                         # (the download in Settings points there; needs an authenticated gh)
 #
 # Requires macOS 13+ and Xcode or the Command Line Tools (xcode-select --install).
 set -euo pipefail
@@ -52,6 +54,18 @@ if [[ "${1:-}" == "--install" ]]; then
   rm -rf /Applications/Nokan.app
   cp -R "$APP" /Applications/Nokan.app
   open /Applications/Nokan.app
+fi
+
+if [[ "${1:-}" == "--release" ]]; then
+  VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")"
+  BUILD="$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")"
+  TAG="macos-v$VERSION-$BUILD"
+  ZIP="$BUILD_DIR/Nokan-macOS.zip"
+  rm -f "$ZIP"
+  ditto -c -k --keepParent "$APP" "$ZIP"
+  echo "Publishing $TAG..."
+  gh release create "$TAG" "$ZIP" --repo sevastijan/nokan --title "Nokan for macOS $VERSION ($BUILD)" \
+    --notes "Native macOS client. Install steps: Settings in Nokan or macos/README.md." --latest
 fi
 
 echo "Done: $APP"
