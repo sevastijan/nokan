@@ -4,6 +4,7 @@ import { teamProcedures, userProcedures } from './procedures/teams';
 import { templateProcedures } from './procedures/templates';
 import { submissionProcedures } from './procedures/submissions';
 import { clientProcedures } from './procedures/clients';
+import { wikiProcedures } from './procedures/wiki';
 import { collaboratorProcedures, taskSnapshotProcedures, notificationProcedures, preferenceProcedures } from './procedures/taskExtras';
 
 /**
@@ -23,6 +24,7 @@ export const procedures = {
      ...templateProcedures,
      ...submissionProcedures,
      ...clientProcedures,
+     ...wikiProcedures,
 };
 
 /** Map of procedure name to procedure. */
