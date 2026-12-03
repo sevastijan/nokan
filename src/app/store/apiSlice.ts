@@ -23,6 +23,7 @@ import { crmEndpoints } from './endpoints/crmEndpoints';
 import { slackEndpoints } from './endpoints/slackEndpoints';
 import { wikiEndpoints } from './endpoints/wikiEndpoints';
 import { invitationEndpoints } from './endpoints/invitationEndpoints';
+import { dashboardEndpoints } from './endpoints/dashboardEndpoints';
 
 /**
  * UserRole type in your application.
@@ -78,6 +79,7 @@ export const apiSlice = createApi({
      ],
      endpoints: (builder) => ({
           ...boardEndpoints(builder),
+          ...dashboardEndpoints(builder),
           ...columnEndpoints(builder),
           ...taskEndpoints(builder),
           ...teamEndpoints(builder),
@@ -176,6 +178,8 @@ export const {
      useRevokeApiTokenMutation,
      // User Tasks hook
      useGetUserTasksQuery,
+     // Dashboard overview hook
+     useGetDashboardOverviewQuery,
      // Task Snapshot hooks
      useGetTaskSnapshotsQuery,
      useRestoreTaskSnapshotMutation,

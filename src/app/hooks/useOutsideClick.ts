@@ -12,6 +12,9 @@ export function useOutsideClick(refs: RefObject<HTMLElement | null> | RefObject<
                // Ignore clicks on elements marked to be excluded (dropdowns, mentions, etc.)
                if (target.closest?.('[data-ignore-outside-click]')) return;
 
+               // Ignore clicks inside Headless UI portals (menus and dialogs opened from within the refs)
+               if (target.closest?.('[data-headlessui-portal], #headlessui-portal-root')) return;
+
                const refArray = Array.isArray(refs) ? refs : [refs];
 
                const isOutside = refArray.every((ref) => {

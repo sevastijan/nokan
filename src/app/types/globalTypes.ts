@@ -235,7 +235,24 @@ export interface TaskDetail {
      // Bug-specific fields
      bug_url?: string | null;
      bug_scenario?: string | null;
+     // Agent brief fields (see migration 019)
+     agent_track?: AgentTrack | null;
+     agent_autonomy?: AgentAutonomy | null;
+     agent_goal?: string | null;
+     agent_context?: string | null;
+     definition_of_done?: string | null;
+     estimate_hours?: number | null;
+     agent_output_url?: string | null;
 }
+
+/** Work track of an agent task. */
+export type AgentTrack = 'sales' | 'marketing' | 'tech';
+
+/** Who executes the task: the agent alone, the agent with human approval, or a human only. */
+export type AgentAutonomy = 'auto' | 'approval' | 'human';
+
+/** Agent brief fields editable in the task view. */
+export type AgentBrief = Pick<TaskDetail, 'agent_track' | 'agent_autonomy' | 'agent_goal' | 'agent_context' | 'definition_of_done' | 'estimate_hours' | 'agent_output_url'>;
 
 export interface TaskSnapshot {
      id: string;
@@ -536,17 +553,6 @@ export interface ConfirmDialogProps {
      onConfirm: () => void;
      onCancel: () => void;
      type?: 'warning' | 'danger' | 'info';
-}
-
-export interface ActionFooterProps {
-     isNewTask: boolean;
-     hasUnsavedChanges: boolean;
-     isSaving: boolean;
-     onSave: () => void;
-     onClose: () => void;
-     onDelete?: () => void;
-     task?: TaskDetail;
-     tempTitle?: string;
 }
 
 export const DEFAULT_TEMPLATES: Omit<BoardTemplate, 'id' | 'created_at' | 'updated_at'>[] = [

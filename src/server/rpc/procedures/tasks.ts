@@ -7,7 +7,8 @@ import { USER_CARD, toUser, collaboratorsOf } from '../mappers';
 import { badRequest, forbidden, notFound, RpcError } from '../errors';
 import { randomUUID } from 'node:crypto';
 import { serialize, dateOnly } from '@/server/db/serialize';
-import { assertBoardAccess, assertSelf, assertTaskAccess } from '@/server/auth/access';
+import { accessibleBoardIds, assertBoardAccess, assertSelf, assertTaskAccess, canSeeAllBoards } from '@/server/auth/access';
+import type { DashboardOverview, DashboardTask } from '@/app/store/endpoints/dashboardEndpoints';
 import { pickSnapshotFields, diffFields } from '@/app/lib/taskSnapshots';
 import { recordTaskSnapshot } from '@/server/services/taskSnapshots';
 import { notifySlackSafely } from '@/app/lib/slack/sendSlackNotification';
@@ -324,7 +325,51 @@ export const taskProcedures = {
                parent_id: t.parent_id ?? null,
                bug_url: t.bug_url ?? null,
                bug_scenario: t.bug_scenario ?? null,
+               agent_track: t.agent_track ?? null,
+               agent_autonomy: t.agent_autonomy ?? null,
+               agent_goal: t.agent_goal ?? null,
+               agent_context: t.agent_context ?? null,
+               definition_of_done: t.definition_of_done ?? null,
+               estimate_hours: t.estimate_hours != null ? Number(t.estimate_hours) : null,
+               agent_output_url: t.agent_output_url ?? null,
           } as unknown as TaskDetail;
+     }),
+
+     /**
+      * Dashboard overview: columns and top-level tasks of the given boards,
+      * limited to the boards the caller can open.
+      */
+     getDashboardOverview: procedure<string[], DashboardOverview>(async ({ db, user }, boardIds) => {
+          const requested = Array.isArray(boardIds) ? boardIds.filter((id): id is string => typeof id === 'string') : [];
+          if (!requested.length) return { columns: [], tasks: [] };
+          const allowed = canSeeAllBoards(user) ? null : await accessibleBoardIds(db, user.id);
+          const ids = allowed ? requested.filter((id) => allowed.has(id)) : requested;
+          if (!ids.length) return { columns: [], tasks: [] };
+          const [columns, tasks] = await Promise.all([
+               db.columns.findMany({ where: { board_id: { in: ids } }, select: { id: true, board_id: true, title: true, order: true } }),
+               db.tasks.findMany({
+                    where: { board_id: { in: ids }, parent_id: null },
+                    select: { id: true, title: true, board_id: true, column_id: true, completed: true, updated_at: true, due_date: true, priority: true, user_id: true, agent_autonomy: true, agent_output_url: true },
+               }),
+          ]);
+          return {
+               columns: columns.map((c) => ({ id: c.id, board_id: c.board_id ?? '', title: c.title ?? '', order: c.order ?? 0 })),
+               tasks: tasks.map(
+                    (t): DashboardTask => ({
+                         id: t.id,
+                         title: t.title,
+                         board_id: t.board_id,
+                         column_id: t.column_id,
+                         completed: t.completed,
+                         updated_at: t.updated_at?.toISOString() ?? null,
+                         due_date: t.due_date ? t.due_date.toISOString().slice(0, 10) : null,
+                         priority: t.priority ?? null,
+                         user_id: t.user_id ?? null,
+                         agent_autonomy: t.agent_autonomy ?? null,
+                         agent_output_url: t.agent_output_url ?? null,
+                    }),
+               ),
+          };
      }),
 
      /** Board tasks having a start, end or due date, with assignee (calendar). */

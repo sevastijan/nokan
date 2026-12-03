@@ -299,3 +299,35 @@ test('priorities: add, update, delete (system ones stay, clients cannot change)'
      assert.equal(await call('deletePriority', { id: p.id }, me), null);
      assert.deepEqual((await call<any[]>('getPriorities', undefined, me)).map((x) => x.id), ['sys']);
 });
+
+test('getTaskById returns the agent brief fields', async () => {
+     const owner = await createUser();
+     const board = await createBoard(owner);
+     const task = await createTask(board.id, board.columnIds[0], { agent_track: 'tech', agent_autonomy: 'approval', agent_goal: 'p95 < 300 ms', estimate_hours: 2.5, agent_output_url: 'https://github.com/pr/1' });
+     const detail = await call<any>('getTaskById', { taskId: task }, owner);
+     assert.equal(detail.agent_track, 'tech');
+     assert.equal(detail.agent_autonomy, 'approval');
+     assert.equal(detail.agent_goal, 'p95 < 300 ms');
+     assert.equal(detail.estimate_hours, 2.5);
+     assert.equal(detail.agent_output_url, 'https://github.com/pr/1');
+     assert.equal(detail.definition_of_done, null);
+});
+
+test('getDashboardOverview: columns and top-level tasks of accessible boards only', async () => {
+     const me = await createUser();
+     const other = await createUser();
+     const mine = await createBoard(me, { columns: ['Todo', 'Done'] });
+     const hidden = await createBoard(other, { columns: ['Secret'] });
+     const story = await createTask(mine.id, mine.columnIds[0], { title: 'Story', due_date: new Date('2026-12-24'), agent_autonomy: 'approval' });
+     await createTask(mine.id, mine.columnIds[0], { title: 'Sub', parent_id: story });
+     await createTask(hidden.id, hidden.columnIds[0], { title: 'Hidden' });
+
+     const overview = await call<any>('getDashboardOverview', [mine.id, hidden.id], me);
+     assert.deepEqual(overview.tasks.map((t: any) => t.title), ['Story']);
+     assert.equal(overview.tasks[0].due_date, '2026-12-24');
+     assert.equal(overview.tasks[0].agent_autonomy, 'approval');
+     assert.ok(overview.columns.every((c: any) => c.board_id === mine.id));
+     assert.ok(overview.columns.some((c: any) => c.title === 'Todo'));
+     assert.deepEqual(await call('getDashboardOverview', [], me), { columns: [], tasks: [] });
+     assert.deepEqual(await call('getDashboardOverview', [hidden.id], me), { columns: [], tasks: [] });
+});

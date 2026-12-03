@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, useCallback, useMemo, Suspense } from 'rea
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { FiLayers, FiMessageCircle, FiPaperclip } from 'react-icons/fi';
+import { Layers, X } from 'lucide-react';
+import { IconButton } from '@/components/ui';
 
 import { useCurrentUser } from '@/app/hooks/useCurrentUser';
 import { extractMentionedUserIds } from '@/app/lib/mentionUtils';
@@ -12,31 +13,26 @@ import { useAddNotificationMutation } from '@/app/store/apiSlice';
 import { triggerEmailNotification } from '@/app/lib/email/triggerNotification';
 import { useTaskManagement } from './hooks/useTaskManagement';
 import { useTaskAssignees } from './hooks/useTaskAssignees';
-import { useTaskStatus } from './hooks/useTaskStatus';
 import { useAutosave } from './hooks/useAutosave';
 import { useTaskForm } from './hooks/useTaskForm';
 import { useAttachmentUpload } from './hooks/useAttachmentUpload';
 import { useOutsideClick } from '@/app/hooks/useOutsideClick';
 import { useTaskImages } from '@/app/hooks/useTaskImages';
-import StatusSelector from './StatusSelector';
-import CommentsSection from './CommentsSection';
 import ImagePreviewModal from './ImagePreviewModal';
 import ActionFooter from './ActionFooter';
+import AgentBriefSection from './AgentBriefSection';
+import CompletionCriteria from './CompletionCriteria';
 import RecurringTaskModal from './RecurringTaskModal';
 import TaskMetadataSidebar from './TaskMetadataSidebar';
 import TaskDescription from './TaskDescription/TaskDescription';
-import TaskDatesSection from './TaskDatesSection';
-import TaskPropertiesGrid from './TaskPropertiesGrid';
 import TaskAttachmentsSection from './TaskAttachmentsSection';
-import TaskHeader from './TaskHeader';
+import TaskHeader, { type SaveState } from './TaskHeader';
 import { UnsavedChangesModal } from './UnsavedChangesModal';
-import TaskTypeSelector from './TaskTypeSelector';
 import TaskVariantSelector from './TaskVariantSelector';
 import BugFields from './BugFields';
 import SubtaskList from './SubtaskList';
 import Lightbox from '@/app/components/Lightbox/Lightbox';
-import { SingleTaskViewProps, Column, TaskType, User } from '@/app/types/globalTypes';
-import TaskHistory from './TaskHistory';
+import { SingleTaskViewProps, Column, TaskType, User, AgentBrief } from '@/app/types/globalTypes';
 import ActivityFeed from './ActivityFeed';
 import TaskViewSkeleton from './TaskViewSkeleton';
 import { useGetSubtasksQuery, useUpdateTaskTypeMutation } from '@/app/store/apiSlice';
@@ -144,38 +140,13 @@ const SingleTaskView = ({
           setSelectedAssignees: (assignees) => updateField('selectedAssignees', assignees),
      });
 
-     const { handleStatusChange: rawHandleStatusChange } = useTaskStatus({
-          isNewTask,
-          currentTaskId,
-          task,
-          currentUserId: user?.id,
-          boardId: boardId!,
-          updateTask,
-          updateTaskMutation,
-          fetchTaskData,
-     });
-
-     // Wrap status change to also sync column — find column matching the new status label
-     const handleStatusChange = useCallback(
-          async (newStatusId: string) => {
-               const newStatus = task?.statuses?.find((s) => s.id === newStatusId);
-               if (newStatus) {
-                    const matchingColumn = columns.find((c) => c.title?.toLowerCase() === newStatus.label.toLowerCase());
-                    if (matchingColumn && matchingColumn.id !== formData.localColumnId) {
-                         updateField('localColumnId', matchingColumn.id);
-                         updateTask({ column_id: matchingColumn.id });
-                    }
-               }
-               await rawHandleStatusChange(newStatusId);
-          },
-          [rawHandleStatusChange, task?.statuses, columns, formData.localColumnId, updateField, updateTask],
-     );
-
-     const { isAutoSaving } = useAutosave({
+     const { isAutoSaving, lastSavedAt, failed: autoSaveFailed } = useAutosave({
           callback: autoSaveTask,
-          delay: 3500,
+          delay: 1200,
           shouldSave: hasUnsavedChanges && !isNewTask && !showRecurringModal,
      });
+
+     const saveState: SaveState = saving || isAutoSaving ? 'saving' : autoSaveFailed ? 'error' : hasUnsavedChanges ? 'pending' : lastSavedAt ? 'saved' : 'idle';
 
      const [addNotification] = useAddNotificationMutation();
      const notifiedDescMentions = useRef(new Set<string>());
@@ -187,7 +158,6 @@ const SingleTaskView = ({
 
      const { data: subtasks = [], refetch: refetchSubtasks } = useGetSubtasksQuery({ storyId: task?.id || '' }, { skip: !task?.id || !isStory });
 
-     // Duration is now calculated inside TaskDatesSection - no need for duplicate here
 
      const canChangeType = useMemo(() => {
           if (!isStory) return true;
@@ -210,13 +180,21 @@ const SingleTaskView = ({
           setIsVisible(false);
      }, []);
 
-     const requestClose = useCallback(() => {
+     /** Closes the view; pending edits of an existing task are saved first (no confirm unless saving fails). */
+     const requestClose = useCallback(async () => {
           if (hasUnsavedChanges && !isNewTask) {
-               setShowUnsavedConfirm(true);
-          } else {
-               animateOut();
+               const saved = await autoSaveTask();
+               if (!saved) {
+                    setShowUnsavedConfirm(true);
+                    return;
+               }
           }
-     }, [hasUnsavedChanges, isNewTask, animateOut]);
+          animateOut();
+     }, [hasUnsavedChanges, isNewTask, animateOut, autoSaveTask]);
+
+     const handleAgentBriefChange = useCallback((changes: Partial<AgentBrief>) => updateTask(changes), [updateTask]);
+
+     const handleCriteriaChange = useCallback((value: string | null) => updateTask({ definition_of_done: value }), [updateTask]);
 
      const confirmExit = useCallback(() => {
           setShowUnsavedConfirm(false);
@@ -504,6 +482,8 @@ const SingleTaskView = ({
 
           const onKeyDown = (e: KeyboardEvent) => {
                if (e.key === 'Escape') {
+                    // Menus and dialogs opened from the task view handle their own Escape
+                    if ((e.target as HTMLElement | null)?.closest?.('[data-headlessui-portal], #headlessui-portal-root')) return;
                     e.stopPropagation();
                     if (lightboxOpenRef.current) {
                          handleDescriptionLightboxClose();
@@ -520,12 +500,74 @@ const SingleTaskView = ({
 
      const isLoaded = Boolean(task) || isNewTask;
 
+     // Ctrl/Cmd+Enter creates a new task from anywhere in the form
+     useEffect(() => {
+          if (!isNewTask || !variantChosen) return;
+          const onKeyDown = (e: KeyboardEvent) => {
+               if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    handleSave();
+               }
+          };
+          document.addEventListener('keydown', onKeyDown);
+          return () => document.removeEventListener('keydown', onKeyDown);
+     }, [isNewTask, variantChosen, handleSave]);
+
+     const agentBrief: AgentBrief | null = task
+          ? {
+                 agent_track: task.agent_track,
+                 agent_autonomy: task.agent_autonomy,
+                 agent_goal: task.agent_goal,
+                 agent_context: task.agent_context,
+                 definition_of_done: task.definition_of_done,
+                 estimate_hours: task.estimate_hours,
+                 agent_output_url: task.agent_output_url,
+            }
+          : null;
+
+     const sidebar =
+          !isNewTask && task ? (
+               <TaskMetadataSidebar
+                    task={{
+                         creator: task.creator ?? null,
+                         created_at: task.created_at ?? null,
+                         updated_at: task.updated_at ?? null,
+                         start_date: task.start_date ?? null,
+                         end_date: task.end_date ?? null,
+                         is_recurring: task.is_recurring ?? false,
+                         recurrence_interval: task.recurrence_interval ?? null,
+                         recurrence_type: task.recurrence_type ?? null,
+                         collaborators: task.collaborators ?? null,
+                         type: task.type,
+                         parent_id: task.parent_id,
+                    }}
+                    columns={columns}
+                    selectedAssignees={task.collaborators ?? []}
+                    localColumnId={formData.localColumnId}
+                    onRecurringModalOpen={() => setShowRecurringModal(true)}
+                    onOpenTask={onOpenTask}
+                    availableUsers={availableUsers}
+                    formAssignees={formData.selectedAssignees}
+                    onAssigneesChange={handleAssigneesChange}
+                    selectedPriority={task.priority ?? null}
+                    onPriorityChange={handlePriorityChange}
+                    onColumnChange={handleColumnChange}
+                    startDate={formData.startDate}
+                    endDate={formData.endDate}
+                    onDateChange={handleDateChange}
+                    completed={task.completed || false}
+                    onCompletionToggle={handleCompletionToggle}
+               >
+                    {agentBrief && <AgentBriefSection brief={agentBrief} onChange={handleAgentBriefChange} />}
+               </TaskMetadataSidebar>
+          ) : null;
+
      return (
           <AnimatePresence onExitComplete={onClose}>
                {isVisible && (
                <motion.div
                     ref={overlayRef}
-                    className="fixed inset-0 bg-black/40 backdrop-blur-md flex justify-center items-center z-50 p-0 md:p-4"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-0 md:p-6"
                     onClick={(e) => {
                          if (e.target === overlayRef.current && !openedSubtaskId) {
                               requestClose();
@@ -533,124 +575,70 @@ const SingleTaskView = ({
                     }}
                     initial={false}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 0.2 }}
+                    transition={{ duration: 0.15 }}
                >
                     <motion.div
                          ref={modalRef}
-                         className={`bg-bg-app rounded-none md:rounded-2xl w-full h-dvh md:h-auto md:max-h-[95vh] flex flex-col shadow-2xl shadow-black/40 border-0 md:border border-border/50 overflow-hidden transition-[max-width] duration-300 ease-out ${
-                              isNewTask && !variantChosen ? 'max-w-sm sm:max-w-3xl' : 'md:max-w-3xl lg:max-w-6xl'
+                         role="dialog"
+                         aria-modal="true"
+                         aria-label={formData.tempTitle || t('task.newTask', 'Nowe zadanie')}
+                         className={`flex h-dvh w-full flex-col overflow-hidden bg-bg-surface shadow-overlay md:h-auto md:max-h-[92vh] md:rounded-lg md:border md:border-border ${
+                              isNewTask && !variantChosen ? 'max-w-sm sm:max-w-2xl' : isNewTask ? 'md:max-w-2xl' : 'md:max-w-[1040px]'
                          }`}
-                         initial={{ scale: 0.9, opacity: 0, y: 30 }}
-                         animate={{ scale: 1, opacity: 1, y: 0 }}
-                         exit={{ scale: 0.95, opacity: 0, y: 20 }}
-                         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-                         layout
+                         initial={{ opacity: 0, y: 8 }}
+                         animate={{ opacity: 1, y: 0 }}
+                         exit={{ opacity: 0, y: 8 }}
+                         transition={{ duration: 0.15, ease: 'easeOut' }}
                     >
                     {!isLoaded ? (
                          <TaskViewSkeleton />
-                    ) : (
-                    <AnimatePresence mode="wait">
-                    {isNewTask && !variantChosen ? (
-                         /* ── Step 1: Variant picker screen ── */
-                         <motion.div
-                              key="variant-picker"
-                              className="p-6 sm:p-10 sm:py-12 flex flex-col items-center relative"
-                              initial={{ opacity: 0, scale: 0.95 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              exit={{ opacity: 0, scale: 0.95, y: -10 }}
-                              transition={{ duration: 0.2 }}
-                         >
-                              <button
-                                   type="button"
-                                   onClick={requestClose}
-                                   className="absolute top-4 right-4 text-fg-muted hover:text-fg transition-colors"
-                              >
-                                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                   </svg>
-                              </button>
-                              <h2 className="text-lg font-semibold text-fg mb-2">{t('task.chooseType')}</h2>
-                              <p className="text-sm text-fg-muted mb-8">{t('task.chooseTypeSubtitle')}</p>
+                    ) : isNewTask && !variantChosen ? (
+                         /* Step 1: variant picker */
+                         <div className="relative flex flex-col items-center p-6 sm:p-10">
+                              <IconButton aria-label={t('common.close')} icon={<X />} onClick={requestClose} className="absolute top-3 right-3" />
+                              <h2 className="mb-1 text-heading font-semibold text-fg">{t('task.chooseType')}</h2>
+                              <p className="mb-8 text-body text-fg-muted">{t('task.chooseTypeSubtitle')}</p>
                               <div className="w-full max-w-xl">
                                    <TaskVariantSelector selectedType={taskType} onChange={handleVariantChange} large />
                               </div>
-                         </motion.div>
+                         </div>
                     ) : (
-                    <motion.div
-                         key="task-form"
-                         className="flex flex-col flex-1 overflow-hidden"
-                         initial={{ opacity: 0, y: 20 }}
-                         animate={{ opacity: 1, y: 0 }}
-                         transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
-                    >
+                    <div className="flex flex-1 flex-col overflow-hidden">
                          <TaskHeader
                               isNewTask={isNewTask}
                               taskId={task?.id}
                               boardId={boardId}
+                              boardTitle={boardData?.title}
                               title={formData.tempTitle}
-                              onTitleChange={handleTitleChange}
-                              onTitleKeyDown={handleTitleKeyDown}
+                              saveState={saveState}
                               onCopyLink={handleCopyLink}
-                              hasUnsavedChanges={hasUnsavedChanges}
-                              saving={saving}
                               onClose={requestClose}
-                              titleInputRef={titleInputRef}
-                              completed={task?.completed || false}
-                              onCompletionToggle={handleCompletionToggle}
-                              completionDisabled={hasIncompleteSubtasks && !task?.completed}
-                              completionDisabledTooltip={t('completion.completeSubtasksFirst')}
+                              onDelete={isNewTask ? undefined : handleDelete}
                               taskType={taskType}
                               onTypeChange={!isNewTask && !task?.parent_id ? handleTypeChange : undefined}
                               canChangeType={canChangeType}
                               isSubtask={!!task?.parent_id}
                          />
 
-                         <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
-                              {/* Main Content Area */}
-                              <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 space-y-6 text-fg thin-scrollbar">
-                                   {/* Variant Selector - new tasks only */}
-                                   {isNewTask && (
-                                        <TaskVariantSelector selectedType={taskType} onChange={handleVariantChange} />
-                                   )}
+                         <div className="flex flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
+                              {/* Left column: title, description, criteria, subtasks, attachments, activity */}
+                              <div className="thin-scrollbar flex min-w-0 flex-1 flex-col gap-6 px-4 py-5 text-fg md:overflow-y-auto md:px-8 md:py-6">
+                                   <input
+                                        ref={titleInputRef}
+                                        type="text"
+                                        aria-label={t('task.titlePlaceholder')}
+                                        className={`w-full bg-transparent text-title font-semibold text-fg placeholder:text-fg-subtle focus:outline-none ${task?.completed ? 'text-fg-muted line-through' : ''}`}
+                                        placeholder={t('task.titlePlaceholder')}
+                                        value={formData.tempTitle}
+                                        onChange={handleTitleChange}
+                                        onKeyDown={handleTitleKeyDown}
+                                   />
 
-                                   {/* Sidebar - mobile only */}
-                                   {!isNewTask && task && (
-                                        <div className="md:hidden">
-                                             <TaskMetadataSidebar
-                                                  task={{
-                                                       creator: task.creator ?? null,
-                                                       created_at: task.created_at ?? null,
-                                                       updated_at: task.updated_at ?? null,
-                                                       start_date: task.start_date ?? null,
-                                                       end_date: task.end_date ?? null,
-                                                       is_recurring: task.is_recurring ?? false,
-                                                       recurrence_interval: task.recurrence_interval ?? null,
-                                                       recurrence_type: task.recurrence_type ?? null,
-                                                       collaborators: task.collaborators ?? null,
-                                                       type: task.type,
-                                                       parent_id: task.parent_id,
-                                                  }}
-                                                  columns={columns}
-                                                  selectedAssignees={task.collaborators ?? []}
-                                                  localColumnId={formData.localColumnId}
-                                                  onRecurringModalOpen={() => setShowRecurringModal(true)}
-                                                  onOpenTask={onOpenTask}
-                                                  availableUsers={availableUsers}
-                                                  formAssignees={formData.selectedAssignees}
-                                                  onAssigneesChange={handleAssigneesChange}
-                                                  selectedPriority={task?.priority ?? null}
-                                                  onPriorityChange={handlePriorityChange}
-                                                  onColumnChange={handleColumnChange}
-                                                  startDate={formData.startDate}
-                                                  endDate={formData.endDate}
-                                                  onDateChange={handleDateChange}
-                                                  completed={task?.completed || false}
-                                                  onCompletionToggle={handleCompletionToggle}
-                                             />
-                                        </div>
-                                   )}
+                                   {isNewTask && <TaskVariantSelector selectedType={taskType} onChange={handleVariantChange} />}
 
-                                   {/* Bug Fields */}
+                                   {/* Properties - mobile only, above the content */}
+                                   {sidebar && <div className="border-y border-border-subtle md:hidden">{sidebar}</div>}
+
                                    {isBug && (
                                         <BugFields
                                              bugUrl={formData.bugUrl}
@@ -661,10 +649,9 @@ const SingleTaskView = ({
                                         />
                                    )}
 
-                                   {/* Description / Scenario */}
-                                   <div>
-                                        <p className="text-xs text-fg-muted mb-0.5">{isBug ? 'Scenariusz' : t('task.description')}</p>
-                                        {isBug && <p className="text-[11px] text-fg-subtle mb-2">Im dokładniej opiszesz problem, tym szybciej go naprawimy. Opisz kroki, które prowadzą do błędu.</p>}
+                                   <section className="flex flex-col gap-2">
+                                        <h3 className="text-small font-medium text-fg-muted">{isBug ? 'Scenariusz' : t('task.description')}</h3>
+                                        {isBug && <p className="text-caption text-fg-subtle">Im dokładniej opiszesz problem, tym szybciej go naprawimy. Opisz kroki, które prowadzą do błędu.</p>}
                                         <TaskDescription
                                              value={formData.tempDescription}
                                              onChange={handleDescriptionChange}
@@ -672,34 +659,30 @@ const SingleTaskView = ({
                                              onImageClick={handleDescriptionImageClick}
                                              teamMembers={teamMembers}
                                         />
-                                   </div>
+                                   </section>
 
-                                   {/* Subtasks (Story only) */}
+                                   {!isNewTask && task && <CompletionCriteria value={task.definition_of_done} onChange={handleCriteriaChange} />}
+
                                    {isStory && task?.id && !isNewTask && (
-                                        <div>
-                                             <SubtaskList
-                                                  storyId={task.id}
-                                                  boardId={boardId!}
-                                                  columnId={task.column_id || formData.localColumnId || ''}
-                                                  subtasks={subtasks}
-                                                  onSubtaskOpen={setOpenedSubtaskId}
-                                                  onRefresh={() => { refetchSubtasks(); fetchTaskData(); }}
-                                                  userId={user?.id}
-                                             />
-                                        </div>
+                                        <SubtaskList
+                                             storyId={task.id}
+                                             boardId={boardId!}
+                                             columnId={task.column_id || formData.localColumnId || ''}
+                                             subtasks={subtasks}
+                                             onSubtaskOpen={setOpenedSubtaskId}
+                                             onRefresh={() => { refetchSubtasks(); fetchTaskData(); }}
+                                             userId={user?.id}
+                                        />
                                    )}
 
-                                   {/* Subtasks placeholder for new Story */}
                                    {isStory && isNewTask && (
-                                        <div className="text-sm text-fg-subtle flex items-center gap-2 py-3">
-                                             <FiLayers className="w-4 h-4 text-accent-text/50" />
+                                        <p className="flex items-center gap-2 text-small text-fg-subtle">
+                                             <Layers className="size-4" strokeWidth={1.75} />
                                              {t('task.subtasksAvailableAfterSave')}
-                                        </div>
+                                        </p>
                                    )}
 
-
-                                   {/* Attachments */}
-                                   <Suspense fallback={<div className="text-fg-muted text-sm">{t('task.loadingAttachments')}</div>}>
+                                   <Suspense fallback={<p className="text-small text-fg-muted">{t('task.loadingAttachments')}</p>}>
                                         <TaskAttachmentsSection
                                              isNewTask={isNewTask}
                                              taskId={task?.id}
@@ -714,7 +697,6 @@ const SingleTaskView = ({
                                         />
                                    </Suspense>
 
-                                   {/* Activity Feed (Comments + History) */}
                                    {!isNewTask && task?.id && (
                                         <ActivityFeed
                                              taskId={task.id}
@@ -733,55 +715,18 @@ const SingleTaskView = ({
                                    )}
                               </div>
 
-                              {!isNewTask && task && (
-                                   <div className="hidden md:block">
-                                        <TaskMetadataSidebar
-                                             task={{
-                                                  creator: task.creator ?? null,
-                                                  created_at: task.created_at ?? null,
-                                                  updated_at: task.updated_at ?? null,
-                                                  start_date: task.start_date ?? null,
-                                                  end_date: task.end_date ?? null,
-                                                  is_recurring: task.is_recurring ?? false,
-                                                  recurrence_interval: task.recurrence_interval ?? null,
-                                                  recurrence_type: task.recurrence_type ?? null,
-                                                  collaborators: task.collaborators ?? null,
-                                                  type: task.type,
-                                                  parent_id: task.parent_id,
-                                             }}
-                                             columns={columns}
-                                             selectedAssignees={task.collaborators ?? []}
-                                             localColumnId={formData.localColumnId}
-                                             onRecurringModalOpen={() => setShowRecurringModal(true)}
-                                             onOpenTask={onOpenTask}
-                                             onTypeChange={!task.parent_id ? handleTypeChange : undefined}
-                                             canChangeType={canChangeType}
-                                             availableUsers={availableUsers}
-                                             formAssignees={formData.selectedAssignees}
-                                             onAssigneesChange={handleAssigneesChange}
-                                             selectedPriority={task?.priority ?? null}
-                                             onPriorityChange={handlePriorityChange}
-                                             onColumnChange={handleColumnChange}
-                                             startDate={formData.startDate}
-                                             endDate={formData.endDate}
-                                             onDateChange={handleDateChange}
-                                             completed={task?.completed || false}
-                                             onCompletionToggle={handleCompletionToggle}
-                                        />
-                                   </div>
-                              )}
+                              {/* Right panel: properties and agent brief - desktop */}
+                              {sidebar && <div className="thin-scrollbar hidden md:block md:overflow-y-auto">{sidebar}</div>}
                          </div>
 
-                         <ActionFooter
-                              isNewTask={isNewTask}
-                              hasUnsavedChanges={hasUnsavedChanges}
-                              isSaving={saving || isAutoSaving}
-                              onSave={handleSave}
-                              onClose={requestClose}
-                              onDelete={isNewTask ? undefined : handleDelete}
-                              task={task ?? undefined}
-                              tempTitle={formData.tempTitle}
-                         />
+                         {isNewTask && (
+                              <ActionFooter
+                                   canCreate={Boolean(formData.tempTitle.trim())}
+                                   isSaving={saving}
+                                   onCreate={handleSave}
+                                   onCancel={requestClose}
+                              />
+                         )}
 
                          {!isStory && (
                               <RecurringTaskModal
@@ -805,9 +750,7 @@ const SingleTaskView = ({
                                    columns={columns}
                               />
                          )}
-                    </motion.div>
-                    )}
-                    </AnimatePresence>
+                    </div>
                     )}
                     </motion.div>
 
