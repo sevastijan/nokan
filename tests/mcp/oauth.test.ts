@@ -52,6 +52,10 @@ class MemoryStore implements OAuthStore {
           t.revokedAt = now;
           return true;
      }
+     async revokeById(id: string, now: Date) {
+          const t = this.tokens.find((x) => x.id === id);
+          if (t && !t.revokedAt) t.revokedAt = now;
+     }
      async touchToken() {}
 }
 
@@ -150,4 +154,65 @@ test('consent decision: deny and anonymous get access_denied, approve gets a cod
      assert.ok(approved.searchParams.get('code')?.startsWith('nmcp_code_'));
      assert.equal(approved.searchParams.get('state'), 'xyz');
      await assert.rejects(decideAuthorization(oauth, { ...req, redirectUri: 'https://evil.example/cb' }, 'u1', true));
+});
+
+test('scope: missing means MCP, tickets is accepted, anything else is invalid_scope', async () => {
+     const { oauth, clientId } = await setup();
+     const base = { client_id: clientId, redirect_uri: REDIRECT, response_type: 'code', code_challenge: CHALLENGE, code_challenge_method: 'S256' };
+     const mcp = await validateAuthorizeRequest(oauth, base);
+     assert.ok(mcp.ok && mcp.request.scope === 'nokan:mcp');
+     const tickets = await validateAuthorizeRequest(oauth, { ...base, scope: 'nokan:tickets' });
+     assert.ok(tickets.ok && tickets.request.scope === 'nokan:tickets');
+     const bad = await validateAuthorizeRequest(oauth, { ...base, scope: 'admin', state: 's' });
+     assert.ok(!bad.ok && bad.kind === 'redirect' && bad.redirectUrl.includes('error=invalid_scope'));
+});
+
+test('tickets consent needs an accessible board and binds the token pair to it, also after refresh', async () => {
+     const { oauth, clientId } = await setup();
+     const req = { clientId, redirectUri: REDIRECT, codeChallenge: CHALLENGE, state: 'x', scope: 'nokan:tickets' };
+     const canAccess = async (_u: string, b: string) => b === 'board-ok';
+
+     assert.match(await decideAuthorization(oauth, req, 'u1', true, { boardId: undefined, canAccess }), /error=access_denied/);
+     assert.match(await decideAuthorization(oauth, req, 'u1', true, { boardId: 'board-other', canAccess }), /error=access_denied/);
+
+     const code = new URL(await decideAuthorization(oauth, req, 'u1', true, { boardId: 'board-ok', canAccess })).searchParams.get('code')!;
+     const pair = await oauth.exchangeCode({ code, clientId, redirectUri: REDIRECT, codeVerifier: VERIFIER });
+     assert.ok(pair);
+     assert.equal(pair.scope, 'nokan:tickets');
+     assert.equal(pair.board_id, 'board-ok');
+     assert.deepEqual(
+          { scope: (await oauth.resolveAccessToken(pair.access_token))?.scope, boardId: (await oauth.resolveAccessToken(pair.access_token))?.boardId },
+          { scope: 'nokan:tickets', boardId: 'board-ok' }
+     );
+
+     const refreshed = await oauth.refreshTokens({ refreshToken: pair.refresh_token, clientId });
+     assert.equal(refreshed?.board_id, 'board-ok');
+});
+
+test('MCP grants carry no board', async () => {
+     const { oauth, clientId } = await setup();
+     const code = new URL(await decideAuthorization(oauth, { clientId, redirectUri: REDIRECT, codeChallenge: CHALLENGE }, 'u1', true)).searchParams.get('code')!;
+     const pair = await oauth.exchangeCode({ code, clientId, redirectUri: REDIRECT, codeVerifier: VERIFIER });
+     assert.equal(pair?.board_id, undefined);
+     assert.equal((await oauth.resolveAccessToken(pair!.access_token))?.boardId, null);
+});
+
+test('app callbacks from OAUTH_APP_REDIRECT_URIS are allowed exactly, https only', () => {
+     const env = { OAUTH_APP_REDIRECT_URIS: 'https://api.frostbase.pl/api/integrations/nokan/callback, http://insecure.example/cb' };
+     assert.ok(isAllowedRedirectUri('https://api.frostbase.pl/api/integrations/nokan/callback', env));
+     assert.ok(!isAllowedRedirectUri('https://api.frostbase.pl/api/integrations/nokan/callback/x', env));
+     assert.ok(!isAllowedRedirectUri('http://insecure.example/cb', env));
+     assert.ok(!isAllowedRedirectUri('https://api.frostbase.pl/api/integrations/nokan/callback', {}));
+});
+
+test('revocation ends the pair for its own client only', async () => {
+     const { oauth, clientId } = await setup();
+     const code = await oauth.issueCode({ clientId, userId: 'u1', redirectUri: REDIRECT, codeChallenge: CHALLENGE, scope: 'nokan:mcp' });
+     const pair = (await oauth.exchangeCode({ code, clientId, redirectUri: REDIRECT, codeVerifier: VERIFIER }))!;
+     await oauth.revokeToken({ token: pair.refresh_token, clientId: 'someone-else' });
+     assert.ok(await oauth.resolveAccessToken(pair.access_token), 'other client cannot revoke');
+     await oauth.revokeToken({ token: pair.refresh_token, clientId });
+     assert.equal(await oauth.resolveAccessToken(pair.access_token), null);
+     assert.equal(await oauth.refreshTokens({ refreshToken: pair.refresh_token, clientId }), null);
+     await oauth.revokeToken({ token: 'nmcp_rt_unknown', clientId });
 });

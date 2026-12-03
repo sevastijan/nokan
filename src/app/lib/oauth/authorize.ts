@@ -8,7 +8,7 @@
  * @module lib/oauth/authorize
  */
 
-import { OAUTH_SCOPE } from './config';
+import { parseScope, TICKETS_SCOPE, type OAuthScope } from './config';
 import type { OAuthService } from './service';
 
 /** Raw (untrusted) query or form parameters of an authorize request. */
@@ -32,7 +32,18 @@ export interface AuthorizeRequest {
      redirectUri: string;
      codeChallenge: string;
      state?: string;
+     /** Granted scope; nokan:tickets also needs a board picked on the consent screen. */
+     scope: OAuthScope;
 }
+
+/**
+ * Checks that a user may grant access to a board (owner or team member).
+ *
+ * @param userId - Signed-in user
+ * @param boardId - Board picked on the consent screen
+ * @returns True when the user can reach the board
+ */
+export type BoardAccessCheck = (userId: string, boardId: string) => Promise<boolean>;
 
 /** Result of validating an authorize request. */
 export type ValidationResult =
@@ -81,6 +92,8 @@ export async function validateAuthorizeRequest(oauth: OAuthService, params: Auth
      if (!params.code_challenge || params.code_challenge_method !== 'S256') {
           return fail('invalid_request', 'PKCE with code_challenge_method=S256 is required');
      }
+     const scope = parseScope(params.scope);
+     if (!scope) return fail('invalid_scope', 'Supported scopes: nokan:mcp, nokan:tickets');
      return {
           ok: true,
           request: {
@@ -89,6 +102,7 @@ export async function validateAuthorizeRequest(oauth: OAuthService, params: Auth
                redirectUri,
                codeChallenge: params.code_challenge,
                state: params.state,
+               scope,
           },
      };
 }
@@ -101,26 +115,37 @@ export async function validateAuthorizeRequest(oauth: OAuthService, params: Auth
  * @param request - Request fields posted by the consent form
  * @param userId - Signed-in user id, or null
  * @param approve - True for "Zezwól", false for "Odmów"
+ * @param board - For scope nokan:tickets: the picked board and the access check
  * @returns URL to redirect the browser to (with a code or error=access_denied)
  * @throws Error when the client or redirect URI is invalid (the caller must not redirect)
  */
 export async function decideAuthorization(
      oauth: OAuthService,
-     request: Omit<AuthorizeRequest, 'clientName'>,
+     request: Omit<AuthorizeRequest, 'clientName' | 'scope'> & { scope?: string },
      userId: string | null,
-     approve: boolean
+     approve: boolean,
+     board?: { boardId: string | undefined; canAccess: BoardAccessCheck }
 ): Promise<string> {
      const client = await oauth.findTrustedClient(request.clientId, request.redirectUri);
      if (!client) throw new Error('invalid client or redirect_uri');
-     if (!approve || !userId || !request.codeChallenge) {
-          return buildRedirect(request.redirectUri, { error: 'access_denied', state: request.state });
+     const denied = () => buildRedirect(request.redirectUri, { error: 'access_denied', state: request.state });
+     const scope = parseScope(request.scope);
+     if (!approve || !userId || !request.codeChallenge || !scope) return denied();
+
+     // A tickets grant is limited to one board the user can reach.
+     let boardId: string | null = null;
+     if (scope === TICKETS_SCOPE) {
+          if (!board?.boardId || !(await board.canAccess(userId, board.boardId))) return denied();
+          boardId = board.boardId;
      }
+
      const code = await oauth.issueCode({
           clientId: request.clientId,
           userId,
           redirectUri: request.redirectUri,
           codeChallenge: request.codeChallenge,
-          scope: OAUTH_SCOPE,
+          scope,
+          boardId,
      });
      return buildRedirect(request.redirectUri, { code, state: request.state });
 }

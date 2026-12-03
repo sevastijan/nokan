@@ -9,7 +9,7 @@
 import { randomUUID } from 'crypto';
 import { getSupabaseAdmin } from '@/app/lib/supabase';
 import { checkRateLimit } from '@/app/lib/public-api/rate-limiter';
-import { getAppUrl } from '@/app/lib/oauth/config';
+import { getAppUrl, OAUTH_SCOPE } from '@/app/lib/oauth/config';
 import { corsPreflight, json, withCors } from '@/app/lib/oauth/http';
 import { getOAuthService } from '@/app/lib/oauth/supabase-store';
 import { createAuditWriter } from '@/app/lib/mcp/audit';
@@ -59,7 +59,8 @@ async function authenticate(request: Request): Promise<McpContext | Response> {
      if (!match) return unauthorized();
 
      const resolved = await getOAuthService().resolveAccessToken(match[1]);
-     if (!resolved) return unauthorized('invalid_token');
+     // Connector tokens (nokan:tickets) are limited to one board and the tickets API.
+     if (!resolved || resolved.scope !== OAUTH_SCOPE) return unauthorized('invalid_token');
 
      const limit = checkRateLimit(`mcp:${resolved.userId}`, RATE_LIMIT_PER_MINUTE);
      if (!limit.allowed) {

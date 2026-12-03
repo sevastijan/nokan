@@ -19,6 +19,17 @@ export interface TokenPair {
      expires_in: number;
      token_type: 'Bearer';
      scope: string;
+     /** Board the grant is limited to; present for scope nokan:tickets. */
+     board_id?: string;
+}
+
+/** Owner and limits of a valid access token. */
+export interface ResolvedAccessToken {
+     userId: string;
+     clientId: string;
+     tokenId: string;
+     scope: string;
+     boardId: string | null;
 }
 
 /** Thrown by `registerClient` for invalid client metadata. */
@@ -101,6 +112,7 @@ export class OAuthService {
           redirectUri: string;
           codeChallenge: string;
           scope: string;
+          boardId?: string | null;
      }): Promise<string> {
           const client = await this.findTrustedClient(input.clientId, input.redirectUri);
           if (!client) throw new Error('unknown client or unregistered redirect_uri');
@@ -112,6 +124,7 @@ export class OAuthService {
                redirectUri: input.redirectUri,
                codeChallenge: input.codeChallenge,
                scope: input.scope,
+               boardId: input.boardId ?? null,
                expiresAt: new Date(this.now().getTime() + CODE_TTL_MS),
           });
           return code;
@@ -138,7 +151,7 @@ export class OAuthService {
           if (!(await this.store.findClient(input.clientId))) return null;
           if (!verifyPkce(input.codeVerifier, row.codeChallenge)) return null;
           if (!(await this.store.claimCode(codeHash, now))) return null;
-          return this.createTokenPair(row.clientId, row.userId, row.scope);
+          return this.createTokenPair(row.clientId, row.userId, row.scope, row.boardId);
      }
 
      /**
@@ -156,21 +169,35 @@ export class OAuthService {
           if (row.clientId !== input.clientId) return null;
           if (!(await this.store.findClient(input.clientId))) return null;
           if (!(await this.store.revokeByRefresh(refreshHash, now))) return null;
-          return this.createTokenPair(row.clientId, row.userId, row.scope);
+          return this.createTokenPair(row.clientId, row.userId, row.scope, row.boardId);
+     }
+
+     /**
+      * Token revocation (RFC 7009): revokes the pair that the access or refresh
+      * token belongs to. Unknown tokens and other clients' tokens are ignored,
+      * as the RFC requires the same response either way.
+      *
+      * @param input - Raw access or refresh token and client id
+      */
+     async revokeToken(input: { token: string; clientId: string }): Promise<void> {
+          const hash = hashSecret(input.token);
+          const row = (await this.store.findTokenByRefresh(hash)) ?? (await this.store.findTokenByAccess(hash));
+          if (!row || row.clientId !== input.clientId || row.revokedAt) return;
+          await this.store.revokeById(row.id, this.now());
      }
 
      /**
       * Resolves a raw access token to its owner.
       *
       * @param raw - Bearer token from the request
-      * @returns User and client of a valid token, or null when unknown, revoked or expired
+      * @returns Owner, client, scope and board of a valid token, or null when unknown, revoked or expired
       */
-     async resolveAccessToken(raw: string): Promise<{ userId: string; clientId: string; tokenId: string } | null> {
+     async resolveAccessToken(raw: string): Promise<ResolvedAccessToken | null> {
           const row = await this.store.findTokenByAccess(hashSecret(raw));
           const now = this.now();
           if (!row || row.revokedAt || row.accessExpiresAt.getTime() <= now.getTime()) return null;
           void this.store.touchToken(row.id, now).catch(() => undefined);
-          return { userId: row.userId, clientId: row.clientId, tokenId: row.id };
+          return { userId: row.userId, clientId: row.clientId, tokenId: row.id, scope: row.scope, boardId: row.boardId };
      }
 
      /**
@@ -179,9 +206,10 @@ export class OAuthService {
       * @param clientId - Client the pair belongs to
       * @param userId - User the pair acts for
       * @param scope - Granted scope
+      * @param boardId - Board the grant is limited to, or null
       * @returns Raw token pair
       */
-     private async createTokenPair(clientId: string, userId: string, scope: string): Promise<TokenPair> {
+     private async createTokenPair(clientId: string, userId: string, scope: string, boardId: string | null): Promise<TokenPair> {
           const access = randomToken('nmcp_at');
           const refresh = randomToken('nmcp_rt');
           const now = this.now().getTime();
@@ -191,9 +219,12 @@ export class OAuthService {
                clientId,
                userId,
                scope,
+               boardId,
                accessExpiresAt: new Date(now + ACCESS_TTL_SECONDS * 1000),
                refreshExpiresAt: new Date(now + REFRESH_TTL_MS),
           });
-          return { access_token: access, refresh_token: refresh, expires_in: ACCESS_TTL_SECONDS, token_type: 'Bearer', scope };
+          const pair: TokenPair = { access_token: access, refresh_token: refresh, expires_in: ACCESS_TTL_SECONDS, token_type: 'Bearer', scope };
+          if (boardId) pair.board_id = boardId;
+          return pair;
      }
 }

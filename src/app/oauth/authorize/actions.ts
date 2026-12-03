@@ -11,13 +11,14 @@ import { redirect } from 'next/navigation';
 import { authOptions } from '@/app/lib/auth';
 import { decideAuthorization } from '@/app/lib/oauth/authorize';
 import { getOAuthService } from '@/app/lib/oauth/supabase-store';
+import { userCanAccessBoard } from '@/app/lib/oauth/board-access';
 
 /**
  * Re-verifies the client, redirect URI and session server-side (form fields
  * are untrusted), then redirects to the registered redirect URI with a code
  * or `access_denied`.
  *
- * @param formData - Hidden request fields plus `decision` ("approve" | "deny")
+ * @param formData - Hidden request fields, `board_id` (scope nokan:tickets) and `decision` ("approve" | "deny")
  */
 export async function decideConsent(formData: FormData): Promise<void> {
      const field = (name: string): string | undefined => {
@@ -36,9 +37,11 @@ export async function decideConsent(formData: FormData): Promise<void> {
                     redirectUri: field('redirect_uri') ?? '',
                     codeChallenge: field('code_challenge') ?? '',
                     state: field('state'),
+                    scope: field('scope'),
                },
                userId,
-               formData.get('decision') === 'approve'
+               formData.get('decision') === 'approve',
+               { boardId: field('board_id'), canAccess: userCanAccessBoard }
           );
      } catch {
           // Untrusted client or redirect URI: never redirect to it.

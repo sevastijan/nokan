@@ -34,6 +34,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         .from('tasks')
         .select(`
             id, title, description, priority, column_id, status_id, completed, created_at, updated_at,
+            external_source, external_id,
             columns!tasks_column_id_fkey(id, title),
             task_comments(
                 id, content, created_at, source, author_email,
@@ -102,6 +103,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
             completed: ticket.completed,
             created_at: ticket.created_at,
             updated_at: ticket.updated_at,
+            external_source: ticket.external_source,
+            external_id: ticket.external_id,
             column: getColumnData(ticket.columns),
             status: statusData,
             comments: (ticket.task_comments || [])
@@ -122,6 +125,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
                         id: c.id,
                         content: c.content,
                         created_at: c.created_at,
+                        source: c.source === 'api' ? 'api' : 'team',
                         author: authorName ? { name: authorName } : undefined,
                     };
                 }),
