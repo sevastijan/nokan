@@ -176,9 +176,15 @@ export const userEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, stri
                }
 
                try {
-                    const { error } = await getSupabase().from('users').update({ role }).eq('id', userId);
-
-                    if (error) throw error;
+                    const res = await fetch(`/api/users/${encodeURIComponent(userId)}/role`, {
+                         method: 'PUT',
+                         headers: { 'Content-Type': 'application/json' },
+                         body: JSON.stringify({ role }),
+                    });
+                    if (!res.ok) {
+                         const body = await res.json().catch(() => ({}));
+                         throw new Error(body.error || 'Failed to update role');
+                    }
                     return { data: null };
                } catch (error) {
                     const message = error instanceof Error ? error.message : 'Unknown error';
