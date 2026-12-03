@@ -10,6 +10,8 @@ import Loader from '@/app/components/Loader';
 import { ClientSubmission as ImportedClientSubmission } from '@/app/types/globalTypes';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, ChevronDown, Calendar, Pencil, Trash2, AlertTriangle, Inbox, LayoutList, Save, X } from 'lucide-react';
+import { Badge, Button } from '@/components/ui';
+import { usePageHeader } from '@/components/layout';
 
 type UserRole = 'OWNER' | 'PROJECT_MANAGER' | 'CLIENT' | 'MEMBER' | null;
 
@@ -42,6 +44,7 @@ export default function SubmissionsPage() {
                     .eq('email', session.user.email)
                     .single()
                     .then(({ data }) => {
+
                          if (data) {
                               setUserId(data.id);
                               setUserRole(data.role);
@@ -94,6 +97,18 @@ export default function SubmissionsPage() {
 
      const [expandedBoards, setExpandedBoards] = useState<Record<string, boolean>>({});
 
+     usePageHeader(
+          {
+               title: isAdmin ? t('submissions.allSubmissions') : t('submissions.mySubmissions'),
+               primaryAction: !isAdmin ? (
+                    <Button variant="primary" leadingIcon={<Plus />} onClick={() => router.push('/submit')}>
+                         {t('submissions.newSubmission')}
+                    </Button>
+               ) : undefined,
+          },
+          [isAdmin, t],
+     );
+
      if (authStatus === 'loading' || loadingUser || loadingSubmissions) {
           return <Loader text={t('submissions.loadingSubmissions')} />;
      }
@@ -137,38 +152,18 @@ export default function SubmissionsPage() {
      const urgentCount = submissions.filter((s) => s.priority === 'urgent').length;
 
      return (
-          <div className="min-h-screen bg-slate-900">
-               <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 relative z-10">
-                    {/* Header */}
-                    <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="mb-8">
-                         <div className="flex items-start justify-between">
-                              <div>
-                                   <h1 className="text-3xl font-bold text-white mb-1">{isAdmin ? t('submissions.allSubmissions') : t('submissions.mySubmissions')}</h1>
-                                   <div className="flex items-center gap-3 mt-2">
-                                        <span className="text-sm text-slate-400">
-                                             {submissions.length} {t('submissions.submission', { count: submissions.length })}
-                                        </span>
-                                        {urgentCount > 0 && (
-                                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-500/10 border border-red-500/20 text-red-300 text-xs font-medium">
-                                                  <AlertTriangle className="w-3 h-3" />
-                                                  {urgentCount} {t('submissions.urgent')}
-                                             </span>
-                                        )}
-                                   </div>
-                              </div>
-                              {!isAdmin && (
-                                   <motion.button
-                                        whileHover={{ scale: 1.02 }}
-                                        whileTap={{ scale: 0.98 }}
-                                        onClick={() => router.push('/submit')}
-                                        className="flex items-center gap-2 px-5 py-2.5 bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium rounded-xl shadow-lg shadow-accent/20 transition-colors cursor-pointer"
-                                   >
-                                        <Plus className="w-4 h-4" />
-                                        {t('submissions.newSubmission')}
-                                   </motion.button>
-                              )}
-                         </div>
-                    </motion.div>
+          <div>
+               <div className="mx-auto max-w-content px-4 py-6 md:px-6">
+                    <div className="mb-6 flex items-center gap-3">
+                         <span className="text-small text-fg-muted">
+                              {submissions.length} {t('submissions.submission', { count: submissions.length })}
+                         </span>
+                         {urgentCount > 0 && (
+                              <Badge tone="danger" icon={<AlertTriangle />}>
+                                   {urgentCount} {t('submissions.urgent')}
+                              </Badge>
+                         )}
+                    </div>
 
                     {/* Empty state */}
                     {groupedSubmissions.length === 0 ? (

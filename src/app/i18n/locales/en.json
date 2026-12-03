@@ -52,7 +52,8 @@
           "noChannels": "No channels",
           "noMessages": "No messages",
           "settings": "Settings",
-          "docs": "Documents"
+          "docs": "Documents",
+          "projects": "Projects"
      },
      "roles": {
           "OWNER": "Owner",
@@ -931,6 +932,8 @@
           "deleteConfirm": "Are you sure you want to delete this page and all subpages?",
           "deleted": "Page deleted",
           "noPages": "No pages yet. Create your first!",
-          "autoSaved": "Saved"
+          "autoSaved": "Saved",
+          "pickPageTitle": "Pick a page",
+          "pickPageText": "Open a page from the tree on the left or create a new one."
      }
 }

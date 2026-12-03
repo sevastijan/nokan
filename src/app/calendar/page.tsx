@@ -2,13 +2,13 @@
 
 import Calendar from '@/app/components/Calendar/Calendar';
 
+/**
+ * Calendar page: full-bleed content under the shell header.
+ */
 const CalendarPage = () => {
      return (
-          <div className="min-h-screen bg-slate-900">
-               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-slate-800/40 via-transparent to-transparent pointer-events-none" />
-               <main className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12">
-                    <Calendar />
-               </main>
+          <div className="w-full px-4 py-6 md:px-6">
+               <Calendar />
           </div>
      );
 };

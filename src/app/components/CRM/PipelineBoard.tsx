@@ -254,8 +254,7 @@ const PipelineBoard = () => {
   return (
     <>
       {/* Toolbar */}
-      <div className="flex items-center justify-between mb-5">
-        <h1 className="text-lg font-semibold text-white">{t('crm.pipeline')}</h1>
+      <div className="flex items-center justify-end mb-5">
         <button
           onClick={() => setShowDealForm(true)}
           className="flex items-center gap-2 px-3.5 py-2 bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium rounded-lg transition-colors"
