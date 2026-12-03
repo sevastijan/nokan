@@ -1,227 +1,162 @@
 /**
- * API Routes for managing board API tokens
- * These endpoints require NextAuth session (board owner/manager)
+ * Board API tokens: list (GET), create (POST), update (PATCH ?tokenId) and
+ * revoke (DELETE ?tokenId). The board creator and managers may manage them.
+ *
+ * @module app/api/board-settings/[boardId]/api-tokens
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/lib/auth';
-import { getSupabaseAdmin } from '@/app/lib/supabase';
+import { withUser } from '@/server/http/route';
+import { RpcError, badRequest, notFound } from '@/server/rpc/errors';
+import { serialize } from '@/server/db/serialize';
+import type { Db } from '@/server/db/client';
+import type { CurrentUser } from '@/server/auth/current-user';
 import { generateApiToken } from '@/app/lib/public-api/token-utils';
 import { resolveTokenAccess } from '@/app/lib/public-api/token-access';
-import type {
-    BoardApiTokenListItem,
-    CreateTokenInput,
-    CreateTokenResponse,
-    ApiTokenPermissions,
-} from '@/app/lib/public-api/types';
+import type { ApiTokenPermissions, CreateTokenInput, CreateTokenResponse } from '@/app/lib/public-api/types';
+
+export const dynamic = 'force-dynamic';
 
 interface RouteParams {
-    params: Promise<{ boardId: string }>;
+     params: Promise<{ boardId: string }>;
 }
 
+/** Columns shown in the token list (never the hash). */
+const LIST_COLUMNS = { id: true, token_prefix: true, name: true, permissions: true, is_active: true, created_at: true, last_used_at: true, expires_at: true } as const;
+
 /**
- * GET /api/board-settings/[boardId]/api-tokens
- * List all API tokens for a board
+ * @param db - Prisma client
+ * @param user - Caller
+ * @param boardId - Board
+ * @returns Caller id when allowed
+ * @throws RpcError with the status from resolveTokenAccess
  */
-export async function GET(request: NextRequest, { params }: RouteParams) {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { boardId } = await params;
-    const supabase = getSupabaseAdmin();
-
-    const access = await resolveTokenAccess(supabase, boardId, session.user.email);
-    if (!access.ok) {
-        return NextResponse.json({ error: access.error }, { status: access.status });
-    }
-
-    // Fetch tokens
-    const { data: tokens, error } = await supabase
-        .from('board_api_tokens')
-        .select('id, token_prefix, name, permissions, is_active, created_at, last_used_at, expires_at')
-        .eq('board_id', boardId)
-        .order('created_at', { ascending: false });
-
-    if (error) {
-        console.error('Error fetching tokens:', error);
-        return NextResponse.json({ error: 'Failed to fetch tokens' }, { status: 500 });
-    }
-
-    const result: BoardApiTokenListItem[] = tokens || [];
-    return NextResponse.json({ data: result });
+async function requireTokenAccess(db: Db, user: CurrentUser, boardId: string): Promise<string> {
+     const access = await resolveTokenAccess(db, boardId, user.email);
+     if (!access.ok) throw new RpcError(access.status, access.error);
+     return access.userId;
 }
 
 /**
- * POST /api/board-settings/[boardId]/api-tokens
- * Create a new API token for the board
+ * @param value - Raw permissions
+ * @param base - Defaults for missing flags
+ * @returns Permissions with boolean flags only
+ */
+function toPermissions(value: unknown, base: ApiTokenPermissions): ApiTokenPermissions {
+     const v = (value && typeof value === 'object' ? value : {}) as Partial<Record<keyof ApiTokenPermissions, unknown>>;
+     const flag = (k: keyof ApiTokenPermissions) => (typeof v[k] === 'boolean' ? (v[k] as boolean) : base[k]);
+     return { read: flag('read'), write: flag('write'), delete: flag('delete') };
+}
+
+/**
+ * @param value - Raw expiry
+ * @returns Date, null, or undefined when absent
+ * @throws RpcError 400 for an invalid date
+ */
+function toExpiry(value: unknown): Date | null | undefined {
+     if (value === undefined) return undefined;
+     if (value === null || value === '') return null;
+     const date = new Date(String(value));
+     if (Number.isNaN(date.getTime())) throw badRequest('Invalid expires_at');
+     return date;
+}
+
+/**
+ * @param request - Incoming request
+ * @param route - Route params
+ * @returns { data: tokens }
+ */
+export async function GET(_request: NextRequest, { params }: RouteParams) {
+     return withUser('api-tokens', async ({ db, user }) => {
+          const { boardId } = await params;
+          await requireTokenAccess(db, user, boardId);
+          const rows = await db.board_api_tokens.findMany({ where: { board_id: boardId }, select: LIST_COLUMNS, orderBy: { created_at: 'desc' } });
+          return { data: serialize('board_api_tokens', rows) };
+     });
+}
+
+/**
+ * @param request - Incoming request (JSON: name?, permissions?, expires_at?)
+ * @param route - Route params
+ * @returns 201 { data: token with the full secret, shown once, warning }
  */
 export async function POST(request: NextRequest, { params }: RouteParams) {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { boardId } = await params;
-    const supabase = getSupabaseAdmin();
-
-    const access = await resolveTokenAccess(supabase, boardId, session.user.email);
-    if (!access.ok) {
-        return NextResponse.json({ error: access.error }, { status: access.status });
-    }
-
-    // Parse request body
-    let body: CreateTokenInput = {};
-    try {
-        body = await request.json();
-    } catch {
-        // Empty body is OK, use defaults
-    }
-
-    const { name, permissions, expires_at } = body;
-
-    // Default permissions
-    const tokenPermissions: ApiTokenPermissions = {
-        read: permissions?.read ?? true,
-        write: permissions?.write ?? false,
-        delete: permissions?.delete ?? false,
-    };
-
-    // Generate token
-    const { token, hash, prefix } = generateApiToken();
-
-    // Insert into database
-    const { data: tokenRecord, error } = await supabase
-        .from('board_api_tokens')
-        .insert({
-            board_id: boardId,
-            token_hash: hash,
-            token_prefix: prefix,
-            name: name || 'API Token',
-            permissions: tokenPermissions,
-            created_by: access.userId,
-            expires_at: expires_at || null,
-        })
-        .select('id, token_prefix, name, permissions, created_at, expires_at')
-        .single();
-
-    if (error) {
-        console.error('Error creating token:', error);
-        return NextResponse.json({ error: 'Failed to create token' }, { status: 500 });
-    }
-
-    // Return token - THIS IS THE ONLY TIME IT WILL BE SHOWN
-    const response: CreateTokenResponse = {
-        id: tokenRecord.id,
-        token, // Full token!
-        token_prefix: tokenRecord.token_prefix,
-        name: tokenRecord.name,
-        permissions: tokenRecord.permissions as ApiTokenPermissions,
-        created_at: tokenRecord.created_at,
-        expires_at: tokenRecord.expires_at,
-    };
-
-    return NextResponse.json(
-        {
-            data: response,
-            warning: 'This is the only time the full token will be shown. Please save it securely.',
-        },
-        { status: 201 }
-    );
+     return withUser('api-tokens', async ({ db, user }) => {
+          const { boardId } = await params;
+          const userId = await requireTokenAccess(db, user, boardId);
+          const body = (await request.json().catch(() => ({}))) as Partial<CreateTokenInput>;
+          const permissions = toPermissions(body.permissions, { read: true, write: false, delete: false });
+          const { token, hash, prefix } = generateApiToken();
+          const row = await db.board_api_tokens.create({
+               data: {
+                    board_id: boardId,
+                    token_hash: hash,
+                    token_prefix: prefix,
+                    name: typeof body.name === 'string' && body.name.trim() ? body.name.trim().slice(0, 255) : 'API Token',
+                    permissions: { ...permissions },
+                    created_by: userId,
+                    expires_at: toExpiry(body.expires_at) ?? null,
+               },
+               select: { id: true, token_prefix: true, name: true, created_at: true, expires_at: true },
+          });
+          const data: CreateTokenResponse = {
+               id: row.id,
+               token,
+               token_prefix: row.token_prefix,
+               name: row.name,
+               permissions,
+               created_at: (row.created_at ?? new Date()).toISOString(),
+               expires_at: row.expires_at?.toISOString() ?? null,
+          };
+          return NextResponse.json({ data, warning: 'This is the only time the full token will be shown. Please save it securely.' }, { status: 201 });
+     });
 }
 
 /**
- * PATCH /api/board-settings/[boardId]/api-tokens?tokenId=xxx
- * Update token (name, permissions, active status)
+ * @param request - Incoming request (?tokenId; JSON: name?, permissions?, is_active?, expires_at?)
+ * @param route - Route params
+ * @returns { data: token }
  */
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+     return withUser('api-tokens', async ({ db, user }) => {
+          const { boardId } = await params;
+          const tokenId = request.nextUrl.searchParams.get('tokenId');
+          if (!tokenId) throw badRequest('Token ID required');
+          await requireTokenAccess(db, user, boardId);
+          const current = await db.board_api_tokens.findFirst({ where: { id: tokenId, board_id: boardId }, select: { permissions: true } }).catch(() => null);
+          if (!current) throw notFound('Token not found');
 
-    const { boardId } = await params;
-    const { searchParams } = new URL(request.url);
-    const tokenId = searchParams.get('tokenId');
+          const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+          const data: { name?: string; permissions?: ApiTokenPermissions; is_active?: boolean; expires_at?: Date | null } = {};
+          if (typeof body.name === 'string') data.name = body.name.slice(0, 255);
+          if (body.permissions !== undefined) data.permissions = toPermissions(body.permissions, current.permissions as unknown as ApiTokenPermissions);
+          if (typeof body.is_active === 'boolean') data.is_active = body.is_active;
+          const expires = toExpiry(body.expires_at);
+          if (expires !== undefined) data.expires_at = expires;
+          if (Object.keys(data).length === 0) throw badRequest('No valid fields to update');
 
-    if (!tokenId) {
-        return NextResponse.json({ error: 'Token ID required' }, { status: 400 });
-    }
-
-    const supabase = getSupabaseAdmin();
-
-    const access = await resolveTokenAccess(supabase, boardId, session.user.email);
-    if (!access.ok) {
-        return NextResponse.json({ error: access.error }, { status: access.status });
-    }
-
-    // Parse updates
-    const body = await request.json();
-    const updates: Record<string, unknown> = {};
-
-    if (body.name !== undefined) updates.name = body.name;
-    if (body.permissions !== undefined) updates.permissions = body.permissions;
-    if (body.is_active !== undefined) updates.is_active = body.is_active;
-    if (body.expires_at !== undefined) updates.expires_at = body.expires_at;
-
-    if (Object.keys(updates).length === 0) {
-        return NextResponse.json({ error: 'No valid fields to update' }, { status: 400 });
-    }
-
-    const { data: updated, error } = await supabase
-        .from('board_api_tokens')
-        .update(updates)
-        .eq('id', tokenId)
-        .eq('board_id', boardId)
-        .select('id, token_prefix, name, permissions, is_active, created_at, last_used_at, expires_at')
-        .single();
-
-    if (error) {
-        console.error('Error updating token:', error);
-        return NextResponse.json({ error: 'Failed to update token' }, { status: 500 });
-    }
-
-    return NextResponse.json({ data: updated });
+          const row = await db.board_api_tokens.update({
+               where: { id: tokenId },
+               data: { ...data, permissions: data.permissions ? { ...data.permissions } : undefined, updated_at: new Date() },
+               select: LIST_COLUMNS,
+          });
+          return { data: serialize('board_api_tokens', row) };
+     });
 }
 
 /**
- * DELETE /api/board-settings/[boardId]/api-tokens?tokenId=xxx
- * Revoke (soft delete) a token
+ * @param request - Incoming request (?tokenId)
+ * @param route - Route params
+ * @returns { success: true }
  */
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { boardId } = await params;
-    const { searchParams } = new URL(request.url);
-    const tokenId = searchParams.get('tokenId');
-
-    if (!tokenId) {
-        return NextResponse.json({ error: 'Token ID required' }, { status: 400 });
-    }
-
-    const supabase = getSupabaseAdmin();
-
-    const access = await resolveTokenAccess(supabase, boardId, session.user.email);
-    if (!access.ok) {
-        return NextResponse.json({ error: access.error }, { status: access.status });
-    }
-
-    // Soft delete - deactivate the token
-    const { error } = await supabase
-        .from('board_api_tokens')
-        .update({ is_active: false })
-        .eq('id', tokenId)
-        .eq('board_id', boardId);
-
-    if (error) {
-        console.error('Error revoking token:', error);
-        return NextResponse.json({ error: 'Failed to revoke token' }, { status: 500 });
-    }
-
-    return NextResponse.json({ success: true, message: 'Token revoked successfully' });
+     return withUser('api-tokens', async ({ db, user }) => {
+          const { boardId } = await params;
+          const tokenId = request.nextUrl.searchParams.get('tokenId');
+          if (!tokenId) throw badRequest('Token ID required');
+          await requireTokenAccess(db, user, boardId);
+          const { count } = await db.board_api_tokens.updateMany({ where: { id: tokenId, board_id: boardId }, data: { is_active: false } }).catch(() => ({ count: 0 }));
+          if (count === 0) throw notFound('Token not found');
+          return { success: true, message: 'Token revoked successfully' };
+     });
 }
