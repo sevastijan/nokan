@@ -56,6 +56,20 @@ Nowe kolumny w `tasks`:
 
 Przepływ: agent bierze zadanie z „Dziś”, przenosi do „W toku”, a po skończeniu ustawia `agent_output_url`, komentuje i przenosi do „Do akceptacji”. Do „Gotowe” trafiają same tylko zadania z `agent_autonomy=auto`.
 
+### Mapowanie kolumn
+
+Kolumny Kolejka / Dziś / W toku / Do akceptacji / Gotowe to role. `create_board` tworzy je pod tymi nazwami, ale starsze tablice mają własne kolumny i ich nie zmieniamy. Instrukcje serwera (`SERVER_INSTRUCTIONS` w `src/app/lib/mcp/server.ts`) każą agentowi sprawdzić kolumny przez `get_board` i użyć odpowiednika roli:
+
+| Rola | Typowe odpowiedniki |
+|---|---|
+| Kolejka | To Do, Backlog, Do zrobienia |
+| Dziś | kolumna sprintu (np. Obecny sprint); bez niej: zadanie w kolejce z `due_date` na dziś |
+| W toku | In Progress, W trakcie; bez kolumny: zadanie w kolejce ze statusem „W trakcie” |
+| Do akceptacji | QA, Ready for testing, Review, Awaiting Human Validation |
+| Gotowe | Done, Gotowe |
+
+Gdy tablica nie ma kolumny akceptacji, zadanie zostaje w kolumnie „w toku” z ustawionym `agent_output_url` i komentarzem zaczynającym się od „Do akceptacji:”. Błąd `move_task` dla nieistniejącej kolumny zwraca listę dostępnych kolumn, więc agent może od razu wybrać odpowiednik.
+
 ## Bezpieczeństwo
 
 - Sekrety (kody, tokeny) są przechowywane wyłącznie jako SHA-256. Access token żyje 1 h, refresh token 30 dni i jest rotowany przy każdym użyciu (ponowne użycie starego nie działa).
