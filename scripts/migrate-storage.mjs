@@ -99,6 +99,8 @@ async function copyFiles() {
      const root = path.resolve(env('STORAGE_DIR'));
      let copied = 0;
      let skipped = 0;
+     /** Objects listed in Supabase whose download failed (e.g. metadata row without a file on disk). */
+     const failed = [];
      for (const bucket of BUCKETS) {
           const objects = await listAll(base, key, bucket).catch((err) => {
                console.warn(`[${bucket}] cannot list: ${err.message}`);
@@ -121,13 +123,21 @@ async function copyFiles() {
                     continue;
                }
                const encoded = obj.path.split('/').map(encodeURIComponent).join('/');
-               const res = await storageApi(base, key, `/object/authenticated/${bucket}/${encoded}`, { headers: { 'Content-Type': '' } });
-               await fs.mkdir(path.dirname(target), { recursive: true });
-               await fs.writeFile(target, Buffer.from(await res.arrayBuffer()));
-               copied++;
+               try {
+                    const res = await storageApi(base, key, `/object/authenticated/${bucket}/${encoded}`, { headers: { 'Content-Type': '' } });
+                    const body = Buffer.from(await res.arrayBuffer());
+                    await fs.mkdir(path.dirname(target), { recursive: true });
+                    await fs.writeFile(target, body);
+                    copied++;
+               } catch (err) {
+                    // Keep going: one broken object must not block the cutover; failures are listed below
+                    failed.push(`${bucket}/${obj.path}`);
+                    console.warn(`[${bucket}] failed: ${obj.path}: ${err.message.slice(0, 200)}`);
+               }
           }
      }
-     console.log(`Files: ${copied} ${dryRun ? 'to copy' : 'copied'}, ${skipped} already there`);
+     console.log(`Files: ${copied} ${dryRun ? 'to copy' : 'copied'}, ${skipped} already there, ${failed.length} failed`);
+     if (failed.length) console.log(`Failed objects:\n${failed.join('\n')}`);
 }
 
 /**
