@@ -1,6 +1,7 @@
 import type { Board, Column, Task, User } from '@/app/types/globalTypes';
 import type { BoardWithCounts } from '@/app/store/endpoints/boardEndpoints';
 import { procedure } from '../procedure';
+import { createBoardWithTeam } from '@/server/services/boards';
 import { USER_CARD, toUser, collaboratorsOf } from '../mappers';
 import { badRequest, notFound } from '../errors';
 import { serialize } from '@/server/db/serialize';
@@ -17,7 +18,7 @@ import type { Db } from '@/server/db/client';
  * @param owner - Owner's name and e-mail, when loaded.
  * @returns Board in the shape the UI expects.
  */
-function boardSummary(b: { id: string; title: string | null; user_id: string | null; created_at: Date; updated_at: Date | null }, owner?: { name: string | null; email: string } | null): Board {
+export function boardSummary(b: { id: string; title: string | null; user_id: string | null; created_at: Date; updated_at: Date | null }, owner?: { name: string | null; email: string } | null): Board {
      const s = serialize<{ id: string; title: string; user_id: string; created_at: string; updated_at: string }>('boards', b);
      return {
           id: s.id,
@@ -59,13 +60,7 @@ export const boardProcedures = {
      /** Creates a board, its team and team memberships for the creator and members. */
      addBoard: procedure<{ title: string; user_id: string; memberIds?: string[] }, Board>(async ({ db, user }, { title, user_id, memberIds = [] }) => {
           assertSelf(user, user_id);
-          const board = await db.$transaction(async (tx) => {
-               const created = await tx.boards.create({ data: { title, user_id } });
-               const team = await tx.teams.create({ data: { board_id: created.id, name: title }, select: { id: true } });
-               const allMemberIds = Array.from(new Set([user_id, ...memberIds]));
-               await tx.team_members.createMany({ data: allMemberIds.map((uid) => ({ team_id: team.id, user_id: uid })) });
-               return created;
-          });
+          const board = await db.$transaction((tx) => createBoardWithTeam(tx, { title, userId: user_id, memberIds }));
           return boardSummary(board);
      }),
 
