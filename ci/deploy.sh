@@ -39,12 +39,19 @@ main() {
 }
 
 build() {
+  # NEXT_PUBLIC_* values are inlined into the browser bundle, so they are build args;
+  # only these public keys are read from the env file, never the secrets.
+  local public_build_args=() name value
+  for name in NEXT_PUBLIC_APP_URL NEXT_PUBLIC_GOOGLE_CLIENT_ID NEXT_PUBLIC_VAPID_PUBLIC_KEY; do
+    value="$(sudo grep -m1 "^${name}=" "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)"
+    if [ -n "$value" ]; then public_build_args+=(--build-arg "${name}=${value}"); fi
+  done
   "${DOCKER[@]}" network create "$NETWORK" >/dev/null 2>&1 || true
   if "${DOCKER[@]}" image inspect "$IMAGE:latest" >/dev/null 2>&1; then
     "${DOCKER[@]}" tag "$IMAGE:latest" "$IMAGE:prev"
   fi
   echo "=== Building $IMAGE ==="
-  "${DOCKER[@]}" build -t "$IMAGE:latest" .
+  "${DOCKER[@]}" build "${public_build_args[@]}" -t "$IMAGE:latest" .
   echo "=== Building $MIGRATE_IMAGE ==="
   "${DOCKER[@]}" build --target migrate -t "$MIGRATE_IMAGE:latest" .
 }

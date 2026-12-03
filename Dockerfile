@@ -14,8 +14,16 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Build the production bundle
-RUN npm run build
+# Public values inlined into the browser bundle at build time (not secrets)
+ARG NEXT_PUBLIC_APP_URL
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
+ARG NEXT_PUBLIC_VAPID_PUBLIC_KEY
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID \
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY=$NEXT_PUBLIC_VAPID_PUBLIC_KEY
+
+# The generated Prisma client is not in the build context (gitignored), so generate it here
+RUN npx prisma generate && npm run build
 
 # One-off image that applies database migrations (`docker run --rm -e DATABASE_URL=... nokan-migrate`)
 FROM node:20-slim AS migrate
