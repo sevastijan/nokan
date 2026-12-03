@@ -900,5 +900,13 @@
           "autoSaved": "Zapisano",
           "pickPageTitle": "Wybierz stronę",
           "pickPageText": "Otwórz stronę z drzewa po lewej albo utwórz nową."
+     },
+     "macApp": {
+          "title": "Aplikacja Nokan na Maca",
+          "description": "Natywne powiadomienia, ikona w pasku menu, autostart i skrót globalny",
+          "download": "Pobierz dla macOS",
+          "installHint": "Rozpakuj, przenieś Nokan.app do folderu Programy i raz uruchom w Terminalu:",
+          "requirements": "macOS 13 lub nowszy. Aplikacja nie jest z App Store, dlatego potrzebna jest komenda powyżej.",
+          "inApp": "Korzystasz z aplikacji Nokan na Maca."
      }
 }

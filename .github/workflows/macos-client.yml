@@ -1,0 +1,44 @@
+# Builds and tests the native macOS client and uploads Nokan.app as an artifact.
+name: macOS client
+
+on:
+  pull_request:
+    paths:
+      - "macos/**"
+      - ".github/workflows/macos-client.yml"
+  push:
+    branches: [main]
+    paths:
+      - "macos/**"
+      - ".github/workflows/macos-client.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: macos
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Unit tests
+        run: swift test
+
+      - name: Build Nokan.app
+        run: scripts/build-app.sh
+
+      - name: Zip app
+        run: ditto -c -k --keepParent build/Nokan.app build/Nokan-macOS.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nokan-macOS
+          path: macos/build/Nokan-macOS.zip
+          retention-days: 30

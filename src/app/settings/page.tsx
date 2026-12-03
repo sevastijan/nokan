@@ -8,10 +8,11 @@ import { useTranslation } from 'react-i18next';
 import { ChevronRight, UserCog } from 'lucide-react';
 import { useGetCurrentUserQuery } from '@/app/store/apiSlice';
 import SlackAppSettings from '@/app/components/Settings/SlackAppSettings';
+import MacAppDownload from '@/app/components/Settings/MacAppDownload';
 import Loader from '@/app/components/Loader';
 
 /**
- * Settings hub (owner only): links to people, then the Slack integration.
+ * Settings hub (owner only): links to people, the macOS app download, then the Slack integration.
  * Admin pages that used to sit in the sidebar (Użytkownicy, Zespoły, Slack) live here now.
  */
 export default function SettingsPage() {
@@ -47,6 +48,7 @@ export default function SettingsPage() {
                          </li>
                     ))}
                </ul>
+               <MacAppDownload />
                <SlackAppSettings />
           </div>
      );

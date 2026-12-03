@@ -896,5 +896,13 @@
           "autoSaved": "Saved",
           "pickPageTitle": "Pick a page",
           "pickPageText": "Open a page from the tree on the left or create a new one."
+     },
+     "macApp": {
+          "title": "Nokan for Mac",
+          "description": "Native notifications, menu bar icon, launch at login and a global shortcut",
+          "download": "Download for macOS",
+          "installHint": "Unzip, move Nokan.app to Applications and run once in Terminal:",
+          "requirements": "macOS 13 or later. The app is not from the App Store, so the command above is needed.",
+          "inApp": "You are using the Nokan app for Mac."
      }
 }
