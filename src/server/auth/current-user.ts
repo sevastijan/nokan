@@ -45,8 +45,8 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
      const email = session?.user?.email;
      if (!email) return null;
 
-     const row = await getDb().users.findUnique({
-          where: { email },
+     const row = await getDb().users.findFirst({
+          where: { email: { equals: email.trim(), mode: 'insensitive' } },
           select: { id: true, email: true, name: true, role: true },
      });
      if (!row) return null;

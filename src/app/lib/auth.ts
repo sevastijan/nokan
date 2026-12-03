@@ -4,7 +4,8 @@ import type { JWT } from 'next-auth/jwt';
 import GoogleProvider from 'next-auth/providers/google';
 import GitHubProvider from 'next-auth/providers/github';
 import CredentialsProvider from 'next-auth/providers/credentials';
-import { getSupabaseAdmin } from '@/app/lib/supabase';
+import { getDb } from '@/server/db/client';
+import { verifyPassword, resolveOAuthUser } from '@/server/services/accounts';
 
 export const authOptions: NextAuthOptions = {
 	secret: process.env.NEXTAUTH_SECRET,
@@ -29,26 +30,7 @@ export const authOptions: NextAuthOptions = {
 			},
 			async authorize(credentials) {
 				if (!credentials?.email || !credentials?.password) return null;
-
-				const bcrypt = (await import('bcryptjs')).default;
-				const supabase = getSupabaseAdmin();
-				const email = credentials.email.trim().toLowerCase();
-				const { data: user, error } = await supabase.from('users').select('id, email, name, image').eq('email', email).maybeSingle();
-				if (error || !user) return null;
-
-				// The hash lives in user_credentials, a table the browser's anon key cannot read
-				const { data: stored } = await supabase.from('user_credentials').select('password_hash').eq('user_id', user.id).maybeSingle();
-				if (!stored?.password_hash) return null;
-
-				const isValid = await bcrypt.compare(credentials.password, stored.password_hash);
-				if (!isValid) return null;
-
-				return {
-					id: String(user.id),
-					email: user.email,
-					name: user.name,
-					image: user.image,
-				};
+				return verifyPassword(getDb(), credentials.email, credentials.password);
 			},
 		}),
 	],
@@ -57,71 +39,12 @@ export const authOptions: NextAuthOptions = {
 			const provider = account?.provider;
 			if (provider !== 'google' && provider !== 'github') return true;
 
-			const idColumn = provider === 'google' ? 'google_id' : 'github_id';
-
 			try {
-				const supabase = getSupabaseAdmin();
-				const providerAccountId = user.id;
-				const { data: existingUser, error: selectError } = await supabase.from('users').select('*').eq(idColumn, providerAccountId).single();
-
-				if (selectError && selectError.code !== 'PGRST116') {
-					console.error('Error checking existing Supabase user:', selectError.message);
-					throw selectError;
-				}
-
-				if (existingUser) {
-					// Replace provider ID with Supabase UUID so JWT stores the correct ID
-					user.id = String(existingUser.id);
-				} else {
-					const email = (user.email ?? '').trim().toLowerCase();
-
-					// The address may already belong to a password account (or one created by
-					// accepting an invitation). Link the provider to it instead of inserting a
-					// duplicate - the insert would violate the unique email constraint and leave
-					// the provider ID in the JWT, which breaks every board permission check.
-					const { data: userByEmail } = email
-						? await supabase.from('users').select('id').eq('email', email).maybeSingle()
-						: { data: null };
-
-					if (userByEmail) {
-						const { error: linkError } = await supabase
-							.from('users')
-							.update({ [idColumn]: providerAccountId })
-							.eq('id', userByEmail.id);
-
-						if (linkError) {
-							console.error(`Error linking ${provider} account to existing user:`, linkError.message);
-							return false;
-						}
-
-						user.id = String(userByEmail.id);
-					} else {
-						const { data: newUser, error: insertError } = await supabase
-							.from('users')
-							.insert({
-								[idColumn]: providerAccountId,
-								name: user.name ?? '',
-								email,
-								image: user.image ?? '',
-							})
-							.select('id')
-							.single();
-
-						if (insertError) {
-							console.error('Error inserting user into Supabase:', insertError.message);
-							throw insertError;
-						}
-
-						if (newUser) {
-							user.id = String(newUser.id);
-						}
-					}
-				}
-
+				// Replace the provider id with the database UUID so the JWT stores the right id
+				user.id = await resolveOAuthUser(getDb(), provider, { providerAccountId: user.id, email: user.email, name: user.name, image: user.image });
 				return true;
 			} catch (error) {
-				// Fail closed: without a resolved Supabase UUID the session would carry the
-				// provider ID, and every board/team lookup keyed on user_id would deny access.
+				// Fail closed: with the provider id in the session every board lookup keyed on user_id would deny access
 				console.error('Error in signIn callback:', error);
 				return false;
 			}
