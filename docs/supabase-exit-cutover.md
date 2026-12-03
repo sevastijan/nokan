@@ -16,7 +16,10 @@ Expected downtime: 10-20 minutes (dump + restore + file copy).
 | Migrations run by hand in the SQL editor | `prisma migrate deploy` runs on every deploy (`nokan-migrate` image) |
 
 Env removed: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SERVICE_ROLE_KEY`.
-Env added: `DATABASE_URL` (Woodpecker secret).
+Env added: `DATABASE_URL`.
+
+Deploys moved from Woodpecker to Jenkins (`Jenkinsfile`, `ci/deploy.sh`): the app environment,
+`DATABASE_URL` included, stays on the server in `/root/nokan-app.env` (root-only).
 
 ## 0. Before the day
 
