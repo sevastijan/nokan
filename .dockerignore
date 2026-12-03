@@ -6,3 +6,6 @@ docker-compose.yml
 .git
 .gitignore
 .env.production
+storage
+.env
+.env.*

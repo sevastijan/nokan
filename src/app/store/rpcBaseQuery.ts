@@ -11,7 +11,7 @@ export interface RpcRequest {
 }
 
 /**
- * Error shape the UI already handles (it used to come from the Supabase queryFns).
+ * Error shape the UI already handles.
  */
 export interface RpcErrorShape {
      status: number | 'FETCH_ERROR';

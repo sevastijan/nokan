@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- row mappers take Prisma rows with varying includes */
 /**
  * CRM: companies, contacts, deals (with partners, contacts and board link),
  * activities, exchange rates and deal sources. Workspace owners only, as in the UI.

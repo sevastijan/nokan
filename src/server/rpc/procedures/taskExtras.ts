@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- row mappers take Prisma rows with varying includes */
 /**
  * Task collaborators, task history (snapshots), in-app notifications and
  * notification preferences.

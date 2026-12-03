@@ -10,7 +10,7 @@ import { useGetClientBoardsWithDetailsQuery, useGetCurrentUserQuery } from '@/ap
 
 export default function SubmitPage() {
      const { t } = useTranslation();
-     const { data: session, status: authStatus } = useSession();
+     const { status: authStatus } = useSession();
      const router = useRouter();
      const searchParams = useSearchParams();
 

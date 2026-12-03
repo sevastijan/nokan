@@ -17,7 +17,6 @@ import { getPriorities } from '@/app/lib/api';
 import { Column as ColumnType, User, Priority, AssigneeOption, TaskTypeFilter } from '@/app/types/globalTypes';
 import BoardHeader from '@/app/components/Board/BoardHeader';
 import { getSubtaskPreference } from '@/app/hooks/useSubtaskPreference';
-import TaskViewSkeleton from '@/app/components/SingleTaskView/TaskViewSkeleton';
 import { useUpdateTaskMutation, useGetCurrentUserQuery } from '@/app/store/apiSlice';
 import { FiX } from 'react-icons/fi';
 import SingleTaskView from '@/app/components/SingleTaskView/SingleTaskView';

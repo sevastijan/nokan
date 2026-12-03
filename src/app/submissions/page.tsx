@@ -26,7 +26,7 @@ type SubmissionWithBoardTitle = ImportedClientSubmission & { board_title?: strin
 
 export default function SubmissionsPage() {
      const { t } = useTranslation();
-     const { data: session, status: authStatus } = useSession();
+     const { status: authStatus } = useSession();
      const router = useRouter();
 
      const [userId, setUserId] = useState<string | null>(null);

@@ -1,6 +1,6 @@
 /**
  * Persistence contract of the OAuth server. Services depend on this interface,
- * so they can be tested with an in-memory store; production uses the Supabase
+ * so they can be tested with an in-memory store; production uses the Prisma
  * implementation in `prisma-store.ts`.
  *
  * @module lib/oauth/store

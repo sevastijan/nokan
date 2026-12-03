@@ -12,7 +12,6 @@ import { triggerEmailNotification } from '@/app/lib/email/triggerNotification';
 import { triggerSlackNotification } from '@/app/lib/slackNotification';
 import CommentForm from './CommentForm';
 import Avatar from '../Avatar/Avatar';
-import { formatDate } from '@/app/utils/helpers';
 import MarkdownContent from '../MarkdownContent/MarkdownContent';
 
 type FilterType = 'all' | 'comments' | 'history';

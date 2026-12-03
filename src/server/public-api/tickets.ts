@@ -391,6 +391,8 @@ export async function updateTicket(db: Db, boardId: string, ticketId: string, in
      const details = changeType === 'status' ? 'zmienił(a) status' : changeType === 'priority' ? 'zmienił(a) priorytet' : 'zaktualizował(a) zadanie';
      await notifySlackSafely(db, { boardId, taskId: row.id, taskTitle: row.title ?? '', changeType, changedBy: 'API', details: `${details} (przez API)` });
 
+     // The detail view does not expose the integration keys
+     // eslint-disable-next-line @typescript-eslint/no-unused-vars
      const { external_source: _s, external_id: _i, ...ticket } = toTicket(row);
      const body: PublicApiResponse<PublicTicketDetail> = { data: ticket };
      return { body };

@@ -1,6 +1,6 @@
 import { rpc } from '../rpcBaseQuery';
 import { EndpointBuilder, BaseQueryFn } from '@reduxjs/toolkit/query';
-import { Team, TeamMember, User } from '@/app/types/globalTypes';
+import { Team, User } from '@/app/types/globalTypes';
 
 export const teamEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, string>) => ({
      addTeam: builder.mutation<Team, { name: string; owner_id: string; board_id?: string; members: string[] }>({

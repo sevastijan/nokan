@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- row mappers take Prisma rows with varying includes */
 /**
  * Calendar view: the user's boards, columns, dated tasks and board team members.
  * Names are prefixed with `calendar` because the calendar has its own RTK API slice.

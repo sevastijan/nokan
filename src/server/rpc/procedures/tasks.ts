@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- row mappers take Prisma rows with varying includes */
 import type { Attachment, Column, Task, TaskDetail, User } from '@/app/types/globalTypes';
 import type { UserTask } from '@/app/store/endpoints/taskEndpoints';
 import type { SlackChangeType } from '@/app/types/slackTypes';

@@ -8,12 +8,8 @@ steps:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
-      NEXT_PUBLIC_SUPABASE_URL:
-        from_secret: NEXT_PUBLIC_SUPABASE_URL
-      NEXT_PUBLIC_SUPABASE_ANON_KEY:
-        from_secret: NEXT_PUBLIC_SUPABASE_ANON_KEY
-      SERVICE_ROLE_KEY:
-        from_secret: SERVICE_ROLE_KEY
+      DATABASE_URL:
+        from_secret: DATABASE_URL
       NEXT_PUBLIC_GOOGLE_CLIENT_ID:
         from_secret: NEXT_PUBLIC_GOOGLE_CLIENT_ID
       GOOGLE_CLIENT_SECRET:
@@ -37,13 +33,10 @@ steps:
     commands:
       - docker version
       - echo "Checking injected envs..."
-      - if [ -z "$${NEXT_PUBLIC_SUPABASE_URL}" ]; then echo "NEXT_PUBLIC_SUPABASE_URL is EMPTY!"; exit 1; else echo "NEXT_PUBLIC_SUPABASE_URL is set"; fi
+      - if [ -z "$${DATABASE_URL}" ]; then echo "DATABASE_URL is EMPTY!"; exit 1; else echo "DATABASE_URL is set"; fi
       - if [ -z "$${NEXTAUTH_SECRET}" ]; then echo "NEXTAUTH_SECRET is EMPTY!"; exit 1; else echo "NEXTAUTH_SECRET is set"; fi
       - |
         printf '%s\n' \
-          "NEXT_PUBLIC_SUPABASE_URL=$${NEXT_PUBLIC_SUPABASE_URL}" \
-          "NEXT_PUBLIC_SUPABASE_ANON_KEY=$${NEXT_PUBLIC_SUPABASE_ANON_KEY}" \
-          "SERVICE_ROLE_KEY=$${SERVICE_ROLE_KEY}" \
           "NEXT_PUBLIC_GOOGLE_CLIENT_ID=$${NEXT_PUBLIC_GOOGLE_CLIENT_ID}" \
           "GOOGLE_CLIENT_SECRET=$${GOOGLE_CLIENT_SECRET}" \
           "GITHUB_CLIENT_ID=$${GITHUB_CLIENT_ID}" \
@@ -57,6 +50,8 @@ steps:
           > .env
       - echo "Building nokan-taskboard image..."
       - docker build -t nokan-taskboard:latest .
+      - echo "Building nokan-migrate image..."
+      - docker build --target migrate -t nokan-migrate:latest .
       - rm -f .env
 
   - name: deploy_nokan
@@ -66,12 +61,8 @@ steps:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
-      NEXT_PUBLIC_SUPABASE_URL:
-        from_secret: NEXT_PUBLIC_SUPABASE_URL
-      NEXT_PUBLIC_SUPABASE_ANON_KEY:
-        from_secret: NEXT_PUBLIC_SUPABASE_ANON_KEY
-      SERVICE_ROLE_KEY:
-        from_secret: SERVICE_ROLE_KEY
+      DATABASE_URL:
+        from_secret: DATABASE_URL
       NEXT_PUBLIC_GOOGLE_CLIENT_ID:
         from_secret: NEXT_PUBLIC_GOOGLE_CLIENT_ID
       GOOGLE_CLIENT_SECRET:
@@ -93,6 +84,8 @@ steps:
       VAPID_PRIVATE_KEY:
         from_secret: VAPID_PRIVATE_KEY
     commands:
+      - echo "Applying database migrations..."
+      - docker run --rm --network traefik-network -e DATABASE_URL="$${DATABASE_URL}" nokan-migrate:latest
       - echo "Removing old container if exists..."
       - docker rm -f nokan-taskboard || true
       - echo "Ensuring traefik-network is available..."
@@ -105,9 +98,8 @@ steps:
         docker run -d --name nokan-taskboard \
           --restart unless-stopped \
           --network traefik-network \
-          -e NEXT_PUBLIC_SUPABASE_URL="$${NEXT_PUBLIC_SUPABASE_URL}" \
-          -e NEXT_PUBLIC_SUPABASE_ANON_KEY="$${NEXT_PUBLIC_SUPABASE_ANON_KEY}" \
-          -e SERVICE_ROLE_KEY="$${SERVICE_ROLE_KEY}" \
+          -e DATABASE_URL="$${DATABASE_URL}" \
+          -v nokan-storage:/app/storage \
           -e NEXT_PUBLIC_GOOGLE_CLIENT_ID="$${NEXT_PUBLIC_GOOGLE_CLIENT_ID}" \
           -e GOOGLE_CLIENT_SECRET="$${GOOGLE_CLIENT_SECRET}" \
           -e GITHUB_CLIENT_ID="$${GITHUB_CLIENT_ID}" \

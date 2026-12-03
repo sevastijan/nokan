@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- row mappers take Prisma rows with varying includes */
 /**
  * Client submissions: a client's request becomes a task on the board plus a
  * submission record; managers are notified in-app and by e-mail.

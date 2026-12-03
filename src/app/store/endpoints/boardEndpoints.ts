@@ -10,7 +10,7 @@ export interface BoardWithCounts extends Board {
      };
 }
 
-type SupabaseError = {
+type ApiError = {
      message?: string;
      details?: string;
      hint?: string;
@@ -23,7 +23,7 @@ const getErrorMessage = (err: unknown): string => {
      if (typeof err === 'string') return err;
 
      if (err && typeof err === 'object') {
-          const e = err as SupabaseError;
+          const e = err as ApiError;
           if (e.message && typeof e.message === 'string') return e.message;
           if (e.details && typeof e.details === 'string') return e.details;
           if (e.hint && typeof e.hint === 'string') return e.hint;

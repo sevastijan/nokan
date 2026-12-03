@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- row mappers take Prisma rows with varying includes */
 /**
  * Client management (users with role CLIENT attached to boards) and the
  * client's own view of their boards and submissions.

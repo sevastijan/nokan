@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- row mappers take Prisma rows with varying includes */
 /**
  * Chat: channels (DM and group), messages with threads, reactions and pins.
  * Every call requires membership of the channel involved.
@@ -202,13 +203,13 @@ export const chatProcedures = {
      deleteMessage: procedure<{ messageId: string; channelId: string; parentId?: string | null }, { messageId: string }>(async ({ db, user }, { messageId }) => {
           const msg = await loadMessage(db, user, messageId);
           if (msg.user_id !== user.id) throw forbidden('Only the author can delete a message');
-          const row = await db.chat_messages.update({ where: { id: messageId }, data: { content: '', is_deleted: true, updated_at: new Date() } });
+          await db.chat_messages.update({ where: { id: messageId }, data: { content: '', is_deleted: true, updated_at: new Date() } });
           return { messageId };
      }),
 
      toggleReaction: procedure<{ messageId: string; userId: string; emoji: string; channelId: string; parentId?: string | null }, { added: boolean }>(async ({ db, user }, { messageId, userId, emoji }) => {
           assertSelf(user, userId);
-          const msg = await loadMessage(db, user, messageId);
+          await loadMessage(db, user, messageId);
           const removed = await db.chat_reactions.deleteMany({ where: { message_id: messageId, user_id: user.id, emoji } });
           if (removed.count === 0) await db.chat_reactions.create({ data: { message_id: messageId, user_id: user.id, emoji } });
           return { added: removed.count === 0 };
@@ -244,14 +245,14 @@ export const chatProcedures = {
      }),
 
      pinMessage: procedure<{ messageId: string; userId: string; channelId: string }, ChatMessage>(async ({ db, user }, { messageId }) => {
-          const msg = await loadMessage(db, user, messageId);
+          await loadMessage(db, user, messageId);
           const row = await db.chat_messages.update({ where: { id: messageId }, data: { is_pinned: true, pinned_by: user.id, pinned_at: new Date() }, include: { user: { select: USER_CARD } } });
           const dto = toMessage(row);
           return dto;
      }),
 
      unpinMessage: procedure<{ messageId: string; channelId: string }, ChatMessage>(async ({ db, user }, { messageId }) => {
-          const msg = await loadMessage(db, user, messageId);
+          await loadMessage(db, user, messageId);
           const row = await db.chat_messages.update({ where: { id: messageId }, data: { is_pinned: false, pinned_by: null, pinned_at: null }, include: { user: { select: USER_CARD } } });
           const dto = toMessage(row);
           return dto;
