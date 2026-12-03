@@ -18,8 +18,11 @@ export class RpcError extends Error {
 /** @returns 401 error for calls without a signed-in user. */
 export const unauthorized = () => new RpcError(401, 'Unauthorized');
 
-/** @returns 403 error for calls the user may not make. */
-export const forbidden = () => new RpcError(403, 'Forbidden');
+/**
+ * @param message - Reason shown to the caller.
+ * @returns 403 error for calls the user may not make.
+ */
+export const forbidden = (message = 'Forbidden') => new RpcError(403, message);
 
 /**
  * @param what - What was not found, for the message.

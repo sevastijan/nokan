@@ -1,5 +1,6 @@
 import { boardProcedures } from './procedures/boards';
 import { columnProcedures, taskProcedures } from './procedures/tasks';
+import { teamProcedures, userProcedures } from './procedures/teams';
 import { collaboratorProcedures, taskSnapshotProcedures, notificationProcedures, preferenceProcedures } from './procedures/taskExtras';
 
 /**
@@ -14,6 +15,8 @@ export const procedures = {
      ...taskSnapshotProcedures,
      ...notificationProcedures,
      ...preferenceProcedures,
+     ...teamProcedures,
+     ...userProcedures,
 };
 
 /** Map of procedure name to procedure. */
