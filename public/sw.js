@@ -42,6 +42,13 @@ self.addEventListener('fetch', (event) => {
           return;
      }
 
+     // Board and task links opened from outside Nokan (Slack, e-mail) go to the server untouched.
+     // A fetch from here would reach it as a same-origin request, and the proxy could no longer
+     // tell that the link came from another app and should open in the macOS client.
+     if (request.mode === 'navigate' && url.pathname.startsWith('/board/') && !request.referrer.startsWith(self.location.origin)) {
+          return;
+     }
+
      // Cache-first: Next.js static assets (content-hashed, immutable)
      if (url.pathname.startsWith('/_next/static/')) {
           event.respondWith(
