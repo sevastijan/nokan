@@ -189,6 +189,22 @@ test('tickets consent needs an accessible board and binds the token pair to it, 
      assert.equal(refreshed?.board_id, 'board-ok');
 });
 
+test('scope nokan:leads is accepted and only an owner can grant it, without a board', async () => {
+     const { oauth, clientId } = await setup();
+     const base = { client_id: clientId, redirect_uri: REDIRECT, response_type: 'code', code_challenge: CHALLENGE, code_challenge_method: 'S256' };
+     const leads = await validateAuthorizeRequest(oauth, { ...base, scope: 'nokan:leads' });
+     assert.ok(leads.ok && leads.request.scope === 'nokan:leads');
+
+     const req = { clientId, redirectUri: REDIRECT, codeChallenge: CHALLENGE, state: 'l', scope: 'nokan:leads' };
+     assert.match(await decideAuthorization(oauth, req, 'u1', true), /error=access_denied/);
+     assert.match(await decideAuthorization(oauth, req, 'u1', true, undefined, async () => false), /error=access_denied/);
+
+     const code = new URL(await decideAuthorization(oauth, req, 'u1', true, undefined, async (u) => u === 'u1')).searchParams.get('code')!;
+     const pair = await oauth.exchangeCode({ code, clientId, redirectUri: REDIRECT, codeVerifier: VERIFIER });
+     assert.equal(pair?.scope, 'nokan:leads');
+     assert.equal(pair?.board_id, undefined);
+});
+
 test('MCP grants carry no board', async () => {
      const { oauth, clientId } = await setup();
      const code = new URL(await decideAuthorization(oauth, { clientId, redirectUri: REDIRECT, codeChallenge: CHALLENGE }, 'u1', true)).searchParams.get('code')!;

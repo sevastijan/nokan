@@ -2,7 +2,8 @@
  * OAuth consent screen. Validates the request (client and redirect URI first),
  * asks anonymous visitors to sign in and lets the signed-in user allow or deny
  * access: all their boards for MCP clients (scope nokan:mcp), or tickets on
- * one board they pick for app connectors such as FrostBase (scope nokan:tickets).
+ * one board they pick for app connectors such as FrostBase (scope nokan:tickets),
+ * or CRM lead intake for website connectors (scope nokan:leads, owners only).
  *
  * @module app/oauth/authorize
  */
@@ -12,8 +13,9 @@ import { redirect } from 'next/navigation';
 import { authOptions } from '@/app/lib/auth';
 import { AUTHORIZE_PARAM_KEYS, validateAuthorizeRequest, type AuthorizeParams } from '@/app/lib/oauth/authorize';
 import { getOAuthService } from '@/app/lib/oauth/prisma-store';
-import { TICKETS_SCOPE } from '@/app/lib/oauth/config';
+import { LEADS_SCOPE, TICKETS_SCOPE } from '@/app/lib/oauth/config';
 import { listGrantableBoards } from '@/app/lib/oauth/board-access';
+import { userIsWorkspaceOwner } from '@/app/lib/oauth/crm-access';
 import { decideConsent } from './actions';
 import LoginPanel from './LoginPanel';
 
@@ -85,6 +87,8 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
 
      const tickets = request.scope === TICKETS_SCOPE;
      const boards = tickets ? await listGrantableBoards(session.user.id) : [];
+     const leads = request.scope === LEADS_SCOPE;
+     const canGrantLeads = leads ? await userIsWorkspaceOwner(session.user.id) : false;
 
      return (
           <Card>
@@ -92,7 +96,15 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
                     <h1 className="text-xl font-semibold text-fg leading-snug">
                          <strong>{request.clientName}</strong> chce dostępu do Nokana jako <strong>{session.user.email}</strong>
                     </h1>
-                    {tickets ? (
+                    {leads ? (
+                         <>
+                              <p className="text-sm text-fg-muted">
+                                   Aplikacja będzie mogła dodawać leady do CRM: firmę, osobę kontaktową i szansę na etapie „lead”. Nie widzi CRM ani tablic i niczego nie
+                                   zmienia ani nie usuwa. Dostęp możesz odebrać, rozłączając Nokana w aplikacji.
+                              </p>
+                              {!canGrantLeads && <p className="text-sm text-warning">Dostęp do CRM może nadać tylko właściciel przestrzeni (rola OWNER).</p>}
+                         </>
+                    ) : tickets ? (
                          <p className="text-sm text-fg-muted">
                               Aplikacja będzie mogła tworzyć zgłoszenia na wybranej tablicy oraz czytać ich status i komentarze. Nie widzi innych tablic i nie może
                               usuwać zadań. Dostęp możesz odebrać, rozłączając Nokana w aplikacji.
@@ -137,7 +149,7 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
                          type="submit"
                          name="decision"
                          value="approve"
-                         disabled={tickets && boards.length === 0}
+                         disabled={(tickets && boards.length === 0) || (leads && !canGrantLeads)}
                          className="w-full h-12 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                          Zezwól

@@ -13,8 +13,14 @@ export const OAUTH_SCOPE = 'nokan:mcp';
  */
 export const TICKETS_SCOPE = 'nokan:tickets';
 
+/**
+ * Scope of website connectors (e.g. the FrostBase site): create leads in the
+ * CRM through POST /api/crm/leads only. Only a workspace OWNER may grant it.
+ */
+export const LEADS_SCOPE = 'nokan:leads';
+
 /** Scopes this server grants. */
-export type OAuthScope = typeof OAUTH_SCOPE | typeof TICKETS_SCOPE;
+export type OAuthScope = typeof OAUTH_SCOPE | typeof TICKETS_SCOPE | typeof LEADS_SCOPE;
 
 /**
  * Parses the `scope` parameter of an authorize request. A missing scope means
@@ -28,6 +34,7 @@ export function parseScope(raw: string | undefined): OAuthScope | null {
      const value = raw?.trim();
      if (!value || value === OAUTH_SCOPE) return OAUTH_SCOPE;
      if (value === TICKETS_SCOPE) return TICKETS_SCOPE;
+     if (value === LEADS_SCOPE) return LEADS_SCOPE;
      return null;
 }
 
