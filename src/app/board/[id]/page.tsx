@@ -22,7 +22,7 @@ import { AlertTriangle, X } from 'lucide-react';
 import { Badge, Button, EmptyState, IconButton } from '@/components/ui';
 import SingleTaskView from '@/app/components/SingleTaskView/SingleTaskView';
 import { getColumnRole } from '@/lib/dashboard';
-import { parseTaskKey } from '@/lib/task-key';
+import { boardScrollKey, taskPath } from '@/lib/task-url';
 
 const ListView = dynamic(() => import('@/app/components/ListView/ListView'), {
      loading: () => (
@@ -88,7 +88,6 @@ export default function Page() {
      const [isPopupOpen, setIsPopupOpen] = useState(false);
      const [newColumnTitle, setNewColumnTitle] = useState('');
      const [isAddingColumn, setIsAddingColumn] = useState(false);
-     const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
      const [addTaskColumnId, setAddTaskColumnId] = useState<string | null>(null);
      const [currentUser, setCurrentUser] = useState<User | null>(null);
      const [priorities, setPriorities] = useState<Priority[]>([]);
@@ -209,31 +208,11 @@ export default function Page() {
           currentUser?.role === 'OWNER' ||
           currentUser?.role === 'PROJECT_MANAGER';
 
-     // `?task=` holds a task key (NG-12) or, in older links, a task id
+     // Older links carry the task in `?task=`; the task has its own page now
      const taskParam = searchParams.get('task');
-     const askedKeyRef = useRef<string | null>(null);
      useEffect(() => {
-          if (!taskParam) return;
-          if (!parseTaskKey(taskParam)) {
-               setSelectedTaskId(taskParam);
-               return;
-          }
-          const wanted = taskParam.toUpperCase();
-          const local = localColumns.flatMap((c) => c.tasks).find((t) => t.key === wanted);
-          if (local) {
-               setSelectedTaskId(local.id);
-               return;
-          }
-          if (!board || localColumns.length === 0 || askedKeyRef.current === wanted) return;
-          // Not on this board: ask the server once, which also checks access
-          askedKeyRef.current = wanted;
-          callRpc('resolveTaskKey', { key: wanted })
-               .then(({ taskId, boardId: keyBoardId }) => {
-                    if (keyBoardId !== boardId) router.replace(`/board/${keyBoardId}?task=${wanted}`);
-                    else setSelectedTaskId(taskId);
-               })
-               .catch(() => toast.error(t('task.keyNotFound', { key: wanted })));
-     }, [taskParam, localColumns, board, boardId, router, t]);
+          if (taskParam && boardId) router.replace(taskPath(boardId, taskParam));
+     }, [taskParam, boardId, router]);
 
      const saveScrollPosition = useCallback(() => {
           if (columnsContainerRef.current) {
@@ -256,6 +235,23 @@ export default function Page() {
                columnScrollRefs.current.delete(colId);
           }
      }, []);
+
+     // Coming back from a task page: pick up the scroll position saved when the task was opened
+     const scrollRestoredRef = useRef(false);
+     useLayoutEffect(() => {
+          if (scrollRestoredRef.current || !boardId || localColumns.length === 0) return;
+          scrollRestoredRef.current = true;
+          try {
+               const raw = sessionStorage.getItem(boardScrollKey(boardId));
+               if (!raw) return;
+               sessionStorage.removeItem(boardScrollKey(boardId));
+               const saved = JSON.parse(raw) as { board: { x: number; y: number } | null; columns: [string, number][] };
+               savedScrollPosition.current = saved.board;
+               savedColumnScrollPositions.current = new Map(saved.columns);
+          } catch {
+               // Nothing usable saved
+          }
+     }, [localColumns, boardId]);
 
      useLayoutEffect(() => {
           const restoreScroll = () => {
@@ -495,29 +491,30 @@ export default function Page() {
      }, [localColumns, searchTerm, filterPriority, filterAssignee, filterType, showSubtasks]);
 
      const currentColumnId = useMemo(() => {
-          if (addTaskColumnId) return addTaskColumnId;
-          if (selectedTaskId) {
-               return localColumns.find((c) => c.tasks.some((t) => t.id === selectedTaskId))?.id ?? null;
-          }
-          return null;
-     }, [addTaskColumnId, selectedTaskId, localColumns]);
+          return addTaskColumnId;
+     }, [addTaskColumnId]);
 
      const handleOpenTaskDetail = useCallback(
           (taskId: string) => {
+               if (!boardId) return;
                saveScrollPosition();
-               setSelectedTaskId(taskId);
-
-               const params = new URLSearchParams(searchParams.toString());
+               // Kept for the way back: the board is rebuilt when the task page closes
+               try {
+                    sessionStorage.setItem(
+                         boardScrollKey(boardId),
+                         JSON.stringify({ board: savedScrollPosition.current, columns: [...savedColumnScrollPositions.current] }),
+                    );
+               } catch {
+                    // Storage unavailable: the board simply opens at the top
+               }
                const key = localColumns.flatMap((c) => c.tasks).find((t) => t.id === taskId)?.key;
-               params.set('task', key || taskId);
-               router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false });
+               router.push(taskPath(boardId, key || taskId));
           },
-          [saveScrollPosition, searchParams, router, localColumns],
+          [saveScrollPosition, router, localColumns, boardId],
      );
 
      const handleCloseTaskView = useCallback(() => {
           saveScrollPosition();
-          setSelectedTaskId(null);
           setAddTaskColumnId(null);
 
           const params = new URLSearchParams(searchParams.toString());
@@ -642,7 +639,7 @@ export default function Page() {
                                                                  onTaskAdded={onTaskAdded}
                                                                  onRemoveTask={onTaskRemoved}
                                                                  onOpenTaskDetail={handleOpenTaskDetail}
-                                                                 selectedTaskId={selectedTaskId}
+                                                                 selectedTaskId={null}
                                                                  currentUser={currentUser}
                                                                  onOpenAddTask={openAddTask}
                                                                  priorities={priorities}
@@ -674,7 +671,7 @@ export default function Page() {
                     setNewColumnTitle={setNewColumnTitle}
                     isAddingColumn={isAddingColumn}
                />
-               {(selectedTaskId || addTaskColumnId) && currentColumnId && currentUser && (
+               {addTaskColumnId && currentColumnId && currentUser && (
                     <Suspense
                          fallback={
                               <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex justify-center items-center z-50">
@@ -683,9 +680,8 @@ export default function Page() {
                          }
                     >
                          <SingleTaskView
-                              key={selectedTaskId ?? `add-${addTaskColumnId}`}
-                              taskId={selectedTaskId!}
-                              mode={selectedTaskId ? 'edit' : 'add'}
+                              key={`add-${addTaskColumnId}`}
+                              mode="add"
                               columns={localColumns}
                               boardId={boardId}
                               columnId={currentColumnId}
@@ -694,7 +690,6 @@ export default function Page() {
                               onTaskAdded={handleCloseTaskView}
                               currentUser={currentUser}
                               statuses={statuses}
-                              onOpenTask={(taskId) => setSelectedTaskId(taskId)}
                          />
                     </Suspense>
                )}

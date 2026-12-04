@@ -511,6 +511,8 @@ export interface SingleTaskViewProps {
      columns: Column[];
      statuses: Status[];
      onOpenTask?: (taskId: string) => void;
+     /** `modal` (default) opens over the current page; `page` fills the content area of its own route. */
+     variant?: 'modal' | 'page';
 }
 
 export interface UserSelectorProps {

@@ -909,6 +909,11 @@
           "pickPageTitle": "Wybierz stronę",
           "pickPageText": "Otwórz stronę z drzewa po lewej albo utwórz nową."
      },
+     "taskPage": {
+          "notFoundTitle": "Nie ma takiego zadania",
+          "notFoundText": "Zadanie nie istnieje albo nie masz do niego dostępu.",
+          "backToBoard": "Wróć do tablicy"
+     },
      "macApp": {
           "title": "Aplikacja Nokan na Maca",
           "description": "Natywne powiadomienia, ikona w pasku menu, autostart i skrót globalny",
