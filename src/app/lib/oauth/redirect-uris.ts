@@ -11,6 +11,12 @@ const EXACT_REDIRECTS = new Set([
      'https://chatgpt.com/connector_platform_oauth_redirect',
 ]);
 
+/**
+ * Callbacks of our own apps that connect to Nokan, matched exactly. Built in so
+ * a first-party connector works without server configuration.
+ */
+const FIRST_PARTY_APP_REDIRECTS = new Set(['https://crm.frostbase.pl/api/integrations/nokan/callback']);
+
 /** ChatGPT per-connector callback: a single path segment, nothing after it. */
 const CHATGPT_CALLBACK = /^https:\/\/chatgpt\.com\/connector\/oauth\/[A-Za-z0-9_-]{1,200}$/;
 
@@ -32,8 +38,8 @@ export function appRedirectUris(env: Record<string, string | undefined> = proces
 }
 
 /**
- * Whether a redirect URI may be registered: a known hosted callback, an app
- * callback from `OAUTH_APP_REDIRECT_URIS`, or a loopback http URL on any port
+ * Whether a redirect URI may be registered: a known hosted callback, a
+ * first-party app callback (FrostBase), an app callback from `OAUTH_APP_REDIRECT_URIS`, or a loopback http URL on any port
  * (Claude Code, MCP Inspector, local agents).
  *
  * @param uri - Redirect URI from the registration request
@@ -42,7 +48,7 @@ export function appRedirectUris(env: Record<string, string | undefined> = proces
  * @example isAllowedRedirectUri('http://localhost:33418/callback') // true
  */
 export function isAllowedRedirectUri(uri: string, env: Record<string, string | undefined> = process.env): boolean {
-     if (EXACT_REDIRECTS.has(uri) || CHATGPT_CALLBACK.test(uri) || appRedirectUris(env).has(uri)) return true;
+     if (EXACT_REDIRECTS.has(uri) || FIRST_PARTY_APP_REDIRECTS.has(uri) || CHATGPT_CALLBACK.test(uri) || appRedirectUris(env).has(uri)) return true;
      let url: URL;
      try {
           url = new URL(uri);

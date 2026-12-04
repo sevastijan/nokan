@@ -221,6 +221,12 @@ test('app callbacks from OAUTH_APP_REDIRECT_URIS are allowed exactly, https only
      assert.ok(!isAllowedRedirectUri('https://api.frostbase.pl/api/integrations/nokan/callback', {}));
 });
 
+test('the FrostBase callback is built in, matched exactly without configuration', () => {
+     assert.ok(isAllowedRedirectUri('https://crm.frostbase.pl/api/integrations/nokan/callback', {}));
+     assert.ok(!isAllowedRedirectUri('https://crm.frostbase.pl/api/integrations/nokan/callback/x', {}));
+     assert.ok(!isAllowedRedirectUri('http://crm.frostbase.pl/api/integrations/nokan/callback', {}));
+});
+
 test('revocation ends the pair for its own client only', async () => {
      const { oauth, clientId } = await setup();
      const code = await oauth.issueCode({ clientId, userId: 'u1', redirectUri: REDIRECT, codeChallenge: CHALLENGE, scope: 'nokan:mcp' });
