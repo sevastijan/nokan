@@ -35,6 +35,8 @@ interface BlockNoteWrapperProps {
   /** Enables "Komentuj" in the selection toolbar and block menu. */
   onCommentRequest?: (anchor: CommentAnchor) => void;
   commentLabel?: string;
+  /** Maps an in-app docs link to another URL (share view: subpages of the link). */
+  resolveLink?: (href: string) => string;
   onSaveImmediate?: (content: unknown) => Promise<void>;
   /** Saves pending changes before a link leaves the page. */
   onBeforeNavigate?: () => Promise<void>;
@@ -48,7 +50,7 @@ interface CodeBlockInfo {
   top: number;
 }
 
-const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommentRequest, commentLabel = 'Komentuj', onSaveImmediate, onBeforeNavigate, onCreateSubpage, docsBasePath = '/docs' }: BlockNoteWrapperProps) => {
+const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommentRequest, commentLabel = 'Komentuj', resolveLink, onSaveImmediate, onBeforeNavigate, onCreateSubpage, docsBasePath = '/docs' }: BlockNoteWrapperProps) => {
   const parsedContent = useMemo(() => {
     if (!initialContent) return undefined;
     try { return JSON.parse(JSON.stringify(initialContent)); } catch { return undefined; }
@@ -134,6 +136,8 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommen
   // Latest flush for the link handler below (registered once).
   const beforeNavigateRef = useRef(onBeforeNavigate);
   beforeNavigateRef.current = onBeforeNavigate;
+  const resolveLinkRef = useRef(resolveLink);
+  resolveLinkRef.current = resolveLink;
 
   // Intercept clicks on /docs/ links to navigate in same tab
   useEffect(() => {
@@ -143,7 +147,7 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommen
       if (target && href && (href.startsWith('/docs/') || href.startsWith('/board/'))) {
         e.preventDefault();
         e.stopPropagation();
-        const go = () => { window.location.href = href; };
+        const go = () => { window.location.href = resolveLinkRef.current ? resolveLinkRef.current(href) : href; };
         const flush = beforeNavigateRef.current;
         if (flush) void flush().finally(go);
         else go();

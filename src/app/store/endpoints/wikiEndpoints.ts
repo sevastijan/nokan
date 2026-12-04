@@ -1,6 +1,7 @@
 import { rpc } from '../rpcBaseQuery';
 import { EndpointBuilder, BaseQueryFn } from '@reduxjs/toolkit/query';
 import type { WikiComment, WikiPage } from '@/app/types/wikiTypes';
+import type { ShareSettings, ShareSettingsInput } from '@/server/services/wikiShare';
 
 export const wikiEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, string>) => ({
 
@@ -82,8 +83,18 @@ export const wikiEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, stri
     invalidatesTags: (_r, _e, { page_id }) => [{ type: 'WikiPage', id: 'COMMENTS_' + page_id }],
   }),
 
-  setWikiPageSharing: builder.mutation<{ share_token: string | null }, { id: string; enabled: boolean; regenerate?: boolean }>({
+  getWikiShareSettings: builder.query<ShareSettings, string>({
+    query: (id) => rpc('getWikiShareSettings', id),
+    providesTags: (_r, _e, id) => [{ type: 'WikiPage' as const, id: 'SHARE_' + id }],
+  }),
+
+  setWikiPageSharing: builder.mutation<ShareSettings, ShareSettingsInput & { id: string }>({
     query: (args) => rpc('setWikiPageSharing', args),
-    invalidatesTags: (_r, _e, { id }) => [{ type: 'WikiPage', id }],
+    invalidatesTags: (_r, _e, { id }) => [{ type: 'WikiPage', id }, { type: 'WikiPage', id: 'SHARE_' + id }],
+  }),
+
+  sendWikiShareLink: builder.mutation<{ sent: string[]; failed: string[] }, { id: string; emails: string[]; note?: string | null }>({
+    query: (args) => rpc('sendWikiShareLink', args),
+    invalidatesTags: (_r, _e, { id }) => [{ type: 'WikiPage', id: 'SHARE_' + id }],
   }),
 });

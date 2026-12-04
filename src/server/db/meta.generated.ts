@@ -552,7 +552,8 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
                "user_credentials": "user_credentials",
                "wiki_pages_by_created_by": "wiki_pages",
                "wiki_pages_by_updated_by": "wiki_pages",
-               "wiki_comments": "wiki_comments"
+               "wiki_comments": "wiki_comments",
+               "wiki_share_recipients": "wiki_share_recipients"
           }
      },
      "wiki_pages": {
@@ -560,6 +561,7 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
           "decimals": [],
           "bigints": [],
           "relations": {
+               "share_recipients": "wiki_share_recipients",
                "boards": "boards",
                "created_by_user": "users",
                "parent": "wiki_pages",
@@ -576,6 +578,15 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
                "page": "wiki_pages",
                "parent": "wiki_comments",
                "replies": "wiki_comments",
+               "users": "users"
+          }
+     },
+     "wiki_share_recipients": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "page": "wiki_pages",
                "users": "users"
           }
      },

@@ -860,30 +860,39 @@ model users {
   wiki_pages_by_created_by     wiki_pages[]                @relation("wiki_pages_created_byTousers")
   wiki_pages_by_updated_by     wiki_pages[]                @relation("wiki_pages_updated_byTousers")
   wiki_comments                wiki_comments[]
+  wiki_share_recipients        wiki_share_recipients[]
 
   @@index([custom_image], map: "idx_users_custom_image")
   @@index([google_id], map: "idx_users_google_id")
 }
 
 model wiki_pages {
-  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  title           String          @default("Nowa strona")
-  content         Json?
-  icon            String?
-  parent_id       String?         @db.Uuid
-  sort_order      Int?            @default(0)
-  created_by      String?         @db.Uuid
-  updated_by      String?         @db.Uuid
-  created_at      DateTime?       @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime?       @default(now()) @db.Timestamptz(6)
-  board_id        String?         @db.Uuid
-  share_token     String?         @unique @db.VarChar(64)
-  boards          boards?         @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  created_by_user users?          @relation("wiki_pages_created_byTousers", fields: [created_by], references: [id], onUpdate: NoAction)
-  parent          wiki_pages?     @relation("wiki_pagesTowiki_pages", fields: [parent_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  children        wiki_pages[]    @relation("wiki_pagesTowiki_pages")
-  updated_by_user users?          @relation("wiki_pages_updated_byTousers", fields: [updated_by], references: [id], onUpdate: NoAction)
-  comments        wiki_comments[]
+  id                     String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title                  String                  @default("Nowa strona")
+  content                Json?
+  icon                   String?
+  parent_id              String?                 @db.Uuid
+  sort_order             Int?                    @default(0)
+  created_by             String?                 @db.Uuid
+  updated_by             String?                 @db.Uuid
+  created_at             DateTime?               @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime?               @default(now()) @db.Timestamptz(6)
+  board_id               String?                 @db.Uuid
+  share_token            String?                 @unique @db.VarChar(64)
+  share_expires_at       DateTime?               @db.Timestamptz(6)
+  share_password_hash    String?
+  share_include_children Boolean                 @default(false)
+  share_allow_indexing   Boolean                 @default(false)
+  share_allow_embed      Boolean                 @default(false)
+  share_views            Int                     @default(0)
+  share_last_viewed_at   DateTime?               @db.Timestamptz(6)
+  share_recipients       wiki_share_recipients[]
+  boards                 boards?                 @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  created_by_user        users?                  @relation("wiki_pages_created_byTousers", fields: [created_by], references: [id], onUpdate: NoAction)
+  parent                 wiki_pages?             @relation("wiki_pagesTowiki_pages", fields: [parent_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  children               wiki_pages[]            @relation("wiki_pagesTowiki_pages")
+  updated_by_user        users?                  @relation("wiki_pages_updated_byTousers", fields: [updated_by], references: [id], onUpdate: NoAction)
+  comments               wiki_comments[]
 
   @@index([board_id], map: "idx_wiki_pages_board")
   @@index([parent_id], map: "idx_wiki_pages_parent")
@@ -911,6 +920,19 @@ model wiki_comments {
 
   @@index([page_id, created_at], map: "idx_wiki_comments_page")
   @@index([parent_id], map: "idx_wiki_comments_parent")
+}
+
+/// Addresses a page's public link was e-mailed to; see migration 0011.
+model wiki_share_recipients {
+  id      String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  page_id String     @db.Uuid
+  email   String     @db.VarChar(255)
+  sent_by String?    @db.Uuid
+  sent_at DateTime   @default(now()) @db.Timestamptz(6)
+  page    wiki_pages @relation(fields: [page_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users   users?     @relation(fields: [sent_by], references: [id], onUpdate: NoAction)
+
+  @@index([page_id, sent_at(sort: Desc)], map: "idx_wiki_share_recipients_page")
 }
 
 model user_credentials {
