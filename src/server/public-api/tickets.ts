@@ -12,6 +12,7 @@ import type { Db } from '@/server/db/client';
 import type { Prisma } from '@/generated/prisma/client';
 import { RpcError, badRequest, notFound } from '@/server/rpc/errors';
 import type { FileStorage } from '@/server/storage/storage';
+import { completionForMove } from '@/server/tasks/completion';
 import { notifySlackSafely } from '@/app/lib/slack/sendSlackNotification';
 import { findTicketIdByExternalRef, parseExternalRef, UNIQUE_VIOLATION } from '@/app/lib/public-api/external-ref';
 import type {
@@ -98,15 +99,15 @@ function toAttachment(a: { id: string; file_name: string; file_size: number | nu
 /**
  * @param db - Prisma client
  * @param boardId - Token's board
- * @param ticketId - Ticket id from the URL
+ * @returns The ticket's title, column and completion state
  * @returns The ticket's title
  * @throws RpcError 404 when the ticket is not on the board
  */
-async function requireTicket(db: Db, boardId: string, ticketId: string): Promise<{ id: string; title: string }> {
+async function requireTicket(db: Db, boardId: string, ticketId: string): Promise<{ id: string; title: string; column_id: string; type: string | null; completed: boolean }> {
      if (!UUID.test(ticketId)) throw notFound('Ticket not found');
-     const row = await db.tasks.findFirst({ where: { id: ticketId, board_id: boardId }, select: { id: true, title: true } });
+     const row = await db.tasks.findFirst({ where: { id: ticketId, board_id: boardId }, select: { id: true, title: true, column_id: true, type: true, completed: true } });
      if (!row) throw notFound('Ticket not found');
-     return { id: row.id, title: row.title ?? '' };
+     return { id: row.id, title: row.title ?? '', column_id: row.column_id, type: row.type, completed: row.completed };
 }
 
 /**
@@ -356,7 +357,7 @@ export async function getTicket(db: Db, boardId: string, ticketId: string): Prom
  * @returns Updated ticket
  */
 export async function updateTicket(db: Db, boardId: string, ticketId: string, input: Partial<UpdateTicketInput>): Promise<PublicResult> {
-     await requireTicket(db, boardId, ticketId);
+     const before = await requireTicket(db, boardId, ticketId);
      const data: Prisma.tasksUncheckedUpdateInput = {};
      if (input.title !== undefined) {
           if (typeof input.title !== 'string' || !input.title.trim()) throw badRequest('title must be a non-empty string');
@@ -367,6 +368,11 @@ export async function updateTicket(db: Db, boardId: string, ticketId: string, in
      if (input.column_id !== undefined) {
           await assertColumn(db, boardId, String(input.column_id));
           data.column_id = String(input.column_id);
+          // A column change carries the completed flag, unless the request sets it explicitly
+          if (input.completed === undefined && before.column_id) {
+               const completed = await completionForMove(db, before, before.column_id, data.column_id);
+               if (completed !== undefined) data.completed = completed;
+          }
      }
      if (input.status_id !== undefined) {
           if (input.status_id === null) data.status_id = null;

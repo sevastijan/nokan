@@ -11,6 +11,7 @@
 import type { Db } from '@/server/db/client';
 import type { Prisma } from '@/generated/prisma/client';
 import { McpToolError } from './errors';
+import { completionForMove } from '@/server/tasks/completion';
 import { formatTaskKey, parseTaskKey } from '@/lib/task-key';
 
 /** Agent work track. */
@@ -425,7 +426,8 @@ export class NokanRepository {
      }
 
      /**
-      * Moves a task to the end of another column on the same board.
+      * Moves a task to the end of another column on the same board. Entering a done column
+      * completes the task and leaving one reopens it.
       *
       * @param taskRef - Task id or key
       * @param column - Target column reference
@@ -438,9 +440,12 @@ export class NokanRepository {
           const from = columns.find((c) => c.id === row.column_id)?.title ?? null;
           const target = await this.resolveColumn(row.board_id, column);
           if (target.id === row.column_id) return { task: (await this.toViews([row]))[0], from };
+          // A move into or out of a done column carries the completed flag, as on the board
+          const subject = await this.db.tasks.findUniqueOrThrow({ where: { id: row.id }, select: { id: true, type: true, completed: true } });
+          const completed = await completionForMove(this.db, subject, row.column_id, target.id);
           const moved = await this.db.tasks.update({
                where: { id: row.id },
-               data: { column_id: target.id, sort_order: await this.nextSortOrder(target.id) },
+               data: { column_id: target.id, sort_order: await this.nextSortOrder(target.id), ...(completed !== undefined && { completed }) },
                select: TASK_SELECT,
           });
           return { task: (await this.toViews([toRow(moved)]))[0], from };
