@@ -6,6 +6,7 @@ import { Badge, Button, EmptyState } from '@/components/ui';
 import { formatRelativeDate } from '@/lib/format-date';
 import type { DashboardTask } from '@/app/store/endpoints/dashboardEndpoints';
 import { DashboardCard } from './DashboardCard';
+import { taskPath } from '@/lib/task-url';
 
 export interface ApprovalListProps {
      tasks: DashboardTask[];
@@ -35,7 +36,7 @@ export function ApprovalList({ tasks, boardTitles, busyTaskId, onApprove, onReje
                               return (
                                    <li key={task.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
                                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                             <Link href={`/board/${task.board_id}?task=${task.id}`} className="truncate text-body text-fg hover:underline">
+                                             <Link href={taskPath(task.board_id, task.id)} className="truncate text-body text-fg hover:underline">
                                                   {task.title || 'Bez tytułu'}
                                              </Link>
                                              <div className="flex min-w-0 items-center gap-2 text-caption text-fg-subtle">

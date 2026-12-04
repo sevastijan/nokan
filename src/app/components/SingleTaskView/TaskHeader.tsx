@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
-import { Bug, Check, ChevronDown, CircleAlert, CornerDownRight, Layers, Link2, Loader2, MoreHorizontal, SquareCheck, Trash2, X } from 'lucide-react';
+import { Bug, Check, ChevronDown, CircleAlert, CornerDownRight, Layers, Link2, Loader2, MoreHorizontal, ArrowLeft, SquareCheck, Trash2, X } from 'lucide-react';
 import { IconButton, TaskKey } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { TaskType } from '@/app/types/globalTypes';
 import ConfirmDialog from './ConfirmDialog';
+import Link from 'next/link';
 
 /** Autosave state shown next to the breadcrumbs. */
 export type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
@@ -25,6 +26,10 @@ interface TaskHeaderProps {
      saveState: SaveState;
      onCopyLink: () => void;
      onClose: () => void;
+     /** Task page only: goes back to the previous page. Shows a back button at the start of the header. */
+     onBack?: () => void;
+     /** Task page only: makes the board name in the path a link to the board. */
+     boardHref?: string;
      /** Deletes the task; the menu entry is hidden when omitted. */
      onDelete?: () => void;
      taskType?: TaskType;
@@ -87,6 +92,8 @@ const TaskHeader = ({
      saveState,
      onCopyLink,
      onClose,
+     onBack,
+     boardHref,
      onDelete,
      taskType = 'task',
      onTypeChange,
@@ -107,10 +114,17 @@ const TaskHeader = ({
 
      return (
           <header className="flex h-topbar shrink-0 items-center gap-2 border-b border-border-subtle px-3 md:px-5">
+               {onBack && <IconButton aria-label={t('common.back')} icon={<ArrowLeft />} onClick={onBack} className="-ml-1.5" />}
                <nav aria-label="Ścieżka" className="flex min-w-0 items-center gap-1.5 text-small text-fg-muted">
                     {boardTitle && (
                          <>
-                              <span className="truncate">{boardTitle}</span>
+                              {boardHref ? (
+                                   <Link href={boardHref} className="truncate rounded-sm hover:text-fg focus-visible:outline-2 focus-visible:outline-accent">
+                                        {boardTitle}
+                                   </Link>
+                              ) : (
+                                   <span className="truncate">{boardTitle}</span>
+                              )}
                               <span aria-hidden className="text-fg-subtle">/</span>
                          </>
                     )}
@@ -180,7 +194,7 @@ const TaskHeader = ({
                     </Menu>
                )}
 
-               <IconButton aria-label={t('common.close')} icon={<X />} onClick={onClose} />
+               {!onBack && <IconButton aria-label={t('common.close')} icon={<X />} onClick={onClose} />}
 
                {onDelete && (
                     <ConfirmDialog

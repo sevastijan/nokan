@@ -17,6 +17,7 @@ import { isManager } from '@/server/auth/current-user';
 import { pickSnapshotFields, SNAPSHOTABLE_FIELDS } from '@/app/lib/taskSnapshots';
 import { recordTaskSnapshot } from '@/server/services/taskSnapshots';
 import { sendPushSafely } from '@/server/services/push';
+import { taskPath } from '@/lib/task-url';
 
 /** In-app notification row as the UI sees it. */
 export interface NotificationDto {
@@ -143,7 +144,7 @@ export const notificationProcedures = {
                userId: payload.user_id,
                title: 'Nowe powiadomienie',
                body: payload.message.length > 100 ? payload.message.slice(0, 100) + '...' : payload.message,
-               url: payload.board_id && payload.task_id ? `/board/${payload.board_id}?task=${payload.task_id}` : '/dashboard',
+               url: payload.board_id && payload.task_id ? taskPath(payload.board_id, payload.task_id) : '/dashboard',
                tag: `notification-${row.id}`,
                type: 'notification',
           });

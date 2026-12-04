@@ -10,6 +10,7 @@ import type { Db } from '@/server/db/client';
 import { buildSlackMessage } from '@/app/lib/slack/messageBuilder';
 import { stripHtml } from '@/app/lib/slackNotification';
 import type { SlackNotificationPayload } from '@/app/types/slackTypes';
+import { taskPath } from '@/lib/task-url';
 
 /** Outcome of a notification attempt. */
 export type SlackSendResult =
@@ -66,7 +67,7 @@ export async function sendSlackNotification(
 
      const message = buildSlackMessage({
           taskTitle: payload.taskTitle,
-          taskUrl: `${APP_URL}/board/${payload.boardId}?task=${payload.taskId}`,
+          taskUrl: `${APP_URL}${taskPath(payload.boardId, payload.taskId)}`,
           changeType: payload.changeType,
           changedBy: author,
           boardName: board?.title || 'Board',
