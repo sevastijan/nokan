@@ -374,3 +374,32 @@ test('getDashboardOverview: columns and top-level tasks of accessible boards onl
      assert.deepEqual(await call('getDashboardOverview', [], me), { columns: [], tasks: [] });
      assert.deepEqual(await call('getDashboardOverview', [hidden.id], me), { columns: [], tasks: [] });
 });
+
+test('rejectTask: back to the given column, reopened, result withdrawn, reason kept as a rejection comment', async () => {
+     const owner = await createUser({ name: 'Seb' });
+     const stranger = await createUser();
+     const b = await createBoard(owner, { columns: ['In Progress', 'Review', 'Done'] });
+     const other = await createBoard(stranger);
+     const id = await createTask(b.id, b.columnIds[1], { title: 'PR', agent_autonomy: 'approval', agent_output_url: 'https://github.com/x/y/pull/1' });
+
+     await expectStatus(call('rejectTask', { taskId: id, columnId: b.columnIds[0] }, stranger), 404);
+     await expectStatus(call('rejectTask', { taskId: id, columnId: other.columnIds[0] }, owner), 400);
+     await expectStatus(call('rejectTask', { taskId: id, reason: 'x'.repeat(2001) }, owner), 400);
+
+     const res = await call<any>('rejectTask', { taskId: id, columnId: b.columnIds[0], reason: '  Brak testów  ' }, owner);
+     assert.equal(res.withdrawnResult, 'https://github.com/x/y/pull/1');
+     const task = await getDb().tasks.findUnique({ where: { id } });
+     assert.equal(task?.column_id, b.columnIds[0]);
+     assert.equal(task?.completed, false);
+     assert.equal(task?.agent_output_url, null);
+     const comment = await getDb().task_comments.findUnique({ where: { id: res.commentId } });
+     assert.equal(comment?.source, 'rejection');
+     assert.equal(comment?.user_id, owner.id);
+     assert.equal(comment?.content, 'Odrzucono: Brak testów\n\nWycofany wynik: https://github.com/x/y/pull/1');
+
+     // Without a reason or column: stays where it is, comment says no reason was given
+     const again = await call<any>('rejectTask', { taskId: id }, owner);
+     assert.equal(again.withdrawnResult, null);
+     assert.equal((await getDb().task_comments.findUnique({ where: { id: again.commentId } }))?.content, 'Odrzucono bez podania powodu.');
+     assert.equal((await getDb().tasks.findUnique({ where: { id } }))?.column_id, b.columnIds[0]);
+});

@@ -30,6 +30,7 @@ import { DashboardToolbar } from '@/app/components/Dashboard/DashboardToolbar';
 import { BoardListItem } from '@/app/components/Dashboard/BoardListItem';
 import { UserTaskList } from '@/app/components/Dashboard/UserTaskList';
 import { ApprovalList } from '@/app/components/Dashboard/ApprovalList';
+import { RejectTaskDialog } from '@/app/components/Dashboard/RejectTaskDialog';
 import { TodayList } from '@/app/components/Dashboard/TodayList';
 import { ProjectProgressList } from '@/app/components/Dashboard/ProjectProgressList';
 import { RecentActivity } from '@/app/components/Dashboard/RecentActivity';
@@ -317,30 +318,40 @@ export default function DashboardPage() {
           [overviewColumns, updateTask, currentUser?.id, refetchOverview],
      );
 
+     /** Task whose rejection reason is being asked for. */
+     const [rejecting, setRejecting] = useState<DashboardTask | null>(null);
+     const rejectBackColumn = useMemo(
+          () => (rejecting ? (findColumn(overviewColumns, rejecting.board_id, 'progress') ?? findColumn(overviewColumns, rejecting.board_id, 'queue')) : undefined),
+          [rejecting, overviewColumns],
+     );
+
      /**
-      * Rejects a task: sends it back to the board's in-progress column (or the queue) and withdraws
-      * the agent's result, so the task leaves the approval list even when it never changed column.
-      * The rejected result link is kept in a comment for whoever picks the task up again.
+      * Starts a rejection: asks for a reason, or opens the task when rejecting would change nothing.
       */
      const handleReject = useCallback(
-          async (task: DashboardTask) => {
+          (task: DashboardTask) => {
                const backColumn = findColumn(overviewColumns, task.board_id, 'progress') ?? findColumn(overviewColumns, task.board_id, 'queue');
-               const rejectedResult = task.agent_output_url;
-               if (!backColumn && !rejectedResult) {
+               if (!backColumn && !task.agent_output_url) {
                     router.push(taskPath(task.board_id, task.id));
                     return;
                }
-               setBusyTaskId(task.id);
+               setRejecting(task);
+          },
+          [overviewColumns, router],
+     );
+
+     /**
+      * Rejects the task on the server: back to the in-progress column (or the queue), result
+      * withdrawn, reason saved as a rejection comment the agent picks up.
+      */
+     const confirmReject = useCallback(
+          async (reason: string) => {
+               if (!rejecting) return;
+               setBusyTaskId(rejecting.id);
                try {
-                    await updateTask({
-                         taskId: task.id,
-                         data: { completed: false, ...(backColumn && { column_id: backColumn.id }), ...(rejectedResult && { agent_output_url: null }) },
-                         userId: currentUser?.id,
-                    }).unwrap();
-                    if (rejectedResult) {
-                         await callRpc('addTaskComment', { taskId: task.id, content: `Odrzucono wynik: ${rejectedResult}` }).catch(() => undefined);
-                    }
-                    toast.success(backColumn ? `Odrzucono, wróciło do: ${backColumn.title}` : 'Odrzucono');
+                    await callRpc('rejectTask', { taskId: rejecting.id, columnId: rejectBackColumn?.id ?? null, reason: reason || null });
+                    toast.success(rejectBackColumn ? `Odrzucono, wróciło do: ${rejectBackColumn.title}` : 'Odrzucono');
+                    setRejecting(null);
                     refetchOverview();
                } catch {
                     toast.error('Nie udało się odrzucić zadania');
@@ -348,7 +359,7 @@ export default function DashboardPage() {
                     setBusyTaskId(null);
                }
           },
-          [overviewColumns, updateTask, currentUser?.id, refetchOverview, router],
+          [rejecting, rejectBackColumn, refetchOverview],
      );
 
      usePageHeader(
@@ -458,6 +469,13 @@ export default function DashboardPage() {
                               <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
                                    <div className="flex min-w-0 flex-col gap-6">
                                         <ApprovalList tasks={awaiting.slice(0, 8)} boardTitles={boardTitles} busyTaskId={busyTaskId} onApprove={handleApprove} onReject={handleReject} />
+                                        <RejectTaskDialog
+                                             taskTitle={rejecting ? rejecting.title || '' : null}
+                                             backColumnTitle={rejectBackColumn?.title}
+                                             busy={busyTaskId !== null && busyTaskId === rejecting?.id}
+                                             onCancel={() => setRejecting(null)}
+                                             onConfirm={confirmReject}
+                                        />
                                         <TodayList tasks={todayTasks} openCount={openTaskCount} onToggleComplete={handleToggleTaskComplete} onShowAll={() => setView('tasks')} />
                                    </div>
                                    <div className="flex min-w-0 flex-col gap-6">

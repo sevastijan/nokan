@@ -12,6 +12,7 @@ import type { Db } from '@/server/db/client';
 import type { Prisma } from '@/generated/prisma/client';
 import { McpToolError } from './errors';
 import { completionForMove } from '@/server/tasks/completion';
+import { REJECTION_SOURCE } from '@/server/tasks/rejection';
 import { formatTaskKey, parseTaskKey } from '@/lib/task-key';
 
 /** Agent work track. */
@@ -56,7 +57,17 @@ export interface TaskFilters {
      agentAutonomy?: AgentAutonomy;
      completed?: boolean;
      query?: string;
+     /** Only tasks rejected at or after this ISO time; each result carries `rejection`. */
+     rejectedSince?: string;
      limit: number;
+}
+
+/** Latest rejection of a task, as found by `listTasks({ rejectedSince })`. */
+export interface TaskRejection {
+     at: string;
+     by: string;
+     /** Rejection comment: reason and the withdrawn result link. */
+     comment: string;
 }
 
 /** Board as returned to tools. */
@@ -330,9 +341,9 @@ export class NokanRepository {
       * Lists top-level tasks on one or all accessible boards.
       *
       * @param f - Filters
-      * @returns Tasks, most recently updated first
+      * @returns Tasks, most recently updated first; with `rejectedSince` each has `rejection`
       */
-     async listTasks(f: TaskFilters): Promise<TaskView[]> {
+     async listTasks(f: TaskFilters): Promise<Array<TaskView & { rejection?: TaskRejection | null }>> {
           const boards = await this.accessibleBoards();
           const boardIds = f.boardId ? [(await this.requireBoard(f.boardId)).id] : [...boards.keys()];
           if (!boardIds.length) return [];
@@ -357,8 +368,32 @@ export class NokanRepository {
                } else where.title = { contains: f.query, mode: 'insensitive' };
           }
 
+          if (f.rejectedSince) where.task_comments = { some: { source: REJECTION_SOURCE, created_at: { gte: new Date(f.rejectedSince) } } };
+
           const rows = await this.db.tasks.findMany({ where, select: TASK_SELECT, orderBy: { updated_at: 'desc' }, take: f.limit });
-          return this.toViews(rows.map(toRow));
+          const views = await this.toViews(rows.map(toRow));
+          return f.rejectedSince ? this.withRejections(views) : views;
+     }
+
+     /**
+      * Attaches the latest rejection comment to each task.
+      *
+      * @param views - Tasks
+      * @returns The same tasks with `rejection`
+      */
+     private async withRejections(views: TaskView[]): Promise<Array<TaskView & { rejection: TaskRejection | null }>> {
+          if (!views.length) return [];
+          const comments = await this.db.task_comments.findMany({
+               where: { task_id: { in: views.map((v) => v.id) }, source: REJECTION_SOURCE },
+               select: { task_id: true, content: true, created_at: true, users: { select: { name: true, email: true } } },
+               orderBy: { created_at: 'desc' },
+          });
+          const latest = new Map<string, TaskRejection>();
+          for (const c of comments) {
+               if (!c.task_id || latest.has(c.task_id)) continue;
+               latest.set(c.task_id, { at: c.created_at ? c.created_at.toISOString() : '', by: c.users?.name || c.users?.email || 'nieznany', comment: c.content });
+          }
+          return views.map((v) => ({ ...v, rejection: latest.get(v.id) ?? null }));
      }
 
      /**

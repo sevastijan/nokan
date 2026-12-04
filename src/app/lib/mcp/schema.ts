@@ -199,6 +199,20 @@ export function date() {
 }
 
 /**
+ * Point in time (ISO 8601 with time zone, e.g. 2026-12-04T10:00:00Z).
+ *
+ * @returns Field holding the normalised ISO string
+ */
+export function dateTime() {
+     return field<string>({ type: 'string', format: 'date-time' }, (value) => {
+          if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(value) || Number.isNaN(Date.parse(value))) {
+               return { ok: false, error: 'oczekiwano czasu ISO 8601 ze strefą, np. 2026-12-04T10:00:00Z' };
+          }
+          return { ok: true, value: new Date(value).toISOString() };
+     });
+}
+
+/**
  * JSON Schema of an object shape, as published in `tools/list`.
  *
  * @param shape - Object shape
