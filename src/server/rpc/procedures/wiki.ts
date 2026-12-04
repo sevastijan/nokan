@@ -12,11 +12,24 @@ import { badRequest, forbidden, notFound } from '../errors';
 import { serialize } from '@/server/db/serialize';
 import { assertBoardAccess } from '@/server/auth/access';
 import { isManager } from '@/server/auth/current-user';
-import { setPageSharing } from '@/server/services/wikiShare';
+import { getShareSettings, sendShareLink, updateShareSettings, type ShareSettings, type ShareSettingsInput } from '@/server/services/wikiShare';
+import { invitationBaseUrl, resendMailer } from '@/server/services/invitations';
 import { addPageComment, deletePageComment, getComment, listPageComments, resolvePageThread } from '@/server/services/wikiComments';
 
 /** List columns (no content). */
 const LIST_SELECT = { id: true, title: true, icon: true, parent_id: true, sort_order: true, created_by: true, updated_by: true, created_at: true, updated_at: true, board_id: true } as const;
+
+/**
+ * Removes the share password hash from a page sent to the browser.
+ *
+ * @param page - Serialized page
+ * @returns The page without secrets
+ */
+function withoutSecrets(page: WikiPage): WikiPage {
+     const rest = { ...page } as WikiPage & { share_password_hash?: unknown };
+     delete rest.share_password_hash;
+     return rest;
+}
 
 /**
  * The workspace wiki is for team members, not clients.
@@ -97,7 +110,7 @@ export const wikiProcedures = {
 
      getWikiPageById: procedure<string, WikiPage>(async ({ db, user }, id) => {
           await assertPageAccess(db, user, id);
-          return serialize<WikiPage>('wiki_pages', await db.wiki_pages.findUnique({ where: { id } }));
+          return withoutSecrets(serialize<WikiPage>('wiki_pages', await db.wiki_pages.findUnique({ where: { id } })));
      }),
 
      createWikiPage: procedure<{ title?: string; parent_id?: string | null; icon?: string; created_by?: string }, WikiPage>(async ({ db, user }, input) => createPage(db, user, { ...input, board_id: null })),
@@ -112,7 +125,7 @@ export const wikiProcedures = {
           if (data.icon !== undefined) fields.icon = data.icon;
           if (data.content !== undefined) fields.content = data.content as object;
           const row = await db.wiki_pages.update({ where: { id }, data: { ...fields, updated_by: user.id, updated_at: new Date() } });
-          return serialize<WikiPage>('wiki_pages', row);
+          return withoutSecrets(serialize<WikiPage>('wiki_pages', row));
      }),
 
      deleteWikiPage: procedure<string, null>(async ({ db, user }, id) => {
@@ -162,12 +175,26 @@ export const wikiProcedures = {
           return null;
      }),
 
+     /** Settings of a page's public link (no secrets). */
+     getWikiShareSettings: procedure<string, ShareSettings>(async ({ db, user }, id) => {
+          await assertPageAccess(db, user, id);
+          return getShareSettings(db, id);
+     }),
+
      /**
       * Public read-only link of a page: turn on (keeps an existing link), turn
-      * off, or replace (regenerate: the old link stops working).
+      * off, replace (regenerate: the old link stops working), or change its
+      * options (expiry, password, subpages, indexing, embedding).
       */
-     setWikiPageSharing: procedure<{ id: string; enabled: boolean; regenerate?: boolean }, { share_token: string | null }>(async ({ db, user }, { id, enabled, regenerate }) => {
+     setWikiPageSharing: procedure<ShareSettingsInput & { id: string }, ShareSettings>(async ({ db, user }, { id, ...input }) => {
           await assertPageAccess(db, user, id);
-          return { share_token: await setPageSharing(db, id, { enabled: !!enabled, regenerate: !!regenerate }) };
+          return updateShareSettings(db, id, input);
+     }),
+
+     /** E-mails the page's public link to people outside the project (max 10 at once). */
+     sendWikiShareLink: procedure<{ id: string; emails: string[]; note?: string | null }, { sent: string[]; failed: string[] }>(async ({ db, user }, { id, emails, note }) => {
+          await assertPageAccess(db, user, id);
+          if (!Array.isArray(emails)) throw badRequest('emails must be a list');
+          return sendShareLink(db, { pageId: id, sender: { id: user.id, name: user.name, email: user.email }, emails: emails.map(String), note, baseUrl: invitationBaseUrl() }, (mail) => resendMailer({ ...mail, replyTo: user.email }));
      }),
 };

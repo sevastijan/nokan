@@ -58,6 +58,16 @@ Potem w Claude Code `/mcp` → nokan → Authenticate.
 
 Przycisk „Udostępnij” na stronie dokumentacji włącza link publiczny `/share/docs/<token>` (token: 32 losowe bajty, base64url). Strona otwiera się bez logowania, tylko do odczytu, bez komentarzy, z `noindex`. Wyłączenie lub „Nowy link” unieważnia poprzedni link. Domyślnie żadna strona nie jest publiczna (`wiki_pages.share_token` = NULL, migracja `0009_wiki_share`).
 
+Opcje linku (migracja `0011_wiki_share_options`, RPC `getWikiShareSettings`, `setWikiPageSharing`, `sendWikiShareLink`):
+
+- ważność: bez terminu, 1/7/30 dni albo wybrana data; po terminie strona mówi, że link wygasł;
+- hasło (bcrypt, min. 4 znaki): po wpisaniu ciasteczko HMAC na 30 dni, zmiana hasła lub linku je unieważnia; max 10 prób na minutę na link;
+- razem z podstronami: `/share/docs/<token>/<pageId>` tylko dla potomków strony, z listą stron z boku; linki między nimi zostają w widoku publicznym;
+- widoczne w wyszukiwarkach (domyślnie `noindex`);
+- osadzanie: kod `<iframe src=".../share/docs/<token>?embed=1">`; ścieżki `/share/docs/*` mają `frame-ancestors *`, a przy wyłączonej opcji strona w ramce pokazuje „Osadzanie wyłączone”;
+- wysyłka linku e-mailem (Resend, max 10 adresów, opcjonalna wiadomość, odpowiedź trafia do nadawcy) i lista, do kogo wysłano;
+- licznik wyświetleń i data ostatniego; „Nowy link” zeruje licznik.
+
 ## Karta zadania dla agenta
 
 Nowe kolumny w `tasks`:

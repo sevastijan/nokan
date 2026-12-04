@@ -13,14 +13,26 @@ const SECURITY_HEADERS = [
      { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=()' },
 ];
 
+/**
+ * Public share pages may be embedded on other sites (`<iframe>`); whether a
+ * given page allows it is decided by the page itself (its owner's setting).
+ */
+const SHARE_HEADERS = [
+     ...SECURITY_HEADERS.filter((h) => h.key !== 'X-Frame-Options' && h.key !== 'Content-Security-Policy'),
+     { key: 'Content-Security-Policy', value: 'frame-ancestors *' },
+];
+
 const nextConfig: NextConfig = {
      output: 'standalone',
      poweredByHeader: false,
      /**
-      * @returns Security headers for all routes
+      * @returns Security headers for all routes (embeddable share pages apart)
       */
      async headers() {
-          return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+          return [
+               { source: '/((?!share/docs/).*)', headers: SECURITY_HEADERS },
+               { source: '/share/docs/:path*', headers: SHARE_HEADERS },
+          ];
      },
      images: {
           remotePatterns: [

@@ -248,6 +248,8 @@ export const {
      useDeleteWikiCommentMutation,
      useResolveWikiThreadMutation,
      useSetWikiPageSharingMutation,
+     useGetWikiShareSettingsQuery,
+     useSendWikiShareLinkMutation,
      // Invitation hooks
      useSendBoardInvitationMutation,
      useGetBoardInvitationsQuery,
