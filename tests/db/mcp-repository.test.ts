@@ -172,6 +172,26 @@ test('move_task into a done column completes the task, moving it out reopens it'
      assert.equal(epic.task.completed, false);
 });
 
+test('list_tasks rejected_since: only tasks rejected since then, with the latest rejection comment', async () => {
+     const s = await seed();
+     const db = getDb();
+     const repo = new NokanRepository(db, s.seb.id);
+     const rejected = await repo.createTask(s.frost.id, {}, { title: 'Landing' });
+     const untouched = await repo.createTask(s.frost.id, {}, { title: 'Blog' });
+     const old = await repo.createTask(s.frost.id, {}, { title: 'Stare' });
+     await db.task_comments.create({ data: { task_id: old.id, user_id: s.seb.id, content: 'Odrzucono: dawno', source: 'rejection', created_at: new Date('2026-01-01T00:00:00Z') } });
+     await db.task_comments.create({ data: { task_id: untouched.id, user_id: s.seb.id, content: 'Zwykły komentarz', source: 'user' } });
+     await db.task_comments.create({ data: { task_id: rejected.id, user_id: s.seb.id, content: 'Odrzucono: za długi tekst', source: 'rejection' } });
+
+     const since = '2026-06-01T00:00:00.000Z';
+     const items = await repo.listTasks({ rejectedSince: since, limit: 50 });
+     assert.deepEqual(items.map((t) => t.title), ['Landing']);
+     assert.equal(items[0].rejection?.comment, 'Odrzucono: za długi tekst');
+     assert.equal(items[0].rejection?.by, 'Seb');
+     // Without the filter tasks carry no rejection field
+     assert.equal('rejection' in (await repo.listTasks({ limit: 50 }))[0], false);
+});
+
 test('comments are written as the user with source mcp; API comments show their e-mail', async () => {
      const s = await seed();
      const repo = new NokanRepository(getDb(), s.seb.id);

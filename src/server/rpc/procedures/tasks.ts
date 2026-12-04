@@ -16,6 +16,7 @@ import type { Db } from '@/server/db/client';
 import type { Prisma } from '@/generated/prisma/client';
 import { formatTaskKey, parseTaskKey } from '@/lib/task-key';
 import { completionForMove } from '@/server/tasks/completion';
+import { rejectTask, type RejectTaskResult } from '@/server/tasks/rejection';
 
 
 /** Task columns the client may write. Anything else in a payload is ignored. */
@@ -507,6 +508,19 @@ export const taskProcedures = {
           },
      ),
 
+     /**
+      * Rejects a task waiting for approval: back to `columnId` (when given), reopened,
+      * result link withdrawn, reason kept as a rejection comment the agent can find.
+      */
+     rejectTask: procedure<{ taskId: string; columnId?: string | null; reason?: string | null }, RejectTaskResult>(async ({ db, user }, { taskId, columnId, reason }) => {
+          await assertTaskAccess(db, user, taskId);
+          try {
+               return await rejectTask(db, { taskId, userId: user.id, columnId, reason });
+          } catch (e) {
+               if (e instanceof RangeError) throw badRequest(e.message);
+               throw e;
+          }
+     }),
      updateTaskCompletion: procedure<{ taskId: string; completed: boolean }, { success: boolean }>(async ({ db, user }, { taskId, completed }) => {
           await assertTaskAccess(db, user, taskId);
           await db.tasks.update({ where: { id: taskId }, data: { completed } });

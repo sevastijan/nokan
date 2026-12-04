@@ -4,11 +4,22 @@
  * @module lib/mcp/tools/tasks
  */
 
-import { AGENT_AUTONOMY, AGENT_TRACKS } from '../repository';
-import { bool, describe, num, oneOf, optional, str, taskRef, uuid } from '../schema';
+import { AGENT_AUTONOMY, AGENT_TRACKS, type TaskRejection, type TaskView } from '../repository';
+import { bool, dateTime, describe, num, oneOf, optional, str, taskRef, uuid } from '../schema';
 import { defineTool } from '../tool';
 import { columnRefFields, completedFilter, pickTaskInput, taskCard, taskFields, taskLine } from './fields';
 import { commentAdded, taskCreated, taskMoved, taskUpdated } from '../notifications';
+
+/**
+ * List line of a task, followed by its latest rejection when the list carries one.
+ *
+ * @param t - Task, optionally with `rejection`
+ * @returns One or two lines
+ */
+function listLine(t: TaskView & { rejection?: TaskRejection | null }): string {
+     if (!t.rejection) return taskLine(t);
+     return `${taskLine(t)}\n  odrzucone ${t.rejection.at} przez ${t.rejection.by}: ${t.rejection.comment.replace(/\s+/g, ' ')}`;
+}
 
 /** Lists tasks on one board or across all boards. */
 export const listTasks = defineTool({
@@ -25,6 +36,9 @@ export const listTasks = defineTool({
           agent_autonomy: optional(oneOf(AGENT_AUTONOMY)),
           completed: completedFilter,
           query: optional(describe(str({ max: 200 }), 'Fragment tytułu albo klucz zadania, np. NG-12.')),
+          rejected_since: optional(
+               describe(dateTime(), 'Tylko zadania odrzucone przez człowieka od tego czasu (ISO 8601, np. 2026-12-04T10:00:00Z). Każdy wynik ma pole rejection: at, by, comment (powód i wycofany wynik).'),
+          ),
           limit: optional(describe(num({ min: 1, max: 200, int: true }), 'Maksymalna liczba wyników (domyślnie 50).')),
      },
      run: async (args, ctx) => {
@@ -36,9 +50,10 @@ export const listTasks = defineTool({
                agentAutonomy: args.agent_autonomy,
                completed: args.completed,
                query: args.query,
+               rejectedSince: args.rejected_since,
                limit: args.limit ?? 50,
           });
-          return { text: tasks.length ? `${tasks.length} zadań:\n${tasks.map(taskLine).join('\n')}` : 'Brak zadań dla tych filtrów.', data: { items: tasks } };
+          return { text: tasks.length ? `${tasks.length} zadań:\n${tasks.map(listLine).join('\n')}` : 'Brak zadań dla tych filtrów.', data: { items: tasks } };
      },
 });
 
