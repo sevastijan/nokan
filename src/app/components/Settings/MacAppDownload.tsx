@@ -1,28 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Laptop } from 'lucide-react';
 import { buttonVariants, Kbd } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { MAC_APP_COOKIE } from '@/lib/mac-app-link';
+import { MAC_APP_SECTION_ID } from '@/lib/mac-app';
+import { useMacApp } from '@/app/hooks/useMacApp';
 
 /** Latest build of the native macOS client (macos/ in this repo), published as a GitHub release asset. */
 export const MAC_APP_DOWNLOAD_URL = 'https://github.com/sevastijan/nokan/releases/latest/download/Nokan-macOS.zip';
 
 /** Command that lets Gatekeeper open the ad hoc signed app after download. */
 const QUARANTINE_COMMAND = 'xattr -dr com.apple.quarantine /Applications/Nokan.app';
-
-/**
- * Tells whether the page runs inside the native macOS client, which injects the `nokan` message handler.
- *
- * @returns `true` inside Nokan.app, `false` in a regular browser or during SSR.
- */
-function isInsideMacApp(): boolean {
-     if (typeof window === 'undefined') return false;
-     const webkit = (window as unknown as { webkit?: { messageHandlers?: Record<string, unknown> } }).webkit;
-     return Boolean(webkit?.messageHandlers?.nokan);
-}
 
 /** The hand-off cookie lives for a year; turning the setting off deletes it. */
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
@@ -47,17 +38,19 @@ function writeOpenLinksInApp(enabled: boolean): void {
 }
 
 /**
- * Settings card with the download of the native macOS client and the one-time install step.
- * Inside the app itself it only confirms that the app is in use.
+ * Card with the download of the native macOS client and the one-time install step, shown in
+ * Settings and on the profile page. Inside the app itself it only confirms that the app is in use.
  */
 export default function MacAppDownload() {
      const { t } = useTranslation();
-     const [insideApp, setInsideApp] = useState(false);
+     const { insideApp } = useMacApp();
      const [openLinksInApp, setOpenLinksInApp] = useState(false);
+     const sectionRef = useRef<HTMLElement>(null);
 
      useEffect(() => {
-          setInsideApp(isInsideMacApp());
           setOpenLinksInApp(readOpenLinksInApp());
+          // The card renders after the page's own loading state, too late for the browser's hash scroll.
+          if (window.location.hash === `#${MAC_APP_SECTION_ID}`) sectionRef.current?.scrollIntoView({ block: 'start' });
      }, []);
 
      const toggleOpenLinksInApp = () => {
@@ -66,7 +59,7 @@ export default function MacAppDownload() {
      };
 
      return (
-          <section className="rounded-lg border border-border bg-bg-raised p-4">
+          <section id={MAC_APP_SECTION_ID} ref={sectionRef} className="scroll-mt-4 rounded-lg border border-border bg-bg-raised p-4">
                <div className="flex items-start gap-3">
                     <Laptop className="mt-0.5 size-4 shrink-0 text-fg-subtle" strokeWidth={1.75} />
                     <div className="min-w-0 flex-1">

@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { BookOpen, Briefcase, Building2, Calendar, ChevronDown, GitBranch, GripVertical, Hash, Inbox, LayoutDashboard, LogOut, Menu, Plus, Settings, X } from 'lucide-react';
+import { BookOpen, Briefcase, Building2, Calendar, ChevronDown, Download, GitBranch, GripVertical, Hash, Inbox, LayoutDashboard, LogOut, Menu, Plus, Settings, X } from 'lucide-react';
 import {
      useDeleteNotificationMutation,
      useGetBoardAvatarsQuery,
@@ -31,6 +31,8 @@ import LanguageSwitcher from '@/app/components/LanguageSwitcher';
 import { Avatar, IconButton, ThemeToggle } from '@/components/ui';
 import { NavGroupLabel, NavItem, ProjectAvatar } from './nav-item';
 import { taskPath } from '@/lib/task-url';
+import { MAC_APP_DOWNLOAD_PAGE, showsMacAppShortcut } from '@/lib/mac-app';
+import { useMacApp } from '@/app/hooks/useMacApp';
 
 /** A pinned board shown in the "Projekty" group. */
 interface SidebarBoard {
@@ -132,6 +134,7 @@ export default function Sidebar() {
      const [drawerOpen, setDrawerOpen] = useState(false);
      const [crmExpanded, setCrmExpanded] = useState(false);
      const [createModalMode, setCreateModalMode] = useState<'dm' | 'group' | null>(null);
+     const macApp = useMacApp();
 
      useEffect(() => {
           if (pathname.startsWith('/crm')) setCrmExpanded(true);
@@ -144,6 +147,7 @@ export default function Sidebar() {
      const settingsHref = isOwner ? '/settings' : '/users';
      const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
      const isSettingsActive = ['/settings', '/users'].some(isActive);
+     const showMacAppShortcut = showsMacAppShortcut({ ...macApp, hasSettings: isOwner });
      const closeDrawer = () => setDrawerOpen(false);
 
      const groupChannels = channels.filter((ch) => ch.type === 'group');
@@ -312,6 +316,17 @@ export default function Sidebar() {
                     <div className="mt-1 flex items-center gap-1 px-1">
                          <LanguageSwitcher />
                          <div className="flex-1" />
+                         {showMacAppShortcut && (
+                              <Link
+                                   href={MAC_APP_DOWNLOAD_PAGE}
+                                   onClick={closeDrawer}
+                                   aria-label={t('macApp.download')}
+                                   title={t('macApp.download')}
+                                   className="inline-flex size-control-sm shrink-0 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-bg-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+                              >
+                                   <Download className="size-4" strokeWidth={1.75} />
+                              </Link>
+                         )}
                          <ThemeToggle />
                          <IconButton aria-label={t('nav.signOut')} size="sm" icon={<LogOut />} className="hover:text-danger" onClick={() => signOut({ callbackUrl: '/', redirect: true })} />
                     </div>
