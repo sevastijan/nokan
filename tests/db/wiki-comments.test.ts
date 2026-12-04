@@ -125,3 +125,37 @@ test('@Midas mention reaches the agent through list_tasks "doc-mentions" and is 
      assert.equal(denied.isError, true);
      assert.equal((await addComment.execute({ task_id: 'doc-comment:nope', content: 'x' }, ctx)).isError, true);
 });
+
+test('threads pinned to a block: anchor kept on roots, reported to agents with the block text, deleted blocks flagged', async () => {
+     const { seb, ola, page } = await seed();
+     const content = [
+          { id: 'h1', type: 'heading', props: { level: 2 }, content: [{ type: 'text', text: 'Plan', styles: {} }], children: [] },
+          { id: 'li1', type: 'bulletListItem', props: {}, content: [{ type: 'text', text: 'Krok ', styles: {} }, { type: 'link', href: 'https://x.pl', content: [{ type: 'text', text: 'drugi', styles: {} }] }], children: [{ id: 'nested', type: 'paragraph', props: {}, content: [{ type: 'text', text: 'Szczegóły', styles: {} }], children: [] }] },
+          { id: 'img1', type: 'image', props: { url: 'https://x.pl/a.png', caption: 'Schemat' }, children: [] },
+     ];
+     await call('updateWikiPage', { id: page.id, data: { content } }, seb);
+
+     const onItem = await call<any>('createWikiComment', { page_id: page.id, content: '@Midas rozwiń', quote: 'Krok drugi', block_id: 'li1' }, ola);
+     assert.equal(onItem.block_id, 'li1');
+     const reply = await call<any>('createWikiComment', { page_id: page.id, parent_id: onItem.id, content: 'też @Midas', block_id: 'h1' }, seb);
+     assert.equal(reply.block_id, null);
+     await call('createWikiComment', { page_id: page.id, content: '@Midas podpis?', block_id: 'nested' }, ola);
+     await call('createWikiComment', { page_id: page.id, content: '@Midas obrazek', block_id: 'img1' }, ola);
+     await call('createWikiComment', { page_id: page.id, content: '@Midas a to?', block_id: 'gone' }, ola);
+     await expectStatus(call('createWikiComment', { page_id: page.id, content: 'x', block_id: 'bad id"]' }, ola), 400);
+
+     const res = await listTasks.execute({ query: 'doc-mentions' }, mcpContext(seb));
+     const items = (res.structuredContent as any).items;
+     const byText = Object.fromEntries(items.map((i: any) => [i.content, i.anchor]));
+     assert.deepEqual(byText['@Midas rozwiń'], { id: 'li1', type: 'bulletListItem', text: 'Krok drugi', exists: true });
+     assert.deepEqual(byText['też @Midas'], { id: 'li1', type: 'bulletListItem', text: 'Krok drugi', exists: true });
+     assert.equal(byText['@Midas podpis?'].text, 'Szczegóły');
+     assert.equal(byText['@Midas obrazek'].text, 'Schemat');
+     assert.deepEqual(byText['@Midas a to?'], { id: 'gone', exists: false });
+     assert.match(res.content[0].text, /Dotyczy elementu \(bulletListItem, blok li1\): „Krok drugi”/);
+     assert.match(res.content[0].text, /usunięto ze strony \(blok gone\)/);
+
+     const listed = await listDocComments.execute({ page_id: page.id }, mcpContext(seb));
+     assert.match(listed.content[0].text, /element \(image\): „Schemat”/);
+     assert.match(listed.content[0].text, /element usunięty \(blok gone\)/);
+});

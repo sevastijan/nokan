@@ -897,6 +897,7 @@ model wiki_comments {
   user_id          String?         @db.Uuid
   content          String
   quote            String?
+  block_id         String?         @db.VarChar(64)
   source           String          @default("user") @db.VarChar(20)
   mentions_agent   Boolean         @default(false)
   agent_handled_at DateTime?       @db.Timestamptz(6)

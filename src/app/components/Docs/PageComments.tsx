@@ -1,111 +1,86 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
-import { Bot, Check, MessageSquare, RotateCcw, Trash2 } from 'lucide-react';
-import { useCreateWikiCommentMutation, useDeleteWikiCommentMutation, useGetWikiCommentsQuery, useResolveWikiThreadMutation } from '@/app/store/apiSlice';
+import { Bot, Check, Crosshair, MessageSquare, RotateCcw, Trash2 } from 'lucide-react';
+import { useCreateWikiCommentMutation, useDeleteWikiCommentMutation, useResolveWikiThreadMutation } from '@/app/store/apiSlice';
+import type { CommentThreadData } from '@/app/hooks/usePageComments';
 import type { WikiComment } from '@/app/types/wikiTypes';
 import { formatDate } from '@/app/utils/helpers';
 import { AGENT_NAME } from '@/lib/agent-mention';
 import Avatar from '../Avatar/Avatar';
 import CommentComposer from './CommentComposer';
 
-/** How often the panel looks for new comments (agent replies arrive this way). */
-const POLL_MS = 30_000;
-const MAX_QUOTE = 500;
-
 interface PageCommentsProps {
      pageId: string;
      userId?: string;
-     /** Editor container: a text selection inside it becomes the new thread's quote. */
-     editorRef: RefObject<HTMLElement | null>;
+     threads: CommentThreadData[];
+     /** Thread opened from a margin marker; scrolled to and highlighted. */
+     activeThreadId: string | null;
+     /** Scrolls the editor to a pinned block. */
+     onShowInText: (blockId: string) => void;
+     /** Whether a pinned block still exists on the page. */
+     blockExists: (blockId: string) => boolean;
 }
 
 /**
- * Keeps the latest non-empty text selection made inside an element.
+ * Comments of a documentation page: threads on the whole page or pinned to a
+ * place in it (from the selection toolbar or a block's menu), with replies,
+ * resolve/reopen, and @Midas to ask the AI agent (it answers in the thread).
+ * Opens on the thread named by `?comment=<id>` or picked from a margin marker.
  *
- * @param ref - Element whose selections count
- * @returns The selected text (trimmed, capped) and a setter to clear it
- */
-function useSelectionQuote(ref: RefObject<HTMLElement | null>): [string | null, (q: string | null) => void] {
-     const [quote, setQuote] = useState<string | null>(null);
-     useEffect(() => {
-          const onSelection = () => {
-               const sel = document.getSelection();
-               const root = ref.current;
-               if (!sel || sel.isCollapsed || !root || !sel.anchorNode || !root.contains(sel.anchorNode)) return;
-               const text = sel.toString().replace(/\s+/g, ' ').trim();
-               if (text) setQuote(text.slice(0, MAX_QUOTE));
-          };
-          document.addEventListener('selectionchange', onSelection);
-          return () => document.removeEventListener('selectionchange', onSelection);
-     }, [ref]);
-     return [quote, setQuote];
-}
-
-/**
- * Comments of a documentation page: threads with replies, optional quoted
- * passage, resolve/reopen, and @Midas to ask the AI agent (it answers in the
- * thread). Opens on the thread named by `?comment=<id>`.
- *
- * @param props - Page, current user and the editor element
+ * @param props - Page, user, threads and navigation callbacks
  * @returns The comments section
  */
-const PageComments = ({ pageId, userId, editorRef }: PageCommentsProps) => {
+const PageComments = ({ pageId, userId, threads, activeThreadId, onShowInText, blockExists }: PageCommentsProps) => {
      const { t } = useTranslation();
      const params = useSearchParams();
-     const focusId = params.get('comment');
-     const { data: comments = [] } = useGetWikiCommentsQuery(pageId, { pollingInterval: POLL_MS, refetchOnFocus: true, refetchOnMountOrArgChange: true });
+     const linkedId = params.get('comment');
      const [createComment] = useCreateWikiCommentMutation();
-     const [quote, setQuote] = useSelectionQuote(editorRef);
      const [showResolved, setShowResolved] = useState(false);
      const sectionRef = useRef<HTMLElement>(null);
 
-     const threads = useMemo(() => {
-          const roots = comments.filter((c) => !c.parent_id);
-          return roots.map((root) => ({ root, replies: comments.filter((c) => c.parent_id === root.id) }));
-     }, [comments]);
-     const focusRoot = useMemo(() => {
-          const target = comments.find((c) => c.id === focusId);
-          return target ? (target.parent_id ?? target.id) : null;
-     }, [comments, focusId]);
+     const linkedRoot = useMemo(() => {
+          const hit = threads.find((th) => th.root.id === linkedId || th.replies.some((r) => r.id === linkedId));
+          return hit?.root.id ?? null;
+     }, [threads, linkedId]);
+     const focusRoot = activeThreadId ?? linkedRoot;
+     const focusId = activeThreadId ?? linkedId;
      const open = threads.filter((th) => !th.root.resolved_at || th.root.id === focusRoot);
      const resolved = threads.filter((th) => th.root.resolved_at && th.root.id !== focusRoot);
 
-     // Scroll to the comment from the link once it is loaded (only in the visible copy of the page).
+     // Scroll to the linked or picked comment (only in the visible copy of the page).
      useEffect(() => {
           if (!focusId || !sectionRef.current || sectionRef.current.offsetParent === null) return;
           sectionRef.current.querySelector(`[data-comment-id="${CSS.escape(focusId)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-     }, [focusId, comments.length]);
+     }, [focusId, threads.length]);
 
-     const startThread = async (content: string) => {
-          await createComment({ page_id: pageId, content, quote }).unwrap();
-          setQuote(null);
-     };
+     const threadProps = { pageId, userId, focusId, focusRoot, onShowInText, blockExists };
 
      return (
           <section ref={sectionRef} className="mt-12 border-t border-border-subtle pt-6" aria-labelledby={`comments-${pageId}`}>
-               <h2 id={`comments-${pageId}`} className="mb-3 flex items-center gap-2 text-sm font-semibold text-fg">
+               <h2 id={`comments-${pageId}`} className="mb-1 flex items-center gap-2 text-sm font-semibold text-fg">
                     <MessageSquare size={14} />
                     {t('docs.comments.title', 'Komentarze')}
                     {open.length > 0 && <span className="text-fg-subtle font-normal">{open.length}</span>}
                </h2>
+               <p className="mb-3 text-xs text-fg-subtle">{t('docs.comments.pinHint', 'Żeby skomentować konkretne miejsce, zaznacz tekst i kliknij „Komentuj” albo wybierz „Komentuj” w menu bloku (uchwyt ⋮⋮ obok linii).')}</p>
 
                <CommentComposer
-                    placeholder={t('docs.comments.placeholder', 'Skomentuj stronę (zaznacz fragment tekstu, żeby go zacytować). @Midas oznacza agenta AI.')}
+                    placeholder={t('docs.comments.placeholder', 'Skomentuj całą stronę. @Midas oznacza agenta AI.')}
                     submitLabel={t('docs.comments.send', 'Komentuj')}
-                    onSubmit={startThread}
-                    quote={quote}
-                    onClearQuote={() => setQuote(null)}
+                    onSubmit={async (content) => {
+                         await createComment({ page_id: pageId, content }).unwrap();
+                    }}
                />
 
                <div className="mt-4 space-y-3">
                     {open.map((th) => (
-                         <CommentThread key={th.root.id} pageId={pageId} root={th.root} replies={th.replies} userId={userId} focusId={focusId} />
+                         <CommentThread key={th.root.id} root={th.root} replies={th.replies} {...threadProps} />
                     ))}
                </div>
 
@@ -117,7 +92,7 @@ const PageComments = ({ pageId, userId, editorRef }: PageCommentsProps) => {
                          {showResolved && (
                               <div className="mt-3 space-y-3 opacity-70">
                                    {resolved.map((th) => (
-                                        <CommentThread key={th.root.id} pageId={pageId} root={th.root} replies={th.replies} userId={userId} focusId={focusId} />
+                                        <CommentThread key={th.root.id} root={th.root} replies={th.replies} {...threadProps} />
                                    ))}
                               </div>
                          )}
@@ -133,6 +108,9 @@ interface CommentThreadProps {
      replies: WikiComment[];
      userId?: string;
      focusId: string | null;
+     focusRoot: string | null;
+     onShowInText: (blockId: string) => void;
+     blockExists: (blockId: string) => boolean;
 }
 
 /**
@@ -141,7 +119,7 @@ interface CommentThreadProps {
  * @param props - Thread data and the current user
  * @returns The thread card
  */
-const CommentThread = ({ pageId, root, replies, userId, focusId }: CommentThreadProps) => {
+const CommentThread = ({ pageId, root, replies, userId, focusId, focusRoot, onShowInText, blockExists }: CommentThreadProps) => {
      const { t } = useTranslation();
      const [replying, setReplying] = useState(false);
      const [createComment] = useCreateWikiCommentMutation();
@@ -152,8 +130,12 @@ const CommentThread = ({ pageId, root, replies, userId, focusId }: CommentThread
      const agentAnswered = !waitingForAgent && all.some((c) => c.mentions_agent);
 
      return (
-          <article className={`rounded-lg border bg-bg-raised/40 p-3 ${all.some((c) => c.id === focusId) ? 'border-accent' : 'border-border-subtle'}`}>
-               {root.quote && <blockquote className="mb-2 border-l-2 border-accent pl-2 text-xs italic text-fg-muted line-clamp-3">{root.quote}</blockquote>}
+          <article className={`rounded-lg border bg-bg-raised/40 p-3 ${root.id === focusRoot ? 'border-accent' : 'border-border-subtle'}`}>
+               {root.block_id ? (
+                    <ThreadAnchor quote={root.quote} exists={blockExists(root.block_id)} onShow={() => onShowInText(root.block_id!)} />
+               ) : (
+                    root.quote && <blockquote className="mb-2 border-l-2 border-accent pl-2 text-xs italic text-fg-muted line-clamp-3">{root.quote}</blockquote>
+               )}
                <div className="space-y-3">
                     {all.map((c) => (
                          <CommentItem key={c.id} comment={c} highlighted={c.id === focusId} canDelete={!!userId && c.author.id === userId && c.source !== 'mcp'} onDelete={() => deleteComment({ id: c.id, page_id: pageId })} />
@@ -199,6 +181,40 @@ const CommentThread = ({ pageId, root, replies, userId, focusId }: CommentThread
                     </div>
                )}
           </article>
+     );
+};
+
+interface ThreadAnchorProps {
+     quote: string | null;
+     exists: boolean;
+     onShow: () => void;
+}
+
+/**
+ * Head of a pinned thread: the commented passage, which scrolls to it in the
+ * page, or a note that the passage was deleted.
+ *
+ * @param props - Quote, whether the block still exists, and the jump callback
+ * @returns The anchor line
+ */
+const ThreadAnchor = ({ quote, exists, onShow }: ThreadAnchorProps) => {
+     const { t } = useTranslation();
+     if (!exists) {
+          return (
+               <p className="mb-2 border-l-2 border-border pl-2 text-xs italic text-fg-subtle line-clamp-2">
+                    {t('docs.comments.anchorGone', 'Fragment usunięty ze strony')}
+                    {quote ? `: „${quote}”` : ''}
+               </p>
+          );
+     }
+     return (
+          <button type="button" onClick={onShow} className="group mb-2 flex w-full items-start gap-2 border-l-2 border-accent pl-2 text-left" title={t('docs.comments.showInText', 'Pokaż w tekście')}>
+               <span className="flex-1 text-xs italic text-fg-muted line-clamp-3">{quote || t('docs.comments.pinnedBlock', 'Komentarz do elementu strony')}</span>
+               <span className="flex shrink-0 items-center gap-1 text-[11px] text-accent-text opacity-70 group-hover:opacity-100">
+                    <Crosshair size={11} />
+                    {t('docs.comments.showInText', 'Pokaż w tekście')}
+               </span>
+          </button>
      );
 };
 

@@ -51,6 +51,7 @@ Potem w Claude Code `/mcp` → nokan → Authenticate.
 - Komentarz zawierający `@Midas` (osobne słowo, dowolna wielkość liter) napisany w Nokanie dostaje `mentions_agent = true` (tabela `wiki_comments`).
 - Wzmianka czeka, dopóki agent nie napisze w tym wątku przez MCP (`reply_doc_comment` albo `add_comment` z `doc-comment:<id>`): wtedy wszystkie czekające wzmianki wątku dostają `agent_handled_at`.
 - Sesje agentów pobierają listę narzędzi przy starcie. Dlatego to samo działa przez narzędzia sprzed tej zmiany: `list_tasks` z `query: "doc-mentions"` i `add_comment` z `task_id: "doc-comment:<id>"`.
+- Wątek może być przypięty do miejsca na stronie (`wiki_comments.block_id`, blok BlockNote: akapit, nagłówek, punkt listy, obraz, tabela). Zaznaczenie tekstu → „Komentuj” w pasku formatowania albo „Komentuj” w menu bloku (uchwyt ⋮⋮). Przy bloku widać znacznik na marginesie, a w wątku „Pokaż w tekście”. Wzmianki z `doc-mentions` mają pole `anchor`: `{ id, type, text, exists: true }`, `{ id, exists: false }` (blok usunięty) albo `null` (cała strona).
 - Link do wątku: `/board/<tablica>/docs/<strona>?comment=<id>` (panel komentarzy przewija do komentarza).
 
 ### Udostępnianie strony linkiem

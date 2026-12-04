@@ -1,16 +1,20 @@
 'use client';
 
-import { Suspense, useCallback, useRef, useState, useEffect, useMemo } from 'react';
+import { Suspense, useCallback, useId, useRef, useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
-import { useUpdateWikiPageMutation, useCreateWikiPageMutation, useCreateWikiBoardPageMutation, useGetWikiPagesQuery } from '@/app/store/apiSlice';
+import { useCreateWikiCommentMutation, useUpdateWikiPageMutation, useCreateWikiPageMutation, useCreateWikiBoardPageMutation, useGetWikiPagesQuery } from '@/app/store/apiSlice';
 import { useOutsideClick } from '@/app/hooks/useOutsideClick';
 import type { WikiPage } from '@/app/types/wikiTypes';
 import dynamic from 'next/dynamic';
 import { useDocAutosave } from '@/app/hooks/useDocAutosave';
 import SaveStatus from './SaveStatus';
 import PageComments from './PageComments';
+import CommentMarkers, { findBlockElement } from './CommentMarkers';
+import InlineCommentBox from './InlineCommentBox';
+import type { CommentAnchor } from './CommentControls';
+import { usePageComments } from '@/app/hooks/usePageComments';
 import ShareMenu from './ShareMenu';
 
 const EMOJI_OPTIONS = [
@@ -46,6 +50,38 @@ const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
   const titleRef = useRef<HTMLInputElement>(null);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
   const editorAreaRef = useRef<HTMLDivElement>(null);
+  const scope = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const { threads } = usePageComments(page.id);
+  const [createComment] = useCreateWikiCommentMutation();
+  const [draftAnchor, setDraftAnchor] = useState<CommentAnchor | null>(null);
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+
+  /** Scrolls the editor to a block and flashes it. */
+  const showInText = useCallback((blockId: string) => {
+    const el = findBlockElement(editorAreaRef.current, blockId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('comment-flash');
+    void el.offsetWidth; // restart the animation
+    el.classList.add('comment-flash');
+  }, []);
+
+  const blockExists = useCallback((blockId: string) => {
+    const root = editorAreaRef.current;
+    // Before the editor renders, assume the block is there.
+    if (!root?.querySelector('.bn-editor')) return true;
+    return !!findBlockElement(root, blockId);
+  }, []);
+
+  const submitPinned = useCallback(
+    async (content: string) => {
+      if (!draftAnchor) return;
+      const created = await createComment({ page_id: page.id, content, quote: draftAnchor.quote || null, block_id: draftAnchor.blockId }).unwrap();
+      setDraftAnchor(null);
+      setActiveThreadId(created.id);
+    },
+    [createComment, draftAnchor, page.id],
+  );
   const autosave = useDocAutosave(page.id);
   const { update: saveLater } = autosave;
   const [emojiOpen, setEmojiOpen] = useState(false);
@@ -193,7 +229,11 @@ const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
       </div>
 
       {/* BlockNote Editor */}
-      <div ref={editorAreaRef}>
+      <div ref={editorAreaRef} data-cscope={scope} className="relative pr-8">
+      <CommentMarkers containerRef={editorAreaRef} threads={threads} scope={scope} onOpen={setActiveThreadId} />
+      {draftAnchor && (
+        <InlineCommentBox anchor={draftAnchor} containerRef={editorAreaRef} onSubmit={submitPinned} onClose={() => setDraftAnchor(null)} />
+      )}
       <BlockNoteEditor
         key={page.id}
         initialContent={page.content}
@@ -203,13 +243,22 @@ const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
           await autosave.flush();
         }}
         onBeforeNavigate={autosave.flush}
+        onCommentRequest={setDraftAnchor}
+        commentLabel={t('docs.comments.send', 'Komentuj')}
         onCreateSubpage={handleCreateSubpage}
         docsBasePath={docsBasePath}
       />
       </div>
 
       <Suspense fallback={null}>
-        <PageComments pageId={page.id} userId={userId} editorRef={editorAreaRef} />
+        <PageComments
+          pageId={page.id}
+          userId={userId}
+          threads={threads}
+          activeThreadId={activeThreadId}
+          onShowInText={showInText}
+          blockExists={blockExists}
+        />
       </Suspense>
     </div>
   );

@@ -921,8 +921,13 @@
                "error": "Nie udało się zmienić udostępniania."
           },
           "comments": {
+               "pinHint": "Żeby skomentować konkretne miejsce, zaznacz tekst i kliknij „Komentuj” albo wybierz „Komentuj” w menu bloku (uchwyt ⋮⋮ obok linii).",
+               "pinPlaceholder": "Komentarz do zaznaczonego fragmentu. @Midas oznacza agenta AI.",
+               "anchorGone": "Fragment usunięty ze strony",
+               "showInText": "Pokaż w tekście",
+               "pinnedBlock": "Komentarz do elementu strony",
                "title": "Komentarze",
-               "placeholder": "Skomentuj stronę (zaznacz fragment tekstu, żeby go zacytować). @Midas oznacza agenta AI.",
+               "placeholder": "Skomentuj całą stronę. @Midas oznacza agenta AI.",
                "send": "Komentuj",
                "reply": "Odpowiedz",
                "replyPlaceholder": "Odpowiedz w wątku…",

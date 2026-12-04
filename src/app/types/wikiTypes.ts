@@ -23,6 +23,8 @@ export interface WikiComment {
   content: string;
   /** Passage of the page the thread is about (roots only). */
   quote: string | null;
+  /** BlockNote block the thread is pinned to (roots only); null for the whole page. */
+  block_id: string | null;
   /** 'user' (written in Nokan) or 'mcp' (written by the AI agent). */
   source: string;
   mentions_agent: boolean;
