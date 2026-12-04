@@ -5,6 +5,7 @@
  */
 
 import { AGENT_AUTONOMY, AGENT_TRACKS, type TaskInput, type TaskView } from '../repository';
+import { McpToolError } from '../errors';
 import { date, describe, nullable, num, oneOf, optional, str, uuid, bool } from '../schema';
 
 /** Editable task fields (create and update). */
@@ -83,4 +84,26 @@ export function taskCard(t: TaskView): string {
      ];
      const lines = rows.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => `${k}: ${v}`);
      return [`${t.key ? `${t.key} ` : ''}${t.title} (id: ${t.id})${t.completed ? ' - ukończone' : ''}`, ...lines, t.description ? `\nOpis:\n${t.description}` : ''].join('\n').trim();
+}
+
+/** Reserved `query` prefix of list_tasks: `rejected:<ISO time>` works like `rejected_since`. */
+export const REJECTED_QUERY_PREFIX = 'rejected:';
+
+/**
+ * Splits the reserved `rejected:<ISO time>` form out of the list_tasks `query`, so clients
+ * with a cached tool schema (without `rejected_since`) can still ask for rejections.
+ *
+ * @param query - The `query` argument
+ * @param rejectedSince - The `rejected_since` argument, which wins when both are given
+ * @returns Title/key query and the rejection time (ISO), each possibly undefined
+ * @throws McpToolError when the reserved form holds no valid time
+ */
+export function splitRejectedQuery(query: string | undefined, rejectedSince: string | undefined): { query?: string; rejectedSince?: string } {
+     if (!query?.toLowerCase().startsWith(REJECTED_QUERY_PREFIX)) return { query, rejectedSince };
+     const raw = query.slice(REJECTED_QUERY_PREFIX.length).trim();
+     const time = Date.parse(raw);
+     if (!/^\d{4}-\d{2}-\d{2}T/.test(raw) || Number.isNaN(time)) {
+          throw new McpToolError('Po „rejected:” podaj czas ISO 8601, np. rejected:2026-12-04T10:00:00Z.');
+     }
+     return { rejectedSince: rejectedSince ?? new Date(time).toISOString() };
 }
