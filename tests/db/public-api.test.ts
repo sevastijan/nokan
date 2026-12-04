@@ -183,6 +183,15 @@ test('get, update, delete: scoped to the board; update validates references and 
      assert.equal(await getDb().tasks.count({ where: { id: foreign } }), 1);
 });
 
+test('update: a column change into Done completes the ticket, out of Done reopens it, an explicit flag wins', async () => {
+     const { token, board } = await setup();
+     const id = await createTask(board.id, board.columnIds[0], { title: 'T' });
+     const put = (json: unknown) => ticket.PUT(req(token, `/api/public/tickets/${id}`, { method: 'PUT', json }), p(id));
+     assert.equal((await read(await put({ column_id: board.columnIds[1] }))).body.data.completed, true);
+     assert.equal((await read(await put({ column_id: board.columnIds[0] }))).body.data.completed, false);
+     assert.equal((await read(await put({ column_id: board.columnIds[1], completed: false }))).body.data.completed, false);
+});
+
 test('comments and attachments: API author shown by e-mail, files stored and listed, foreign tickets 404', async () => {
      const { token, board } = await setup();
      const other = await setup();

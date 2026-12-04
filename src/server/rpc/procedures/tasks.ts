@@ -15,7 +15,7 @@ import { notifySlackSafely } from '@/app/lib/slack/sendSlackNotification';
 import type { Db } from '@/server/db/client';
 import type { Prisma } from '@/generated/prisma/client';
 import { formatTaskKey, parseTaskKey } from '@/lib/task-key';
-import { getColumnRole } from '@/lib/dashboard';
+import { completionForMove } from '@/server/tasks/completion';
 
 
 /** Task columns the client may write. Anything else in a payload is ignored. */
@@ -177,28 +177,6 @@ const USER_TASK_INCLUDE = {
      priority_ref: { select: { id: true, label: true, color: true } },
      task_collaborators: { select: { user_id: true, users: { select: USER_CARD } } },
 } as const;
-
-/**
- * Keeps `completed` in step with the column: entering a done column completes the task,
- * leaving one reopens it. A story with open subtasks is not completed by a move.
- *
- * @returns The value `completed` should take, or undefined when the move does not change it.
- */
-async function completionForMove(db: Db, task: { id: string; type: string | null; completed: boolean }, fromColumnId: string, toColumnId: string): Promise<boolean | undefined> {
-     if (fromColumnId === toColumnId) return undefined;
-     const columns = await db.columns.findMany({ where: { id: { in: [fromColumnId, toColumnId] } }, select: { id: true, title: true } });
-     const isDone = (columnId: string) => getColumnRole(columns.find((c) => c.id === columnId)?.title ?? '') === 'done';
-     const entersDone = isDone(toColumnId);
-     const leavesDone = isDone(fromColumnId);
-     if (entersDone === leavesDone) return undefined;
-     if (!entersDone) return task.completed ? false : undefined;
-     if (task.completed) return undefined;
-     if (task.type === 'story') {
-          const openSubtasks = await db.tasks.count({ where: { parent_id: task.id, completed: false } });
-          if (openSubtasks > 0) return undefined;
-     }
-     return true;
-}
 
 export const taskProcedures = {
      /**

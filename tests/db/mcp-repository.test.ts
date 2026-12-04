@@ -152,6 +152,26 @@ test('move_task moves within the board and reports the source column', async () 
      await assert.rejects(repo.moveTask(created.id, {}), /Podaj column_id/);
 });
 
+test('move_task into a done column completes the task, moving it out reopens it', async () => {
+     const s = await seed();
+     const db = getDb();
+     const board = await createBoard(s.seb, { title: 'Nokan Growth', columns: ['To Do', 'In Progress', 'Done'] });
+     const repo = new NokanRepository(db, s.seb.id);
+     const created = await repo.createTask(board.id, {}, { title: 'Ship it' });
+     const done = await repo.moveTask(created.id, { columnTitle: 'Done' });
+     assert.equal(done.task.completed, true);
+     const back = await repo.moveTask(created.id, { columnTitle: 'In Progress' });
+     assert.equal(back.task.completed, false);
+     // Moves between open columns leave the flag alone
+     const open = await repo.moveTask(created.id, { columnTitle: 'To Do' });
+     assert.equal(open.task.completed, false);
+     // A story with open subtasks is not completed by a move
+     const story = await createTask(board.id, board.columnIds[0], { title: 'Epic', type: 'story' });
+     await createTask(board.id, board.columnIds[0], { title: 'Sub', parent_id: story });
+     const epic = await repo.moveTask(story, { columnTitle: 'Done' });
+     assert.equal(epic.task.completed, false);
+});
+
 test('comments are written as the user with source mcp; API comments show their e-mail', async () => {
      const s = await seed();
      const repo = new NokanRepository(getDb(), s.seb.id);
