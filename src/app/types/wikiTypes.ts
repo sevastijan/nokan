@@ -12,3 +12,20 @@ export interface WikiPage {
   updated_at?: string;
   children?: WikiPage[];
 }
+
+/** Comment on a documentation page; replies point to their thread's root. */
+export interface WikiComment {
+  id: string;
+  page_id: string;
+  parent_id: string | null;
+  content: string;
+  /** Passage of the page the thread is about (roots only). */
+  quote: string | null;
+  /** 'user' (written in Nokan) or 'mcp' (written by the AI agent). */
+  source: string;
+  mentions_agent: boolean;
+  agent_handled_at: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  author: { id: string | null; name: string; avatar_url: string | null };
+}

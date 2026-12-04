@@ -859,31 +859,56 @@ model users {
   user_credentials             user_credentials?
   wiki_pages_by_created_by     wiki_pages[]                @relation("wiki_pages_created_byTousers")
   wiki_pages_by_updated_by     wiki_pages[]                @relation("wiki_pages_updated_byTousers")
+  wiki_comments                wiki_comments[]
 
   @@index([custom_image], map: "idx_users_custom_image")
   @@index([google_id], map: "idx_users_google_id")
 }
 
 model wiki_pages {
-  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  title           String       @default("Nowa strona")
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title           String          @default("Nowa strona")
   content         Json?
   icon            String?
-  parent_id       String?      @db.Uuid
-  sort_order      Int?         @default(0)
-  created_by      String?      @db.Uuid
-  updated_by      String?      @db.Uuid
-  created_at      DateTime?    @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime?    @default(now()) @db.Timestamptz(6)
-  board_id        String?      @db.Uuid
-  boards          boards?      @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  created_by_user users?       @relation("wiki_pages_created_byTousers", fields: [created_by], references: [id], onUpdate: NoAction)
-  parent          wiki_pages?  @relation("wiki_pagesTowiki_pages", fields: [parent_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  children        wiki_pages[] @relation("wiki_pagesTowiki_pages")
-  updated_by_user users?       @relation("wiki_pages_updated_byTousers", fields: [updated_by], references: [id], onUpdate: NoAction)
+  parent_id       String?         @db.Uuid
+  sort_order      Int?            @default(0)
+  created_by      String?         @db.Uuid
+  updated_by      String?         @db.Uuid
+  created_at      DateTime?       @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime?       @default(now()) @db.Timestamptz(6)
+  board_id        String?         @db.Uuid
+  boards          boards?         @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  created_by_user users?          @relation("wiki_pages_created_byTousers", fields: [created_by], references: [id], onUpdate: NoAction)
+  parent          wiki_pages?     @relation("wiki_pagesTowiki_pages", fields: [parent_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  children        wiki_pages[]    @relation("wiki_pagesTowiki_pages")
+  updated_by_user users?          @relation("wiki_pages_updated_byTousers", fields: [updated_by], references: [id], onUpdate: NoAction)
+  comments        wiki_comments[]
 
   @@index([board_id], map: "idx_wiki_pages_board")
   @@index([parent_id], map: "idx_wiki_pages_parent")
+}
+
+/// Comments on documentation pages; see prisma/migrations/0008_wiki_comments.
+model wiki_comments {
+  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  page_id          String          @db.Uuid
+  parent_id        String?         @db.Uuid
+  user_id          String?         @db.Uuid
+  content          String
+  quote            String?
+  source           String          @default("user") @db.VarChar(20)
+  mentions_agent   Boolean         @default(false)
+  agent_handled_at DateTime?       @db.Timestamptz(6)
+  resolved_at      DateTime?       @db.Timestamptz(6)
+  created_at       DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime        @default(now()) @db.Timestamptz(6)
+  page             wiki_pages      @relation(fields: [page_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  parent           wiki_comments?  @relation("wiki_commentsTowiki_comments", fields: [parent_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  replies          wiki_comments[] @relation("wiki_commentsTowiki_comments")
+  users            users?          @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@index([page_id, created_at], map: "idx_wiki_comments_page")
+  @@index([parent_id], map: "idx_wiki_comments_parent")
 }
 
 model user_credentials {

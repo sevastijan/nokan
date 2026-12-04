@@ -4,13 +4,15 @@
  * @module server/rpc/procedures/wiki
  */
 
-import type { WikiPage } from '@/app/types/wikiTypes';
+import type { WikiComment, WikiPage } from '@/app/types/wikiTypes';
 import type { Db } from '@/server/db/client';
 import type { CurrentUser } from '@/server/auth/current-user';
 import { procedure } from '../procedure';
 import { badRequest, forbidden, notFound } from '../errors';
 import { serialize } from '@/server/db/serialize';
 import { assertBoardAccess } from '@/server/auth/access';
+import { isManager } from '@/server/auth/current-user';
+import { addPageComment, deletePageComment, getComment, listPageComments, resolvePageThread } from '@/server/services/wikiComments';
 
 /** List columns (no content). */
 const LIST_SELECT = { id: true, title: true, icon: true, parent_id: true, sort_order: true, created_by: true, updated_by: true, created_at: true, updated_at: true, board_id: true } as const;
@@ -127,6 +129,35 @@ export const wikiProcedures = {
           if (boards.size > 1) throw badRequest('Pages belong to different wikis');
           await assertWikiScope(db, user, rows[0]?.board_id ?? null);
           await db.$transaction(pages.map((p) => db.wiki_pages.update({ where: { id: p.id }, data: { parent_id: p.parent_id, sort_order: p.sort_order } })));
+          return null;
+     }),
+
+     /** Comments of a page, oldest first (roots and replies). */
+     getWikiComments: procedure<string, WikiComment[]>(async ({ db, user }, pageId) => {
+          await assertPageAccess(db, user, pageId);
+          return listPageComments(db, pageId);
+     }),
+
+     /** New thread (optionally quoting a passage) or a reply; "@Midas" tags the AI agent. */
+     createWikiComment: procedure<{ page_id: string; parent_id?: string | null; content: string; quote?: string | null }, WikiComment>(async ({ db, user }, input) => {
+          await assertPageAccess(db, user, input.page_id);
+          return addPageComment(db, { pageId: input.page_id, parentId: input.parent_id, userId: user.id, content: input.content, quote: input.quote, source: 'user' });
+     }),
+
+     /** Deletes a comment: its author or a manager. A thread's root takes the replies with it. */
+     deleteWikiComment: procedure<string, null>(async ({ db, user }, id) => {
+          const comment = await getComment(db, id);
+          await assertPageAccess(db, user, comment.page_id);
+          if (comment.author.id !== user.id && !isManager(user)) throw forbidden('Only the author can delete a comment');
+          await deletePageComment(db, id);
+          return null;
+     }),
+
+     /** Resolves a thread or opens it again. */
+     resolveWikiThread: procedure<{ id: string; resolved: boolean }, null>(async ({ db, user }, { id, resolved }) => {
+          const comment = await getComment(db, id);
+          await assertPageAccess(db, user, comment.page_id);
+          await resolvePageThread(db, comment.root_id, resolved);
           return null;
      }),
 };

@@ -906,8 +906,29 @@
           "deleted": "Strona usunięta",
           "noPages": "Brak stron. Utwórz pierwszą!",
           "autoSaved": "Zapisano",
+          "saving": "Zapisywanie…",
+          "unsaved": "Niezapisane zmiany",
+          "saveError": "Nie zapisano, ponawiam…",
           "pickPageTitle": "Wybierz stronę",
-          "pickPageText": "Otwórz stronę z drzewa po lewej albo utwórz nową."
+          "pickPageText": "Otwórz stronę z drzewa po lewej albo utwórz nową.",
+          "comments": {
+               "title": "Komentarze",
+               "placeholder": "Skomentuj stronę (zaznacz fragment tekstu, żeby go zacytować). @Midas oznacza agenta AI.",
+               "send": "Komentuj",
+               "reply": "Odpowiedz",
+               "replyPlaceholder": "Odpowiedz w wątku…",
+               "resolve": "Rozwiązane",
+               "reopen": "Otwórz ponownie",
+               "showResolved": "Pokaż rozwiązane ({{count}})",
+               "hideResolved": "Ukryj rozwiązane",
+               "waitingForAgent": "Czeka na odpowiedź {{name}}",
+               "agentAnswered": "{{name}} odpowiedział",
+               "agentBadge": "agent AI",
+               "agentHint": "agent AI odpowie w wątku",
+               "tagAgent": "Oznacz Midasa",
+               "clearQuote": "Usuń cytat",
+               "sendError": "Nie udało się wysłać komentarza. Spróbuj ponownie."
+          }
      },
      "taskPage": {
           "notFoundTitle": "Nie ma takiego zadania",

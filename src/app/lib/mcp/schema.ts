@@ -146,6 +146,27 @@ export function taskRef() {
      });
 }
 
+/** Prefix of a documentation comment reference accepted where a task is expected. */
+export const DOC_COMMENT_PREFIX = 'doc-comment:';
+
+/**
+ * Task reference (UUID or key) or a documentation comment reference
+ * `doc-comment:<uuid>`. Lets agents whose tool list predates the comment tools
+ * answer a comment with add_comment.
+ *
+ * @returns Field (documentation references are returned as `doc-comment:<lower-case uuid>`)
+ */
+export function taskOrDocCommentRef() {
+     const task = taskRef();
+     return field<string>({ type: 'string', description: 'UUID zadania albo jego klucz, np. NG-12. Odpowiedź na komentarz w dokumentacji: doc-comment:<id komentarza>.' }, (value) => {
+          if (typeof value === 'string' && value.trim().toLowerCase().startsWith(DOC_COMMENT_PREFIX)) {
+               const id = value.trim().slice(DOC_COMMENT_PREFIX.length).trim();
+               return UUID_RE.test(id) ? { ok: true, value: DOC_COMMENT_PREFIX + id.toLowerCase() } : { ok: false, error: 'po doc-comment: podaj UUID komentarza' };
+          }
+          return task.parse(value);
+     });
+}
+
 /**
  * Number field.
  *

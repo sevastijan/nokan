@@ -30,6 +30,8 @@ interface BlockNoteWrapperProps {
   initialContent?: unknown;
   onChange: (content: unknown) => void;
   onSaveImmediate?: (content: unknown) => Promise<void>;
+  /** Saves pending changes before a link leaves the page. */
+  onBeforeNavigate?: () => Promise<void>;
   onCreateSubpage?: () => Promise<{ id: string; title: string } | null>;
   docsBasePath?: string;
 }
@@ -40,7 +42,7 @@ interface CodeBlockInfo {
   top: number;
 }
 
-const BlockNoteWrapper = ({ initialContent, onChange, onSaveImmediate, onCreateSubpage, docsBasePath = '/docs' }: BlockNoteWrapperProps) => {
+const BlockNoteWrapper = ({ initialContent, onChange, onSaveImmediate, onBeforeNavigate, onCreateSubpage, docsBasePath = '/docs' }: BlockNoteWrapperProps) => {
   const parsedContent = useMemo(() => {
     if (!initialContent) return undefined;
     try { return JSON.parse(JSON.stringify(initialContent)); } catch { return undefined; }
@@ -117,8 +119,15 @@ const BlockNoteWrapper = ({ initialContent, onChange, onSaveImmediate, onCreateS
   // Content change handler
   useEffect(() => {
     if (!editor) return;
-    editor.onEditorContentChange(() => onChange(editor.document));
+    const unsubscribe = editor.onChange(() => onChange(editor.document));
+    return () => {
+      if (typeof unsubscribe === 'function') unsubscribe();
+    };
   }, [editor, onChange]);
+
+  // Latest flush for the link handler below (registered once).
+  const beforeNavigateRef = useRef(onBeforeNavigate);
+  beforeNavigateRef.current = onBeforeNavigate;
 
   // Intercept clicks on /docs/ links to navigate in same tab
   useEffect(() => {
@@ -128,7 +137,10 @@ const BlockNoteWrapper = ({ initialContent, onChange, onSaveImmediate, onCreateS
       if (target && href && (href.startsWith('/docs/') || href.startsWith('/board/'))) {
         e.preventDefault();
         e.stopPropagation();
-        window.location.href = href;
+        const go = () => { window.location.href = href; };
+        const flush = beforeNavigateRef.current;
+        if (flush) void flush().finally(go);
+        else go();
       }
     };
     const el = document.querySelector('.docs-editor');

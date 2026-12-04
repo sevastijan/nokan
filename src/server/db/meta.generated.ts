@@ -551,7 +551,8 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
                "teams": "teams",
                "user_credentials": "user_credentials",
                "wiki_pages_by_created_by": "wiki_pages",
-               "wiki_pages_by_updated_by": "wiki_pages"
+               "wiki_pages_by_updated_by": "wiki_pages",
+               "wiki_comments": "wiki_comments"
           }
      },
      "wiki_pages": {
@@ -563,7 +564,19 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
                "created_by_user": "users",
                "parent": "wiki_pages",
                "children": "wiki_pages",
-               "updated_by_user": "users"
+               "updated_by_user": "users",
+               "comments": "wiki_comments"
+          }
+     },
+     "wiki_comments": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "page": "wiki_pages",
+               "parent": "wiki_comments",
+               "replies": "wiki_comments",
+               "users": "users"
           }
      },
      "user_credentials": {
