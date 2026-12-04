@@ -12,6 +12,7 @@ import { authOptions } from '@/app/lib/auth';
 import { decideAuthorization } from '@/app/lib/oauth/authorize';
 import { getOAuthService } from '@/app/lib/oauth/prisma-store';
 import { userCanAccessBoard } from '@/app/lib/oauth/board-access';
+import { userIsWorkspaceOwner } from '@/app/lib/oauth/crm-access';
 
 /**
  * Re-verifies the client, redirect URI and session server-side (form fields
@@ -41,7 +42,8 @@ export async function decideConsent(formData: FormData): Promise<void> {
                },
                userId,
                formData.get('decision') === 'approve',
-               { boardId: field('board_id'), canAccess: userCanAccessBoard }
+               { boardId: field('board_id'), canAccess: userCanAccessBoard },
+               userIsWorkspaceOwner
           );
      } catch {
           // Untrusted client or redirect URI: never redirect to it.

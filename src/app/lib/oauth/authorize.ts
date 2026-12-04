@@ -8,7 +8,7 @@
  * @module lib/oauth/authorize
  */
 
-import { parseScope, TICKETS_SCOPE, type OAuthScope } from './config';
+import { LEADS_SCOPE, parseScope, TICKETS_SCOPE, type OAuthScope } from './config';
 import type { OAuthService } from './service';
 
 /** Raw (untrusted) query or form parameters of an authorize request. */
@@ -44,6 +44,14 @@ export interface AuthorizeRequest {
  * @returns True when the user can reach the board
  */
 export type BoardAccessCheck = (userId: string, boardId: string) => Promise<boolean>;
+
+/**
+ * Checks that a user may let an app create CRM leads (scope nokan:leads).
+ *
+ * @param userId - Signed-in user
+ * @returns True for a workspace owner
+ */
+export type LeadsGrantCheck = (userId: string) => Promise<boolean>;
 
 /** Result of validating an authorize request. */
 export type ValidationResult =
@@ -93,7 +101,7 @@ export async function validateAuthorizeRequest(oauth: OAuthService, params: Auth
           return fail('invalid_request', 'PKCE with code_challenge_method=S256 is required');
      }
      const scope = parseScope(params.scope);
-     if (!scope) return fail('invalid_scope', 'Supported scopes: nokan:mcp, nokan:tickets');
+     if (!scope) return fail('invalid_scope', 'Supported scopes: nokan:mcp, nokan:tickets, nokan:leads');
      return {
           ok: true,
           request: {
@@ -116,6 +124,7 @@ export async function validateAuthorizeRequest(oauth: OAuthService, params: Auth
  * @param userId - Signed-in user id, or null
  * @param approve - True for "Zezwól", false for "Odmów"
  * @param board - For scope nokan:tickets: the picked board and the access check
+ * @param canGrantLeads - For scope nokan:leads: whether the user may grant CRM lead intake
  * @returns URL to redirect the browser to (with a code or error=access_denied)
  * @throws Error when the client or redirect URI is invalid (the caller must not redirect)
  */
@@ -124,7 +133,8 @@ export async function decideAuthorization(
      request: Omit<AuthorizeRequest, 'clientName' | 'scope'> & { scope?: string },
      userId: string | null,
      approve: boolean,
-     board?: { boardId: string | undefined; canAccess: BoardAccessCheck }
+     board?: { boardId: string | undefined; canAccess: BoardAccessCheck },
+     canGrantLeads?: LeadsGrantCheck
 ): Promise<string> {
      const client = await oauth.findTrustedClient(request.clientId, request.redirectUri);
      if (!client) throw new Error('invalid client or redirect_uri');
@@ -138,6 +148,8 @@ export async function decideAuthorization(
           if (!board?.boardId || !(await board.canAccess(userId, board.boardId))) return denied();
           boardId = board.boardId;
      }
+     // A leads grant reaches the whole CRM, so only an owner may give it.
+     if (scope === LEADS_SCOPE && !(canGrantLeads && (await canGrantLeads(userId)))) return denied();
 
      const code = await oauth.issueCode({
           clientId: request.clientId,
