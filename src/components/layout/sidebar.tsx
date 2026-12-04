@@ -30,6 +30,7 @@ import NotificationDropdown from '@/app/components/Notifications/NotificationDro
 import LanguageSwitcher from '@/app/components/LanguageSwitcher';
 import { Avatar, IconButton, ThemeToggle } from '@/components/ui';
 import { NavGroupLabel, NavItem, ProjectAvatar } from './nav-item';
+import { taskPath } from '@/lib/task-url';
 
 /** A pinned board shown in the "Projekty" group. */
 interface SidebarBoard {
@@ -162,7 +163,7 @@ export default function Sidebar() {
                })}
                onDelete={(id) => refreshAfter(() => deleteNotification({ id }))()}
                onNavigate={(boardId, taskId) => {
-                    router.push(`/board/${boardId}?task=${taskId}`);
+                    router.push(taskPath(boardId, taskId));
                     closeDrawer();
                }}
           />

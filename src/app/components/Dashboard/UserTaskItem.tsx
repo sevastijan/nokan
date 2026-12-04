@@ -7,6 +7,7 @@ import { Calendar, Check } from 'lucide-react';
 import Avatar from '@/app/components/Avatar/Avatar';
 import { getPriorityStyleConfig } from '@/app/utils/helpers';
 import type { UserTask } from '@/app/store/endpoints/taskEndpoints';
+import { taskPath } from '@/lib/task-url';
 
 interface UserTaskItemProps {
      task: UserTask;
@@ -36,7 +37,7 @@ export const UserTaskItem = ({ task, onToggleComplete }: UserTaskItemProps) => {
      };
 
      const handleClick = () => {
-          router.push(`/board/${task.board_id}?task=${task.id}`);
+          router.push(taskPath(task.board_id, task.id));
      };
 
      const visibleCollaborators = task.collaborators.slice(0, 3);

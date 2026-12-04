@@ -40,6 +40,8 @@ import { PageContainer, usePageHeader } from '@/components/layout';
 import { findColumn, getAwaitingApproval, getPersonalStats, getProjectProgress, getRecentActivity, getTodayTasks } from '@/lib/dashboard';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
+import { taskPath } from '@/lib/task-url';
+import { callRpc } from '@/app/store/rpcBaseQuery';
 
 /** Dashboard views: the overview, the full projects list and the full personal task list. */
 type DashboardView = 'overview' | 'projects' | 'tasks';
@@ -316,19 +318,29 @@ export default function DashboardPage() {
      );
 
      /**
-      * Rejects a task: sends it back to the board's in-progress column (or the queue).
+      * Rejects a task: sends it back to the board's in-progress column (or the queue) and withdraws
+      * the agent's result, so the task leaves the approval list even when it never changed column.
+      * The rejected result link is kept in a comment for whoever picks the task up again.
       */
      const handleReject = useCallback(
           async (task: DashboardTask) => {
                const backColumn = findColumn(overviewColumns, task.board_id, 'progress') ?? findColumn(overviewColumns, task.board_id, 'queue');
-               if (!backColumn) {
-                    router.push(`/board/${task.board_id}?task=${task.id}`);
+               const rejectedResult = task.agent_output_url;
+               if (!backColumn && !rejectedResult) {
+                    router.push(taskPath(task.board_id, task.id));
                     return;
                }
                setBusyTaskId(task.id);
                try {
-                    await updateTask({ taskId: task.id, data: { completed: false, column_id: backColumn.id }, userId: currentUser?.id }).unwrap();
-                    toast.success(`Odrzucono, wróciło do: ${backColumn.title}`);
+                    await updateTask({
+                         taskId: task.id,
+                         data: { completed: false, ...(backColumn && { column_id: backColumn.id }), ...(rejectedResult && { agent_output_url: null }) },
+                         userId: currentUser?.id,
+                    }).unwrap();
+                    if (rejectedResult) {
+                         await callRpc('addTaskComment', { taskId: task.id, content: `Odrzucono wynik: ${rejectedResult}` }).catch(() => undefined);
+                    }
+                    toast.success(backColumn ? `Odrzucono, wróciło do: ${backColumn.title}` : 'Odrzucono');
                     refetchOverview();
                } catch {
                     toast.error('Nie udało się odrzucić zadania');

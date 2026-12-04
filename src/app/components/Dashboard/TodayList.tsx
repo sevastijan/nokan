@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { formatRelativeDate, getDueState } from '@/lib/format-date';
 import type { UserTask } from '@/app/store/endpoints/taskEndpoints';
 import { DashboardCard } from './DashboardCard';
+import { taskPath } from '@/lib/task-url';
 
 export interface TodayListProps {
      tasks: UserTask[];
@@ -55,7 +56,7 @@ export function TodayList({ tasks, openCount, onToggleComplete, onShowAll }: Tod
                                         >
                                              <Check className="size-3" strokeWidth={3} />
                                         </button>
-                                        <Link href={`/board/${task.board_id}?task=${task.id}`} className="flex min-w-0 flex-1 flex-col">
+                                        <Link href={taskPath(task.board_id, task.id)} className="flex min-w-0 flex-1 flex-col">
                                              <span className={cn('truncate text-body', task.completed ? 'text-fg-subtle line-through' : 'text-fg')}>{task.title || 'Bez tytułu'}</span>
                                              <span className="truncate text-caption text-fg-subtle">{task.board_title}</span>
                                         </Link>

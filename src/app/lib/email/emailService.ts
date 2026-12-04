@@ -13,6 +13,7 @@ import {
      htmlToPlainText,
 } from './templates';
 import type { EmailNotificationPayload } from '@/app/types/emailTypes';
+import { taskPath } from '@/lib/task-url';
 
 function getResend() {
      return new Resend(process.env.RESEND_API_KEY);
@@ -22,7 +23,7 @@ const EMAIL_FROM = process.env.EMAIL_FROM || 'noreply@example.com';
 const APP_URL = 'https://nokan.nkdlab.space';
 
 function getTaskUrl(boardId: string, taskId: string): string {
-     return `${APP_URL}/board/${boardId}?task=${taskId}`;
+     return `${APP_URL}${taskPath(boardId, taskId)}`;
 }
 
 function getEmailSubject(type: EmailNotificationPayload['type'], taskTitle: string): string {

@@ -11,6 +11,7 @@ import { useBoard } from '@/app/hooks/useBoard';
 import { callRpc } from '@/app/store/rpcBaseQuery';
 import { parseTaskKey } from '@/lib/task-key';
 import { taskPath } from '@/lib/task-url';
+import { canGoBackInApp } from '@/lib/nav-history';
 
 /** First path segment value of a dynamic route parameter. */
 function param(value: string | string[] | undefined): string {
@@ -63,6 +64,13 @@ export default function TaskPage() {
 
      const backToBoard = useCallback(() => router.push(`/board/${boardId}`), [router, boardId]);
 
+     // Closing returns to wherever the task was opened from (dashboard, board, a story);
+     // a task opened straight from a link has nothing to return to, so it goes to its board
+     const leave = useCallback(() => {
+          if (canGoBackInApp()) router.back();
+          else backToBoard();
+     }, [router, backToBoard]);
+
      const openTask = useCallback(
           (id: string) => {
                const key = columns.flatMap((c) => c.tasks).find((task) => task.id === id)?.key;
@@ -106,7 +114,7 @@ export default function TaskPage() {
                columnId={columns.find((c) => c.tasks.some((task) => task.id === taskId))?.id}
                columns={columns}
                statuses={statuses}
-               onClose={backToBoard}
+               onClose={leave}
                onOpenTask={openTask}
           />
      );

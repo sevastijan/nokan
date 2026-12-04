@@ -16,6 +16,7 @@ import { usePresence } from './hooks/chat/usePresence';
 import { useGlobalChatNotification } from './hooks/chat/useGlobalChatNotification';
 import { useGlobalNotification } from './hooks/useGlobalNotification';
 import { useAutoPushSubscription } from './hooks/useAutoPushSubscription';
+import { useTrackNavigation } from '@/lib/nav-history';
 
 interface ClientLayoutProps {
 	children: ReactNode;
@@ -28,6 +29,7 @@ const ClientLayout = ({ children }: ClientLayoutProps) => {
 	const isLoading = status === 'loading';
 	const isStandalone = usePWAStandalone();
 	useServiceWorker();
+	useTrackNavigation();
 	const { currentUser } = useCurrentUser();
 	usePresence(currentUser?.id ?? null);
 	useGlobalChatNotification(currentUser?.id ?? null);
