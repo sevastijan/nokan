@@ -7,7 +7,7 @@
 import { AGENT_AUTONOMY, AGENT_TRACKS, type TaskRejection, type TaskView } from '../repository';
 import { bool, dateTime, describe, num, oneOf, optional, str, taskRef, uuid } from '../schema';
 import { defineTool } from '../tool';
-import { columnRefFields, completedFilter, pickTaskInput, taskCard, taskFields, taskLine } from './fields';
+import { columnRefFields, completedFilter, pickTaskInput, splitRejectedQuery, taskCard, taskFields, taskLine } from './fields';
 import { commentAdded, taskCreated, taskMoved, taskUpdated } from '../notifications';
 
 /**
@@ -35,7 +35,7 @@ export const listTasks = defineTool({
           agent_track: optional(oneOf(AGENT_TRACKS)),
           agent_autonomy: optional(oneOf(AGENT_AUTONOMY)),
           completed: completedFilter,
-          query: optional(describe(str({ max: 200 }), 'Fragment tytułu albo klucz zadania, np. NG-12.')),
+          query: optional(describe(str({ max: 200 }), 'Fragment tytułu albo klucz zadania, np. NG-12. Wartość rejected:<czas ISO> działa jak rejected_since.')),
           rejected_since: optional(
                describe(dateTime(), 'Tylko zadania odrzucone przez człowieka od tego czasu (ISO 8601, np. 2026-12-04T10:00:00Z). Każdy wynik ma pole rejection: at, by, comment (powód i wycofany wynik).'),
           ),
@@ -49,8 +49,7 @@ export const listTasks = defineTool({
                agentTrack: args.agent_track,
                agentAutonomy: args.agent_autonomy,
                completed: args.completed,
-               query: args.query,
-               rejectedSince: args.rejected_since,
+               ...splitRejectedQuery(args.query, args.rejected_since),
                limit: args.limit ?? 50,
           });
           return { text: tasks.length ? `${tasks.length} zadań:\n${tasks.map(listLine).join('\n')}` : 'Brak zadań dla tych filtrów.', data: { items: tasks } };
