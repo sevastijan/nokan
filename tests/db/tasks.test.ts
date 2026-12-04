@@ -133,26 +133,68 @@ test('getTasksWithDates lists only dated tasks with assignee', async () => {
      assert.equal(range.assignee, undefined);
 });
 
-test('getUserTasks: assigned by others plus collaborations, soonest due first', async () => {
+test('getUserTasks: tasks the user collaborates on, soonest due first', async () => {
      const me = await createUser();
      const boss = await createUser();
      const b = await createBoard(boss, { title: 'Work', members: [me] });
-     await createTask(b.id, b.columnIds[0], { title: 'late', user_id: me.id, created_by: boss.id, due_date: new Date('2026-12-30') });
-     await createTask(b.id, b.columnIds[0], { title: 'soon', user_id: me.id, created_by: boss.id, due_date: new Date('2026-12-05') });
-     await createTask(b.id, b.columnIds[0], { title: 'nodate', user_id: me.id, created_by: boss.id });
-     await createTask(b.id, b.columnIds[0], { title: 'self', user_id: me.id, created_by: me.id });
+     const assign = async (taskId: string, userId = me.id) => getDb().task_collaborators.create({ data: { task_id: taskId, user_id: userId } });
+     await assign(await createTask(b.id, b.columnIds[0], { title: 'late', created_by: boss.id, due_date: new Date('2026-12-30') }));
+     await assign(await createTask(b.id, b.columnIds[0], { title: 'soon', created_by: boss.id, due_date: new Date('2026-12-05') }));
+     await assign(await createTask(b.id, b.columnIds[0], { title: 'nodate', created_by: boss.id }));
+     // Created by me and assigned to me in the task view: still mine
+     await assign(await createTask(b.id, b.columnIds[0], { title: 'self', user_id: me.id, created_by: me.id }));
+     // The legacy user_id column alone does not make a task mine
+     await createTask(b.id, b.columnIds[0], { title: 'legacy', user_id: me.id, created_by: boss.id });
      await createTask(b.id, b.columnIds[0], { title: 'nocreator', user_id: me.id });
-     const collab = await createTask(b.id, b.columnIds[0], { title: 'collab', user_id: boss.id, created_by: boss.id });
-     await getDb().task_collaborators.create({ data: { task_id: collab, user_id: me.id } });
+     await assign(await createTask(b.id, b.columnIds[0], { title: 'theirs', created_by: boss.id }), boss.id);
      const story = await createTask(b.id, b.columnIds[0], { title: 'story', type: 'story' });
-     await createTask(b.id, b.columnIds[0], { title: 'sub', user_id: me.id, created_by: boss.id, parent_id: story });
+     await assign(await createTask(b.id, b.columnIds[0], { title: 'sub', created_by: boss.id, parent_id: story }));
 
      const list = await call<any[]>('getUserTasks', me.id, me);
      assert.deepEqual(list.map((t) => t.title).slice(0, 2), ['soon', 'late']);
-     assert.deepEqual(list.map((t) => t.title).sort(), ['collab', 'late', 'nodate', 'soon']);
+     assert.deepEqual(list.map((t) => t.title).sort(), ['late', 'nodate', 'self', 'soon']);
      assert.equal(list[0].board_title, 'Work');
-     assert.deepEqual(list.find((t) => t.title === 'collab').collaborators.map((c: any) => c.id), [me.id]);
+     assert.deepEqual(list.find((t) => t.title === 'soon').collaborators.map((c: any) => c.id), [me.id]);
      await expectStatus(call('getUserTasks', boss.id, me), 403);
+});
+
+test('moving a task into a done column completes it, moving it out reopens it', async () => {
+     const owner = await createUser();
+     const b = await createBoard(owner, { columns: ['Todo', 'In Progress', 'Gotowe'] });
+     const [todo, progress, done] = b.columnIds;
+     const completed = async (id: string) => (await getDb().tasks.findUniqueOrThrow({ where: { id } })).completed;
+
+     // From the task view (updateTask)
+     const viaView = await createTask(b.id, todo, { title: 'via view' });
+     await call('updateTask', { taskId: viaView, data: { column_id: progress } }, owner);
+     assert.equal(await completed(viaView), false);
+     await call('updateTask', { taskId: viaView, data: { column_id: done, completed: false } }, owner);
+     assert.equal(await completed(viaView), true);
+     await call('updateTask', { taskId: viaView, data: { column_id: todo, completed: true } }, owner);
+     assert.equal(await completed(viaView), false);
+
+     // An explicit toggle in the same save wins over the column
+     await call('updateTask', { taskId: viaView, data: { column_id: progress, completed: true } }, owner);
+     assert.equal(await completed(viaView), true);
+
+     // From drag and drop (reorderTasks)
+     const viaDrag = await createTask(b.id, todo, { title: 'via drag' });
+     await call('reorderTasks', { boardId: b.id, tasks: [{ id: viaDrag, sort_order: 0, column_id: done }] }, owner);
+     assert.equal(await completed(viaDrag), true);
+     await call('reorderTasks', { boardId: b.id, tasks: [{ id: viaDrag, sort_order: 0 }] }, owner);
+     assert.equal(await completed(viaDrag), true);
+     await call('reorderTasks', { boardId: b.id, tasks: [{ id: viaDrag, sort_order: 0, column_id: progress }] }, owner);
+     assert.equal(await completed(viaDrag), false);
+
+     // A story with open subtasks is not completed by a move
+     const story = await createTask(b.id, todo, { title: 'story', type: 'story' });
+     const sub = await createTask(b.id, todo, { title: 'sub', parent_id: story });
+     await call('reorderTasks', { boardId: b.id, tasks: [{ id: story, sort_order: 0, column_id: done }] }, owner);
+     assert.equal(await completed(story), false);
+     await getDb().tasks.update({ where: { id: sub }, data: { completed: true } });
+     await call('updateTask', { taskId: story, data: { column_id: todo } }, owner);
+     await call('updateTask', { taskId: story, data: { column_id: done } }, owner);
+     assert.equal(await completed(story), true);
 });
 
 test('updateTask writes known fields, maps order, records a snapshot of changed fields', async () => {
@@ -169,7 +211,8 @@ test('updateTask writes known fields, maps order, records a snapshot of changed 
      const snaps = await getDb().task_snapshots.findMany({ where: { task_id: id } });
      assert.equal(snaps.length, 1);
      assert.equal(snaps[0].changed_by, owner.id);
-     assert.deepEqual([...snaps[0].changed_fields].sort(), ['column_id', 'due_date', 'title'].sort());
+     // Landing in the Done column also completes the task
+     assert.deepEqual([...snaps[0].changed_fields].sort(), ['column_id', 'completed', 'due_date', 'title'].sort());
      assert.equal((snaps[0].snapshot as any).title, 'Old');
 });
 
