@@ -24,6 +24,9 @@ const TRACK_OPTIONS: { value: AgentTrack; label: string }[] = [
      { value: 'sales', label: 'Sprzedaż' },
 ];
 
+/** Text areas grow with their content up to a limit instead of scrolling inside a few lines. */
+const GROWING_TEXTAREA = 'field-sizing-content max-h-64 min-h-[4.5rem] resize-none';
+
 /** Sentinel for "no autonomy chosen" in the segmented control. */
 const NONE = 'none';
 
@@ -97,6 +100,7 @@ const AgentBriefSection = ({ brief, onChange }: AgentBriefSectionProps) => {
                               min={0.5}
                               max={999}
                               step={0.5}
+                              className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                               placeholder="np. 2"
                               value={brief.estimate_hours ?? ''}
                               onChange={handleEstimate}
@@ -105,11 +109,11 @@ const AgentBriefSection = ({ brief, onChange }: AgentBriefSectionProps) => {
                </div>
 
                <Field label="Cel i metryka" htmlFor={`${id}-goal`}>
-                    <Textarea id={`${id}-goal`} rows={2} placeholder="np. konwersja landingu z 1,2% do 2%" {...text('agent_goal')} />
+                    <Textarea id={`${id}-goal`} rows={3} className={GROWING_TEXTAREA} placeholder="np. konwersja landingu z 1,2% do 2%" {...text('agent_goal')} />
                </Field>
 
                <Field label="Kontekst" htmlFor={`${id}-context`} help="Repozytoria, pliki, linki i dane potrzebne agentowi.">
-                    <Textarea id={`${id}-context`} rows={3} {...text('agent_context')} />
+                    <Textarea id={`${id}-context`} rows={5} className={GROWING_TEXTAREA} {...text('agent_context')} />
                </Field>
 
                <Field label="Wynik" htmlFor={`${id}-output`}>

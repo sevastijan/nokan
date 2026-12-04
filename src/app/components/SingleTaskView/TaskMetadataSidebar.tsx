@@ -8,7 +8,6 @@ import { cn } from '@/lib/utils';
 import { getDueState } from '@/lib/format-date';
 import { DOT_COLORS, getColumnDotColor } from '@/lib/column-dot';
 import { Column, TaskType, Priority } from '@/app/types/globalTypes';
-import { formatDate } from '@/app/utils/helpers';
 import { getPriorities } from '@/app/lib/api';
 
 interface TaskMetadataSidebarProps {
@@ -63,7 +62,7 @@ interface TaskMetadataSidebarProps {
 
 /** Ghost trigger shared by all property values: aligned with the text, hover background only. */
 const PROP_TRIGGER =
-     '-mx-2 inline-flex h-7 max-w-full min-w-0 items-center gap-2 rounded-md px-2 text-body text-fg transition-colors hover:bg-bg-hover focus-visible:outline-2 focus-visible:outline-accent';
+     '-mx-2 inline-flex h-7 max-w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-body whitespace-nowrap text-fg transition-colors [&_svg]:shrink-0 hover:bg-bg-hover focus-visible:outline-2 focus-visible:outline-accent';
 
 /** Floating list of a property picker. */
 const MENU_PANEL = 'absolute left-0 z-50 mt-1 min-w-52 overflow-hidden rounded-lg bg-bg-raised py-1 shadow-overlay';
@@ -147,7 +146,7 @@ const AssigneesPicker = ({ assignees, availableUsers, canEdit, onAssigneesChange
      const first = assignees[0] ? getDisplayData(assignees[0]) : null;
 
      return (
-          <div className="relative" ref={ref}>
+          <div className="relative min-w-0 flex-1" ref={ref}>
                <button type="button" disabled={!canEdit} onClick={() => setOpen((p) => !p)} className={cn(PROP_TRIGGER, !first && 'text-fg-subtle')}>
                     {first ? (
                          <>
@@ -162,7 +161,7 @@ const AssigneesPicker = ({ assignees, availableUsers, canEdit, onAssigneesChange
                     ) : (
                          <>
                               <AvatarEmpty size="sm" />
-                              <span>{noAssignedLabel}</span>
+                              <span className="truncate">{noAssignedLabel}</span>
                          </>
                     )}
                </button>
@@ -279,7 +278,7 @@ const DateField = ({ value, onChange, min, highlightDue = false }: { value: stri
      const isSelected = (day: number) => selected && day === selected.getDate() && viewMonth === selected.getMonth() && viewYear === selected.getFullYear();
 
      return (
-          <div className="relative" ref={ref}>
+          <div className="relative min-w-0 flex-1" ref={ref}>
                <div className="group relative flex items-center">
                     {value ? (
                          <>
@@ -419,7 +418,7 @@ const StatusPicker = ({ columns, value, onChange, completed, onCompletionToggle 
      const nextColumn = currentIndex >= 0 && currentIndex < columns.length - 1 ? columns[currentIndex + 1] : null;
 
      return (
-          <div className="relative flex items-center gap-1" ref={ref}>
+          <div className="relative flex min-w-0 flex-1 items-center gap-1" ref={ref}>
                <button type="button" onClick={() => setOpen((p) => !p)} className={PROP_TRIGGER}>
                     {current && <Dot color={getStatusDot(current, currentIndex)} />}
                     <span className="truncate">{current?.title || 'Brak'}</span>
@@ -494,7 +493,7 @@ const PriorityPicker = ({ selectedPriority, onChange }: { selectedPriority: stri
      const sorted = [...priorities].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
 
      return (
-          <div className="relative" ref={ref}>
+          <div className="relative min-w-0 flex-1" ref={ref}>
                <button type="button" onClick={() => setOpen((p) => !p)} className={cn(PROP_TRIGGER, !current && 'text-fg-subtle')}>
                     {current ? (
                          <>
@@ -531,6 +530,19 @@ const RECURRENCE_UNITS: Record<'daily' | 'weekly' | 'monthly' | 'yearly', [strin
 };
 
 /**
+ * Short date and time that fits the value column on one line, e.g. "3 gru 2026, 18:32".
+ *
+ * @param iso - ISO timestamp.
+ * @param locale - Interface language.
+ * @returns Formatted date, or an empty string for an invalid timestamp.
+ */
+function formatCreatedAt(iso: string, locale: string): string {
+     const date = new Date(iso);
+     if (Number.isNaN(date.getTime())) return '';
+     return date.toLocaleString(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/**
  * One property row: label (dt) and value (dd).
  *
  * @param props.label - Property name.
@@ -538,7 +550,7 @@ const RECURRENCE_UNITS: Record<'daily' | 'weekly' | 'monthly' | 'yearly', [strin
  */
 const PropRow = ({ label, children }: { label: string; children: ReactNode }) => (
      <>
-          <dt className="flex h-8 items-center text-small text-fg-muted">{label}</dt>
+          <dt className="flex h-8 items-center text-small whitespace-nowrap text-fg-muted">{label}</dt>
           <dd className="flex min-h-8 min-w-0 items-center">{children}</dd>
      </>
 );
@@ -569,7 +581,7 @@ const TaskMetadataSidebar = ({
      onCompletionToggle,
      children,
 }: TaskMetadataSidebarProps) => {
-     const { t } = useTranslation();
+     const { t, i18n } = useTranslation();
      const currentColumnTitle = columns.find((c) => c.id === localColumnId)?.title || 'Brak';
      const isSubtask = Boolean(task.parent_id);
      const assignees = selectedAssignees || [];
@@ -577,13 +589,13 @@ const TaskMetadataSidebar = ({
      const recurrence = task.is_recurring && task.recurrence_interval && task.recurrence_type ? RECURRENCE_UNITS[task.recurrence_type] : null;
 
      return (
-          <aside className="w-full shrink-0 text-fg md:w-72 md:border-l md:border-border-subtle">
+          <aside className="w-full shrink-0 text-fg md:w-[344px] md:border-l md:border-border-subtle">
                <div className="flex flex-col gap-6 py-2 md:p-5">
                     <section aria-labelledby="task-props-heading">
                          <h3 id="task-props-heading" className="mb-2 text-caption font-medium tracking-wide text-fg-subtle uppercase">
                               Właściwości
                          </h3>
-                         <dl className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-0.5">
+                         <dl className="grid grid-cols-[112px_minmax(0,1fr)] gap-x-3 gap-y-0.5">
                               <PropRow label="Status">
                                    {onColumnChange ? (
                                         <StatusPicker columns={columns} value={localColumnId || ''} onChange={onColumnChange} completed={completed} onCompletionToggle={onCompletionToggle} />
@@ -646,7 +658,7 @@ const TaskMetadataSidebar = ({
 
                               {task.created_at && (
                                    <PropRow label="Utworzono">
-                                        <span className="text-body text-fg-muted tabular-nums">{formatDate(task.created_at)}</span>
+                                        <span className="truncate text-body text-fg-muted tabular-nums">{formatCreatedAt(task.created_at, i18n.language)}</span>
                                    </PropRow>
                               )}
                          </dl>
