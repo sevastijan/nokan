@@ -53,6 +53,10 @@ Potem w Claude Code `/mcp` → nokan → Authenticate.
 - Sesje agentów pobierają listę narzędzi przy starcie. Dlatego to samo działa przez narzędzia sprzed tej zmiany: `list_tasks` z `query: "doc-mentions"` i `add_comment` z `task_id: "doc-comment:<id>"`.
 - Link do wątku: `/board/<tablica>/docs/<strona>?comment=<id>` (panel komentarzy przewija do komentarza).
 
+### Udostępnianie strony linkiem
+
+Przycisk „Udostępnij” na stronie dokumentacji włącza link publiczny `/share/docs/<token>` (token: 32 losowe bajty, base64url). Strona otwiera się bez logowania, tylko do odczytu, bez komentarzy, z `noindex`. Wyłączenie lub „Nowy link” unieważnia poprzedni link. Domyślnie żadna strona nie jest publiczna (`wiki_pages.share_token` = NULL, migracja `0009_wiki_share`).
+
 ## Karta zadania dla agenta
 
 Nowe kolumny w `tasks`:

@@ -877,6 +877,7 @@ model wiki_pages {
   created_at      DateTime?       @default(now()) @db.Timestamptz(6)
   updated_at      DateTime?       @default(now()) @db.Timestamptz(6)
   board_id        String?         @db.Uuid
+  share_token     String?         @unique @db.VarChar(64)
   boards          boards?         @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   created_by_user users?          @relation("wiki_pages_created_byTousers", fields: [created_by], references: [id], onUpdate: NoAction)
   parent          wiki_pages?     @relation("wiki_pagesTowiki_pages", fields: [parent_id], references: [id], onDelete: Cascade, onUpdate: NoAction)

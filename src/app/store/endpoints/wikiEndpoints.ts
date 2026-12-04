@@ -81,4 +81,9 @@ export const wikiEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, stri
     query: ({ id, resolved }) => rpc('resolveWikiThread', { id, resolved }),
     invalidatesTags: (_r, _e, { page_id }) => [{ type: 'WikiPage', id: 'COMMENTS_' + page_id }],
   }),
+
+  setWikiPageSharing: builder.mutation<{ share_token: string | null }, { id: string; enabled: boolean; regenerate?: boolean }>({
+    query: (args) => rpc('setWikiPageSharing', args),
+    invalidatesTags: (_r, _e, { id }) => [{ type: 'WikiPage', id }],
+  }),
 });

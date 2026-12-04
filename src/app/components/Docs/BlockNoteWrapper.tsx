@@ -28,7 +28,9 @@ const LANGUAGES = [
 
 interface BlockNoteWrapperProps {
   initialContent?: unknown;
-  onChange: (content: unknown) => void;
+  onChange?: (content: unknown) => void;
+  /** Read-only view (public share link): no editing, no slash menu. */
+  readOnly?: boolean;
   onSaveImmediate?: (content: unknown) => Promise<void>;
   /** Saves pending changes before a link leaves the page. */
   onBeforeNavigate?: () => Promise<void>;
@@ -42,7 +44,7 @@ interface CodeBlockInfo {
   top: number;
 }
 
-const BlockNoteWrapper = ({ initialContent, onChange, onSaveImmediate, onBeforeNavigate, onCreateSubpage, docsBasePath = '/docs' }: BlockNoteWrapperProps) => {
+const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onSaveImmediate, onBeforeNavigate, onCreateSubpage, docsBasePath = '/docs' }: BlockNoteWrapperProps) => {
   const parsedContent = useMemo(() => {
     if (!initialContent) return undefined;
     try { return JSON.parse(JSON.stringify(initialContent)); } catch { return undefined; }
@@ -118,7 +120,7 @@ const BlockNoteWrapper = ({ initialContent, onChange, onSaveImmediate, onBeforeN
 
   // Content change handler
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || !onChange) return;
     const unsubscribe = editor.onChange(() => onChange(editor.document));
     return () => {
       if (typeof unsubscribe === 'function') unsubscribe();
@@ -203,11 +205,13 @@ const BlockNoteWrapper = ({ initialContent, onChange, onSaveImmediate, onBeforeN
 
   return (
     <div className="docs-editor">
-      <BlockNoteView editor={editor} theme="dark" slashMenu={false}>
-        <SuggestionMenuController
-          triggerCharacter="/"
-          getItems={async (query) => filterSuggestionItems(getSlashMenuItems(editor) as any, query)}
-        />
+      <BlockNoteView editor={editor} theme="dark" slashMenu={false} editable={!readOnly}>
+        {!readOnly && (
+          <SuggestionMenuController
+            triggerCharacter="/"
+            getItems={async (query) => filterSuggestionItems(getSlashMenuItems(editor) as any, query)}
+          />
+        )}
       </BlockNoteView>
 
       <style>{`

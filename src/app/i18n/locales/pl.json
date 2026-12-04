@@ -911,6 +911,15 @@
           "saveError": "Nie zapisano, ponawiam…",
           "pickPageTitle": "Wybierz stronę",
           "pickPageText": "Otwórz stronę z drzewa po lewej albo utwórz nową.",
+          "share": {
+               "button": "Udostępnij",
+               "toggle": "Link publiczny",
+               "hint": "Każdy, kto ma link, może czytać tę stronę bez logowania. Bez komentarzy i edycji.",
+               "copy": "Kopiuj",
+               "copied": "Skopiowano",
+               "regenerate": "Nowy link (stary przestanie działać)",
+               "error": "Nie udało się zmienić udostępniania."
+          },
           "comments": {
                "title": "Komentarze",
                "placeholder": "Skomentuj stronę (zaznacz fragment tekstu, żeby go zacytować). @Midas oznacza agenta AI.",

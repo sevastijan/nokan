@@ -11,6 +11,7 @@ import dynamic from 'next/dynamic';
 import { useDocAutosave } from '@/app/hooks/useDocAutosave';
 import SaveStatus from './SaveStatus';
 import PageComments from './PageComments';
+import ShareMenu from './ShareMenu';
 
 const EMOJI_OPTIONS = [
   '📄', '📝', '📋', '📌', '📎', '📂', '📁', '🗂️',
@@ -162,6 +163,7 @@ const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
             className="flex-1 text-xl sm:text-2xl font-bold text-fg bg-transparent border-none outline-none placeholder:text-fg-subtle font-[inherit]"
             placeholder={t('docs.untitled')}
           />
+          <ShareMenu key={page.id} pageId={page.id} shareToken={page.share_token} />
         </div>
 
         {/* Breadcrumbs + save state */}

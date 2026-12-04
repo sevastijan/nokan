@@ -907,6 +907,15 @@
           "saveError": "Not saved, retrying…",
           "pickPageTitle": "Pick a page",
           "pickPageText": "Open a page from the tree on the left or create a new one.",
+          "share": {
+               "button": "Share",
+               "toggle": "Public link",
+               "hint": "Anyone with the link can read this page without signing in. No comments or editing.",
+               "copy": "Copy",
+               "copied": "Copied",
+               "regenerate": "New link (the old one stops working)",
+               "error": "Could not change sharing."
+          },
           "comments": {
                "title": "Comments",
                "placeholder": "Comment on this page (select text to quote it). @Midas tags the AI agent.",
