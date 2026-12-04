@@ -196,6 +196,28 @@ function parseDueDate(value: string | null): Date | null {
      return date;
 }
 
+/** Documentation page as returned to tools (content left out). */
+export interface DocPageSummary {
+     id: string;
+     title: string;
+     board_id: string;
+     parent_id: string | null;
+     updated_at: string | null;
+}
+
+/** Columns read for a documentation page summary. */
+const DOC_PAGE_SELECT = { id: true, title: true, board_id: true, parent_id: true, updated_at: true } as const;
+
+/**
+ * Maps a page row to its summary.
+ *
+ * @param row - Selected page row
+ * @returns Summary
+ */
+function toDocSummary(row: { id: string; title: string; board_id: string | null; parent_id: string | null; updated_at: Date | null }): DocPageSummary {
+     return { id: row.id, title: row.title, board_id: row.board_id ?? '', parent_id: row.parent_id, updated_at: row.updated_at ? row.updated_at.toISOString() : null };
+}
+
 /**
  * Data access bound to one user.
  */
@@ -518,6 +540,89 @@ export class NokanRepository {
      async addComment(taskRef: string, content: string): Promise<{ id: string }> {
           const task = await this.requireTaskRow(taskRef);
           return this.db.task_comments.create({ data: { task_id: task.id, user_id: this.userId, content, source: 'mcp' }, select: { id: true } });
+     }
+
+     /**
+      * Documentation pages of a board, in tree order (no content).
+      *
+      * @param boardId - Board id
+      * @returns Pages with their parent ids
+      * @throws McpToolError when the board is not accessible
+      */
+     async listDocPages(boardId: string): Promise<DocPageSummary[]> {
+          await this.requireBoard(boardId);
+          const rows = await this.db.wiki_pages.findMany({
+               where: { board_id: boardId },
+               select: DOC_PAGE_SELECT,
+               orderBy: [{ sort_order: 'asc' }, { created_at: 'asc' }],
+          });
+          return rows.map(toDocSummary);
+     }
+
+     /**
+      * Creates a documentation page at the end of its siblings.
+      *
+      * @param boardId - Board the page belongs to
+      * @param input - Title, BlockNote content and optional parent page
+      * @returns The new page
+      * @throws McpToolError when the board or the parent is not accessible
+      */
+     async createDocPage(boardId: string, input: { title: string; content: object; parentId?: string }): Promise<DocPageSummary> {
+          await this.requireBoard(boardId);
+          if (input.parentId) {
+               const parent = await this.requireDocPage(input.parentId);
+               if (parent.board_id !== boardId) throw new McpToolError('Strona nadrzędna należy do innej tablicy.');
+          }
+          const last = await this.db.wiki_pages.findFirst({
+               where: input.parentId ? { parent_id: input.parentId } : { parent_id: null, board_id: boardId },
+               orderBy: { sort_order: 'desc' },
+               select: { sort_order: true },
+          });
+          const row = await this.db.wiki_pages.create({
+               data: {
+                    title: input.title,
+                    content: input.content,
+                    board_id: boardId,
+                    parent_id: input.parentId ?? null,
+                    created_by: this.userId,
+                    updated_by: this.userId,
+                    sort_order: (last?.sort_order ?? -1) + 1,
+               },
+               select: DOC_PAGE_SELECT,
+          });
+          return toDocSummary(row);
+     }
+
+     /**
+      * Replaces the title and/or content of a documentation page.
+      *
+      * @param pageId - Page id
+      * @param input - New title and/or BlockNote content
+      * @returns The updated page
+      * @throws McpToolError when the page is missing or not accessible
+      */
+     async updateDocPage(pageId: string, input: { title?: string; content?: object }): Promise<DocPageSummary> {
+          await this.requireDocPage(pageId);
+          const data: { title?: string; content?: object; updated_by: string; updated_at: Date } = { updated_by: this.userId, updated_at: new Date() };
+          if (input.title !== undefined) data.title = input.title;
+          if (input.content !== undefined) data.content = input.content;
+          const row = await this.db.wiki_pages.update({ where: { id: pageId }, data, select: DOC_PAGE_SELECT });
+          return toDocSummary(row);
+     }
+
+     /**
+      * Loads a board documentation page and checks its board is accessible.
+      * Workspace pages (no board) are out of reach for MCP.
+      *
+      * @param pageId - Page id
+      * @returns Page id and board id
+      * @throws McpToolError when missing or not accessible
+      */
+     private async requireDocPage(pageId: string): Promise<{ id: string; board_id: string }> {
+          const page = await this.db.wiki_pages.findUnique({ where: { id: pageId }, select: { id: true, board_id: true } });
+          const boards = await this.accessibleBoards();
+          if (!page || !page.board_id || !boards.has(page.board_id)) throw new McpToolError('Nie znaleziono strony dokumentacji albo nie masz do niej dostępu.');
+          return { id: page.id, board_id: page.board_id };
      }
 
      /**
