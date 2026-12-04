@@ -14,12 +14,15 @@
 import type { Db } from '@/server/db/client';
 import type { WikiComment } from '@/app/types/wikiTypes';
 import { mentionsAgent } from '@/lib/agent-mention';
+import { findBlock, type BlockInfo } from '@/lib/blocknote-text';
 import { badRequest, notFound } from '@/server/rpc/errors';
 
 /** Longest comment accepted. */
 export const MAX_COMMENT = 10_000;
 /** Longest quoted passage kept with a thread. */
 export const MAX_QUOTE = 500;
+/** BlockNote block ids are short random strings. */
+const BLOCK_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** Who wrote a comment. */
 export type CommentSource = 'user' | 'mcp';
@@ -30,6 +33,7 @@ const COMMENT_SELECT = {
      parent_id: true,
      content: true,
      quote: true,
+     block_id: true,
      source: true,
      mentions_agent: true,
      agent_handled_at: true,
@@ -44,6 +48,7 @@ type CommentRow = {
      parent_id: string | null;
      content: string;
      quote: string | null;
+     block_id: string | null;
      source: string;
      mentions_agent: boolean;
      agent_handled_at: Date | null;
@@ -66,6 +71,7 @@ function toComment(row: CommentRow): WikiComment {
           parent_id: row.parent_id,
           content: row.content,
           quote: row.quote,
+          block_id: row.block_id,
           source: row.source,
           mentions_agent: row.mentions_agent,
           agent_handled_at: row.agent_handled_at?.toISOString() ?? null,
@@ -103,6 +109,7 @@ export async function getComment(db: Db, id: string): Promise<WikiComment & { bo
 
 /**
  * Adds a comment or a reply. A reply to a reply goes to the root's thread.
+ * A new thread may be pinned to a block of the page (`blockId`) and quote it.
  * An agent comment (source "mcp") marks the thread's waiting mentions handled.
  *
  * @param db - Prisma client
@@ -112,7 +119,7 @@ export async function getComment(db: Db, id: string): Promise<WikiComment & { bo
  */
 export async function addPageComment(
      db: Db,
-     input: { pageId: string; parentId?: string | null; userId: string; content: string; quote?: string | null; source?: CommentSource }
+     input: { pageId: string; parentId?: string | null; userId: string; content: string; quote?: string | null; blockId?: string | null; source?: CommentSource }
 ): Promise<WikiComment> {
      const content = input.content.trim();
      if (!content) throw badRequest('Comment is empty');
@@ -126,10 +133,12 @@ export async function addPageComment(
           rootId = parent.parent_id ?? parent.id;
      }
      const quote = !rootId && input.quote?.trim() ? input.quote.trim().slice(0, MAX_QUOTE) : null;
+     if (input.blockId && !BLOCK_ID_RE.test(input.blockId)) throw badRequest('Invalid block id');
+     const blockId = !rootId && input.blockId ? input.blockId : null;
 
      const row = await db.$transaction(async (tx) => {
           const created = await tx.wiki_comments.create({
-               data: { page_id: input.pageId, parent_id: rootId, user_id: input.userId, content, quote, source, mentions_agent: source === 'user' && mentionsAgent(content) },
+               data: { page_id: input.pageId, parent_id: rootId, user_id: input.userId, content, quote, block_id: blockId, source, mentions_agent: source === 'user' && mentionsAgent(content) },
                select: COMMENT_SELECT,
           });
           if (source === 'mcp' && rootId) {
@@ -171,6 +180,8 @@ export interface PendingAgentMention {
      thread: WikiComment[];
      page: { id: string; title: string; board_id: string };
      board: { id: string; title: string };
+     /** Place on the page the thread is pinned to; `exists: false` when the block was deleted. */
+     anchor: (BlockInfo & { exists: true }) | { id: string; exists: false } | null;
 }
 
 /**
@@ -185,7 +196,7 @@ export async function listPendingAgentMentions(db: Db, boardIds: string[], limit
      if (!boardIds.length) return [];
      const rows = await db.wiki_comments.findMany({
           where: { mentions_agent: true, agent_handled_at: null, page: { board_id: { in: boardIds } } },
-          select: { ...COMMENT_SELECT, page: { select: { id: true, title: true, board_id: true, boards: { select: { id: true, title: true } } } } },
+          select: { ...COMMENT_SELECT, page: { select: { id: true, title: true, board_id: true, content: true, boards: { select: { id: true, title: true } } } } },
           orderBy: { created_at: 'asc' },
           take: limit,
      });
@@ -203,10 +214,16 @@ export async function listPendingAgentMentions(db: Db, boardIds: string[], limit
           threads.set(root, [...(threads.get(root) ?? []), toComment(r)]);
      }
 
-     return rows.map((r) => ({
-          comment: toComment(r),
-          thread: threads.get(r.parent_id ?? r.id) ?? [],
-          page: { id: r.page.id, title: r.page.title, board_id: r.page.board_id ?? '' },
-          board: { id: r.page.boards?.id ?? '', title: r.page.boards?.title ?? '' },
-     }));
+     return rows.map((r) => {
+          const thread = threads.get(r.parent_id ?? r.id) ?? [];
+          const blockId = thread[0]?.block_id ?? null;
+          const block = blockId ? findBlock(r.page.content, blockId) : null;
+          return {
+               comment: toComment(r),
+               thread,
+               page: { id: r.page.id, title: r.page.title, board_id: r.page.board_id ?? '' },
+               board: { id: r.page.boards?.id ?? '', title: r.page.boards?.title ?? '' },
+               anchor: blockId ? (block ? { ...block, exists: true as const } : { id: blockId, exists: false as const }) : null,
+          };
+     });
 }

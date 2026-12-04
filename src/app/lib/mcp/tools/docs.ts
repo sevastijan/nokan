@@ -12,6 +12,7 @@ import type { DocPageSummary } from '../repository';
 import type { WikiComment } from '@/app/types/wikiTypes';
 import type { PendingAgentMention } from '@/server/services/wikiComments';
 import { AGENT_HANDLE } from '@/lib/agent-mention';
+import { findBlock } from '@/lib/blocknote-text';
 import { DOC_COMMENT_PREFIX, describe, num, optional, str, uuid } from '../schema';
 import { defineTool, type McpContext } from '../tool';
 
@@ -67,6 +68,7 @@ export function mentionsResult(mentions: PendingAgentMention[]): { text: string;
           author: m.comment.author.name,
           content: m.comment.content,
           quote: m.thread[0]?.quote ?? null,
+          anchor: m.anchor,
           created_at: m.comment.created_at,
           board: m.board,
           page: { id: m.page.id, title: m.page.title, url: docPageUrl(m.page) },
@@ -76,8 +78,9 @@ export function mentionsResult(mentions: PendingAgentMention[]): { text: string;
      if (!items.length) return { text: `Brak nieobsłużonych wzmianek ${AGENT_HANDLE} w dokumentacji.`, data: { items } };
      const blocks = mentions.map((m, i) => {
           const quote = m.thread[0]?.quote ? `\n  Cytat ze strony: „${m.thread[0].quote}”` : '';
+          const anchor = !m.anchor ? '\n  Dotyczy: całej strony' : m.anchor.exists ? `\n  Dotyczy elementu (${m.anchor.type}, blok ${m.anchor.id}): „${m.anchor.text}”` : `\n  Dotyczy elementu, który usunięto ze strony (blok ${m.anchor.id})`;
           return [
-               `${i + 1}. ${m.board.title} / ${m.page.title}: ${items[i].url}${quote}`,
+               `${i + 1}. ${m.board.title} / ${m.page.title}: ${items[i].url}${anchor}${quote}`,
                ...m.thread.map((c) => `  ${commentLine(c)}${c.id === m.comment.id ? '  <- wzmianka' : ''}`),
                `  Odpowiedz: add_comment z task_id "${items[i].reply_task_id}" (albo reply_doc_comment).`,
           ].join('\n');
@@ -160,12 +163,17 @@ export const listDocComments = defineTool({
      kind: 'read',
      input: { page_id: uuid() },
      run: async ({ page_id }, ctx) => {
-          const { page, comments } = await ctx.repo.listDocComments(page_id);
+          const { page, comments, content } = await ctx.repo.listDocComments(page_id);
+          const place = (blockId: string | null) => {
+               if (!blockId) return ', cała strona';
+               const block = findBlock(content, blockId, 120);
+               return block ? `, element (${block.type}): „${block.text}”` : `, element usunięty (blok ${blockId})`;
+          };
           const roots = comments.filter((c) => !c.parent_id);
           const text = roots.length
                ? roots
                       .map((r) => {
-                           const head = `Wątek ${r.id}${r.resolved_at ? ' (rozwiązany)' : ''}${r.quote ? `, cytat: „${r.quote}”` : ''}`;
+                           const head = `Wątek ${r.id}${r.resolved_at ? ' (rozwiązany)' : ''}${place(r.block_id)}${r.quote ? `, cytat: „${r.quote}”` : ''}`;
                            return [head, ...comments.filter((c) => c.id === r.id || c.parent_id === r.id).map((c) => `  ${commentLine(c)}`)].join('\n');
                       })
                       .join('\n')

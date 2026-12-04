@@ -616,16 +616,16 @@ export class NokanRepository {
       * Comments of a board documentation page, oldest first.
       *
       * @param pageId - Page id
-      * @returns The page and its comments
+      * @returns The page, its comments and its content (to resolve pinned blocks)
       * @throws McpToolError when the page is missing or not accessible
       */
-     async listDocComments(pageId: string): Promise<{ page: DocPageSummary; comments: WikiComment[] }> {
+     async listDocComments(pageId: string): Promise<{ page: DocPageSummary; comments: WikiComment[]; content: unknown }> {
           await this.requireDocPage(pageId);
           const [page, comments] = await Promise.all([
-               this.db.wiki_pages.findUniqueOrThrow({ where: { id: pageId }, select: DOC_PAGE_SELECT }),
+               this.db.wiki_pages.findUniqueOrThrow({ where: { id: pageId }, select: { ...DOC_PAGE_SELECT, content: true } }),
                listPageComments(this.db, pageId),
           ]);
-          return { page: toDocSummary(page), comments };
+          return { page: toDocSummary(page), comments, content: page.content };
      }
 
      /**

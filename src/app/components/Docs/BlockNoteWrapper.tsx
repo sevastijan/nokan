@@ -5,6 +5,7 @@ import { useCreateBlockNote, SuggestionMenuController, getDefaultReactSlashMenuI
 import { BlockNoteView } from '@blocknote/mantine';
 import { BlockNoteEditor, filterSuggestionItems } from '@blocknote/core';
 import '@blocknote/core/fonts/inter.css';
+import { CommentControls, type CommentAnchor } from './CommentControls';
 import '@blocknote/mantine/style.css';
 
 import { createHighlightPlugin } from 'prosemirror-highlight';
@@ -31,6 +32,9 @@ interface BlockNoteWrapperProps {
   onChange?: (content: unknown) => void;
   /** Read-only view (public share link): no editing, no slash menu. */
   readOnly?: boolean;
+  /** Enables "Komentuj" in the selection toolbar and block menu. */
+  onCommentRequest?: (anchor: CommentAnchor) => void;
+  commentLabel?: string;
   onSaveImmediate?: (content: unknown) => Promise<void>;
   /** Saves pending changes before a link leaves the page. */
   onBeforeNavigate?: () => Promise<void>;
@@ -44,7 +48,7 @@ interface CodeBlockInfo {
   top: number;
 }
 
-const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onSaveImmediate, onBeforeNavigate, onCreateSubpage, docsBasePath = '/docs' }: BlockNoteWrapperProps) => {
+const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommentRequest, commentLabel = 'Komentuj', onSaveImmediate, onBeforeNavigate, onCreateSubpage, docsBasePath = '/docs' }: BlockNoteWrapperProps) => {
   const parsedContent = useMemo(() => {
     if (!initialContent) return undefined;
     try { return JSON.parse(JSON.stringify(initialContent)); } catch { return undefined; }
@@ -205,7 +209,8 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onSaveIm
 
   return (
     <div className="docs-editor">
-      <BlockNoteView editor={editor} theme="dark" slashMenu={false} editable={!readOnly}>
+      <BlockNoteView editor={editor} theme="dark" slashMenu={false} editable={!readOnly} formattingToolbar={!onCommentRequest} sideMenu={!onCommentRequest}>
+        {onCommentRequest && <CommentControls onCommentRequest={onCommentRequest} label={commentLabel} />}
         {!readOnly && (
           <SuggestionMenuController
             triggerCharacter="/"

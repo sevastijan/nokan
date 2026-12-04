@@ -67,7 +67,7 @@ export const wikiEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, stri
     providesTags: (_r, _e, pageId) => [{ type: 'WikiPage' as const, id: 'COMMENTS_' + pageId }],
   }),
 
-  createWikiComment: builder.mutation<WikiComment, { page_id: string; parent_id?: string | null; content: string; quote?: string | null }>({
+  createWikiComment: builder.mutation<WikiComment, { page_id: string; parent_id?: string | null; content: string; quote?: string | null; block_id?: string | null }>({
     query: (args) => rpc('createWikiComment', args),
     invalidatesTags: (_r, _e, { page_id }) => [{ type: 'WikiPage', id: 'COMMENTS_' + page_id }],
   }),
