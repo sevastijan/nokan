@@ -7,13 +7,15 @@ import Avatar from '../components/Avatar/Avatar';
 import Loader from '@/app/components/Loader';
 import { useGetUserRoleQuery, useGetMyBoardsQuery, useGetNotificationPreferencesQuery, useUpdateNotificationPreferencesMutation, useUpdateUserMutation } from '@/app/store/apiSlice';
 import Link from 'next/link';
-import { ChevronRight, Bell, Mail, Pencil, Camera, Check, X, LayoutDashboard, ClipboardList, Users, Layers, Settings2, Smartphone, MessageCircle, BellRing } from 'lucide-react';
+import { ChevronRight, Bell, Mail, Pencil, Camera, Check, X, LayoutDashboard, ClipboardList, Users, Layers, Settings2, Smartphone, BellRing } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDisplayUser } from '../hooks/useDisplayUser';
 import { useCurrentUser } from '../hooks/useCurrentUser';
 import { useSubtaskPreference } from '../hooks/useSubtaskPreference';
 import { usePushSubscription } from '../hooks/usePushSubscription';
 import { PUSH_OPTED_OUT_KEY } from '../hooks/useAutoPushSubscription';
+import { useMacApp } from '../hooks/useMacApp';
+import MacAppDownload from '../components/Settings/MacAppDownload';
 
 /* ── Toggle Switch ─────────────────────────────────────────────── */
 
@@ -54,6 +56,7 @@ const roleColors: Record<string, string> = {
 
 const ProfilePage = () => {
      const { t } = useTranslation();
+     const { isMac } = useMacApp();
      const { displayAvatar, displayName, email, currentUser, session } = useDisplayUser();
      const { loading: userLoading, refetchUser } = useCurrentUser();
 
@@ -444,6 +447,9 @@ const ProfilePage = () => {
 
                                    {/* ── Right Column — Settings ── */}
                                    <div className="lg:col-span-2 space-y-6">
+                                        {/* Native macOS client, for everyone on a Mac (Settings are for owners only) */}
+                                        {isMac && <MacAppDownload />}
+
                                         {/* Board Settings */}
                                         <div className="bg-bg-raised/60 border border-border/50 rounded-2xl shadow-xl p-6 sm:p-8">
                                              <div className="flex items-center gap-3 mb-6">
