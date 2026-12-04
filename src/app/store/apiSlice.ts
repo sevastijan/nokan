@@ -247,6 +247,7 @@ export const {
      useCreateWikiCommentMutation,
      useDeleteWikiCommentMutation,
      useResolveWikiThreadMutation,
+     useSetWikiPageSharingMutation,
      // Invitation hooks
      useSendBoardInvitationMutation,
      useGetBoardInvitationsQuery,

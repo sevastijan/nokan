@@ -12,6 +12,7 @@ import { badRequest, forbidden, notFound } from '../errors';
 import { serialize } from '@/server/db/serialize';
 import { assertBoardAccess } from '@/server/auth/access';
 import { isManager } from '@/server/auth/current-user';
+import { setPageSharing } from '@/server/services/wikiShare';
 import { addPageComment, deletePageComment, getComment, listPageComments, resolvePageThread } from '@/server/services/wikiComments';
 
 /** List columns (no content). */
@@ -159,5 +160,14 @@ export const wikiProcedures = {
           await assertPageAccess(db, user, comment.page_id);
           await resolvePageThread(db, comment.root_id, resolved);
           return null;
+     }),
+
+     /**
+      * Public read-only link of a page: turn on (keeps an existing link), turn
+      * off, or replace (regenerate: the old link stops working).
+      */
+     setWikiPageSharing: procedure<{ id: string; enabled: boolean; regenerate?: boolean }, { share_token: string | null }>(async ({ db, user }, { id, enabled, regenerate }) => {
+          await assertPageAccess(db, user, id);
+          return { share_token: await setPageSharing(db, id, { enabled: !!enabled, regenerate: !!regenerate }) };
      }),
 };

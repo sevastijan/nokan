@@ -9,6 +9,8 @@ export interface WikiPage {
   updated_by?: string | null;
   created_at?: string;
   board_id?: string | null;
+  /** Token of the public read-only link; null when the page is not shared. */
+  share_token?: string | null;
   updated_at?: string;
   children?: WikiPage[];
 }
