@@ -17,6 +17,7 @@ import { useAutosave } from './hooks/useAutosave';
 import { useTaskForm } from './hooks/useTaskForm';
 import { useAttachmentUpload } from './hooks/useAttachmentUpload';
 import { useOutsideClick } from '@/app/hooks/useOutsideClick';
+import { taskPath } from '@/lib/task-url';
 import { useTaskImages } from '@/app/hooks/useTaskImages';
 import ImagePreviewModal from './ImagePreviewModal';
 import ActionFooter from './ActionFooter';
@@ -50,7 +51,9 @@ const SingleTaskView = ({
      columns,
      statuses: propStatuses,
      onOpenTask,
+     variant = 'modal',
 }: SingleTaskViewProps & { columns: Column[] }) => {
+     const isPage = variant === 'page';
      const { t } = useTranslation();
      const { currentUser } = useCurrentUser();
      const user = propCurrentUser || currentUser!;
@@ -192,6 +195,15 @@ const SingleTaskView = ({
           animateOut();
      }, [hasUnsavedChanges, isNewTask, animateOut, autoSaveTask]);
 
+     // Leaving a task page through the sidebar or the browser's back button skips requestClose,
+     // so pending edits are saved when the page goes away
+     const pendingSaveRef = useRef<(() => void) | null>(null);
+     pendingSaveRef.current = hasUnsavedChanges && !isNewTask ? () => void autoSaveTask() : null;
+     useEffect(() => {
+          if (!isPage) return;
+          return () => pendingSaveRef.current?.();
+     }, [isPage]);
+
      const handleAgentBriefChange = useCallback((changes: Partial<AgentBrief>) => updateTask(changes), [updateTask]);
 
      const handleCriteriaChange = useCallback((value: string | null) => updateTask({ definition_of_done: value }), [updateTask]);
@@ -293,7 +305,7 @@ const SingleTaskView = ({
      const handleCopyLink = useCallback(() => {
           if (!task?.id || !boardId) return;
 
-          const url = `${window.location.origin}/board/${boardId}?task=${task.key || task.id}`;
+          const url = `${window.location.origin}${taskPath(boardId, task.key || task.id)}`;
 
           navigator.clipboard
                .writeText(url)
@@ -457,7 +469,9 @@ const SingleTaskView = ({
           }
      }, [isNewTask, variantChosen]);
 
+     // A modal freezes the page behind it; a task page has nothing behind it
      useEffect(() => {
+          if (isPage) return;
           const scrollY = window.scrollY;
           const body = document.body;
           body.style.position = 'fixed';
@@ -473,7 +487,7 @@ const SingleTaskView = ({
                body.style.overflow = '';
                window.scrollTo(0, scrollY);
           };
-     }, []);
+     }, [isPage]);
 
      useEffect(() => cleanupPreviews, [cleanupPreviews]);
 
@@ -496,7 +510,7 @@ const SingleTaskView = ({
           return () => document.removeEventListener('keydown', onKeyDown, { capture: true });
      }, [requestClose, openedSubtaskId, handleDescriptionLightboxClose]);
 
-     useOutsideClick([modalRef], requestClose, !openedSubtaskId);
+     useOutsideClick([modalRef], requestClose, !openedSubtaskId && !isPage);
 
      const isLoaded = Boolean(task) || isNewTask;
 
@@ -567,9 +581,9 @@ const SingleTaskView = ({
                {isVisible && (
                <motion.div
                     ref={overlayRef}
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-0 md:p-6"
+                    className={isPage ? 'flex h-[calc(100dvh-2.75rem)] flex-col md:h-dvh' : 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-0 md:p-6'}
                     onClick={(e) => {
-                         if (e.target === overlayRef.current && !openedSubtaskId) {
+                         if (!isPage && e.target === overlayRef.current && !openedSubtaskId) {
                               requestClose();
                          }
                     }}
@@ -579,12 +593,16 @@ const SingleTaskView = ({
                >
                     <motion.div
                          ref={modalRef}
-                         role="dialog"
-                         aria-modal="true"
-                         aria-label={formData.tempTitle || t('task.newTask', 'Nowe zadanie')}
-                         className={`flex h-dvh w-full flex-col overflow-hidden bg-bg-surface shadow-overlay md:h-auto md:max-h-[92vh] md:rounded-lg md:border md:border-border ${
-                              isNewTask && !variantChosen ? 'max-w-sm sm:max-w-2xl' : isNewTask ? 'md:max-w-2xl' : 'md:max-w-[1040px]'
-                         }`}
+                         role={isPage ? undefined : 'dialog'}
+                         aria-modal={isPage ? undefined : true}
+                         aria-label={isPage ? undefined : formData.tempTitle || t('task.newTask', 'Nowe zadanie')}
+                         className={
+                              isPage
+                                   ? 'flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-bg-surface'
+                                   : `flex h-dvh w-full flex-col overflow-hidden bg-bg-surface shadow-overlay md:h-auto md:max-h-[92vh] md:rounded-lg md:border md:border-border ${
+                                          isNewTask && !variantChosen ? 'max-w-sm sm:max-w-2xl' : isNewTask ? 'md:max-w-2xl' : 'md:max-w-[1040px]'
+                                     }`
+                         }
                          initial={{ opacity: 0, y: 8 }}
                          animate={{ opacity: 1, y: 0 }}
                          exit={{ opacity: 0, y: 8 }}
@@ -670,7 +688,7 @@ const SingleTaskView = ({
                                              boardId={boardId!}
                                              columnId={task.column_id || formData.localColumnId || ''}
                                              subtasks={subtasks}
-                                             onSubtaskOpen={setOpenedSubtaskId}
+                                             onSubtaskOpen={isPage && onOpenTask ? onOpenTask : setOpenedSubtaskId}
                                              onRefresh={() => { refetchSubtasks(); fetchTaskData(); }}
                                              userId={user?.id}
                                         />

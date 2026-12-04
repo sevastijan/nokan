@@ -905,6 +905,11 @@
           "pickPageTitle": "Pick a page",
           "pickPageText": "Open a page from the tree on the left or create a new one."
      },
+     "taskPage": {
+          "notFoundTitle": "No such task",
+          "notFoundText": "The task does not exist or you have no access to it.",
+          "backToBoard": "Back to the board"
+     },
      "macApp": {
           "title": "Nokan for Mac",
           "description": "Native notifications, menu bar icon, launch at login and a global shortcut",
