@@ -17,10 +17,11 @@ import { getPriorities } from '@/app/lib/api';
 import { Column as ColumnType, User, Priority, AssigneeOption, TaskTypeFilter } from '@/app/types/globalTypes';
 import BoardHeader from '@/app/components/Board/BoardHeader';
 import { getSubtaskPreference } from '@/app/hooks/useSubtaskPreference';
-import { useUpdateTaskMutation, useGetCurrentUserQuery } from '@/app/store/apiSlice';
+import { useGetCurrentUserQuery } from '@/app/store/apiSlice';
 import { AlertTriangle, X } from 'lucide-react';
 import { Badge, Button, EmptyState, IconButton } from '@/components/ui';
 import SingleTaskView from '@/app/components/SingleTaskView/SingleTaskView';
+import { getColumnRole } from '@/lib/dashboard';
 import { parseTaskKey } from '@/lib/task-key';
 
 const ListView = dynamic(() => import('@/app/components/ListView/ListView'), {
@@ -56,10 +57,6 @@ const BoardNotesModal = dynamic(() => import('@/app/components/Board/BoardNotesM
 
 const ApiTokensModal = dynamic(() => import('@/app/components/Board/ApiTokensModal'), {
      loading: () => <div className="text-fg-muted">{/* Loading */}</div>,
-     ssr: false,
-});
-
-const TaskCompletionModal = dynamic(() => import('@/app/components/TaskCompletionModal/TaskCompletionModal'), {
      ssr: false,
 });
 
@@ -103,8 +100,6 @@ export default function Page() {
      const [showSubtasks, setShowSubtasks] = useState(false);
      const [notesOpen, setNotesOpen] = useState(false);
      const [apiTokensOpen, setApiTokensOpen] = useState(false);
-     const [completionModalOpen, setCompletionModalOpen] = useState(false);
-     const [pendingCompletionTask, setPendingCompletionTask] = useState<{ taskId: string; title: string } | null>(null);
 
      const prevBoardIdRef = useRef<string | null>(null);
      const columnsContainerRef = useRef<HTMLDivElement>(null);
@@ -112,7 +107,6 @@ export default function Page() {
      const columnScrollRefs = useRef<Map<string, HTMLDivElement>>(new Map());
      const savedColumnScrollPositions = useRef<Map<string, number>>(new Map());
 
-     const [updateTask] = useUpdateTaskMutation();
 
      const handleOpenNotes = () => setNotesOpen(true);
      const handleCloseNotes = () => setNotesOpen(false);
@@ -342,7 +336,7 @@ export default function Page() {
                          }
                     } else {
                          // Block story with incomplete subtasks from Done column BEFORE moving
-                         const isDoneColumn = dstCol.title?.toLowerCase() === 'done';
+                         const isDoneColumn = getColumnRole(dstCol.title ?? '') === 'done';
                          const isTaskNotCompleted = !movedTask.completed;
 
                          if (isDoneColumn && isTaskNotCompleted && movedTask.type === 'story') {
@@ -391,13 +385,8 @@ export default function Page() {
                                    });
                               }
 
-                              if (isDoneColumn && isTaskNotCompleted) {
-                                   setPendingCompletionTask({
-                                        taskId: movedTask.id,
-                                        title: movedTask.title || t('completion.untitledTask'),
-                                   });
-                                   setCompletionModalOpen(true);
-                              }
+                              // The server completes a task that lands in a done column (and reopens one that leaves it)
+                              if (isDoneColumn && isTaskNotCompleted) toast.success(t('completion.markedComplete'));
                          } catch (err) {
                               console.error('[DnD] Exception:', err);
                          }
@@ -408,31 +397,6 @@ export default function Page() {
           },
           [localColumns, fetchBoardData],
      );
-
-     const handleConfirmCompletion = async () => {
-          if (!pendingCompletionTask) return;
-
-          try {
-               await updateTask({
-                    taskId: pendingCompletionTask.taskId,
-                    data: { completed: true },
-               }).unwrap();
-
-               toast.success(t('completion.markedComplete'));
-               await fetchBoardData();
-          } catch (error) {
-               console.error('Failed to mark task as completed:', error);
-               toast.error(t('completion.markFailed'));
-          } finally {
-               setCompletionModalOpen(false);
-               setPendingCompletionTask(null);
-          }
-     };
-
-     const handleCancelCompletion = useCallback(() => {
-          setCompletionModalOpen(false);
-          setPendingCompletionTask(null);
-     }, []);
 
      const onBoardTitleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
           setBoardTitle(e.target.value);
@@ -734,7 +698,6 @@ export default function Page() {
                          />
                     </Suspense>
                )}
-               <TaskCompletionModal isOpen={completionModalOpen} onClose={handleCancelCompletion} onConfirm={handleConfirmCompletion} taskTitle={pendingCompletionTask?.title || ''} />
                <BoardNotesModal isOpen={notesOpen} onClose={handleCloseNotes} boardId={boardId} />
                <ApiTokensModal isOpen={apiTokensOpen} onClose={handleCloseApiTokens} boardId={boardId} isOwner={canManageApiTokens} />
           </div>

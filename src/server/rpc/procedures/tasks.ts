@@ -15,6 +15,7 @@ import { notifySlackSafely } from '@/app/lib/slack/sendSlackNotification';
 import type { Db } from '@/server/db/client';
 import type { Prisma } from '@/generated/prisma/client';
 import { formatTaskKey, parseTaskKey } from '@/lib/task-key';
+import { getColumnRole } from '@/lib/dashboard';
 
 
 /** Task columns the client may write. Anything else in a payload is ignored. */
@@ -177,22 +178,41 @@ const USER_TASK_INCLUDE = {
      task_collaborators: { select: { user_id: true, users: { select: USER_CARD } } },
 } as const;
 
+/**
+ * Keeps `completed` in step with the column: entering a done column completes the task,
+ * leaving one reopens it. A story with open subtasks is not completed by a move.
+ *
+ * @returns The value `completed` should take, or undefined when the move does not change it.
+ */
+async function completionForMove(db: Db, task: { id: string; type: string | null; completed: boolean }, fromColumnId: string, toColumnId: string): Promise<boolean | undefined> {
+     if (fromColumnId === toColumnId) return undefined;
+     const columns = await db.columns.findMany({ where: { id: { in: [fromColumnId, toColumnId] } }, select: { id: true, title: true } });
+     const isDone = (columnId: string) => getColumnRole(columns.find((c) => c.id === columnId)?.title ?? '') === 'done';
+     const entersDone = isDone(toColumnId);
+     const leavesDone = isDone(fromColumnId);
+     if (entersDone === leavesDone) return undefined;
+     if (!entersDone) return task.completed ? false : undefined;
+     if (task.completed) return undefined;
+     if (task.type === 'story') {
+          const openSubtasks = await db.tasks.count({ where: { parent_id: task.id, completed: false } });
+          if (openSubtasks > 0) return undefined;
+     }
+     return true;
+}
+
 export const taskProcedures = {
-     /** Top-level tasks assigned to the user by someone else, plus tasks they collaborate on. */
+     /**
+      * Top-level tasks the user is assigned to. "Assigned" means the same as in the task view:
+      * the user is among the task's collaborators. The legacy `tasks.user_id` column cannot be
+      * edited from the UI, so it does not decide what shows up in "Your Tasks".
+      */
      getUserTasks: procedure<string, UserTask[]>(async ({ db, user }, userId) => {
           assertSelf(user, userId);
-          const assigned = await db.tasks.findMany({
-               where: { user_id: userId, parent_id: null, NOT: { created_by: userId } },
-               include: USER_TASK_INCLUDE,
-          });
-          // PostgREST's neq skipped rows where created_by IS NULL; keep that behaviour
-          const assignedFiltered = assigned.filter((t) => t.created_by !== null);
           const collabRows = await db.task_collaborators.findMany({ where: { user_id: userId }, select: { task_id: true } });
-          const assignedIds = new Set(assignedFiltered.map((t) => t.id));
-          const collabIds = collabRows.flatMap((r) => (r.task_id && !assignedIds.has(r.task_id) ? [r.task_id] : []));
-          const collab = await db.tasks.findMany({ where: { id: { in: collabIds }, parent_id: null }, include: USER_TASK_INCLUDE });
+          const assignedIds = [...new Set(collabRows.flatMap((r) => (r.task_id ? [r.task_id] : [])))];
+          const assigned = assignedIds.length ? await db.tasks.findMany({ where: { id: { in: assignedIds }, parent_id: null }, include: USER_TASK_INCLUDE }) : [];
 
-          const tasks: UserTask[] = [...assignedFiltered, ...collab].map((t) => {
+          const tasks: UserTask[] = assigned.map((t) => {
                const s = serialize<Record<string, any>>('tasks', { ...t, boards: undefined, priority_ref: undefined, task_collaborators: undefined });
                return {
                     id: t.id,
@@ -436,7 +456,14 @@ export const taskProcedures = {
           // Moving a task to another board needs access to that board too
           if (data.board_id && data.board_id !== boardId) await assertBoardAccess(db, user, data.board_id);
           const before = await db.tasks.findUnique({ where: { id: taskId } });
-          const updatedRow = await db.tasks.update({ where: { id: taskId }, data: toTaskData(data as Record<string, unknown>) as Prisma.tasksUncheckedUpdateInput, include: BOARD_KEY });
+          const taskData = toTaskData(data as Record<string, unknown>) as Prisma.tasksUncheckedUpdateInput;
+          // A column change carries the completed flag with it, unless this save toggles the flag itself
+          const togglesCompleted = data.completed !== undefined && data.completed !== before?.completed;
+          if (before?.column_id && data.column_id && !togglesCompleted) {
+               const completed = await completionForMove(db, before, before.column_id, data.column_id);
+               if (completed !== undefined) taskData.completed = completed;
+          }
+          const updatedRow = await db.tasks.update({ where: { id: taskId }, data: taskData, include: BOARD_KEY });
           const updated = serialize<Record<string, any>>('tasks', { ...updatedRow, boards: undefined });
 
           if (before) {
@@ -479,8 +506,23 @@ export const taskProcedures = {
                     const ok = await db.columns.count({ where: { id: { in: columnIds }, board_id: boardId } });
                     if (ok !== columnIds.length) throw badRequest('Column belongs to another board');
                }
+               // Tasks that change column take the completed flag of where they land
+               const movedIds = tasks.flatMap((t) => (t.column_id ? [t.id] : []));
+               const current = movedIds.length ? await db.tasks.findMany({ where: { id: { in: movedIds }, board_id: boardId }, select: { id: true, column_id: true, type: true, completed: true } }) : [];
+               const completion = new Map<string, boolean>();
+               for (const row of current) {
+                    const target = tasks.find((t) => t.id === row.id)?.column_id;
+                    if (!row.column_id || !target) continue;
+                    const completed = await completionForMove(db, row, row.column_id, target);
+                    if (completed !== undefined) completion.set(row.id, completed);
+               }
                await db.$transaction([
-                    ...tasks.map((t) => db.tasks.updateMany({ where: { id: t.id, board_id: boardId }, data: { sort_order: t.sort_order, ...(t.column_id ? { column_id: t.column_id } : {}) } })),
+                    ...tasks.map((t) =>
+                         db.tasks.updateMany({
+                              where: { id: t.id, board_id: boardId },
+                              data: { sort_order: t.sort_order, ...(t.column_id ? { column_id: t.column_id } : {}), ...(completion.has(t.id) ? { completed: completion.get(t.id) } : {}) },
+                         }),
+                    ),
                     ...(statusChange ? [db.tasks.updateMany({ where: { id: statusChange.taskId, board_id: boardId }, data: { status_id: statusChange.statusId } })] : []),
                ]);
                return null;
