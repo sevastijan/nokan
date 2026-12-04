@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo, useLayoutEffect, KeyboardEvent, MouseEvent } from 'react';
 import { CalendarClock, CornerDownRight, MessageSquare, MoreHorizontal, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { Task as TaskType } from '@/app/types/globalTypes';
-import { Avatar, AvatarEmpty, Badge, PriorityIcon } from '@/components/ui';
+import { Avatar, AvatarEmpty, Badge, PriorityIcon, TaskKey } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { formatRelativeDate, getDueState } from '@/lib/format-date';
 import { useOutsideClick } from '@/app/hooks/useOutsideClick';
@@ -169,6 +169,7 @@ const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [],
                </p>
 
                <div className="flex min-h-5 items-center gap-2 text-caption text-fg-subtle [&_svg]:size-3.5">
+                    {task.key && <TaskKey>{task.key}</TaskKey>}
                     {isSubtask && (
                          <Badge icon={<CornerDownRight />}>{TYPE_LABELS.subtask}</Badge>
                     )}

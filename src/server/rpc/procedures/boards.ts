@@ -3,10 +3,12 @@ import type { BoardWithCounts } from '@/app/store/endpoints/boardEndpoints';
 import { procedure } from '../procedure';
 import { createBoardWithTeam } from '@/server/services/boards';
 import { USER_CARD, toUser, collaboratorsOf } from '../mappers';
-import { badRequest, notFound } from '../errors';
+import { badRequest, notFound, RpcError } from '../errors';
 import { serialize } from '@/server/db/serialize';
 import { assertBoardAccess, assertBoardOwner, assertManager, assertSelf } from '@/server/auth/access';
 import type { Db } from '@/server/db/client';
+import { isManager } from '@/server/auth/current-user';
+import { formatTaskKey, normalizeBoardKey } from '@/lib/task-key';
 
 /** User columns the board views show. */
 
@@ -17,11 +19,12 @@ import type { Db } from '@/server/db/client';
  * @param owner - Owner's name and e-mail, when loaded.
  * @returns Board in the shape the UI expects.
  */
-export function boardSummary(b: { id: string; title: string | null; user_id: string | null; created_at: Date; updated_at: Date | null }, owner?: { name: string | null; email: string } | null): Board {
-     const s = serialize<{ id: string; title: string; user_id: string; created_at: string; updated_at: string }>('boards', b);
+export function boardSummary(b: { id: string; title: string | null; key?: string; user_id: string | null; created_at: Date; updated_at: Date | null }, owner?: { name: string | null; email: string } | null): Board {
+     const s = serialize<{ id: string; title: string; key?: string; user_id: string; created_at: string; updated_at: string }>('boards', b);
      return {
           id: s.id,
           title: s.title,
+          key: s.key,
           user_id: s.user_id,
           ownerName: owner?.name ?? undefined,
           ownerEmail: owner?.email ?? undefined,
@@ -97,6 +100,7 @@ export const boardProcedures = {
                     const s = serialize<Record<string, unknown>>('tasks', { ...t, user: undefined, task_collaborators: undefined, _count: undefined });
                     return {
                          id: t.id,
+                         key: formatTaskKey(raw.key, t.number),
                          title: t.title,
                          description: t.description,
                          column_id: t.column_id,
@@ -174,6 +178,21 @@ export const boardProcedures = {
           await assertBoardAccess(db, user, boardId);
           await db.boards.update({ where: { id: boardId }, data: { title } });
           return { id: boardId, title };
+     }),
+
+     /**
+      * Changes the board key used in task keys (board owner or a management role,
+      * as for API tokens). Existing task numbers stay, so `OLD-12` becomes `NEW-12`.
+      */
+     updateBoardKey: procedure<{ boardId: string; key: string }, { id: string; key: string }>(async ({ db, user }, { boardId, key }) => {
+          if (isManager(user)) await assertBoardAccess(db, user, boardId);
+          else await assertBoardOwner(db, user, boardId);
+          const normalized = normalizeBoardKey(key);
+          if (!normalized) throw badRequest('Klucz: 2-5 znaków, litery A-Z i cyfry, zaczyna się literą');
+          const taken = await db.boards.findFirst({ where: { key: normalized, NOT: { id: boardId } }, select: { id: true } });
+          if (taken) throw new RpcError(409, `Klucz ${normalized} jest już zajęty`);
+          await db.boards.update({ where: { id: boardId }, data: { key: normalized } });
+          return { id: boardId, key: normalized };
      }),
 
      /** Adds a user to the board's team, creating the team when missing. Idempotent. */

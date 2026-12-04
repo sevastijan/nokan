@@ -161,6 +161,8 @@ export interface TaskCollaborator {
 export interface Task {
      sort_order: number;
      id: string;
+     /** Human-readable key such as `NG-12` (board key + per-board number). */
+     key?: string | null;
      title: string;
      description: string;
      column_id: string;
@@ -195,6 +197,8 @@ export interface Task {
 
 export interface TaskDetail {
      id?: string;
+     /** Human-readable key such as `NG-12` (board key + per-board number). */
+     key?: string | null;
      title: string | null;
      description?: string | null;
      column_id: string | null;
@@ -278,6 +282,8 @@ export interface Board {
      statuses: Status[];
      id: string;
      title: string;
+     /** Short board code used in task keys, e.g. `NG`. */
+     key?: string;
      user_id: string;
      ownerName?: string;
      ownerEmail?: string;
