@@ -38,7 +38,20 @@ Potem w Claude Code `/mcp` → nokan → Authenticate.
 | `create_task` | zapis | Nowe zadanie lub podzadanie z polami agentowymi |
 | `update_task` | zapis | Zmiana pól (null czyści pole) |
 | `move_task` | zapis | Przeniesienie do innej kolumny |
-| `add_comment` | zapis | Komentarz jako użytkownik (źródło `mcp`) |
+| `add_comment` | zapis | Komentarz jako użytkownik (źródło `mcp`); z `task_id` = `doc-comment:<id>` odpowiedź w wątku komentarza dokumentacji |
+| `list_docs` | odczyt | Strony dokumentacji tablicy |
+| `create_doc` | zapis | Nowa strona dokumentacji z markdownu |
+| `update_doc` | zapis | Zmiana tytułu / pełnej treści strony |
+| `list_doc_comments` | odczyt | Wątki komentarzy strony (z cytatami) |
+| `list_doc_mentions` | odczyt | Nieobsłużone wzmianki `@Midas` w komentarzach dokumentacji (to samo: `list_tasks` z `query` = `doc-mentions`) |
+| `reply_doc_comment` | zapis | Odpowiedź agenta w wątku komentarza; zamyka wzmianki w wątku |
+
+### Komentarze w dokumentacji i wzmianki agenta
+
+- Komentarz zawierający `@Midas` (osobne słowo, dowolna wielkość liter) napisany w Nokanie dostaje `mentions_agent = true` (tabela `wiki_comments`).
+- Wzmianka czeka, dopóki agent nie napisze w tym wątku przez MCP (`reply_doc_comment` albo `add_comment` z `doc-comment:<id>`): wtedy wszystkie czekające wzmianki wątku dostają `agent_handled_at`.
+- Sesje agentów pobierają listę narzędzi przy starcie. Dlatego to samo działa przez narzędzia sprzed tej zmiany: `list_tasks` z `query: "doc-mentions"` i `add_comment` z `task_id: "doc-comment:<id>"`.
+- Link do wątku: `/board/<tablica>/docs/<strona>?comment=<id>` (panel komentarzy przewija do komentarza).
 
 ## Karta zadania dla agenta
 

@@ -902,8 +902,29 @@
           "deleted": "Page deleted",
           "noPages": "No pages yet. Create your first!",
           "autoSaved": "Saved",
+          "saving": "Saving…",
+          "unsaved": "Unsaved changes",
+          "saveError": "Not saved, retrying…",
           "pickPageTitle": "Pick a page",
-          "pickPageText": "Open a page from the tree on the left or create a new one."
+          "pickPageText": "Open a page from the tree on the left or create a new one.",
+          "comments": {
+               "title": "Comments",
+               "placeholder": "Comment on this page (select text to quote it). @Midas tags the AI agent.",
+               "send": "Comment",
+               "reply": "Reply",
+               "replyPlaceholder": "Reply in thread…",
+               "resolve": "Resolve",
+               "reopen": "Reopen",
+               "showResolved": "Show resolved ({{count}})",
+               "hideResolved": "Hide resolved",
+               "waitingForAgent": "Waiting for {{name}}",
+               "agentAnswered": "{{name}} replied",
+               "agentBadge": "AI agent",
+               "agentHint": "the AI agent replies in the thread",
+               "tagAgent": "Tag Midas",
+               "clearQuote": "Remove quote",
+               "sendError": "Could not send the comment. Try again."
+          }
      },
      "taskPage": {
           "notFoundTitle": "No such task",

@@ -14,6 +14,8 @@ import { McpToolError } from './errors';
 import { completionForMove } from '@/server/tasks/completion';
 import { REJECTION_SOURCE } from '@/server/tasks/rejection';
 import { formatTaskKey, parseTaskKey } from '@/lib/task-key';
+import type { WikiComment } from '@/app/types/wikiTypes';
+import { addPageComment, listPageComments, listPendingAgentMentions, type PendingAgentMention } from '@/server/services/wikiComments';
 
 /** Agent work track. */
 export const AGENT_TRACKS = ['sales', 'marketing', 'tech'] as const;
@@ -608,6 +610,53 @@ export class NokanRepository {
           if (input.content !== undefined) data.content = input.content;
           const row = await this.db.wiki_pages.update({ where: { id: pageId }, data, select: DOC_PAGE_SELECT });
           return toDocSummary(row);
+     }
+
+     /**
+      * Comments of a board documentation page, oldest first.
+      *
+      * @param pageId - Page id
+      * @returns The page and its comments
+      * @throws McpToolError when the page is missing or not accessible
+      */
+     async listDocComments(pageId: string): Promise<{ page: DocPageSummary; comments: WikiComment[] }> {
+          await this.requireDocPage(pageId);
+          const [page, comments] = await Promise.all([
+               this.db.wiki_pages.findUniqueOrThrow({ where: { id: pageId }, select: DOC_PAGE_SELECT }),
+               listPageComments(this.db, pageId),
+          ]);
+          return { page: toDocSummary(page), comments };
+     }
+
+     /**
+      * Mentions of the agent (@Midas) in documentation comments that nobody has
+      * answered through MCP yet, oldest first.
+      *
+      * @param boardId - Only this board (default: every accessible board)
+      * @param limit - Maximum number of mentions
+      * @returns Mentions with their threads and pages
+      */
+     async listDocMentions(boardId?: string, limit = 50): Promise<PendingAgentMention[]> {
+          const boardIds = boardId ? [(await this.requireBoard(boardId)).id] : [...(await this.accessibleBoards()).keys()];
+          return listPendingAgentMentions(this.db, boardIds, limit);
+     }
+
+     /**
+      * Answers in a documentation comment's thread as the signed-in user
+      * (source "mcp"); the thread's waiting mentions become handled.
+      *
+      * @param commentId - Any comment of the thread
+      * @param content - Reply text
+      * @returns The reply and its page
+      * @throws McpToolError when the comment is missing or not accessible
+      */
+     async replyToDocComment(commentId: string, content: string): Promise<{ comment: WikiComment; page: DocPageSummary }> {
+          const target = await this.db.wiki_comments.findUnique({ where: { id: commentId }, select: { id: true, page_id: true, page: { select: DOC_PAGE_SELECT } } });
+          const boards = await this.accessibleBoards();
+          if (!target || !target.page.board_id || !boards.has(target.page.board_id)) throw new McpToolError('Nie znaleziono komentarza w dokumentacji albo nie masz do niego dostępu.');
+          if (!content.trim()) throw new McpToolError('Treść odpowiedzi jest pusta.');
+          const comment = await addPageComment(this.db, { pageId: target.page_id, parentId: target.id, userId: this.userId, content, source: 'mcp' });
+          return { comment, page: toDocSummary(target.page) };
      }
 
      /**

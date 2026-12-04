@@ -243,6 +243,10 @@ export const {
      useUpdateWikiPageMutation,
      useDeleteWikiPageMutation,
      useReorderWikiPagesMutation,
+     useGetWikiCommentsQuery,
+     useCreateWikiCommentMutation,
+     useDeleteWikiCommentMutation,
+     useResolveWikiThreadMutation,
      // Invitation hooks
      useSendBoardInvitationMutation,
      useGetBoardInvitationsQuery,

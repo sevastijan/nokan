@@ -1,7 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useCallback, useRef, useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
@@ -9,6 +8,9 @@ import { useUpdateWikiPageMutation, useCreateWikiPageMutation, useCreateWikiBoar
 import { useOutsideClick } from '@/app/hooks/useOutsideClick';
 import type { WikiPage } from '@/app/types/wikiTypes';
 import dynamic from 'next/dynamic';
+import { useDocAutosave } from '@/app/hooks/useDocAutosave';
+import SaveStatus from './SaveStatus';
+import PageComments from './PageComments';
 
 const EMOJI_OPTIONS = [
   '📄', '📝', '📋', '📌', '📎', '📂', '📁', '🗂️',
@@ -36,15 +38,15 @@ interface PageEditorProps {
 
 const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
   const { t } = useTranslation();
-  const router = useRouter();
   const [updatePage] = useUpdateWikiPageMutation();
   const [createPage] = useCreateWikiPageMutation();
   const [createBoardPage] = useCreateWikiBoardPageMutation();
   const [title, setTitle] = useState(page.title);
-  const saveTimeout = useRef<NodeJS.Timeout | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
-  const [saved, setSaved] = useState(false);
+  const editorAreaRef = useRef<HTMLDivElement>(null);
+  const autosave = useDocAutosave(page.id);
+  const { update: saveLater } = autosave;
   const [emojiOpen, setEmojiOpen] = useState(false);
   const isNewPage = page.title === 'Nowa strona' || page.title === 'New page';
 
@@ -93,10 +95,11 @@ const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
     updatePage({ id: page.id, data: { icon: emoji, updated_by: userId } });
   }, [page.id, updatePage, userId]);
 
-  // Sync title when page changes
+  // Take the title from the server only when another page opens: a refetch
+  // during typing must not overwrite what the user just typed.
   useEffect(() => {
     setTitle(page.title);
-  }, [page.id, page.title]);
+  }, [page.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-focus title on new pages
   useEffect(() => {
@@ -106,47 +109,18 @@ const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
     }
   }, [page.id, isNewPage]);
 
-  const handleContentChange = useCallback(
-    (content: unknown) => {
-      if (saveTimeout.current) clearTimeout(saveTimeout.current);
-      setSaved(false);
-      saveTimeout.current = setTimeout(async () => {
-        await updatePage({
-          id: page.id,
-          data: { content, updated_by: userId },
-        });
-        setSaved(true);
-        setTimeout(() => setSaved(false), 2000);
-      }, 1000);
-    },
-    [page.id, updatePage, userId],
-  );
+  const handleContentChange = useCallback((content: unknown) => saveLater({ content }), [saveLater]);
 
   const handleTitleChange = useCallback(
     (newTitle: string) => {
       setTitle(newTitle);
-      if (saveTimeout.current) clearTimeout(saveTimeout.current);
-      saveTimeout.current = setTimeout(async () => {
-        await updatePage({
-          id: page.id,
-          data: { title: newTitle, updated_by: userId },
-        });
-        setSaved(true);
-        setTimeout(() => setSaved(false), 2000);
-      }, 1000);
+      saveLater({ title: newTitle });
     },
-    [page.id, updatePage, userId],
+    [saveLater],
   );
 
   return (
     <div className="max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
-      {/* Save indicator */}
-      {saved && (
-        <div className="fixed top-14 md:top-3 right-4 text-xs text-fg-subtle bg-bg-raised px-2 py-1 rounded z-40">
-          {t('docs.autoSaved')}
-        </div>
-      )}
-
       {/* Page icon + title */}
       <div className="mb-6 pb-5 border-b border-border-subtle">
         <div className="flex items-center gap-3">
@@ -182,7 +156,7 @@ const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
               if (!title.trim()) {
                 const defaultTitle = t('docs.untitled');
                 setTitle(defaultTitle);
-                updatePage({ id: page.id, data: { title: defaultTitle, updated_by: userId } });
+                autosave.update({ title: defaultTitle });
               }
             }}
             className="flex-1 text-xl sm:text-2xl font-bold text-fg bg-transparent border-none outline-none placeholder:text-fg-subtle font-[inherit]"
@@ -190,7 +164,7 @@ const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
           />
         </div>
 
-        {/* Breadcrumbs */}
+        {/* Breadcrumbs + save state */}
         <div className="flex items-center gap-1 mt-2 flex-wrap">
           <Link href={docsBasePath} className="text-xs text-fg-subtle hover:text-fg-muted transition-colors">
             Dokumenty
@@ -212,20 +186,29 @@ const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
             {page.icon && <span className="mr-0.5">{page.icon}</span>}
             {page.title}
           </span>
+          <SaveStatus status={autosave.status} />
         </div>
       </div>
 
       {/* BlockNote Editor */}
+      <div ref={editorAreaRef}>
       <BlockNoteEditor
         key={page.id}
         initialContent={page.content}
         onChange={handleContentChange}
         onSaveImmediate={async (content: unknown) => {
-          await updatePage({ id: page.id, data: { content, updated_by: userId } });
+          autosave.update({ content });
+          await autosave.flush();
         }}
+        onBeforeNavigate={autosave.flush}
         onCreateSubpage={handleCreateSubpage}
         docsBasePath={docsBasePath}
       />
+      </div>
+
+      <Suspense fallback={null}>
+        <PageComments pageId={page.id} userId={userId} editorRef={editorAreaRef} />
+      </Suspense>
     </div>
   );
 };
