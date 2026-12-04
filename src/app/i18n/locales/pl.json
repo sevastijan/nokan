@@ -915,6 +915,15 @@
           "download": "Pobierz dla macOS",
           "installHint": "Rozpakuj, przenieś Nokan.app do folderu Programy i raz uruchom w Terminalu:",
           "requirements": "macOS 13 lub nowszy. Aplikacja nie jest z App Store, dlatego potrzebna jest komenda powyżej.",
-          "inApp": "Korzystasz z aplikacji Nokan na Maca."
+          "inApp": "Korzystasz z aplikacji Nokan na Maca.",
+          "openLinks": "Otwieraj linki w aplikacji",
+          "openLinksHint": "Linki do tablic i zadań ze Slacka, maila i innych programów otworzą aplikację zamiast karty przeglądarki. Ustawienie dotyczy tej przeglądarki.",
+          "handoff": {
+               "title": "Otwieram w aplikacji Nokan",
+               "description": "Jeśli przeglądarka zapyta o zgodę, zezwól na otwieranie aplikacji Nokan.",
+               "retry": "Otwórz w aplikacji",
+               "continueInBrowser": "Zostań w przeglądarce",
+               "hint": "Otwieranie linków w aplikacji wyłączysz w Ustawieniach."
+          }
      }
 }

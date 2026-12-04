@@ -9,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MainWindowControllerDe
     private var activity: NSObjectProtocol?
     private let notifications = NotificationService()
     private var unreadCount = 0
+    /// Page from a `nokan://` link that arrived before the window existed (the link launched the app).
+    private var pendingPage: URL?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = MainMenu.build()
@@ -47,7 +49,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MainWindowControllerDe
         )
 
         enableLoginItemOnFirstLaunch()
-        controller.loadHome()
+        if let page = pendingPage {
+            pendingPage = nil
+            controller.open(page)
+        } else {
+            controller.loadHome()
+        }
+        controller.show()
+    }
+
+    /// Opens `nokan://` links, e.g. from the web app's hand-off page for links clicked in Slack.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let page = urls.lazy.compactMap({ DeepLink.resolve($0, baseURL: AppSettings.baseURL) }).first else { return }
+        guard let controller = windowController else {
+            pendingPage = page
+            return
+        }
+        controller.open(page)
         controller.show()
     }
 

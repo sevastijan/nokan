@@ -99,3 +99,32 @@ final class BridgeScriptTests: XCTestCase {
         XCTAssertEqual(BridgeScript.clickCall(id: "n1');alert(1);//"), "!!(window.__nokanNative && window.__nokanNative.click('n1alert1'));")
     }
 }
+
+final class DeepLinkTests: XCTestCase {
+    private let base = URL(string: "https://nokan.nkdlab.space")!
+
+    func testResolvesPathQueryAndFragment() {
+        let link = URL(string: "nokan://open/board/b1?task=NG-12#comments")!
+        XCTAssertEqual(DeepLink.resolve(link, baseURL: base)?.absoluteString, "https://nokan.nkdlab.space/board/b1?task=NG-12#comments")
+    }
+
+    func testKeepsLocalServerPort() {
+        let link = URL(string: "nokan://open/dashboard")!
+        XCTAssertEqual(DeepLink.resolve(link, baseURL: URL(string: "http://localhost:3000")!)?.absoluteString, "http://localhost:3000/dashboard")
+    }
+
+    func testBareLinkOpensStartPage() {
+        XCTAssertEqual(DeepLink.resolve(URL(string: "nokan://open")!, baseURL: base)?.absoluteString, "https://nokan.nkdlab.space/")
+    }
+
+    func testRejectsOtherSchemesHostsAndProtocolRelativePaths() {
+        XCTAssertNil(DeepLink.resolve(URL(string: "https://open/board/b1")!, baseURL: base))
+        XCTAssertNil(DeepLink.resolve(URL(string: "nokan://evil.example/board/b1")!, baseURL: base))
+        XCTAssertNil(DeepLink.resolve(URL(string: "nokan://open//evil.example/x")!, baseURL: base))
+    }
+
+    func testNeverLeavesTheAppHost() {
+        let link = URL(string: "nokan://open/@evil.example/x?next=https://evil.example")!
+        XCTAssertEqual(DeepLink.resolve(link, baseURL: base)?.host, "nokan.nkdlab.space")
+    }
+}

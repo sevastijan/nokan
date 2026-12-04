@@ -911,6 +911,15 @@
           "download": "Download for macOS",
           "installHint": "Unzip, move Nokan.app to Applications and run once in Terminal:",
           "requirements": "macOS 13 or later. The app is not from the App Store, so the command above is needed.",
-          "inApp": "You are using the Nokan app for Mac."
+          "inApp": "You are using the Nokan app for Mac.",
+          "openLinks": "Open links in the app",
+          "openLinksHint": "Board and task links from Slack, e-mail and other apps open the app instead of a browser tab. The setting applies to this browser.",
+          "handoff": {
+               "title": "Opening in the Nokan app",
+               "description": "If the browser asks for permission, allow it to open the Nokan app.",
+               "retry": "Open in the app",
+               "continueInBrowser": "Stay in the browser",
+               "hint": "You can turn off opening links in the app in Settings."
+          }
      }
 }

@@ -14,8 +14,11 @@ Native macOS shell around the Nokan web app (https://nokan.nkdlab.space). Person
 | Launch at login | `SMAppService`, enabled on first launch, toggle in the menu bar |
 | Stays signed in | Default `WKWebsiteDataStore` keeps cookies between launches |
 | Links, downloads, uploads | External links open in the default browser; downloads go to `~/Downloads`; file pickers and `alert`/`confirm`/`prompt` are native |
+| Opens Nokan links from other apps | Registers the `nokan://` scheme. With "Otwieraj linki w aplikacji" turned on in Nokan > Settings (per browser), a board or task link clicked in Slack or e-mail lands on `/open-in-app` in the browser, which launches the app on that page: `nokan://open/board/<id>?task=NG-12` |
 
 The web app needs no changes: it keeps calling the standard Notification API.
+
+macOS only hands https links to an app through Universal Links, which need a Developer ID signature. The app is signed ad hoc, so the browser does the hand-off instead; the first time, the browser asks whether it may open Nokan.
 
 ## Install
 
