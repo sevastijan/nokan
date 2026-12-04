@@ -127,6 +127,10 @@ model boards {
   user_id                   String?                     @db.Uuid
   owner                     String                      @default("")
   updated_at                DateTime?                   @default(now()) @db.Timestamptz(6)
+  /// Short board code used in task keys (e.g. "NG"); filled from the title by a trigger when empty
+  key                       String                      @unique(map: "boards_key_key") @default("") @db.VarChar(5)
+  /// Last task number handed out on the board (maintained by a trigger)
+  task_counter              Int                         @default(0)
   board_api_tokens          board_api_tokens[]
   board_clients             board_clients[]
   board_favorites           board_favorites[]
@@ -735,6 +739,8 @@ model tasks {
   agent_output_url     String?
   external_source      String?              @db.VarChar(50)
   external_id          String?              @db.VarChar(200)
+  /// Per-board sequence number, assigned by a trigger on insert; task key = boards.key + "-" + number
+  number               Int                  @default(0)
   submissions          submissions?
   task_attachments     task_attachments[]
   task_collaborators   task_collaborators[]
@@ -752,6 +758,7 @@ model tasks {
   user                 users?               @relation("tasks_user_idTousers", fields: [user_id], references: [id], onUpdate: NoAction)
 
   @@unique([board_id, external_source, external_id], map: "idx_tasks_external_ref", where: raw("(external_id IS NOT NULL)"))
+  @@unique([board_id, number], map: "idx_tasks_board_number")
   @@index([board_id, agent_track], map: "idx_tasks_agent_track", where: raw("(agent_track IS NOT NULL)"))
   @@index([board_id], map: "idx_tasks_board_id")
   @@index([column_id], map: "idx_tasks_column_id")

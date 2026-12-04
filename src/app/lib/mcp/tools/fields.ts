@@ -56,7 +56,7 @@ export function pickTaskInput(args: Record<string, unknown>): TaskInput {
  */
 export function taskLine(t: TaskView): string {
      const meta = [t.board.title, t.column?.title, t.agent_track, t.agent_autonomy, t.priority, t.completed ? 'ukończone' : null].filter(Boolean).join(' · ');
-     return `- ${t.title} [${meta}] (id: ${t.id})`;
+     return `- ${t.key ? `${t.key} ` : ''}${t.title} [${meta}] (id: ${t.id})`;
 }
 
 /**
@@ -82,5 +82,5 @@ export function taskCard(t: TaskView): string {
           ['Kontekst', t.agent_context],
      ];
      const lines = rows.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => `${k}: ${v}`);
-     return [`${t.title} (id: ${t.id})${t.completed ? ' - ukończone' : ''}`, ...lines, t.description ? `\nOpis:\n${t.description}` : ''].join('\n').trim();
+     return [`${t.key ? `${t.key} ` : ''}${t.title} (id: ${t.id})${t.completed ? ' - ukończone' : ''}`, ...lines, t.description ? `\nOpis:\n${t.description}` : ''].join('\n').trim();
 }

@@ -127,6 +127,25 @@ export function uuid() {
      );
 }
 
+/** Task key such as `NG-12` (board key, dash, task number). */
+const TASK_KEY_RE = /^[A-Z][A-Z0-9]{1,4}-[1-9][0-9]{0,8}$/i;
+
+/**
+ * Task reference: a task UUID or a task key such as `NG-12`.
+ * UUIDs are lower-cased, keys upper-cased.
+ *
+ * @returns Field
+ */
+export function taskRef() {
+     return field<string>({ type: 'string', description: 'UUID zadania albo jego klucz, np. NG-12.' }, (value) => {
+          if (typeof value !== 'string') return { ok: false, error: 'oczekiwano UUID albo klucza zadania' };
+          const trimmed = value.trim();
+          if (UUID_RE.test(trimmed)) return { ok: true, value: trimmed.toLowerCase() };
+          if (TASK_KEY_RE.test(trimmed)) return { ok: true, value: trimmed.toUpperCase() };
+          return { ok: false, error: 'oczekiwano UUID albo klucza zadania (np. NG-12)' };
+     });
+}
+
 /**
  * Number field.
  *

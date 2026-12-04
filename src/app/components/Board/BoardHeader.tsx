@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback, useMemo, useEffect, ChangeEvent, KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { BookOpen, Camera, Code, CornerDownRight, FileText, LayoutGrid, List, MoreHorizontal, Plus, Search, X } from 'lucide-react';
+import { BookOpen, Camera, Code, CornerDownRight, FileText, Hash, LayoutGrid, List, MoreHorizontal, Plus, Search, X } from 'lucide-react';
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import { Badge, Button, IconButton, Input, SegmentedControl } from '@/components/ui';
 import { PageHeader, ProjectAvatar } from '@/components/layout';
@@ -13,6 +13,7 @@ import { useHasManagementAccess } from '@/app/hooks/useHasManagementAccess';
 import { useGetBoardAvatarsQuery } from '@/app/store/apiSlice';
 import FilterDropdown from './FilterDropdown';
 import MembersDropdown from './MembersDropdown';
+import BoardKeyDialog from './BoardKeyDialog';
 
 interface ExtendedBoardHeaderProps extends BoardHeaderProps {
      boardId: string;
@@ -21,6 +22,8 @@ interface ExtendedBoardHeaderProps extends BoardHeaderProps {
      boardOwnerId?: string;
      onOpenNotes: () => void;
      onOpenApiTokens?: () => void;
+     /** Board key used in task keys, e.g. `NG`. */
+     boardKey?: string;
 }
 
 const BoardHeader = ({
@@ -43,6 +46,7 @@ const BoardHeader = ({
      boardOwnerId,
      onOpenNotes,
      onOpenApiTokens,
+     boardKey,
      filterType,
      onFilterTypeChange,
      showSubtasks,
@@ -60,6 +64,7 @@ const BoardHeader = ({
 
      const [filterOpen, setFilterOpen] = useState(false);
      const [membersOpen, setMembersOpen] = useState(false);
+     const [keyDialogOpen, setKeyDialogOpen] = useState(false);
 
 
      const hasManagementAccess = useHasManagementAccess();
@@ -200,6 +205,17 @@ const BoardHeader = ({
                                                   </button>
                                              )}
                                         </MenuItem>
+                                        {canManageApiTokens && (
+                                             <MenuItem>
+                                                  {({ focus }) => (
+                                                       <button type="button" onClick={() => setKeyDialogOpen(true)} className={menuItemClass(focus)}>
+                                                            <Hash strokeWidth={1.75} />
+                                                            <span className="flex-1">{t('board.taskKey')}</span>
+                                                            {boardKey && <span className="font-mono text-caption text-fg-subtle">{boardKey}</span>}
+                                                       </button>
+                                                  )}
+                                             </MenuItem>
+                                        )}
                                         {canManageApiTokens && onOpenApiTokens && (
                                              <MenuItem>
                                                   {({ focus }) => (
@@ -262,6 +278,7 @@ const BoardHeader = ({
                     </Button>
                     {hasActiveFilters && <Badge tone="accent">{t('board.filtersActive', 'Filtry aktywne')}</Badge>}
                </div>
+               {canManageApiTokens && <BoardKeyDialog open={keyDialogOpen} onClose={() => setKeyDialogOpen(false)} boardId={boardId} currentKey={boardKey} />}
           </div>
      );
 };

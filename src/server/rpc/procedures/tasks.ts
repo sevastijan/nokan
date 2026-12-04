@@ -14,6 +14,7 @@ import { recordTaskSnapshot } from '@/server/services/taskSnapshots';
 import { notifySlackSafely } from '@/app/lib/slack/sendSlackNotification';
 import type { Db } from '@/server/db/client';
 import type { Prisma } from '@/generated/prisma/client';
+import { formatTaskKey, parseTaskKey } from '@/lib/task-key';
 
 
 /** Task columns the client may write. Anything else in a payload is ignored. */
@@ -72,6 +73,12 @@ function toTaskData(payload: Record<string, unknown>): Record<string, unknown> {
 
 type TaskRow = Prisma.tasksGetPayload<object>;
 
+/** Include that loads the board key, so a returned task carries its `key`. */
+const BOARD_KEY = { boards: { select: { key: true } } } as const;
+
+/** Task row, optionally with its board key loaded through {@link BOARD_KEY}. */
+type KeyedTaskRow = TaskRow & { boards?: { key: string } | null };
+
 /**
  * Task in the list shape used by mutations (no relations).
  *
@@ -79,10 +86,11 @@ type TaskRow = Prisma.tasksGetPayload<object>;
  * @param extra - Fields to add or override.
  * @returns Task.
  */
-function toTask(row: TaskRow, extra: Partial<Task> = {}): Task {
-     const s = serialize<Record<string, any>>('tasks', row);
+function toTask(row: KeyedTaskRow, extra: Partial<Task> = {}): Task {
+     const s = serialize<Record<string, any>>('tasks', { ...row, boards: undefined });
      return {
           id: s.id,
+          key: formatTaskKey(row.boards?.key, row.number),
           title: s.title,
           description: s.description ?? '',
           column_id: s.column_id,
@@ -221,7 +229,7 @@ export const taskProcedures = {
           if (!boardId) throw badRequest('Missing board_id');
           await assertBoardAccess(db, user, boardId);
           const data = { ...toTaskData(payload as Record<string, unknown>), board_id: boardId, column_id: payload.column_id, completed: false, sort_order: 0 };
-          const row = await db.tasks.create({ data: data as Prisma.tasksUncheckedCreateInput });
+          const row = await db.tasks.create({ data: data as Prisma.tasksUncheckedCreateInput, include: BOARD_KEY });
           const task = toTask(row, {
                user_id: row.user_id ?? undefined,
                images: undefined,
@@ -239,8 +247,19 @@ export const taskProcedures = {
           if (!tpl) throw notFound('Template task not found');
           const row = await db.tasks.create({
                data: { title: tpl.title, description: tpl.description, board_id: boardId, column_id: columnId, sort_order: order, completed: false },
+               include: BOARD_KEY,
           });
           return toTask(row, { assignee: undefined, ...pickDates(row), status_id: row.status_id });
+     }),
+
+     /** Resolves a task key such as `NG-12` to the task id and its board (board access required). */
+     resolveTaskKey: procedure<{ key: string }, { taskId: string; boardId: string }>(async ({ db, user }, { key }) => {
+          const parsed = parseTaskKey(key);
+          if (!parsed) throw badRequest('Invalid task key');
+          const task = await db.tasks.findFirst({ where: { number: parsed.number, boards: { key: parsed.boardKey } }, select: { id: true, board_id: true } });
+          if (!task) throw notFound('Task not found');
+          await assertBoardAccess(db, user, task.board_id);
+          return { taskId: task.id, boardId: task.board_id };
      }),
 
      /** Task with creator, priority, attachments, comments (with authors) and collaborators. */
@@ -254,10 +273,11 @@ export const taskProcedures = {
                     created_by_user: { select: { ...USER_CARD, role: true, created_at: true } },
                     priority_ref: { select: { id: true, label: true, color: true } },
                     task_collaborators: { select: { user_id: true, users: { select: USER_CARD } } },
+                    ...BOARD_KEY,
                },
           });
           if (!t) throw notFound('Task not found');
-          const s = serialize<Record<string, any>>('tasks', { ...t, task_attachments: undefined, task_comments: undefined, created_by_user: undefined, priority_ref: undefined, task_collaborators: undefined });
+          const s = serialize<Record<string, any>>('tasks', { ...t, boards: undefined, task_attachments: undefined, task_comments: undefined, created_by_user: undefined, priority_ref: undefined, task_collaborators: undefined });
 
           const creator: User | null = t.created_by_user
                ? ({
@@ -293,6 +313,7 @@ export const taskProcedures = {
           const recurrence = s.recurrence_type;
           return {
                id: t.id,
+               key: formatTaskKey(t.boards?.key, t.number),
                title: t.title,
                description: t.description,
                column_id: t.column_id,
@@ -415,8 +436,8 @@ export const taskProcedures = {
           // Moving a task to another board needs access to that board too
           if (data.board_id && data.board_id !== boardId) await assertBoardAccess(db, user, data.board_id);
           const before = await db.tasks.findUnique({ where: { id: taskId } });
-          const updatedRow = await db.tasks.update({ where: { id: taskId }, data: toTaskData(data as Record<string, unknown>) as Prisma.tasksUncheckedUpdateInput });
-          const updated = serialize<Record<string, any>>('tasks', updatedRow);
+          const updatedRow = await db.tasks.update({ where: { id: taskId }, data: toTaskData(data as Record<string, unknown>) as Prisma.tasksUncheckedUpdateInput, include: BOARD_KEY });
+          const updated = serialize<Record<string, any>>('tasks', { ...updatedRow, boards: undefined });
 
           if (before) {
                const beforeSnapshot = pickSnapshotFields(serialize('tasks', before));
@@ -509,7 +530,7 @@ export const taskProcedures = {
           const rows = await db.tasks.findMany({
                where: { parent_id: storyId, type: 'task' },
                orderBy: { sort_order: 'asc' },
-               include: { task_collaborators: { select: { user_id: true, users: { select: USER_CARD } } } },
+               include: { ...BOARD_KEY, task_collaborators: { select: { user_id: true, users: { select: USER_CARD } } } },
           });
           return rows.map((t) =>
                toTask({ ...t, task_collaborators: undefined } as unknown as TaskRow, {
@@ -526,6 +547,7 @@ export const taskProcedures = {
           const last = await db.tasks.findFirst({ where: { parent_id: storyId }, orderBy: { sort_order: 'desc' }, select: { sort_order: true } });
           const row = await db.tasks.create({
                data: { title, description: '', board_id: boardId, column_id: columnId, parent_id: storyId, type: 'task', completed: false, sort_order: (last?.sort_order ?? -1) + 1 },
+               include: BOARD_KEY,
           });
           const parent = await db.tasks.findUnique({ where: { id: storyId }, select: { title: true } });
           slack(db, { boardId, taskId: storyId, taskTitle: parent?.title ?? null, changeType: 'subtask', changedBy: user.id, details: `dodano subtask: ${row.title}` });
@@ -569,7 +591,7 @@ export const taskProcedures = {
           }
           const data: Prisma.tasksUncheckedUpdateInput = { type };
           if (type === 'story') Object.assign(data, { parent_id: null, is_recurring: false, recurrence_type: null, recurrence_interval: null, recurrence_column_id: null, next_occurrence_date: null });
-          const row = await db.tasks.update({ where: { id: taskId }, data });
+          const row = await db.tasks.update({ where: { id: taskId }, data, include: BOARD_KEY });
           slack(db, { boardId: row.board_id, taskId, taskTitle: row.title, changeType: 'type_changed', changedBy: user.id, details: `zmieniono typ na ${TYPE_LABELS[type] || type}` });
           return toTask(row, { type: row.type as Task['type'], parent_id: row.parent_id });
      }),

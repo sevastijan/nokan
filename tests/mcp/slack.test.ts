@@ -18,6 +18,7 @@ import type { TaskView } from '../../src/app/lib/mcp/repository';
 function task(overrides: Partial<TaskView> = {}): TaskView {
      return {
           id: 't1',
+          key: 'HW-1',
           title: 'Landing FAQ',
           description: null,
           board: { id: 'b1', title: 'HeyWesele' },

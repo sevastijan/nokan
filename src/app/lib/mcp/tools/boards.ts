@@ -30,7 +30,7 @@ export const listBoards = defineTool({
      input: {},
      run: async (_args, ctx) => {
           const boards = await ctx.repo.listBoards();
-          const text = boards.length ? boards.map((b) => `- ${b.title} (id: ${b.id})${b.is_owner ? '' : ' - udostępniona'}`).join('\n') : 'Brak tablic.';
+          const text = boards.length ? boards.map((b) => `- ${b.title} [klucz ${b.key}] (id: ${b.id})${b.is_owner ? '' : ' - udostępniona'}`).join('\n') : 'Brak tablic.';
           return { text, data: { items: boards } };
      },
 });
@@ -46,7 +46,7 @@ export const getBoard = defineTool({
           const board = await ctx.repo.requireBoard(board_id);
           const [columns, statuses, priorities] = await Promise.all([ctx.repo.listColumns(board_id), ctx.repo.listStatuses(board_id), ctx.repo.listPriorities()]);
           const text = [
-               `${board.title} (id: ${board.id})`,
+               `${board.title} (id: ${board.id}, klucz zadań: ${board.key})`,
                `Kolumny: ${columns.map((c) => `${c.title} (${c.id})`).join(', ') || 'brak'}`,
                `Statusy: ${statuses.map((s) => `${s.label} (${s.id})`).join(', ') || 'brak'}`,
                `Priorytety: ${priorities.map((p) => p.label).join(', ') || 'brak'}`,

@@ -21,6 +21,7 @@ import { useUpdateTaskMutation, useGetCurrentUserQuery } from '@/app/store/apiSl
 import { AlertTriangle, X } from 'lucide-react';
 import { Badge, Button, EmptyState, IconButton } from '@/components/ui';
 import SingleTaskView from '@/app/components/SingleTaskView/SingleTaskView';
+import { parseTaskKey } from '@/lib/task-key';
 
 const ListView = dynamic(() => import('@/app/components/ListView/ListView'), {
      loading: () => (
@@ -214,14 +215,31 @@ export default function Page() {
           currentUser?.role === 'OWNER' ||
           currentUser?.role === 'PROJECT_MANAGER';
 
+     // `?task=` holds a task key (NG-12) or, in older links, a task id
+     const taskParam = searchParams.get('task');
+     const askedKeyRef = useRef<string | null>(null);
      useEffect(() => {
-          if (typeof window === 'undefined') return;
-
-          const taskIdFromUrl = searchParams.get('task');
-          if (taskIdFromUrl) {
-               setSelectedTaskId(taskIdFromUrl);
+          if (!taskParam) return;
+          if (!parseTaskKey(taskParam)) {
+               setSelectedTaskId(taskParam);
+               return;
           }
-     }, [searchParams]);
+          const wanted = taskParam.toUpperCase();
+          const local = localColumns.flatMap((c) => c.tasks).find((t) => t.key === wanted);
+          if (local) {
+               setSelectedTaskId(local.id);
+               return;
+          }
+          if (!board || localColumns.length === 0 || askedKeyRef.current === wanted) return;
+          // Not on this board: ask the server once, which also checks access
+          askedKeyRef.current = wanted;
+          callRpc('resolveTaskKey', { key: wanted })
+               .then(({ taskId, boardId: keyBoardId }) => {
+                    if (keyBoardId !== boardId) router.replace(`/board/${keyBoardId}?task=${wanted}`);
+                    else setSelectedTaskId(taskId);
+               })
+               .catch(() => toast.error(t('task.keyNotFound', { key: wanted })));
+     }, [taskParam, localColumns, board, boardId, router, t]);
 
      const saveScrollPosition = useCallback(() => {
           if (columnsContainerRef.current) {
@@ -495,7 +513,7 @@ export default function Page() {
 
                     if (searchTerm) {
                          const term = searchTerm.toLowerCase();
-                         if (!task.title?.toLowerCase().includes(term) && !task.description?.toLowerCase().includes(term)) return false;
+                         if (!task.title?.toLowerCase().includes(term) && !task.description?.toLowerCase().includes(term) && !task.key?.toLowerCase().includes(term)) return false;
                     }
                     if (filterPriority && task.priority !== filterPriority) return false;
                     if (filterAssignee) {
@@ -526,10 +544,11 @@ export default function Page() {
                setSelectedTaskId(taskId);
 
                const params = new URLSearchParams(searchParams.toString());
-               params.set('task', taskId);
+               const key = localColumns.flatMap((c) => c.tasks).find((t) => t.id === taskId)?.key;
+               params.set('task', key || taskId);
                router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false });
           },
-          [saveScrollPosition, searchParams, router],
+          [saveScrollPosition, searchParams, router, localColumns],
      );
 
      const handleCloseTaskView = useCallback(() => {
@@ -602,6 +621,7 @@ export default function Page() {
           <div className="flex min-h-full flex-1 flex-col">
                <BoardHeader
                     boardTitle={boardTitle}
+                    boardKey={board?.key}
                     onTitleChange={onBoardTitleChange}
                     onTitleBlur={onBoardTitleBlur}
                     onAddColumn={openAddColumn}

@@ -11,6 +11,7 @@
 import type { Db } from '@/server/db/client';
 import type { Prisma } from '@/generated/prisma/client';
 import { McpToolError } from './errors';
+import { formatTaskKey, parseTaskKey } from '@/lib/task-key';
 
 /** Agent work track. */
 export const AGENT_TRACKS = ['sales', 'marketing', 'tech'] as const;
@@ -61,6 +62,8 @@ export interface TaskFilters {
 export interface BoardSummary {
      id: string;
      title: string;
+     /** Board key used in task keys, e.g. `NG`. */
+     key: string;
      is_owner: boolean;
 }
 
@@ -75,6 +78,7 @@ export interface ColumnRow {
 /** Task row as selected from the database. */
 interface TaskRow extends AgentFields {
      id: string;
+     number: number;
      title: string;
      description: string | null;
      board_id: string;
@@ -92,6 +96,8 @@ interface TaskRow extends AgentFields {
 /** Task as returned to tools (ids resolved to labels). */
 export interface TaskView extends AgentFields {
      id: string;
+     /** Human-readable key such as `NG-12`. */
+     key: string | null;
      title: string;
      description: string | null;
      board: { id: string; title: string };
@@ -109,6 +115,7 @@ export interface TaskView extends AgentFields {
 /** Columns selected for a task. */
 const TASK_SELECT = {
      id: true,
+     number: true,
      title: true,
      description: true,
      board_id: true,
@@ -202,7 +209,7 @@ export class NokanRepository {
           if (this.boardsCache) return this.boardsCache;
 
           const [owned, memberships] = await Promise.all([
-               this.db.boards.findMany({ where: { user_id: this.userId }, select: { id: true, title: true } }),
+               this.db.boards.findMany({ where: { user_id: this.userId }, select: { id: true, title: true, key: true } }),
                this.db.team_members.findMany({
                     where: { user_id: this.userId },
                     select: { teams: { select: { board_id: true } } },
@@ -210,15 +217,15 @@ export class NokanRepository {
           ]);
 
           const map = new Map<string, BoardSummary>();
-          for (const b of owned) map.set(b.id, { id: b.id, title: b.title ?? '', is_owner: true });
+          for (const b of owned) map.set(b.id, { id: b.id, title: b.title ?? '', key: b.key, is_owner: true });
 
           const missing = new Set<string>();
           for (const m of memberships) {
                if (m.teams.board_id && !map.has(m.teams.board_id)) missing.add(m.teams.board_id);
           }
           if (missing.size) {
-               const shared = await this.db.boards.findMany({ where: { id: { in: [...missing] } }, select: { id: true, title: true, user_id: true } });
-               for (const b of shared) map.set(b.id, { id: b.id, title: b.title ?? '', is_owner: b.user_id === this.userId });
+               const shared = await this.db.boards.findMany({ where: { id: { in: [...missing] } }, select: { id: true, title: true, key: true, user_id: true } });
+               for (const b of shared) map.set(b.id, { id: b.id, title: b.title ?? '', key: b.key, is_owner: b.user_id === this.userId });
           }
 
           this.boardsCache = map;
@@ -302,7 +309,7 @@ export class NokanRepository {
       */
      async createBoard(title: string, columns: readonly string[]): Promise<{ board: BoardSummary; columns: ColumnRow[] }> {
           const result = await this.db.$transaction(async (tx) => {
-               const board = await tx.boards.create({ data: { title, user_id: this.userId }, select: { id: true, title: true } });
+               const board = await tx.boards.create({ data: { title, user_id: this.userId }, select: { id: true, title: true, key: true } });
                const team = await tx.teams.create({ data: { board_id: board.id, name: title }, select: { id: true } });
                await tx.team_members.create({ data: { team_id: team.id, user_id: this.userId } });
                const cols = await tx.columns.createManyAndReturn({
@@ -312,7 +319,7 @@ export class NokanRepository {
                return { board, cols };
           });
 
-          const summary: BoardSummary = { id: result.board.id, title: result.board.title ?? title, is_owner: true };
+          const summary: BoardSummary = { id: result.board.id, title: result.board.title ?? title, key: result.board.key, is_owner: true };
           this.boardsCache?.set(summary.id, summary);
           const cols = result.cols.map((c) => ({ id: c.id, title: c.title ?? '', order: c.order ?? 0, board_id: c.board_id ?? summary.id })).sort((a, b) => a.order - b.order);
           return { board: summary, columns: cols };
@@ -340,19 +347,26 @@ export class NokanRepository {
           if (f.agentTrack) where.agent_track = f.agentTrack;
           if (f.agentAutonomy) where.agent_autonomy = f.agentAutonomy;
           if (f.completed !== undefined) where.completed = f.completed;
-          if (f.query) where.title = { contains: f.query, mode: 'insensitive' };
+          if (f.query) {
+               const key = parseTaskKey(f.query);
+               const keyBoard = key ? [...boards.values()].find((b) => b.key === key.boardKey && boardIds.includes(b.id)) : undefined;
+               if (key && keyBoard) {
+                    where.board_id = keyBoard.id;
+                    where.number = key.number;
+               } else where.title = { contains: f.query, mode: 'insensitive' };
+          }
 
           const rows = await this.db.tasks.findMany({ where, select: TASK_SELECT, orderBy: { updated_at: 'desc' }, take: f.limit });
           return this.toViews(rows.map(toRow));
      }
 
      /**
-      * @param taskId - Task id
+      * @param taskRef - Task id or key (e.g. `NG-12`)
       * @returns The task when it is on an accessible board
       * @throws McpToolError otherwise
       */
-     async getTask(taskId: string): Promise<TaskView> {
-          const row = await this.requireTaskRow(taskId);
+     async getTask(taskRef: string): Promise<TaskView> {
+          const row = await this.requireTaskRow(taskRef);
           return (await this.toViews([row]))[0];
      }
 
@@ -362,14 +376,14 @@ export class NokanRepository {
       * @param boardId - Board id
       * @param column - Column reference (default: first column)
       * @param input - Task fields (title required)
-      * @param parentId - Parent task for a subtask
+      * @param parentId - Parent task (id or key) for a subtask
       * @returns Created task
       */
      async createTask(boardId: string, column: { columnId?: string; columnTitle?: string }, input: TaskInput & { title: string }, parentId?: string): Promise<TaskView> {
           await this.requireBoard(boardId);
           const target = await this.resolveColumn(boardId, column);
-          if (parentId) {
-               const parent = await this.requireTaskRow(parentId);
+          const parent = parentId ? await this.requireTaskRow(parentId) : null;
+          if (parent) {
                if (parent.board_id !== boardId) throw new McpToolError('Zadanie nadrzędne jest na innej tablicy.');
                if (parent.parent_id) throw new McpToolError('Podzadanie nie może mieć własnych podzadań.');
           }
@@ -387,7 +401,7 @@ export class NokanRepository {
                     sort_order: await this.nextSortOrder(target.id),
                     type: 'task',
                     created_by: this.userId,
-                    parent_id: parentId ?? null,
+                    parent_id: parent?.id ?? null,
                } as Prisma.tasksUncheckedCreateInput,
                select: TASK_SELECT,
           });
@@ -397,35 +411,35 @@ export class NokanRepository {
      /**
       * Updates task fields (null clears a field).
       *
-      * @param taskId - Task id
+      * @param taskRef - Task id or key
       * @param input - Fields to change
       * @returns Updated task
       * @throws McpToolError when nothing would change
       */
-     async updateTask(taskId: string, input: TaskInput): Promise<TaskView> {
-          const row = await this.requireTaskRow(taskId);
+     async updateTask(taskRef: string, input: TaskInput): Promise<TaskView> {
+          const row = await this.requireTaskRow(taskRef);
           const updates = await this.toColumns(row.board_id, input);
           if (!Object.keys(updates).length) throw new McpToolError('Podaj przynajmniej jedno pole do zmiany.');
-          const updated = await this.db.tasks.update({ where: { id: taskId }, data: updates as Prisma.tasksUncheckedUpdateInput, select: TASK_SELECT });
+          const updated = await this.db.tasks.update({ where: { id: row.id }, data: updates as Prisma.tasksUncheckedUpdateInput, select: TASK_SELECT });
           return (await this.toViews([toRow(updated)]))[0];
      }
 
      /**
       * Moves a task to the end of another column on the same board.
       *
-      * @param taskId - Task id
+      * @param taskRef - Task id or key
       * @param column - Target column reference
       * @returns Moved task and the source column title
       */
-     async moveTask(taskId: string, column: { columnId?: string; columnTitle?: string }): Promise<{ task: TaskView; from: string | null }> {
-          const row = await this.requireTaskRow(taskId);
+     async moveTask(taskRef: string, column: { columnId?: string; columnTitle?: string }): Promise<{ task: TaskView; from: string | null }> {
+          const row = await this.requireTaskRow(taskRef);
           if (!column.columnId && !column.columnTitle) throw new McpToolError('Podaj column_id albo column_title.');
           const columns = await this.listColumns(row.board_id);
           const from = columns.find((c) => c.id === row.column_id)?.title ?? null;
           const target = await this.resolveColumn(row.board_id, column);
           if (target.id === row.column_id) return { task: (await this.toViews([row]))[0], from };
           const moved = await this.db.tasks.update({
-               where: { id: taskId },
+               where: { id: row.id },
                data: { column_id: target.id, sort_order: await this.nextSortOrder(target.id) },
                select: TASK_SELECT,
           });
@@ -433,14 +447,14 @@ export class NokanRepository {
      }
 
      /**
-      * @param taskId - Task id
+      * @param taskRef - Task id or key
       * @param limit - Maximum number of comments (newest)
       * @returns Comments, oldest first
       */
-     async listComments(taskId: string, limit = 20): Promise<Array<{ id: string; content: string; author: string; source: string; created_at: string }>> {
-          await this.requireTaskRow(taskId);
+     async listComments(taskRef: string, limit = 20): Promise<Array<{ id: string; content: string; author: string; source: string; created_at: string }>> {
+          const task = await this.requireTaskRow(taskRef);
           const rows = await this.db.task_comments.findMany({
-               where: { task_id: taskId },
+               where: { task_id: task.id },
                select: { id: true, content: true, created_at: true, source: true, author_email: true, users: { select: { name: true, email: true } } },
                orderBy: { created_at: 'desc' },
                take: limit,
@@ -457,25 +471,33 @@ export class NokanRepository {
      /**
       * Adds a comment as the signed-in user (source "mcp").
       *
-      * @param taskId - Task id
+      * @param taskRef - Task id or key
       * @param content - Comment text
       * @returns Created comment id
       */
-     async addComment(taskId: string, content: string): Promise<{ id: string }> {
-          await this.requireTaskRow(taskId);
-          return this.db.task_comments.create({ data: { task_id: taskId, user_id: this.userId, content, source: 'mcp' }, select: { id: true } });
+     async addComment(taskRef: string, content: string): Promise<{ id: string }> {
+          const task = await this.requireTaskRow(taskRef);
+          return this.db.task_comments.create({ data: { task_id: task.id, user_id: this.userId, content, source: 'mcp' }, select: { id: true } });
      }
 
      /**
-      * Loads a task row and checks its board is accessible.
+      * Loads a task row by id or key (e.g. `NG-12`) and checks its board is accessible.
       *
-      * @param taskId - Task id
+      * @param taskRef - Task id or key
       * @returns Task row
       * @throws McpToolError when missing or not accessible
       */
-     private async requireTaskRow(taskId: string): Promise<TaskRow> {
-          const row = await this.db.tasks.findUnique({ where: { id: taskId }, select: TASK_SELECT }).catch(() => null);
-          if (!row || !(await this.accessibleBoards()).has(row.board_id)) {
+     private async requireTaskRow(taskRef: string): Promise<TaskRow> {
+          const boards = await this.accessibleBoards();
+          const key = parseTaskKey(taskRef);
+          const board = key ? [...boards.values()].find((b) => b.key === key.boardKey) : undefined;
+          const where: Prisma.tasksWhereUniqueInput | null = key
+               ? board
+                    ? { board_id_number: { board_id: board.id, number: key.number } }
+                    : null
+               : { id: taskRef };
+          const row = where ? await this.db.tasks.findUnique({ where, select: TASK_SELECT }).catch(() => null) : null;
+          if (!row || !boards.has(row.board_id)) {
                throw new McpToolError('Nie znaleziono zadania albo nie masz do niego dostępu.');
           }
           return toRow(row);
@@ -573,6 +595,7 @@ export class NokanRepository {
 
           return rows.map((r) => ({
                id: r.id,
+               key: formatTaskKey(boards.get(r.board_id)?.key, r.number),
                title: r.title,
                description: r.description,
                board: { id: r.board_id, title: boards.get(r.board_id)?.title ?? '' },

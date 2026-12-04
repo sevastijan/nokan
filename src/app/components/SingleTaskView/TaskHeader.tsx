@@ -15,6 +15,8 @@ export type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
 interface TaskHeaderProps {
      isNewTask: boolean;
      taskId?: string;
+     /** Human-readable task key such as `NG-12`. */
+     taskKey?: string | null;
      boardId?: string;
      /** Board name shown as the first crumb. */
      boardTitle?: string;
@@ -76,6 +78,7 @@ const SaveIndicator = ({ state }: { state: SaveState }) => {
  * @returns The 52px header bar.
  */
 const TaskHeader = ({
+     taskKey,
      isNewTask,
      taskId,
      boardId,
@@ -143,7 +146,7 @@ const TaskHeader = ({
                     ) : (
                          <span className="inline-flex items-center gap-1.5 px-1.5 text-fg">{typeLabel}</span>
                     )}
-                    {taskId && !isNewTask && <TaskKey>{taskId.slice(-6).toUpperCase()}</TaskKey>}
+                    {taskKey && !isNewTask && <TaskKey>{taskKey}</TaskKey>}
                </nav>
 
                {!isNewTask && (

@@ -293,13 +293,13 @@ const SingleTaskView = ({
      const handleCopyLink = useCallback(() => {
           if (!task?.id || !boardId) return;
 
-          const url = `${window.location.origin}/board/${boardId}?task=${task.id}`;
+          const url = `${window.location.origin}/board/${boardId}?task=${task.key || task.id}`;
 
           navigator.clipboard
                .writeText(url)
                .then(() => toast.success(t('task.linkCopied')))
                .catch(() => toast.error(t('task.linkCopyFailed')));
-     }, [task?.id, boardId]);
+     }, [task?.id, task?.key, boardId]);
 
      const handleTypeChange = useCallback(
           async (newType: TaskType) => {
@@ -607,6 +607,7 @@ const SingleTaskView = ({
                          <TaskHeader
                               isNewTask={isNewTask}
                               taskId={task?.id}
+                              taskKey={task?.key}
                               boardId={boardId}
                               boardTitle={boardData?.title}
                               title={formData.tempTitle}

@@ -5,7 +5,7 @@
  */
 
 import { AGENT_AUTONOMY, AGENT_TRACKS } from '../repository';
-import { bool, describe, num, oneOf, optional, str, uuid } from '../schema';
+import { bool, describe, num, oneOf, optional, str, taskRef, uuid } from '../schema';
 import { defineTool } from '../tool';
 import { columnRefFields, completedFilter, pickTaskInput, taskCard, taskFields, taskLine } from './fields';
 import { commentAdded, taskCreated, taskMoved, taskUpdated } from '../notifications';
@@ -24,7 +24,7 @@ export const listTasks = defineTool({
           agent_track: optional(oneOf(AGENT_TRACKS)),
           agent_autonomy: optional(oneOf(AGENT_AUTONOMY)),
           completed: completedFilter,
-          query: optional(describe(str({ max: 200 }), 'Fragment tytułu.')),
+          query: optional(describe(str({ max: 200 }), 'Fragment tytułu albo klucz zadania, np. NG-12.')),
           limit: optional(describe(num({ min: 1, max: 200, int: true }), 'Maksymalna liczba wyników (domyślnie 50).')),
      },
      run: async (args, ctx) => {
@@ -46,15 +46,15 @@ export const listTasks = defineTool({
 export const getTask = defineTool({
      name: 'get_task',
      title: 'Szczegóły zadania',
-     description: 'Pełna karta zadania (z polami agentowymi) i ostatnie komentarze. Przeczytaj przed rozpoczęciem pracy nad zadaniem.',
+     description: 'Pełna karta zadania (z polami agentowymi) i ostatnie komentarze. task_id przyjmuje UUID albo klucz zadania (np. NG-12). Przeczytaj przed rozpoczęciem pracy nad zadaniem.',
      kind: 'read',
      input: {
-          task_id: uuid(),
+          task_id: taskRef(),
           comments: optional(describe(num({ min: 0, max: 100, int: true }), 'Ile ostatnich komentarzy dołączyć (domyślnie 20).')),
      },
      run: async ({ task_id, comments }, ctx) => {
           const task = await ctx.repo.getTask(task_id);
-          const list = comments === 0 ? [] : await ctx.repo.listComments(task_id, comments ?? 20);
+          const list = comments === 0 ? [] : await ctx.repo.listComments(task.id, comments ?? 20);
           const commentText = list.length ? `\n\nKomentarze:\n${list.map((c) => `- ${c.author} (${c.created_at.slice(0, 16).replace('T', ' ')}): ${c.content}`).join('\n')}` : '';
           return { text: taskCard(task) + commentText, data: { task, comments: list } };
      },
@@ -72,7 +72,7 @@ export const createTask = defineTool({
           title: describe(str({ max: 500 }), 'Tytuł: konkretna czynność, np. "Dodać sekcję FAQ na landingu HeyWesele".'),
           ...columnRefFields,
           ...taskFields,
-          parent_id: optional(describe(uuid(), 'Zadanie nadrzędne (dla podzadania).')),
+          parent_id: optional(describe(taskRef(), 'Zadanie nadrzędne (dla podzadania): UUID albo klucz, np. NG-12.')),
      },
      run: async (args, ctx) => {
           const task = await ctx.repo.createTask(
@@ -82,7 +82,7 @@ export const createTask = defineTool({
                args.parent_id
           );
           await ctx.notify(taskCreated(task, ctx.user.id));
-          return { text: `Utworzono zadanie „${task.title}” w kolumnie ${task.column?.title ?? '?'} (id: ${task.id}).`, data: { task } };
+          return { text: `Utworzono zadanie ${task.key} „${task.title}” w kolumnie ${task.column?.title ?? '?'} (id: ${task.id}).`, data: { task } };
      },
 });
 
@@ -93,7 +93,7 @@ export const updateTask = defineTool({
      description: 'Zmienia pola zadania. Podaj tylko pola do zmiany; null czyści pole. Do zmiany kolumny użyj move_task.',
      kind: 'write',
      input: {
-          task_id: uuid(),
+          task_id: taskRef(),
           title: optional(str({ max: 500 })),
           completed: optional(bool()),
           ...taskFields,
@@ -102,7 +102,7 @@ export const updateTask = defineTool({
           const input = pickTaskInput(args);
           const task = await ctx.repo.updateTask(args.task_id, input);
           for (const p of taskUpdated(task, input, ctx.user.id)) await ctx.notify(p);
-          return { text: `Zaktualizowano zadanie „${task.title}” (id: ${task.id}).`, data: { task } };
+          return { text: `Zaktualizowano zadanie ${task.key} „${task.title}” (id: ${task.id}).`, data: { task } };
      },
 });
 
@@ -112,7 +112,7 @@ export const moveTask = defineTool({
      title: 'Przeniesienie zadania',
      description: 'Przenosi zadanie na koniec innej kolumny tej samej tablicy, np. do kolumny "w toku" na starcie pracy albo do kolumny akceptacji po jej zakończeniu. Nazwy kolumn różnią się między tablicami (np. In Progress, QA, Done): sprawdź je przez get_board.',
      kind: 'write',
-     input: { task_id: uuid(), ...columnRefFields },
+     input: { task_id: taskRef(), ...columnRefFields },
      run: async (args, ctx) => {
           const { task, from } = await ctx.repo.moveTask(args.task_id, { columnId: args.column_id, columnTitle: args.column_title });
           const to = task.column?.title ?? '?';
@@ -127,10 +127,11 @@ export const addComment = defineTool({
      title: 'Komentarz do zadania',
      description: 'Dodaje komentarz jako zalogowany użytkownik (oznaczony jako z MCP). Używaj do raportu z postępu, pytań i podsumowania wyniku.',
      kind: 'write',
-     input: { task_id: uuid(), content: describe(str({ max: 10_000 }), 'Treść komentarza (markdown).') },
+     input: { task_id: taskRef(), content: describe(str({ max: 10_000 }), 'Treść komentarza (markdown).') },
      run: async ({ task_id, content }, ctx) => {
-          const { id } = await ctx.repo.addComment(task_id, content);
-          await ctx.notify(commentAdded(await ctx.repo.getTask(task_id), ctx.user.id, content));
+          const task = await ctx.repo.getTask(task_id);
+          const { id } = await ctx.repo.addComment(task.id, content);
+          await ctx.notify(commentAdded(task, ctx.user.id, content));
           return { text: `Dodano komentarz (id: ${id}).`, data: { id } };
      },
 });

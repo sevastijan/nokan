@@ -72,6 +72,12 @@ export const boardEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, str
           invalidatesTags: (_result, _error, { boardId }) => [{ type: 'Board', id: boardId }],
      }),
 
+     /** Changes the board key used in task keys (owner only). */
+     updateBoardKey: builder.mutation<{ id: string; key: string }, { boardId: string; key: string }>({
+          query: (args) => rpc('updateBoardKey', args),
+          invalidatesTags: (_result, _error, { boardId }) => [{ type: 'Board', id: boardId }],
+     }),
+
      addMemberToBoard: builder.mutation<{ success: boolean }, { boardId: string; userId: string }>({
           query: (args) => rpc('addMemberToBoard', args),
           invalidatesTags: (_result, _error, { boardId }) => [{ type: 'Board', id: boardId }],

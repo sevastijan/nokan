@@ -6,6 +6,7 @@ import { FiList, FiCalendar } from 'react-icons/fi';
 import { motion } from 'framer-motion';
 import { Column as ColumnType } from '@/app/types/globalTypes';
 import Avatar from '@/app/components/Avatar/Avatar';
+import { TaskKey } from '@/components/ui';
 
 interface ListViewProps {
      onRemoveTask: (columnId: string, taskId: string) => Promise<void>;
@@ -135,6 +136,7 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
                                                        task.completed ? 'bg-green-500' : task.type === 'story' ? 'bg-accent' : 'bg-accent'
                                                   }`}
                                              />
+                                             {task.key && <TaskKey className="shrink-0">{task.key}</TaskKey>}
                                              <span className="text-fg font-medium truncate">{task.title}</span>
                                         </div>
 
@@ -200,7 +202,10 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
                                                   }`}
                                              />
                                              <div className="flex-1 min-w-0">
-                                                  <h3 className="text-fg font-medium">{task.title}</h3>
+                                                  <h3 className="text-fg font-medium">
+                                                       {task.key && <TaskKey className="mr-2">{task.key}</TaskKey>}
+                                                       {task.title}
+                                                  </h3>
 
                                                   {/* Badges */}
                                                   <div className="flex flex-wrap items-center gap-2 mt-2">

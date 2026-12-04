@@ -101,7 +101,6 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
                "statuses": "statuses",
                "submissions": "submissions",
                "tasks": "tasks",
-               "team_boards": "team_boards",
                "teams": "teams",
                "wiki_pages": "wiki_pages"
           }
@@ -473,15 +472,6 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
                "user": "users"
           }
      },
-     "team_boards": {
-          "dates": [],
-          "decimals": [],
-          "bigints": [],
-          "relations": {
-               "boards": "boards",
-               "teams": "teams"
-          }
-     },
      "team_members": {
           "dates": [],
           "decimals": [],
@@ -496,7 +486,6 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
           "decimals": [],
           "bigints": [],
           "relations": {
-               "team_boards": "team_boards",
                "team_members": "team_members",
                "users": "users",
                "boards": "boards"

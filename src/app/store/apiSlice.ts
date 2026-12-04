@@ -125,6 +125,7 @@ export const {
      useRemoveColumnMutation,
      useRemoveTaskMutation,
      useUpdateBoardTitleMutation,
+     useUpdateBoardKeyMutation,
      useUpdateColumnOrderMutation,
      useUpdateColumnTitleMutation,
      useUpdateTaskMutation,
