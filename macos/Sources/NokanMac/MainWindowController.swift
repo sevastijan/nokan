@@ -85,6 +85,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKNaviga
         webView.load(URLRequest(url: AppSettings.baseURL))
     }
 
+    /// Opens a page of the Nokan web app, unless it is already the one on screen.
+    ///
+    /// - Parameter url: Page on the app host.
+    func open(_ url: URL) {
+        guard LinkPolicy.isAppURL(url, appHost: AppSettings.appHost), url != webView.url else { return }
+        webView.load(URLRequest(url: url))
+    }
+
     /// Reloads the current page, or the start page when nothing is loaded.
     func reload() {
         if webView.url == nil || webView.url?.scheme == "about" { loadHome() } else { webView.reload() }
