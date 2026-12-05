@@ -16,27 +16,8 @@ def HOST = "debian@57.131.20.39"
 def SSH_OPTS = "-o BatchMode=yes -o StrictHostKeyChecking=accept-new"
 def APP_DIR = "/opt/nokan/app"
 def SSH_CREDENTIALS = "costera-deploy-ssh"
-def SLACK_CHANNEL = "C0AQ87F1VQ9" // #in--nokan
-
-/**
- * Posts one line to Slack with the Talos bot. Never fails the build.
- *
- * @param channel Channel id
- * @param text Message text (Slack mrkdwn)
- */
-def notify(String channel, String text) {
-    try {
-        withCredentials([string(credentialsId: "slack-token-talos", variable: "SLACK_TOKEN")]) {
-            def payload = groovy.json.JsonOutput.toJson([channel: channel, text: text])
-            writeFile file: ".slack-payload.json", text: payload
-            sh '''curl -sS -o /dev/null -X POST https://slack.com/api/chat.postMessage \
-                -H "Authorization: Bearer $SLACK_TOKEN" -H "Content-Type: application/json; charset=utf-8" \
-                --data @.slack-payload.json || true'''
-        }
-    } catch (err) {
-        echo "Slack notification skipped: ${err}"
-    }
-}
+// Slack: one live-updated card per build on #in--nokan-notifications (Talos bot, ci/slack.groovy).
+def ci = null
 
 pipeline {
     agent { label "built-in" }
@@ -71,7 +52,18 @@ pipeline {
                     env.SUBJECT = sh(script: "git log -1 --format=%s", returnStdout: true).trim()
                     currentBuild.description = "${branch} (${env.SHORT})" + (env.DEPLOY == "yes" ? "" : " - skipped")
                     if (env.DEPLOY == "yes") {
-                        notify(SLACK_CHANNEL, ":hourglass_flowing_sand: Nokan: wdrażam `${env.SHORT}` ${env.SUBJECT} (<${env.BUILD_URL}|build #${env.BUILD_NUMBER}>)")
+                        ci = load "ci/slack.groovy"
+                        ci.init(
+                            title: "Produkcja",
+                            subtitle: "nokan.nkdlab.space",
+                            target: "prod",
+                            path: "",
+                            steps: ["Build", "Deploy"],
+                            openUrl: "https://nokan.nkdlab.space",
+                            openLabel: "🌐 Otwórz nokan.nkdlab.space",
+                            doneText: "na produkcji",
+                            doneIcon: "🚀"
+                        )
                     } else {
                         echo "Branch ${branch} is not main and FORCE_DEPLOY is off, nothing to do."
                     }
@@ -82,6 +74,7 @@ pipeline {
         stage("Build") {
             when { environment name: "DEPLOY", value: "yes" }
             steps {
+                script { ci.begin("Build") }
                 withCredentials([sshUserPrivateKey(credentialsId: SSH_CREDENTIALS, keyFileVariable: "KEY")]) {
                     sh """
                         set -e
@@ -98,6 +91,7 @@ pipeline {
         stage("Deploy") {
             when { environment name: "DEPLOY", value: "yes" }
             steps {
+                script { ci.begin("Deploy") }
                 withCredentials([sshUserPrivateKey(credentialsId: SSH_CREDENTIALS, keyFileVariable: "KEY")]) {
                     sh """
                         set -e
@@ -109,19 +103,8 @@ pipeline {
     }
 
     post {
-        success {
-            script {
-                if (env.DEPLOY == "yes") {
-                    notify(SLACK_CHANNEL, ":white_check_mark: Nokan: wdrożone `${env.SHORT}` ${env.SUBJECT}. https://nokan.nkdlab.space")
-                }
-            }
-        }
-        failure {
-            script {
-                if (env.DEPLOY == "yes") {
-                    notify(SLACK_CHANNEL, ":x: Nokan: wdrożenie `${env.SHORT}` nie powiodło się, działa poprzednia wersja (<${env.BUILD_URL}console|log>)")
-                }
-            }
-        }
+        success { script { if (ci) { ci.finish("SUCCESS") } } }
+        failure { script { if (ci) { ci.finish("FAILURE", "błąd, działa poprzednia wersja") } } }
+        aborted { script { if (ci) { ci.finish("ABORTED") } } }
     }
 }
