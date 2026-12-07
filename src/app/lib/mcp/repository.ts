@@ -18,6 +18,7 @@ import { taskUrl } from '@/lib/task-url';
 import { getAppUrl } from '@/app/lib/oauth/config';
 import type { WikiComment } from '@/app/types/wikiTypes';
 import { addPageComment, listPageComments, listPendingAgentMentions, type PendingAgentMention } from '@/server/services/wikiComments';
+import { fetchMcpErrorData, type McpErrorData } from '@/server/reports/mcp-errors';
 
 /** Agent work track. */
 export const AGENT_TRACKS = ['sales', 'marketing', 'tech'] as const;
@@ -239,6 +240,16 @@ export class NokanRepository {
           private readonly db: Db,
           private readonly userId: string
      ) {}
+
+     /**
+      * Failed MCP calls of this account in the last days (read-only).
+      *
+      * @param days - Days covered
+      * @returns Raw rows for the error report
+      */
+     async mcpErrorData(days: number): Promise<McpErrorData> {
+          return fetchMcpErrorData(this.db, { days, userId: this.userId });
+     }
 
      /**
       * Boards the user can reach, keyed by id (cached for the request).
