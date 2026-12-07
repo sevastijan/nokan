@@ -2,7 +2,7 @@
 
 import { useRef, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FiUserPlus, FiX, FiUsers, FiSearch, FiCheck, FiLoader, FiMail, FiSend, FiTrash2 } from 'react-icons/fi';
+import { FiX, FiUsers, FiSearch, FiLoader, FiMail, FiSend, FiTrash2 } from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOutsideClick } from '@/app/hooks/useOutsideClick';
 import Avatar from '@/app/components/Avatar/Avatar';
@@ -36,6 +36,8 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 	const [searchQuery, setSearchQuery] = useState('');
 	const [pendingAdd, setPendingAdd] = useState<Set<string>>(new Set());
 	const [pendingRemove, setPendingRemove] = useState<Set<string>>(new Set());
+	/** Member whose removal waits for a second click; one click on the X alone never removes anybody. */
+	const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
 	// Invite state
 	const [inviteEmail, setInviteEmail] = useState('');
@@ -89,6 +91,11 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 	const handleRemoveUser = useCallback(
 		async (userId: string) => {
 			if (userId === currentUserId || pendingRemove.has(userId)) return;
+			if (confirmRemoveId !== userId) {
+				setConfirmRemoveId(userId);
+				return;
+			}
+			setConfirmRemoveId(null);
 			setPendingRemove((prev) => new Set(prev).add(userId));
 			try {
 				await removeMember({ boardId, userId }).unwrap();
@@ -104,7 +111,7 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 				});
 			}
 		},
-		[removeMember, boardId, currentUserId, refetchMembers, pendingRemove, t],
+		[removeMember, boardId, currentUserId, refetchMembers, pendingRemove, confirmRemoveId, t],
 	);
 
 	const handleSendInvite = useCallback(async () => {
@@ -206,18 +213,31 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 												</div>
 
 												{!isCurrentUser && (
-													<button
-														onClick={() => handleRemoveUser(user.id)}
-														disabled={isRemoving}
-														className="p-1.5 text-fg-subtle hover:text-danger rounded transition-colors disabled:pointer-events-none"
-														title={t('membersDropdown.remove')}
-													>
-														{isRemoving ? (
-															<FiLoader className="w-4 h-4 animate-spin" />
-														) : (
-															<FiX className="w-4 h-4" />
-														)}
-													</button>
+													confirmRemoveId === user.id && !isRemoving ? (
+														<button
+															onClick={() => handleRemoveUser(user.id)}
+															onBlur={() => setConfirmRemoveId(null)}
+															autoFocus
+															className="px-2 py-1 text-xs font-medium text-danger rounded border border-danger/40 hover:bg-danger/10 transition-colors"
+															title={t('membersDropdown.confirmRemoveHint')}
+														>
+															{t('membersDropdown.confirmRemove')}
+														</button>
+													) : (
+														<button
+															onClick={() => handleRemoveUser(user.id)}
+															disabled={isRemoving}
+															className="p-1.5 text-fg-subtle hover:text-danger rounded transition-colors disabled:pointer-events-none"
+															title={t('membersDropdown.remove')}
+															aria-label={`${t('membersDropdown.remove')} ${userDisplay.name}`}
+														>
+															{isRemoving ? (
+																<FiLoader className="w-4 h-4 animate-spin" />
+															) : (
+																<FiX className="w-4 h-4" />
+															)}
+														</button>
+													)
 												)}
 											</li>
 										);

@@ -88,6 +88,12 @@ export default function UsersManagementPage() {
 
      const handleRoleChange = useCallback(
           async (userId: string, promote: boolean) => {
+               // The client role swaps the user's whole app for the submitter view: their team boards disappear
+               // from the dashboard and the menu. One stray click did that to a team member, so ask first.
+               if (promote) {
+                    const target = allUsers.find((u) => u.id === userId);
+                    if (!window.confirm(t('users.grantClientConfirm', { name: target?.name || target?.email || '' }))) return;
+               }
                try {
                     await setUserRole({ userId, role: promote ? 'CLIENT' : 'MEMBER' }).unwrap();
                     if (!promote && selectedClientId === userId) setSelectedClientId(null);
@@ -95,7 +101,7 @@ export default function UsersManagementPage() {
                     alert('Nie udało się zmienić roli');
                }
           },
-          [setUserRole, selectedClientId],
+          [setUserRole, selectedClientId, allUsers, t],
      );
 
      const handleClearSearch = useCallback(() => setSearchTerm(''), []);

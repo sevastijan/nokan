@@ -218,10 +218,19 @@ export const boardProcedures = {
           return rows.map((r) => ({ ...toUser(r.users), name: r.users.name, email: r.users.email, role: undefined, created_at: undefined }) as User);
      }),
 
+     /**
+      * Removes a user from the board's team. Removing somebody else needs the
+      * same rights as the members menu: board owner or a management role; any
+      * member may leave the board. Every removal is logged, since losing a
+      * membership silently hides the board from that person.
+      */
      removeMemberFromBoard: procedure<{ boardId: string; userId: string }, { success: boolean }>(async ({ db, user }, { boardId, userId }) => {
           await assertBoardAccess(db, user, boardId);
+          if (userId !== user.id && !isManager(user)) await assertBoardOwner(db, user, boardId);
           const teamId = await findBoardTeam(db, boardId);
-          if (teamId) await db.team_members.deleteMany({ where: { team_id: teamId, user_id: userId } });
+          if (!teamId) return { success: true };
+          const { count } = await db.team_members.deleteMany({ where: { team_id: teamId, user_id: userId } });
+          if (count) console.info(JSON.stringify({ event: 'board_member_removed', boardId, userId, by: user.id, at: new Date().toISOString() }));
           return { success: true };
      }),
 

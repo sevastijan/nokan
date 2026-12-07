@@ -240,7 +240,9 @@
           "userAdded": "User added",
           "addFailed": "Failed to add",
           "userRemoved": "User removed",
-          "removeFailed": "Failed to remove"
+          "removeFailed": "Failed to remove",
+          "confirmRemove": "Remove?",
+          "confirmRemoveHint": "Click again to take this person's access to the board away"
      },
      "apiTokens": {
           "title": "API Integrations",
@@ -748,7 +750,8 @@
           "role": "Role:",
           "noRole": "None",
           "removeClient": "Remove CLIENT",
-          "grantClient": "Grant CLIENT"
+          "grantClient": "Grant CLIENT",
+          "grantClientConfirm": "{{name}} will get the client role: they will only see submissions and assigned projects, and their team boards disappear from the dashboard and menu. Continue?"
      },
      "calendar": {
           "loading": "Loading calendar...",
