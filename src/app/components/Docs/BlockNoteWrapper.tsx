@@ -144,7 +144,7 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommen
     const handleClick = (e: MouseEvent) => {
       const target = (e.target as HTMLElement).closest('a');
       const href = target?.getAttribute('href');
-      if (target && href && (href.startsWith('/docs/') || href.startsWith('/board/'))) {
+      if (target && href && (href.startsWith('/docs/') || href.startsWith('/board/') || href.startsWith('/t/'))) {
         e.preventDefault();
         e.stopPropagation();
         const go = () => { window.location.href = resolveLinkRef.current ? resolveLinkRef.current(href) : href; };

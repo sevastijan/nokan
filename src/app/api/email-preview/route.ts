@@ -12,7 +12,7 @@ import {
      newSubmissionTemplate,
 } from '@/app/lib/email/templates';
 
-const MOCK_URL = 'https://nokan.nkdlab.space/board/demo-board?task=demo-task';
+const MOCK_URL = 'https://nokan.nkdlab.space/t/NG-12';
 const MOCK_BOARD = 'Projekt Alpha';
 
 const templates: Record<string, { label: string; html: string }> = {

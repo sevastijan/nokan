@@ -19,6 +19,7 @@ function task(overrides: Partial<TaskView> = {}): TaskView {
      return {
           id: 't1',
           key: 'HW-1',
+          url: 'https://nokan.nkdlab.space/t/HW-1',
           title: 'Landing FAQ',
           description: null,
           board: { id: 'b1', title: 'HeyWesele' },

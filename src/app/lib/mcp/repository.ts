@@ -14,6 +14,8 @@ import { McpToolError } from './errors';
 import { completionForMove } from '@/server/tasks/completion';
 import { REJECTION_SOURCE } from '@/server/tasks/rejection';
 import { formatTaskKey, parseTaskKey } from '@/lib/task-key';
+import { taskUrl } from '@/lib/task-url';
+import { getAppUrl } from '@/app/lib/oauth/config';
 import type { WikiComment } from '@/app/types/wikiTypes';
 import { addPageComment, listPageComments, listPendingAgentMentions, type PendingAgentMention } from '@/server/services/wikiComments';
 
@@ -112,6 +114,8 @@ export interface TaskView extends AgentFields {
      id: string;
      /** Human-readable key such as `NG-12`. */
      key: string | null;
+     /** Link to the task page: short `https://<app>/t/NG-12` when the task has a key. */
+     url: string;
      title: string;
      description: string | null;
      board: { id: string; title: string };
@@ -787,28 +791,33 @@ export class NokanRepository {
           const priorityLabels = new Map(priorities.map((p) => [p.id, p.label]));
           const users = new Map(userRows.map((u) => [u.id, { id: u.id, name: u.name ?? null, email: u.email }]));
 
-          return rows.map((r) => ({
-               id: r.id,
-               key: formatTaskKey(boards.get(r.board_id)?.key, r.number),
-               title: r.title,
-               description: r.description,
-               board: { id: r.board_id, title: boards.get(r.board_id)?.title ?? '' },
-               column: columns.has(r.column_id) ? { id: r.column_id, title: columns.get(r.column_id)! } : null,
-               status: r.status_id && statuses.has(r.status_id) ? { id: r.status_id, label: statuses.get(r.status_id)! } : null,
-               priority: r.priority ? (priorityLabels.get(r.priority) ?? null) : null,
-               assignee: r.user_id ? (users.get(r.user_id) ?? null) : null,
-               completed: r.completed,
-               due_date: r.due_date,
-               parent_id: r.parent_id,
-               agent_track: r.agent_track ?? null,
-               agent_autonomy: r.agent_autonomy ?? null,
-               agent_goal: r.agent_goal ?? null,
-               agent_context: r.agent_context ?? null,
-               definition_of_done: r.definition_of_done ?? null,
-               estimate_hours: r.estimate_hours ?? null,
-               agent_output_url: r.agent_output_url ?? null,
-               created_at: r.created_at,
-               updated_at: r.updated_at,
-          }));
+          const appUrl = getAppUrl();
+          return rows.map((r) => {
+               const key = formatTaskKey(boards.get(r.board_id)?.key, r.number);
+               return {
+                    id: r.id,
+                    key,
+                    url: taskUrl(appUrl, r.board_id, key ?? r.id),
+                    title: r.title,
+                    description: r.description,
+                    board: { id: r.board_id, title: boards.get(r.board_id)?.title ?? '' },
+                    column: columns.has(r.column_id) ? { id: r.column_id, title: columns.get(r.column_id)! } : null,
+                    status: r.status_id && statuses.has(r.status_id) ? { id: r.status_id, label: statuses.get(r.status_id)! } : null,
+                    priority: r.priority ? (priorityLabels.get(r.priority) ?? null) : null,
+                    assignee: r.user_id ? (users.get(r.user_id) ?? null) : null,
+                    completed: r.completed,
+                    due_date: r.due_date,
+                    parent_id: r.parent_id,
+                    agent_track: r.agent_track ?? null,
+                    agent_autonomy: r.agent_autonomy ?? null,
+                    agent_goal: r.agent_goal ?? null,
+                    agent_context: r.agent_context ?? null,
+                    definition_of_done: r.definition_of_done ?? null,
+                    estimate_hours: r.estimate_hours ?? null,
+                    agent_output_url: r.agent_output_url ?? null,
+                    created_at: r.created_at,
+                    updated_at: r.updated_at,
+               };
+          });
      }
 }

@@ -13,7 +13,7 @@ import {
      htmlToPlainText,
 } from './templates';
 import type { EmailNotificationPayload } from '@/app/types/emailTypes';
-import { taskPath } from '@/lib/task-url';
+import { taskUrl } from '@/lib/task-url';
 
 function getResend() {
      return new Resend(process.env.RESEND_API_KEY);
@@ -22,8 +22,14 @@ function getResend() {
 const EMAIL_FROM = process.env.EMAIL_FROM || 'noreply@example.com';
 const APP_URL = 'https://nokan.nkdlab.space';
 
-function getTaskUrl(boardId: string, taskId: string): string {
-     return `${APP_URL}${taskPath(boardId, taskId)}`;
+/**
+ * Link to the task in an e-mail: the short `/t/<key>` address when the key is known.
+ *
+ * @param payload - Notification.
+ * @returns Absolute task URL.
+ */
+function getTaskUrl(payload: Pick<EmailNotificationPayload, 'boardId' | 'taskId' | 'taskKey'>): string {
+     return taskUrl(APP_URL, payload.boardId, payload.taskKey || payload.taskId);
 }
 
 function getEmailSubject(type: EmailNotificationPayload['type'], taskTitle: string): string {
@@ -54,7 +60,7 @@ function getEmailSubject(type: EmailNotificationPayload['type'], taskTitle: stri
 }
 
 function getEmailHtml(payload: EmailNotificationPayload): string {
-     const taskUrl = getTaskUrl(payload.boardId, payload.taskId);
+     const taskUrl = getTaskUrl(payload);
      const boardName = payload.boardName || 'Tablica';
 
      switch (payload.type) {

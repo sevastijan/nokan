@@ -37,7 +37,7 @@ export const UserTaskItem = ({ task, onToggleComplete }: UserTaskItemProps) => {
      };
 
      const handleClick = () => {
-          router.push(taskPath(task.board_id, task.id));
+          router.push(taskPath(task.board_id, task.key || task.id));
      };
 
      const visibleCollaborators = task.collaborators.slice(0, 3);

@@ -979,7 +979,8 @@
      "taskPage": {
           "notFoundTitle": "Nie ma takiego zadania",
           "notFoundText": "Zadanie nie istnieje albo nie masz do niego dostępu.",
-          "backToBoard": "Wróć do tablicy"
+          "backToBoard": "Wróć do tablicy",
+          "backToDashboard": "Przejdź do pulpitu"
      },
      "macApp": {
           "title": "Aplikacja Nokan na Maca",

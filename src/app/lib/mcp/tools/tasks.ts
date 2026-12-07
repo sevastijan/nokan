@@ -98,7 +98,7 @@ export const createTask = defineTool({
                args.parent_id
           );
           await ctx.notify(taskCreated(task, ctx.user.id));
-          return { text: `Utworzono zadanie ${task.key} „${task.title}” w kolumnie ${task.column?.title ?? '?'} (id: ${task.id}).`, data: { task } };
+          return { text: `Utworzono zadanie ${task.key} „${task.title}” w kolumnie ${task.column?.title ?? '?'} (id: ${task.id}): ${task.url}`, data: { task } };
      },
 });
 
@@ -118,7 +118,7 @@ export const updateTask = defineTool({
           const input = pickTaskInput(args);
           const task = await ctx.repo.updateTask(args.task_id, input);
           for (const p of taskUpdated(task, input, ctx.user.id)) await ctx.notify(p);
-          return { text: `Zaktualizowano zadanie ${task.key} „${task.title}” (id: ${task.id}).`, data: { task } };
+          return { text: `Zaktualizowano zadanie ${task.key} „${task.title}” (id: ${task.id}): ${task.url}`, data: { task } };
      },
 });
 

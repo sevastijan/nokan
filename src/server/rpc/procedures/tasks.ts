@@ -174,7 +174,7 @@ function slackDetails(field: string, t: Record<string, any>): string | undefined
 }
 
 const USER_TASK_INCLUDE = {
-     boards: { select: { title: true } },
+     boards: { select: { title: true, key: true } },
      priority_ref: { select: { id: true, label: true, color: true } },
      task_collaborators: { select: { user_id: true, users: { select: USER_CARD } } },
 } as const;
@@ -195,6 +195,7 @@ export const taskProcedures = {
                const s = serialize<Record<string, any>>('tasks', { ...t, boards: undefined, priority_ref: undefined, task_collaborators: undefined });
                return {
                     id: t.id,
+                    key: formatTaskKey(t.boards?.key, t.number),
                     title: t.title || '',
                     description: t.description || '',
                     column_id: t.column_id,

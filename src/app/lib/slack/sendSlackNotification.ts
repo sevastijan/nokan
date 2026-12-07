@@ -10,7 +10,7 @@ import type { Db } from '@/server/db/client';
 import { buildSlackMessage } from '@/app/lib/slack/messageBuilder';
 import { stripHtml } from '@/app/lib/slackNotification';
 import type { SlackNotificationPayload } from '@/app/types/slackTypes';
-import { taskPath } from '@/lib/task-url';
+import { resolveTaskPath } from '@/server/services/taskLinks';
 
 /** Outcome of a notification attempt. */
 export type SlackSendResult =
@@ -60,14 +60,15 @@ export async function sendSlackNotification(
      });
      if (!integration) return { sent: false, reason: 'no_integration' };
 
-     const [board, author] = await Promise.all([
+     const [board, author, path] = await Promise.all([
           db.boards.findUnique({ where: { id: payload.boardId }, select: { title: true } }),
           resolveAuthor(db, payload.changedBy),
+          resolveTaskPath(db, payload.boardId, payload.taskId),
      ]);
 
      const message = buildSlackMessage({
           taskTitle: payload.taskTitle,
-          taskUrl: `${APP_URL}${taskPath(payload.boardId, payload.taskId)}`,
+          taskUrl: `${APP_URL}${path}`,
           changeType: payload.changeType,
           changedBy: author,
           boardName: board?.title || 'Board',

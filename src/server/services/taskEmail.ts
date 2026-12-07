@@ -8,6 +8,7 @@
 import type { Db } from '@/server/db/client';
 import type { EmailNotificationType } from '@/app/types/emailTypes';
 import { sendEmailNotification } from '@/app/lib/email/emailService';
+import { loadTaskKey } from './taskLinks';
 
 /** What to send and to whom. */
 export interface TaskEmailRequest {
@@ -61,7 +62,8 @@ export async function sendTaskEmail(db: Db, req: TaskEmailRequest, actorEmail: s
      if (prefs && prefs[PREFERENCE_KEY[req.type]] === false) return { status: 'skipped', reason: 'User has disabled this notification type' };
      if (recipient.email === actorEmail) return { status: 'skipped', reason: 'Cannot send notification to yourself' };
 
-     const result = await send({ ...req, recipientEmail: recipient.email, metadata: req.metadata as Record<string, string> | undefined });
+     const taskKey = await loadTaskKey(db, req.taskId).catch(() => null);
+     const result = await send({ ...req, taskKey, recipientEmail: recipient.email, metadata: req.metadata as Record<string, string> | undefined });
      return result.success ? { status: 'sent' } : { status: 'failed', error: result.error || 'Failed to send email' };
 }
 
