@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { BookOpen, Briefcase, Building2, Calendar, ChevronDown, Download, GitBranch, GripVertical, Hash, Inbox, LayoutDashboard, LogOut, Menu, Plus, Settings, X } from 'lucide-react';
+import { BookOpen, Briefcase, Building2, Calendar, ChevronDown, Download, GitBranch, GripVertical, Hash, LayoutDashboard, LogOut, Menu, Plus, Settings, X } from 'lucide-react';
 import {
      useDeleteNotificationMutation,
      useGetBoardAvatarsQuery,
@@ -143,10 +143,8 @@ export default function Sidebar() {
      if (!session?.user) return null;
 
      const isOwner = userRole === 'OWNER';
-     const isManager = isOwner || userRole === 'PROJECT_MANAGER';
-     const settingsHref = isOwner ? '/settings' : '/users';
      const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
-     const isSettingsActive = ['/settings', '/users'].some(isActive);
+     const isSettingsActive = isActive('/settings');
      const showMacAppShortcut = showsMacAppShortcut({ ...macApp, hasSettings: isOwner });
      const closeDrawer = () => setDrawerOpen(false);
 
@@ -186,7 +184,6 @@ export default function Sidebar() {
                <nav aria-label="Nawigacja główna" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2">
                     <div className="flex flex-col gap-px">
                          <NavItem href="/dashboard" label={t('nav.dashboard')} icon={LayoutDashboard} active={isActive('/dashboard')} onClick={closeDrawer} />
-                         <NavItem href="/submissions" label={t('nav.submissions')} icon={Inbox} active={isActive('/submissions')} onClick={closeDrawer} />
                          <NavItem href="/calendar" label={t('nav.calendar')} icon={Calendar} active={isActive('/calendar')} onClick={closeDrawer} />
                          {isOwner && (
                               <>
@@ -298,9 +295,9 @@ export default function Sidebar() {
                               leading={<Avatar name={displayName} src={displayAvatar} size="md" className="ring-0" />}
                               className="h-9 flex-1"
                          />
-                         {isManager && (
+                         {isOwner && (
                               <Link
-                                   href={settingsHref}
+                                   href="/settings"
                                    onClick={closeDrawer}
                                    aria-label={t('nav.settings')}
                                    title={t('nav.settings')}

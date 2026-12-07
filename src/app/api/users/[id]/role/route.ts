@@ -12,7 +12,7 @@ import type { UserRole } from '@/app/types/globalTypes';
 
 export const dynamic = 'force-dynamic';
 
-const ROLES: readonly UserRole[] = ['OWNER', 'PROJECT_MANAGER', 'MEMBER', 'CLIENT'];
+const ROLES: readonly UserRole[] = ['OWNER', 'PROJECT_MANAGER', 'MEMBER'];
 
 /**
  * @param request - Incoming request (JSON: { role })

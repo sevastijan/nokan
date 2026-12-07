@@ -23,12 +23,12 @@ test('getTeamMembersByBoardId: members of the board team; one team per board', a
 
 test('users: current user, role by e-mail (MEMBER fallback), list, update own profile only', async () => {
      const me = await createUser({ name: 'Me', role: 'PROJECT_MANAGER' });
-     const other = await createUser({ role: 'CLIENT' });
+     const other = await createUser({ role: 'OWNER' });
      const current = await call<any>('getCurrentUser', { user: { email: other.email } }, me);
      assert.equal(current.id, me.id);
      assert.equal(current.password_hash, undefined);
 
-     assert.equal(await call('getUserRole', other.email, me), 'CLIENT');
+     assert.equal(await call('getUserRole', other.email, me), 'OWNER');
      assert.equal(await call('getUserRole', 'nobody@x.io', me), 'MEMBER');
      assert.equal(await call('getUserRole', '', me), 'MEMBER');
 
@@ -42,4 +42,9 @@ test('users: current user, role by e-mail (MEMBER fallback), list, update own pr
      await expectStatus(call('updateUser', { userId: me.id, updates: {} }, me), 400);
      await expectStatus(call('updateUser', { userId: other.id, updates: { custom_name: 'x' } }, me), 403);
      await expectStatus(call('getAllUsers', undefined, null), 401);
+});
+
+test('new accounts default to MEMBER, not the removed client role (NG-82)', async () => {
+     const row = await getDb().users.create({ data: { email: `new-${Date.now()}@example.com`, name: 'New' } });
+     assert.equal(row.role, 'MEMBER');
 });

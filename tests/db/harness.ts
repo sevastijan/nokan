@@ -115,12 +115,12 @@ export async function expectStatus(promise: Promise<unknown>, status: number): P
  * @param overrides - Column values.
  * @returns The user as the dispatcher's CurrentUser plus the row.
  */
-export async function createUser(overrides: Partial<{ email: string; name: string; role: 'OWNER' | 'PROJECT_MANAGER' | 'MEMBER' | 'CLIENT'; image: string; custom_name: string }> = {}): Promise<CurrentUser & { image: string | null }> {
+export async function createUser(overrides: Partial<{ email: string; name: string; role: 'OWNER' | 'PROJECT_MANAGER' | 'MEMBER'; image: string; custom_name: string }> = {}): Promise<CurrentUser & { image: string | null }> {
      const email = overrides.email ?? `user-${randomUUID().slice(0, 8)}@example.com`;
      const row = await getDb().users.create({
           data: { email, name: overrides.name ?? email.split('@')[0], role: overrides.role ?? 'MEMBER', image: overrides.image ?? null, custom_name: overrides.custom_name ?? null },
      });
-     return { id: row.id, email: row.email, name: row.name, role: row.role, image: row.image };
+     return { id: row.id, email: row.email, name: row.name, role: row.role as CurrentUser['role'], image: row.image };
 }
 
 /**

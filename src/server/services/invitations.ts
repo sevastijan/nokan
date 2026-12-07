@@ -17,7 +17,7 @@ import { boardInvitationTemplate, htmlToPlainText } from '@/app/lib/email/templa
 export type InvitationMailer = (mail: { to: string; replyTo: string; subject: string; html: string; text: string }) => Promise<{ error?: string }>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ROLES = ['MEMBER', 'PROJECT_MANAGER', 'CLIENT'];
+const ROLES = ['MEMBER', 'PROJECT_MANAGER'];
 
 /**
  * Public base URL for invitation links. Links are opened by someone else, so a

@@ -12,8 +12,6 @@ import { teamEndpoints } from './endpoints/teamEndpoints';
 import { notificationEndpoints } from './endpoints/notificationEndpoints';
 import { userEndpoints } from './endpoints/userEndpoints';
 import { templateEndpoints } from './endpoints/templateEndpoints';
-import { submissionEndpoints } from './endpoints/submissionEndpoints';
-import { clientManagementEndpoints } from './endpoints/clientManagementEndpoints';
 import { preferencesEndpoints } from './endpoints/preferencesEndpoints';
 import { collaboratorEndpoints } from './endpoints/collaboratorEndpoints';
 import { apiTokenEndpoints } from './endpoints/apiTokenEndpoints';
@@ -28,7 +26,7 @@ import { dashboardEndpoints } from './endpoints/dashboardEndpoints';
 /**
  * UserRole type in your application.
  */
-export type UserRole = 'OWNER' | 'PROJECT_MANAGER' | 'MEMBER' | 'CLIENT';
+export type UserRole = 'OWNER' | 'PROJECT_MANAGER' | 'MEMBER';
 
 /**
  * The main API slice using RTK Query with the RPC base query.
@@ -48,10 +46,6 @@ export const apiSlice = createApi({
           'NotificationPreferences',
           'Boards',
           'Tasks',
-          'Submission',
-          'Client',
-          'BoardClient',
-          'ClientBoard',
           'Priority',
           'User',
           'TaskCollaborators',
@@ -86,8 +80,6 @@ export const apiSlice = createApi({
           ...notificationEndpoints(builder),
           ...userEndpoints(builder),
           ...templateEndpoints(builder),
-          ...submissionEndpoints(builder),
-          ...clientManagementEndpoints(builder),
           ...preferencesEndpoints(builder),
           ...collaboratorEndpoints(builder),
           ...apiTokenEndpoints(builder),
@@ -132,19 +124,8 @@ export const {
      useUpdateTaskCompletionMutation,
      useUpdateTaskDatesMutation,
      useUploadAttachmentMutation,
-     useGetClientSubmissionsQuery,
-     useUpdateSubmissionMutation,
-     useDeleteSubmissionMutation,
-     useCreateSubmissionMutation,
-     useAssignClientToBoardMutation,
-     useGetClientBoardsQuery,
-     useGetAllClientsQuery,
      useGetAllBoardsQuery,
-     useGetClientBoardAssignmentsQuery,
-     useRemoveClientFromBoardMutation,
      useGetPrioritiesQuery,
-     useGetClientBoardsWithDetailsQuery,
-     useGetAllSubmissionsQuery,
      useGetAllUsersQuery,
      useSetUserRoleMutation,
      useGetNotificationPreferencesQuery,

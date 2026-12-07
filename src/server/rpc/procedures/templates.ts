@@ -39,8 +39,7 @@ export const templateProcedures = {
      }),
 
      /** Deletes a custom template; built-in ones stay. */
-     deleteBoardTemplate: procedure<string, null>(async ({ db, user }, id) => {
-          if (user.role === 'CLIENT') throw forbidden();
+     deleteBoardTemplate: procedure<string, null>(async ({ db }, id) => {
           const t = await db.board_templates.findUnique({ where: { id }, select: { is_custom: true } });
           if (!t) throw notFound('Template not found');
           if (t.is_custom === false) throw forbidden('Built-in templates cannot be deleted');

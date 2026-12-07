@@ -2,8 +2,6 @@ import { boardProcedures } from './procedures/boards';
 import { columnProcedures, taskProcedures } from './procedures/tasks';
 import { teamProcedures, userProcedures } from './procedures/teams';
 import { templateProcedures } from './procedures/templates';
-import { submissionProcedures } from './procedures/submissions';
-import { clientProcedures } from './procedures/clients';
 import { wikiProcedures } from './procedures/wiki';
 import { calendarProcedures } from './procedures/calendar';
 import { chatProcedures } from './procedures/chat';
@@ -26,8 +24,6 @@ export const procedures = {
      ...teamProcedures,
      ...userProcedures,
      ...templateProcedures,
-     ...submissionProcedures,
-     ...clientProcedures,
      ...wikiProcedures,
      ...calendarProcedures,
      ...chatProcedures,

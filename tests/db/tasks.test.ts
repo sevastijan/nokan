@@ -331,14 +331,12 @@ test('reorderColumns and reorderTasks (drag and drop) stay inside the board', as
      await expectStatus(call('reorderColumns', { boardId: b.id, columnIds: [] }, await createUser()), 404);
 });
 
-test('priorities: add, update, delete (system ones stay, clients cannot change)', async () => {
+test('priorities: add, update, delete (system ones stay)', async () => {
      const me = await createUser();
-     const client = await createUser({ role: 'CLIENT' });
      const p = await call<any>('addPriority', { label: 'Blocker', color: '#000' }, me);
      assert.equal((await call<any>('updatePriority', { id: p.id, label: 'Blocker!', color: '#111' }, me)).label, 'Blocker!');
      await getDb().priorities.create({ data: { id: 'sys', label: 'Sys', color: '#1', is_system: true } });
      await expectStatus(call('deletePriority', { id: 'sys' }, me), 403);
-     await expectStatus(call('addPriority', { label: 'x', color: '#1' }, client), 403);
      assert.equal(await call('deletePriority', { id: p.id }, me), null);
      assert.deepEqual((await call<any[]>('getPriorities', undefined, me)).map((x) => x.id), ['sys']);
 });

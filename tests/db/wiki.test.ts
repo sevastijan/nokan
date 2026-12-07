@@ -35,10 +35,9 @@ test('workspace wiki: create appends, children ordered, update records editor, r
      assert.equal(await getDb().wiki_pages.count(), 1);
 });
 
-test('board wiki: separate from workspace wiki, needs board access; clients cannot use workspace wiki', async () => {
+test('board wiki: separate from workspace wiki, needs board access', async () => {
      const owner = await createUser();
      const stranger = await createUser();
-     const client = await createUser({ role: 'CLIENT' });
      const board = await createBoard(owner);
      await call('createWikiPage', { title: 'Global' }, owner);
      const p = await call<any>('createWikiBoardPage', { title: 'Board page', board_id: board.id }, owner);
@@ -51,5 +50,4 @@ test('board wiki: separate from workspace wiki, needs board access; clients cann
      await expectStatus(call('getWikiPageById', p.id, stranger), 404);
      await expectStatus(call('updateWikiPage', { id: p.id, data: { title: 'x' } }, stranger), 404);
      await expectStatus(call('createWikiPage', { title: 'sneaky', parent_id: p.id }, stranger), 404);
-     await expectStatus(call('getWikiPages', undefined, client), 403);
 });
