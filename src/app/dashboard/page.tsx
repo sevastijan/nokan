@@ -8,7 +8,6 @@ import { toast } from 'sonner';
 import {
      useGetCurrentUserQuery,
      useGetMyBoardsQuery,
-     useGetClientBoardsWithDetailsQuery,
      useAddBoardMutation,
      useUpdateBoardTitleMutation,
      useRemoveBoardMutation,
@@ -35,7 +34,7 @@ import { TodayList } from '@/app/components/Dashboard/TodayList';
 import { ProjectProgressList } from '@/app/components/Dashboard/ProjectProgressList';
 import { RecentActivity } from '@/app/components/Dashboard/RecentActivity';
 import type { DashboardTask } from '@/app/store/endpoints/dashboardEndpoints';
-import { Layers, Plus, Send } from 'lucide-react';
+import { Layers, Plus } from 'lucide-react';
 import { Button, EmptyState, SegmentedControl, Stat } from '@/components/ui';
 import { PageContainer, usePageHeader } from '@/components/layout';
 import { findColumn, getAwaitingApproval, getPersonalStats, getProjectProgress, getRecentActivity, getTodayTasks } from '@/lib/dashboard';
@@ -74,12 +73,6 @@ export default function DashboardPage() {
           skip: !currentUser?.id,
      });
 
-     const userRole = currentUser?.role ?? null;
-     const isClient = userRole === 'CLIENT';
-
-     const { data: assignedBoards = [], isFetching: loadingAssignedBoards } = useGetClientBoardsWithDetailsQuery(currentUser?.id ?? '', {
-          skip: !currentUser?.id || !isClient,
-     });
 
      const { data: userTasks = [], isFetching: loadingUserTasks } = useGetUserTasksQuery(currentUser?.id || '', {
           skip: !currentUser?.id,
@@ -365,7 +358,7 @@ export default function DashboardPage() {
      usePageHeader(
           {
                title: t('nav.dashboard'),
-               titleAddon: isClient ? undefined : (
+               titleAddon: (
                     <SegmentedControl<DashboardView>
                          aria-label="Widok pulpitu"
                          value={view}
@@ -377,18 +370,17 @@ export default function DashboardPage() {
                          ]}
                     />
                ),
-               primaryAction: isClient ? undefined : (
+               primaryAction: (
                     <Button variant="primary" leadingIcon={<Plus />} onClick={openCreate} aria-label={t('dashboard.newProject')}>
                          {/* Icon only below `sm`: with the view switch the label pushed the top bar past 375px. */}
                          <span className="hidden sm:inline">{t('dashboard.newProject')}</span>
                     </Button>
                ),
           },
-          [t, view, isClient, openCreate],
+          [t, view, openCreate],
      );
 
-     const dataLoading = loadingUser || loadingMyBoards || loadingAssignedBoards;
-     const hasAssignedBoards = isClient && assignedBoards.length > 0;
+     const dataLoading = loadingUser || loadingMyBoards;
      const hasActiveFilters = searchTerm || hasTasksOnly || hasMembersOnly || (sortBy !== 'newest' && sortBy !== 'custom');
 
      // Full-screen cover hides the Navbar immediately while data loads.
@@ -448,7 +440,7 @@ export default function DashboardPage() {
      return (
           <>
                <PageContainer>
-                    {view === 'overview' && !isClient && (
+                    {view === 'overview' && (
                          <div className="flex flex-col gap-6">
                               <div>
                                    <h2 className="text-title font-semibold text-fg">
@@ -491,7 +483,7 @@ export default function DashboardPage() {
                          </div>
                     )}
 
-                    {view === 'projects' && !isClient && (
+                    {view === 'projects' && (
                          <div className="flex flex-col gap-4">
                               <DashboardToolbar
                                    searchTerm={searchTerm}
@@ -508,41 +500,8 @@ export default function DashboardPage() {
                          </div>
                     )}
 
-                    {view === 'tasks' && !isClient && <UserTaskList tasks={userTasks} isLoading={loadingUserTasks} onToggleComplete={handleToggleTaskComplete} />}
+                    {view === 'tasks' && <UserTaskList tasks={userTasks} isLoading={loadingUserTasks} onToggleComplete={handleToggleTaskComplete} />}
 
-                    {isClient && (
-                         <section className="flex flex-col gap-4">
-                              <div className="flex flex-wrap items-center gap-3">
-                                   <div className="flex-1">
-                                        <h2 className="text-heading font-semibold text-fg">{t('dashboard.assignedProjects')}</h2>
-                                        <p className="text-body text-fg-muted">{t('dashboard.projectsSharedByAdmin')}</p>
-                                   </div>
-                                   <Button onClick={() => router.push('/submissions')}>{t('dashboard.checkSubmissions')}</Button>
-                              </div>
-                              {hasAssignedBoards ? (
-                                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                                        {assignedBoards.map((board) => (
-                                             <div key={board.id} className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-bg-surface p-4">
-                                                  <h3 className="line-clamp-2 text-body font-medium text-fg">{board.title}</h3>
-                                                  <p className="text-small text-fg-muted">
-                                                       {board._count.tasks} {t('dashboard.task', { count: board._count.tasks })}
-                                                  </p>
-                                                  <Button
-                                                       variant="primary"
-                                                       leadingIcon={<Send />}
-                                                       onClick={() => router.push(`/submit?boardId=${board.id}`)}
-                                                       aria-label={`${t('dashboard.addSubmission')} - ${board.title}`}
-                                                  >
-                                                       {t('dashboard.addSubmission')}
-                                                  </Button>
-                                             </div>
-                                        ))}
-                                   </div>
-                              ) : (
-                                   <EmptyState icon={<Layers />} title={t('dashboard.noProjects')} className="rounded-lg border border-border-subtle bg-bg-surface py-16" />
-                              )}
-                         </section>
-                    )}
                </PageContainer>
 
                <BoardModal

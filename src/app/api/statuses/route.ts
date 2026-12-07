@@ -8,7 +8,7 @@
 import { NextRequest } from 'next/server';
 import { withUser } from '@/server/http/route';
 import { assertBoardAccess } from '@/server/auth/access';
-import { badRequest, forbidden, notFound } from '@/server/rpc/errors';
+import { badRequest, notFound } from '@/server/rpc/errors';
 import { serialize } from '@/server/db/serialize';
 import type { Db } from '@/server/db/client';
 import type { CurrentUser } from '@/server/auth/current-user';
@@ -22,14 +22,6 @@ interface StatusInput {
      label?: unknown;
      color?: unknown;
      order_index?: unknown;
-}
-
-/**
- * @param user - Caller
- * @throws RpcError 403 for clients
- */
-function assertCanEdit(user: CurrentUser): void {
-     if (user.role === 'CLIENT') throw forbidden();
 }
 
 /**
@@ -68,7 +60,6 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
      return withUser('statuses', async ({ db, user }) => {
-          assertCanEdit(user);
           const body = (await request.json().catch(() => ({}))) as StatusInput;
           if (typeof body.board_id !== 'string' || typeof body.label !== 'string' || !body.label.trim()) throw badRequest('board_id and label are required');
           await assertBoardAccess(db, user, body.board_id);
@@ -90,7 +81,6 @@ export async function POST(request: NextRequest) {
  */
 export async function PATCH(request: NextRequest) {
      return withUser('statuses', async ({ db, user }) => {
-          assertCanEdit(user);
           const body = (await request.json().catch(() => ({}))) as StatusInput;
           await statusBoard(db, user, body.id);
           const data: { label?: string; color?: string; order_index?: number } = {};
@@ -108,7 +98,6 @@ export async function PATCH(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
      return withUser('statuses', async ({ db, user }) => {
-          assertCanEdit(user);
           const id = request.nextUrl.searchParams.get('id');
           await statusBoard(db, user, id);
           await db.statuses.delete({ where: { id: id as string } });

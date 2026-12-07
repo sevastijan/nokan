@@ -35,23 +35,21 @@ async function as(user: CurrentUser | null, fn: () => Promise<Response>): Promis
  */
 const req = (method: string, url: string, json?: unknown) => new NextRequest(`http://localhost${url}`, { method, body: json === undefined ? undefined : JSON.stringify(json) });
 
-test('statuses: board members list and edit; strangers 404; clients read only; anonymous 401', async () => {
+test('statuses: board members list and edit; strangers 404; anonymous 401', async () => {
      const owner = await createUser();
-     const client = await createUser({ role: 'CLIENT' });
+     const member = await createUser();
      const stranger = await createUser();
-     const board = await createBoard(owner);
-     await getDb().board_clients.create({ data: { board_id: board.id, client_id: client.id } });
+     const board = await createBoard(owner, { members: [member] });
      await getDb().statuses.deleteMany({ where: { board_id: board.id } });
 
      assert.equal((await as(null, () => statuses.GET(req('GET', `/api/statuses?board_id=${board.id}`)))).status, 401);
      assert.equal((await as(stranger, () => statuses.GET(req('GET', `/api/statuses?board_id=${board.id}`)))).status, 404);
      assert.equal((await as(stranger, () => statuses.POST(req('POST', '/api/statuses', { board_id: board.id, label: 'X' })))).status, 404);
-     assert.equal((await as(client, () => statuses.POST(req('POST', '/api/statuses', { board_id: board.id, label: 'X' })))).status, 403);
 
      const b = await as(owner, () => statuses.POST(req('POST', '/api/statuses', { board_id: board.id, label: 'Blocked', color: '#ff0000', order_index: 2 })));
      const a = await as(owner, () => statuses.POST(req('POST', '/api/statuses', { board_id: board.id, label: 'New', color: 'red' })));
      assert.equal(a.body.color, '#94a3b8', 'invalid colors fall back to the default');
-     const listed = await as(client, () => statuses.GET(req('GET', `/api/statuses?board_id=${board.id}`)));
+     const listed = await as(member, () => statuses.GET(req('GET', `/api/statuses?board_id=${board.id}`)));
      assert.deepEqual(listed.body.map((s: any) => s.label), ['New', 'Blocked']);
 
      assert.equal((await as(stranger, () => statuses.PATCH(req('PATCH', '/api/statuses', { id: b.body.id, label: 'hack' })))).status, 404);

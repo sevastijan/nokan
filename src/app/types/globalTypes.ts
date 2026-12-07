@@ -14,7 +14,7 @@ export interface Status {
 }
 
 // === User & Role Types ===
-export type UserRole = 'OWNER' | 'PROJECT_MANAGER' | 'MEMBER' | 'CLIENT';
+export type UserRole = 'OWNER' | 'PROJECT_MANAGER' | 'MEMBER';
 
 // === Invitation Types ===
 export type InvitationStatus = 'pending' | 'accepted' | 'expired';
@@ -49,18 +49,6 @@ export interface Priority {
      label: string;
      color: string;
      order_index?: number;
-}
-
-export interface BoardClient {
-     id: string;
-     board_id: string;
-     client_id: string;
-     assigned_by: string | null;
-     can_delete_own: boolean;
-     can_edit_after_submission: boolean;
-     created_at: string;
-     updated_at: string;
-     client?: User;
 }
 
 export interface PrioritySelectorProps {
@@ -635,49 +623,6 @@ export interface UseTaskManagementReturn {
      fetchTaskData: () => Promise<void>;
      setTask: React.Dispatch<React.SetStateAction<TaskDetail | null>>;
      uploadAttachment: (file: File) => Promise<Attachment | null>;
-}
-
-export interface SubmissionForm {
-     id: string;
-     title: string;
-     description: string;
-     priority: string;
-     client_id: string;
-     board_id: string;
-     column_id: string;
-     status: string;
-     status_id?: string;
-     created_at?: string;
-     updated_at?: string;
-}
-
-export interface ClientSubmission {
-     id: string;
-     title: string;
-     description: string;
-     column_id: string;
-     board_id: string;
-     priority: string;
-     user_id?: string | null;
-     board_title: string;
-     order: number;
-     sort_order: number;
-     completed: boolean;
-     created_at?: string;
-     updated_at?: string;
-     images?: string[] | null;
-     assignee?: User | null;
-     start_date?: string | null;
-     end_date?: string | null;
-     due_date?: string | null;
-     status_id?: string | null;
-
-     submission_id: string;
-     client_name?: string;
-     client_email?: string;
-     task_id?: string | null;
-
-     status?: Status | null;
 }
 
 export interface LightboxImage {

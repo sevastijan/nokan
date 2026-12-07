@@ -4,9 +4,8 @@ import { isOwner, isManager } from './current-user';
 import { forbidden, notFound } from '@/server/rpc/errors';
 
 /**
- * Board ids the user can open: boards they own, boards of their teams (the
- * team's own board and boards linked through team_boards) and boards they were
- * assigned to as a client. Workspace owners (role OWNER) can open every board,
+ * Board ids the user can open: boards they own and boards of their teams (the
+ * team's own board). Workspace owners (role OWNER) can open every board,
  * which the caller handles with `canSeeAllBoards`.
  *
  * @param db - Prisma client.
@@ -14,19 +13,17 @@ import { forbidden, notFound } from '@/server/rpc/errors';
  * @returns Set of board ids.
  */
 export async function accessibleBoardIds(db: Db, userId: string): Promise<Set<string>> {
-     const [owned, memberships, clientOf] = await Promise.all([
+     const [owned, memberships] = await Promise.all([
           db.boards.findMany({ where: { user_id: userId }, select: { id: true } }),
           db.team_members.findMany({
                where: { user_id: userId },
                select: { teams: { select: { board_id: true } } },
           }),
-          db.board_clients.findMany({ where: { client_id: userId }, select: { board_id: true } }),
      ]);
 
      const ids = new Set<string>();
      for (const b of owned) ids.add(b.id);
      for (const m of memberships) if (m.teams.board_id) ids.add(m.teams.board_id);
-     for (const c of clientOf) ids.add(c.board_id);
      return ids;
 }
 

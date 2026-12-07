@@ -48,7 +48,6 @@ const ToggleSwitch = ({ enabled, onChange, label, description }: ToggleSwitchPro
 const roleColors: Record<string, string> = {
      OWNER: 'bg-yellow-600/20 text-warning border-yellow-400/30',
      PROJECT_MANAGER: 'bg-accent/20 text-accent-text border-accent/30',
-     CLIENT: 'bg-emerald-600/20 text-accent-text border-emerald-400/30',
      MEMBER: 'bg-bg-active/20 text-fg-muted border-border-control/30',
 };
 

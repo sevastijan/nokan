@@ -4,7 +4,7 @@ import { UserRole } from '../types/globalTypes';
 
 /**
  * Custom hook to get the current user's role with proper loading states
- * Supports all roles: OWNER | PROJECT_MANAGER | MEMBER | CLIENT
+ * Supports all roles: OWNER | PROJECT_MANAGER | MEMBER
  */
 export const useUserRole = () => {
      const { data: session, status } = useSession();
@@ -48,6 +48,5 @@ export const useUserRole = () => {
           isOwner: userRole === 'OWNER',
           isProjectManager: userRole === 'PROJECT_MANAGER',
           isMember: userRole === 'MEMBER',
-          isClient: userRole === 'CLIENT',
      };
 };

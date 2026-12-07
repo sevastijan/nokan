@@ -12,7 +12,7 @@ import { badRequest, notFound } from '../errors';
 import { serialize } from '@/server/db/serialize';
 import { assertBoardAccess, assertSelf } from '@/server/auth/access';
 
-const VALID_ROLES: UserRole[] = ['OWNER', 'PROJECT_MANAGER', 'MEMBER', 'CLIENT'];
+const VALID_ROLES: UserRole[] = ['OWNER', 'PROJECT_MANAGER', 'MEMBER'];
 const DEFAULT_ROLE: UserRole = 'MEMBER';
 
 export const teamProcedures = {

@@ -538,20 +538,17 @@ export const taskProcedures = {
           return db.priorities.findMany({ select: { id: true, label: true, color: true }, orderBy: [{ order_index: 'asc' }, { created_at: 'asc' }] });
      }),
 
-     /** Adds a workspace priority (not for clients). */
-     addPriority: procedure<{ label: string; color: string }, { id: string; label: string; color: string }>(async ({ db, user }, { label, color }) => {
-          if (user.role === 'CLIENT') throw forbidden();
+     /** Adds a workspace priority. */
+     addPriority: procedure<{ label: string; color: string }, { id: string; label: string; color: string }>(async ({ db }, { label, color }) => {
           return db.priorities.create({ data: { id: randomUUID(), label, color }, select: { id: true, label: true, color: true } });
      }),
 
-     updatePriority: procedure<{ id: string; label: string; color: string }, { id: string; label: string; color: string }>(async ({ db, user }, { id, label, color }) => {
-          if (user.role === 'CLIENT') throw forbidden();
+     updatePriority: procedure<{ id: string; label: string; color: string }, { id: string; label: string; color: string }>(async ({ db }, { id, label, color }) => {
           return db.priorities.update({ where: { id }, data: { label, color, updated_at: new Date() }, select: { id: true, label: true, color: true } });
      }),
 
      /** Deletes a priority; built-in (system) priorities stay. */
-     deletePriority: procedure<{ id: string }, null>(async ({ db, user }, { id }) => {
-          if (user.role === 'CLIENT') throw forbidden();
+     deletePriority: procedure<{ id: string }, null>(async ({ db }, { id }) => {
           const p = await db.priorities.findUnique({ where: { id }, select: { is_system: true } });
           if (!p) throw notFound('Priority not found');
           if (p.is_system) throw forbidden('System priorities cannot be deleted');

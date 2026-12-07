@@ -32,15 +32,6 @@ function withoutSecrets(page: WikiPage): WikiPage {
 }
 
 /**
- * The workspace wiki is for team members, not clients.
- *
- * @param user - Caller.
- */
-function assertWorkspaceWiki(user: CurrentUser): void {
-     if (user.role === 'CLIENT') throw forbidden();
-}
-
-/**
  * Checks access to the wiki a page (or a new page) belongs to.
  *
  * @param db - Prisma client.
@@ -49,7 +40,6 @@ function assertWorkspaceWiki(user: CurrentUser): void {
  */
 async function assertWikiScope(db: Db, user: CurrentUser, boardId: string | null): Promise<void> {
      if (boardId) await assertBoardAccess(db, user, boardId);
-     else assertWorkspaceWiki(user);
 }
 
 /**
@@ -96,8 +86,7 @@ async function createPage(db: Db, user: CurrentUser, input: { title?: string; pa
 }
 
 export const wikiProcedures = {
-     getWikiPages: procedure<void, WikiPage[]>(async ({ db, user }) => {
-          assertWorkspaceWiki(user);
+     getWikiPages: procedure<void, WikiPage[]>(async ({ db }) => {
           const rows = await db.wiki_pages.findMany({ where: { board_id: null }, select: LIST_SELECT, orderBy: { sort_order: 'asc' } });
           return serialize<WikiPage[]>('wiki_pages', rows);
      }),

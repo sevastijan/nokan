@@ -3,7 +3,7 @@ import { EndpointBuilder, BaseQueryFn } from '@reduxjs/toolkit/query';
 import { User } from '@/app/types/globalTypes';
 import { UserRole } from '../apiSlice';
 
-const VALID_ROLES: UserRole[] = ['OWNER', 'PROJECT_MANAGER', 'MEMBER', 'CLIENT'];
+const VALID_ROLES: UserRole[] = ['OWNER', 'PROJECT_MANAGER', 'MEMBER'];
 
 /**
  * Type guard to validate if a value is a valid UserRole

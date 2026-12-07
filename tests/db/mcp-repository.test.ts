@@ -260,13 +260,12 @@ test('references from another board cannot be smuggled into an accessible task',
      assert.equal((await getDb().tasks.findUnique({ where: { id: own.id } }))?.column_id, s.frost.columnIds[0]);
 });
 
-test('access follows board membership only: removal and client assignment grant nothing', async () => {
+test('access follows board membership only: removal takes access away', async () => {
      const s = await seed();
      await getDb().team_members.deleteMany({ where: { team_id: s.bloom.teamId, user_id: s.seb.id } });
      const removed = new NokanRepository(getDb(), s.seb.id);
      await assert.rejects(removed.updateTask(s.taskBloom, { title: 'x' }), McpToolError);
      await assert.rejects(removed.addComment(s.taskBloom, 'hi'), McpToolError);
 
-     await getDb().board_clients.create({ data: { board_id: s.obca.id, client_id: s.seb.id } });
      await assert.rejects(new NokanRepository(getDb(), s.seb.id).requireBoard(s.obca.id), McpToolError);
 });
