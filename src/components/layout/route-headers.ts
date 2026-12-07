@@ -22,7 +22,8 @@ export function getRouteHeader(pathname: string, t: TFunction): RouteHeader {
      const settings: Crumb = { label: t('nav.settings'), href: '/settings' };
      const crm: Crumb = { label: 'CRM', href: '/crm/dashboard' };
 
-     if (pathname.startsWith('/board/')) return { title: '', hidden: true };
+     // Board pages and short task links (`/t/NG-12`) render their own bar
+     if (pathname.startsWith('/board/') || pathname.startsWith('/t/')) return { title: '', hidden: true };
      if (pathname.startsWith('/dashboard')) return { title: t('nav.dashboard') };
      if (pathname.startsWith('/calendar')) return { title: t('nav.calendar') };
      if (pathname.startsWith('/submissions')) return { title: t('nav.submissions') };

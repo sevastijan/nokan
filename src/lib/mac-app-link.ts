@@ -47,7 +47,7 @@ export interface HandoffRequest {
  */
 export function shouldHandOffToMacApp(request: HandoffRequest): boolean {
      if (request.cookie !== '1' || request.method !== 'GET') return false;
-     if (!request.pathname.startsWith('/board/')) return false;
+     if (!request.pathname.startsWith('/board/') && !request.pathname.startsWith('/t/')) return false;
      if (request.fetchMode !== 'navigate' || request.fetchDest !== 'document') return false;
      return request.fetchSite === 'none' || request.fetchSite === 'cross-site';
 }

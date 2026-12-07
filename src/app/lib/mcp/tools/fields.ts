@@ -57,7 +57,7 @@ export function pickTaskInput(args: Record<string, unknown>): TaskInput {
  */
 export function taskLine(t: TaskView): string {
      const meta = [t.board.title, t.column?.title, t.agent_track, t.agent_autonomy, t.priority, t.completed ? 'ukończone' : null].filter(Boolean).join(' · ');
-     return `- ${t.key ? `${t.key} ` : ''}${t.title} [${meta}] (id: ${t.id})`;
+     return `- ${t.key ? `${t.key} ` : ''}${t.title} [${meta}] (id: ${t.id}) ${t.url}`;
 }
 
 /**
@@ -68,6 +68,7 @@ export function taskLine(t: TaskView): string {
  */
 export function taskCard(t: TaskView): string {
      const rows: Array<[string, string | number | null | undefined]> = [
+          ['Link', t.url],
           ['Tablica', t.board.title],
           ['Kolumna', t.column?.title],
           ['Status', t.status?.label],

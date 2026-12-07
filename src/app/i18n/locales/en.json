@@ -975,7 +975,8 @@
      "taskPage": {
           "notFoundTitle": "No such task",
           "notFoundText": "The task does not exist or you have no access to it.",
-          "backToBoard": "Back to the board"
+          "backToBoard": "Back to the board",
+          "backToDashboard": "Go to the dashboard"
      },
      "macApp": {
           "title": "Nokan for Mac",

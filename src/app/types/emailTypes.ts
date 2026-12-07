@@ -13,6 +13,8 @@ export type EmailNotificationType =
 export interface EmailNotificationPayload {
      type: EmailNotificationType;
      taskId: string;
+     /** Task key such as `NG-12`; when set, the e-mail links to the short `/t/<key>` address. */
+     taskKey?: string | null;
      taskTitle: string;
      boardId: string;
      boardName?: string;

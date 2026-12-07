@@ -4,6 +4,8 @@ import { Task, TaskDetail, Attachment } from '@/app/types/globalTypes';
 
 export interface UserTask {
      id: string;
+     /** Human-readable key such as `NG-12`. */
+     key?: string | null;
      title: string;
      description: string;
      column_id: string;

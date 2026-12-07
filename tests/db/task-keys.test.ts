@@ -12,6 +12,8 @@ import { NokanRepository } from '@/app/lib/mcp/repository';
 import { McpToolError } from '@/app/lib/mcp/errors';
 import { formatTaskKey, parseTaskKey, normalizeBoardKey } from '@/lib/task-key';
 import type { Board, TaskDetail } from '@/app/types/globalTypes';
+import { loadTaskKey, resolveTaskPath } from '@/server/services/taskLinks';
+import { sendTaskEmail } from '@/server/services/taskEmail';
 
 useTestDatabase();
 
@@ -139,4 +141,38 @@ test('MCP: tasks carry keys, get_task and update accept a key, list_tasks finds 
 
      await assert.rejects(repo.getTask('OBC-1'), McpToolError);
      await assert.rejects(repo.getTask('NG-9'), McpToolError);
+});
+
+test('short links: MCP tasks carry a /t/<key> url, server links resolve the key', async () => {
+     const seb = await createUser();
+     const board = await createBoard(seb, { title: 'Nokan Growth' });
+     const taskId = await createTask(board.id, board.columnIds[0], { title: 'First' });
+
+     const repo = new NokanRepository(getDb(), seb.id);
+     const view = await repo.getTask('NG-1');
+     assert.match(view.url, /\/t\/NG-1$/);
+     assert.ok(!view.url.includes(board.id), 'the short link carries no board id');
+
+     assert.equal(await loadTaskKey(getDb(), taskId), 'NG-1');
+     assert.equal(await resolveTaskPath(getDb(), board.id, taskId), '/t/NG-1');
+     // A task that cannot be found keeps the id link instead of losing it
+     const missing = '00000000-0000-0000-0000-000000000000';
+     assert.equal(await loadTaskKey(getDb(), missing), null);
+     assert.equal(await resolveTaskPath(getDb(), board.id, missing), `/board/${board.id}/task/${missing}`);
+});
+
+test('short links: task e-mails get the key for the short address', async () => {
+     const seb = await createUser();
+     const ania = await createUser();
+     const board = await createBoard(seb, { title: 'Nokan Growth', members: [ania] });
+     const taskId = await createTask(board.id, board.columnIds[0], { title: 'First' });
+
+     const sent: Array<{ taskKey?: string | null }> = [];
+     const send = async (payload: { taskKey?: string | null }) => {
+          sent.push(payload);
+          return { success: true };
+     };
+     const result = await sendTaskEmail(getDb(), { type: 'task_assigned', taskId, taskTitle: 'First', boardId: board.id, recipientId: ania.id }, seb.email, send as never);
+     assert.deepEqual(result, { status: 'sent' });
+     assert.equal(sent[0].taskKey, 'NG-1');
 });
