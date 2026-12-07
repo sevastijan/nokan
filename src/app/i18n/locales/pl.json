@@ -243,7 +243,9 @@
           "userAdded": "Dodano użytkownika",
           "addFailed": "Nie udało się dodać",
           "userRemoved": "Usunięto użytkownika",
-          "removeFailed": "Nie udało się usunąć"
+          "removeFailed": "Nie udało się usunąć",
+          "confirmRemove": "Usunąć?",
+          "confirmRemoveHint": "Kliknij jeszcze raz, żeby odebrać tej osobie dostęp do tablicy"
      },
      "apiTokens": {
           "title": "Integracje API",
@@ -752,7 +754,8 @@
           "role": "Rola:",
           "noRole": "Brak",
           "removeClient": "Odejmij CLIENT",
-          "grantClient": "Nadaj CLIENT"
+          "grantClient": "Nadaj CLIENT",
+          "grantClientConfirm": "{{name}} dostanie rolę klienta: zobaczy tylko widok zgłoszeń i przypisane projekty, a tablice zespołów znikną z pulpitu i menu. Kontynuować?"
      },
      "calendar": {
           "loading": "Ładowanie kalendarza...",

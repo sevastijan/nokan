@@ -138,6 +138,28 @@ test('addMemberToBoard adds to the board team (idempotent); getBoardMembers list
      assert.equal((await call<any[]>('getBoardMembers', b.id, owner)).length, 1);
 });
 
+test('removeMemberFromBoard: a plain member cannot remove others, but can leave; owner and managers can remove', async () => {
+     const owner = await createUser();
+     const a = await createUser();
+     const b = await createUser();
+     const pm = await createUser({ role: 'PROJECT_MANAGER' });
+     const board = await createBoard(owner);
+     for (const u of [a, b, pm]) await call('addMemberToBoard', { boardId: board.id, userId: u.id }, owner);
+     const memberIds = async () => (await call<any[]>('getBoardMembers', board.id, owner)).map((m) => m.id);
+
+     await expectStatus(call('removeMemberFromBoard', { boardId: board.id, userId: b.id }, a), 403);
+     assert.ok((await memberIds()).includes(b.id));
+
+     await call('removeMemberFromBoard', { boardId: board.id, userId: a.id }, a);
+     assert.ok(!(await memberIds()).includes(a.id));
+
+     await call('removeMemberFromBoard', { boardId: board.id, userId: b.id }, pm);
+     assert.ok(!(await memberIds()).includes(b.id));
+
+     await call('removeMemberFromBoard', { boardId: board.id, userId: pm.id }, owner);
+     assert.ok(!(await memberIds()).includes(pm.id));
+});
+
 test('addMemberToBoard creates the team when the board has none', async () => {
      const owner = await createUser();
      const board = await getDb().boards.create({ data: { title: 'Lonely', user_id: owner.id } });
