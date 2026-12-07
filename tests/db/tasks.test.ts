@@ -367,6 +367,9 @@ test('getDashboardOverview: columns and top-level tasks of accessible boards onl
      assert.deepEqual(overview.tasks.map((t: any) => t.title), ['Story']);
      assert.equal(overview.tasks[0].due_date, '2026-12-24');
      assert.equal(overview.tasks[0].agent_autonomy, 'approval');
+     // Key shown on the dashboard (approval list): board key + per-board number
+     const boardKey = (await getDb().boards.findUniqueOrThrow({ where: { id: mine.id }, select: { key: true } })).key;
+     assert.equal(overview.tasks[0].key, `${boardKey}-1`);
      assert.ok(overview.columns.every((c: any) => c.board_id === mine.id));
      assert.ok(overview.columns.some((c: any) => c.title === 'Todo'));
      assert.deepEqual(await call('getDashboardOverview', [], me), { columns: [], tasks: [] });

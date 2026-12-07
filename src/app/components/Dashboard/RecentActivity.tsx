@@ -6,6 +6,7 @@ import { formatRelativeDate } from '@/lib/format-date';
 import type { DashboardTask } from '@/app/store/endpoints/dashboardEndpoints';
 import { DashboardCard } from './DashboardCard';
 import { taskPath } from '@/lib/task-url';
+import { TaskKey } from '@/components/ui';
 
 export interface RecentActivityProps {
      tasks: DashboardTask[];
@@ -27,11 +28,12 @@ export function RecentActivity({ tasks, boardTitles }: RecentActivityProps) {
                          const Icon = task.completed ? Check : Pencil;
                          return (
                               <li key={task.id}>
-                                   <Link href={taskPath(task.board_id, task.id)} className="flex items-start gap-2.5 px-4 py-2 hover:bg-bg-hover">
+                                   <Link href={taskPath(task.board_id, task.key || task.id)} className="flex items-start gap-2.5 px-4 py-2 hover:bg-bg-hover">
                                         <Icon className="mt-0.5 size-3.5 shrink-0 text-fg-subtle" strokeWidth={1.75} />
                                         <span className="flex min-w-0 flex-1 flex-col">
                                              <span className="truncate text-small text-fg">{task.title || 'Bez tytułu'}</span>
                                              <span className="truncate text-caption text-fg-subtle">
+                                                  {task.key && <TaskKey className="mr-1.5">{task.key}</TaskKey>}
                                                   {task.completed ? 'Ukończone' : 'Zmienione'} · {boardTitles[task.board_id] ?? 'Projekt'}
                                              </span>
                                         </span>

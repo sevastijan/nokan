@@ -18,6 +18,8 @@ export interface OverviewColumn {
 /** Minimal task shape used by the dashboard. */
 export interface OverviewTask {
      id: string;
+     /** Human-readable key such as `NG-12`. */
+     key?: string | null;
      title: string | null;
      board_id: string;
      column_id: string | null;

@@ -370,7 +370,7 @@ export const taskProcedures = {
                db.columns.findMany({ where: { board_id: { in: ids } }, select: { id: true, board_id: true, title: true, order: true } }),
                db.tasks.findMany({
                     where: { board_id: { in: ids }, parent_id: null },
-                    select: { id: true, title: true, board_id: true, column_id: true, completed: true, updated_at: true, due_date: true, priority: true, user_id: true, agent_autonomy: true, agent_output_url: true },
+                    select: { id: true, number: true, title: true, board_id: true, column_id: true, completed: true, updated_at: true, due_date: true, priority: true, user_id: true, agent_autonomy: true, agent_output_url: true, ...BOARD_KEY },
                }),
           ]);
           return {
@@ -378,6 +378,7 @@ export const taskProcedures = {
                tasks: tasks.map(
                     (t): DashboardTask => ({
                          id: t.id,
+                         key: formatTaskKey(t.boards?.key, t.number),
                          title: t.title,
                          board_id: t.board_id,
                          column_id: t.column_id,
