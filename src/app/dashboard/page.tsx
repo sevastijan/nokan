@@ -378,8 +378,9 @@ export default function DashboardPage() {
                     />
                ),
                primaryAction: isClient ? undefined : (
-                    <Button variant="primary" leadingIcon={<Plus />} onClick={openCreate}>
-                         {t('dashboard.newProject')}
+                    <Button variant="primary" leadingIcon={<Plus />} onClick={openCreate} aria-label={t('dashboard.newProject')}>
+                         {/* Icon only below `sm`: with the view switch the label pushed the top bar past 375px. */}
+                         <span className="hidden sm:inline">{t('dashboard.newProject')}</span>
                     </Button>
                ),
           },

@@ -5,11 +5,20 @@ import { FaCheckSquare, FaLayerGroup, FaFire } from 'react-icons/fa';
 import { TaskType } from '@/app/types/globalTypes';
 
 interface TaskVariantSelectorProps {
+     /** Currently selected task type. */
      selectedType: TaskType;
+     /** Called with the type the user picks. */
      onChange: (type: TaskType) => void;
+     /** Larger icons and an intro line, used on the first step of the new-task flow. */
      large?: boolean;
 }
 
+/**
+ * Radio group for the task type (task, story, bug) of a new task.
+ *
+ * @param props - {@link TaskVariantSelectorProps}.
+ * @returns Stacked rows on narrow screens, three cards from the `sm` breakpoint.
+ */
 const TaskVariantSelector = ({ selectedType, onChange, large }: TaskVariantSelectorProps) => {
      const { t } = useTranslation();
 
@@ -34,35 +43,41 @@ const TaskVariantSelector = ({ selectedType, onChange, large }: TaskVariantSelec
           },
      ];
 
+     /*
+      * Below `sm` the variants stack as full-width rows (radio, icon and label; the description under
+      * them only on the first step, the form itself keeps 44px rows), so the labels never wrap into a 100px column on a 375px screen. From `sm` up
+      * they sit side by side as three cards.
+      */
      const renderCards = () => (
-          <div className="grid grid-cols-3 gap-2">
+          <div role="radiogroup" aria-label={t('taskVariant.taskType')} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                {VARIANTS.map((variant) => {
                     const isActive = selectedType === variant.value;
                     return (
-                         <div
+                         <button
                               key={variant.value}
+                              type="button"
+                              role="radio"
+                              aria-checked={isActive}
                               onClick={() => onChange(variant.value)}
-                              className={`rounded-lg cursor-pointer transition ${
+                              className={`min-h-11 rounded-lg px-3 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-accent ${
                                    isActive
                                         ? 'bg-bg-raised ring-1 ring-accent/40'
                                         : 'bg-bg-raised/50 hover:bg-bg-hover'
                               }`}
                          >
-                              <div className="px-3 py-2.5">
-                                   <div className="flex items-center gap-2 mb-1">
-                                        <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
-                                             isActive ? 'border-accent' : 'border-border-control'
-                                        }`}>
-                                             {isActive && <div className="w-2 h-2 rounded-full bg-accent" />}
-                                        </div>
-                                        <div className={`shrink-0 ${isActive ? 'text-fg' : 'text-fg-subtle'}`}>
-                                             {variant.icon}
-                                        </div>
-                                        <p className={`text-sm ${isActive ? 'text-fg' : 'text-fg-muted'}`}>{variant.label}</p>
-                                   </div>
-                                   <p className="text-[11px] text-fg-subtle leading-tight pl-6">{variant.description}</p>
-                              </div>
-                         </div>
+                              <span className={`flex items-center gap-2 ${large ? 'mb-1' : 'sm:mb-1'}`}>
+                                   <span className={`flex size-4 shrink-0 items-center justify-center rounded-full border-2 transition ${
+                                        isActive ? 'border-accent' : 'border-border-control'
+                                   }`}>
+                                        {isActive && <span className="size-2 rounded-full bg-accent" />}
+                                   </span>
+                                   <span className={`shrink-0 ${isActive ? 'text-fg' : 'text-fg-subtle'}`}>
+                                        {variant.icon}
+                                   </span>
+                                   <span className={`text-sm ${isActive ? 'text-fg' : 'text-fg-muted'}`}>{variant.label}</span>
+                              </span>
+                              <span className={`pl-6 text-[11px] leading-tight text-fg-subtle ${large ? 'block' : 'hidden sm:block'}`}>{variant.description}</span>
+                         </button>
                     );
                })}
           </div>

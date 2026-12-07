@@ -23,8 +23,9 @@ export interface ActionFooterProps {
  */
 const ActionFooter = ({ canCreate, isSaving, onCreate, onCancel }: ActionFooterProps) => {
      const { t } = useTranslation();
+     // Bottom padding grows by the home-indicator inset so the buttons are never under it on iOS.
      return (
-          <footer className="flex shrink-0 items-center gap-2 border-t border-border-subtle px-3 py-3 md:px-5">
+          <footer className="flex shrink-0 items-center gap-2 border-t border-border-subtle px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5">
                <span className="hidden items-center gap-1 text-caption text-fg-subtle sm:inline-flex">
                     <Kbd>Ctrl</Kbd>
                     <Kbd>Enter</Kbd>

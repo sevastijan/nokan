@@ -12,7 +12,9 @@ const geistSans = Geist({ subsets: ['latin', 'latin-ext'], variable: '--font-gei
 /** Monospace typeface for task keys, shortcuts and IDs, exposed as --font-geist-mono. */
 const geistMono = Geist_Mono({ subsets: ['latin', 'latin-ext'], variable: '--font-geist-mono', display: 'swap' });
 
+/** Viewport: `viewportFit: cover` makes the safe-area insets non-zero, so bottom bars can pad above the home indicator. */
 export const viewport = {
+     viewportFit: 'cover',
      themeColor: [
           { media: '(prefers-color-scheme: dark)', color: '#0A0C0F' },
           { media: '(prefers-color-scheme: light)', color: '#F6F7F9' },
