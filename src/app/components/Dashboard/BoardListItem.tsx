@@ -24,6 +24,12 @@ interface BoardListItemProps {
      onBoardClick: () => void;
 }
 
+/**
+ * Hides a row action until the row is hovered or focused, only for fine pointers (mouse, trackpad).
+ * Touch screens have no hover, so there the actions stay visible.
+ */
+const REVEAL_ON_HOVER = 'transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100';
+
 function getInitials(title: string): string {
      const words = title.trim().split(/\s+/);
      if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
@@ -80,14 +86,15 @@ export const BoardListItem = ({ board, avatarUrl, isFavorite, sortable, onToggle
                          </p>
                     </div>
 
-                    {/* Actions - only on hover */}
-                    <div className="flex items-center shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {/* Actions: always visible on touch screens (no hover there); with a mouse they appear on hover, a set favourite star stays */}
+                    <div className="flex items-center shrink-0">
                          <button
                               onClick={(e) => {
                                    e.stopPropagation();
                                    onToggleFavorite?.();
                               }}
-                              className="inline-grid size-7 place-items-center rounded-md transition hover:bg-bg-active"
+                              className={`inline-grid size-9 place-items-center rounded-md transition hover:bg-bg-active md:size-7 ${isFavorite ? '' : REVEAL_ON_HOVER}`}
+                              aria-pressed={!!isFavorite}
                               aria-label={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
                          >
                               <Star
@@ -97,9 +104,9 @@ export const BoardListItem = ({ board, avatarUrl, isFavorite, sortable, onToggle
                               />
                          </button>
 
-                         <Menu as="div" className="relative">
+                         <Menu as="div" className={`relative ${REVEAL_ON_HOVER}`}>
                               <Menu.Button
-                                   className="inline-grid size-7 place-items-center rounded-md text-fg-subtle transition hover:bg-bg-active hover:text-fg"
+                                   className="inline-grid size-9 place-items-center rounded-md text-fg-subtle transition hover:bg-bg-active hover:text-fg md:size-7"
                                    onClick={(e: React.MouseEvent) => e.stopPropagation()}
                                    aria-label={t('dashboard.boardActions')}
                               >
@@ -155,7 +162,7 @@ export const BoardListItem = ({ board, avatarUrl, isFavorite, sortable, onToggle
                                    ref={setActivatorNodeRef}
                                    {...attributes}
                                    {...listeners}
-                                   className="inline-grid size-7 cursor-grab touch-none place-items-center rounded-md transition hover:bg-bg-active active:cursor-grabbing"
+                                   className={`inline-grid size-7 cursor-grab touch-none place-items-center rounded-md transition hover:bg-bg-active active:cursor-grabbing ${REVEAL_ON_HOVER}`}
                               >
                                    <GripVertical className="w-3.5 h-3.5 text-fg-subtle" />
                               </div>
