@@ -19,6 +19,8 @@ import type { OutreachRole } from '@/app/types/outreachTypes';
 import Loader from '@/app/components/Loader';
 import { can, errorText, formatDateTime } from '@/app/components/Outreach/shared';
 import { parseSubscribers } from './subscriberImport';
+import ResendCard from './ResendCard';
+import { formSnippet } from './formSnippet';
 
 /** Polish labels and badge tones of subscriber statuses. */
 const STATUS: Record<NewsletterSubscriberStatus, { label: string; tone: 'accent' | 'warning' | 'neutral' | 'danger' | 'outline' }> = {
@@ -70,6 +72,7 @@ export default function NewsletterPanel({ workspaceId, role }: { workspaceId: st
                     <p className="min-w-0 flex-1 text-body text-fg-muted">Newsletter tylko do osób, które się zapisały. Każdy mail ma link wypisu.</p>
                     {can(role, 'admin') && <Button variant="primary" leadingIcon={<Plus />} onClick={() => setCreating(true)}>Nowa lista</Button>}
                </div>
+               {can(role, 'admin') && <ResendCard workspaceId={workspaceId} />}
                {!list ? (
                     <EmptyState icon={<Mail />} title="Brak list" description="Lista to subskrybenci jednego newslettera, np. pary młode z heywesele.pl." />
                ) : (
@@ -259,8 +262,8 @@ function ListSettings({ list }: { list: NewsletterList }) {
                <Field label="Strony z formularzem zapisu" htmlFor="nl-origins" help="Po jednej w linii, np. https://heywesele.pl. Tylko te strony mogą zapisywać na listę.">
                     <Textarea id="nl-origins" rows={3} value={form.origins} onChange={set('origins')} />
                </Field>
-               <Field label="Klucz listy do formularza" htmlFor="nl-key" help="Publiczny identyfikator listy w formularzu zapisu na stronie.">
-                    <Input id="nl-key" readOnly value={list.public_key} onFocus={(e) => e.target.select()} className="font-mono" />
+               <Field label="Formularz zapisu do wklejenia na stronę" htmlFor="nl-snippet" help="Zapis wymaga kliknięcia linku w mailu (double opt-in). Zmień tekst zgody na swój. Strona musi być na liście powyżej.">
+                    <Textarea id="nl-snippet" readOnly rows={9} value={formSnippet(list)} onFocus={(e) => e.target.select()} className="font-mono text-small" />
                </Field>
                <div className="flex items-center justify-between gap-3">
                     <Button variant="danger" onClick={() => setConfirming(true)}>Usuń listę</Button>

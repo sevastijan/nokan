@@ -7,12 +7,14 @@
  */
 
 import type { Prisma } from '@/generated/prisma/client';
-import type { NewsletterImportResult, NewsletterImportRow, NewsletterList, NewsletterListInput, NewsletterSource, NewsletterSubscriber, NewsletterSubscriberPage, NewsletterSubscriberStatus } from '@/app/types/newsletterTypes';
+import type { NewsletterSettings, NewsletterImportResult, NewsletterImportRow, NewsletterList, NewsletterListInput, NewsletterSource, NewsletterSubscriber, NewsletterSubscriberPage, NewsletterSubscriberStatus } from '@/app/types/newsletterTypes';
 import { procedure } from '../procedure';
 import { badRequest, notFound } from '../errors';
 import { assertOutreachRole, auditOutreach, requireId } from '@/server/outreach/access';
 import { assertListRole, newPublicKey, normaliseOrigins, optionalEmail, optionalHttpsUrl, optionalText } from '@/server/newsletter/lists';
 import { addSubscribers, MAX_IMPORT } from '@/server/newsletter/subscribers';
+import { encryptSecret } from '@/server/outreach/crypto';
+import { getAppUrl } from '@/app/lib/oauth/config';
 
 /** Every status, for counts and filters. */
 const STATUSES: readonly NewsletterSubscriberStatus[] = ['pending', 'subscribed', 'unsubscribed', 'bounced', 'complained'];
@@ -96,7 +98,28 @@ function isUniqueViolation(err: unknown): boolean {
      return !!err && typeof err === 'object' && (err as { code?: string }).code === 'P2002';
 }
 
+/** Resend API keys start with "re_". */
+const RESEND_KEY_RE = /^re_[A-Za-z0-9_-]{10,200}$/;
+
 export const newsletterProcedures = {
+     /** Connection state of the space's newsletter sending (admins). Secrets never leave the server. */
+     getNewsletterSettings: procedure<string, NewsletterSettings>(async ({ db, user }, workspaceId) => {
+          await assertOutreachRole(db, user, workspaceId, 'admin');
+          const ws = await db.outreach_workspaces.findUniqueOrThrow({ where: { id: workspaceId }, select: { newsletter_resend_key: true, newsletter_webhook_secret: true } });
+          const base = getAppUrl();
+          return { resend_configured: !!ws.newsletter_resend_key, webhook_configured: !!ws.newsletter_webhook_secret, subscribe_url: `${base}/api/newsletter/subscribe`, webhook_url: `${base}/api/newsletter/webhook/${workspaceId}` };
+     }),
+
+     /** Saves (or with an empty value removes) the space's Resend API key (admins). */
+     saveNewsletterResendKey: procedure<{ workspaceId: string; apiKey: string }, { configured: boolean }>(async ({ db, user }, { workspaceId, apiKey }) => {
+          await assertOutreachRole(db, user, workspaceId, 'admin');
+          const key = typeof apiKey === 'string' ? apiKey.trim() : '';
+          if (key && !RESEND_KEY_RE.test(key)) throw badRequest('Klucz Resend zaczyna się od "re_"');
+          await db.outreach_workspaces.update({ where: { id: workspaceId }, data: { newsletter_resend_key: key ? encryptSecret(key) : null, updated_at: new Date() } });
+          await auditOutreach(db, workspaceId, user.id, key ? 'newsletter.resend_key_saved' : 'newsletter.resend_key_removed');
+          return { configured: !!key };
+     }),
+
      /** Lists of a space with subscriber counts (viewers and up). */
      getNewsletterLists: procedure<string, NewsletterList[]>(async ({ db, user }, workspaceId) => {
           await assertOutreachRole(db, user, workspaceId, 'viewer');
