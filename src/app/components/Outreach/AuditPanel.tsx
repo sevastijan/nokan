@@ -18,6 +18,7 @@ const ACTION_LABELS: Record<string, string> = {
      'sequence.started': 'Uruchomiono sekwencję',
      'sequence.paused': 'Wstrzymano sekwencję',
      'sequence.archived': 'Zarchiwizowano sekwencję',
+     'sequence.auto_paused': 'Automatycznie wstrzymano sekwencję',
      'enrollment.added': 'Dodano odbiorców',
      'enrollment.removed': 'Usunięto odbiorcę',
      'contact.consent': 'Zmieniono zgodę kontaktu',
