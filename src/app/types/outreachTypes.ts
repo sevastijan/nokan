@@ -120,3 +120,53 @@ export interface OutreachPreview {
      to: string | null;
      from: string | null;
 }
+
+/** Consent to commercial e-mail stored on a CRM contact. */
+export type OutreachConsent = 'none' | 'asked' | 'granted' | 'refused';
+
+/** CRM contact as offered for enrollment. */
+export interface OutreachContactOption {
+     id: string;
+     first_name: string;
+     last_name: string;
+     email: string | null;
+     position: string | null;
+     company: { id: string; name: string };
+     consent_status: OutreachConsent;
+     suppressed: boolean;
+     /** Already in the given sequence. */
+     enrolled: boolean;
+}
+
+/** A recipient of a sequence. */
+export interface OutreachEnrollment {
+     id: string;
+     sequence_id: string;
+     status: OutreachEnrollmentStatus;
+     next_step: number;
+     next_send_at: string | null;
+     last_error: string | null;
+     variables: Record<string, string>;
+     mailbox_email: string | null;
+     sent_count: number;
+     created_at: string;
+     contact: { id: string; first_name: string; last_name: string; email: string | null; consent_status: OutreachConsent; company: { id: string; name: string } };
+}
+
+/** Why a contact was not added to a sequence. */
+export type OutreachSkipReason = 'no_email' | 'suppressed' | 'already_enrolled' | 'no_consent' | 'not_found';
+
+/** Result of adding recipients. */
+export interface OutreachEnrollResult {
+     added: number;
+     skipped: Array<{ contactId: string | null; email: string | null; reason: OutreachSkipReason }>;
+}
+
+/** One row of a pasted recipient list. */
+export interface OutreachImportRow {
+     company: string;
+     first_name?: string;
+     last_name?: string;
+     email: string;
+     variables?: Record<string, string>;
+}

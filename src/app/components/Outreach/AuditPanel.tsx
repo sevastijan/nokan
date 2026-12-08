@@ -17,6 +17,10 @@ const ACTION_LABELS: Record<string, string> = {
      'mailbox.removed': 'Odpięto skrzynkę',
      'sequence.started': 'Uruchomiono sekwencję',
      'sequence.paused': 'Wstrzymano sekwencję',
+     'sequence.archived': 'Zarchiwizowano sekwencję',
+     'enrollment.added': 'Dodano odbiorców',
+     'enrollment.removed': 'Usunięto odbiorcę',
+     'contact.consent': 'Zmieniono zgodę kontaktu',
      'suppression.added': 'Dodano do listy blokad',
      'suppression.removed': 'Usunięto z listy blokad',
 };

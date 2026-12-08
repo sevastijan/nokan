@@ -3,6 +3,7 @@
 import { use } from 'react';
 import OutreachLayout from '@/app/components/Outreach/OutreachLayout';
 import SequenceEditor from '@/app/components/Outreach/SequenceEditor';
+import RecipientsPanel from '@/app/components/Outreach/RecipientsPanel';
 
 /**
  * Editor of one outreach sequence.
@@ -13,7 +14,7 @@ export default function OutreachSequencePage({ params }: { params: Promise<{ wor
      const { workspaceId, sequenceId } = use(params);
      return (
           <OutreachLayout>
-               <SequenceEditor workspaceId={workspaceId} sequenceId={sequenceId} />
+               <SequenceEditor workspaceId={workspaceId} sequenceId={sequenceId} recipients={(seq, editable) => <RecipientsPanel workspaceId={workspaceId} sequence={seq} editable={editable} />} />
           </OutreachLayout>
      );
 }
