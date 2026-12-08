@@ -6,6 +6,7 @@ import { wikiProcedures } from './procedures/wiki';
 import { calendarProcedures } from './procedures/calendar';
 import { chatProcedures } from './procedures/chat';
 import { crmProcedures } from './procedures/crm';
+import { outreachProcedures } from './procedures/outreach';
 import { commentProcedures, collaboratorProcedures, taskSnapshotProcedures, notificationProcedures, preferenceProcedures } from './procedures/taskExtras';
 
 /**
@@ -28,6 +29,7 @@ export const procedures = {
      ...calendarProcedures,
      ...chatProcedures,
      ...crmProcedures,
+     ...outreachProcedures,
 };
 
 /** Map of procedure name to procedure. */
