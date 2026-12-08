@@ -40,8 +40,24 @@ async function deliveryCounts(db: Db, issueIds: string[]): Promise<Map<string, R
  * @param deliveries - Its delivery counts.
  * @returns Issue summary for the client.
  */
-function toSummary(row: IssueRow, deliveries: Record<NewsletterDeliveryStatus, number>): NewsletterIssueSummary {
-     return { id: row.id, subject: row.subject, status: row.status as NewsletterIssueStatus, last_error: row.last_error, sent_at: row.sent_at?.toISOString() ?? null, created_at: row.created_at.toISOString(), deliveries };
+function toSummary(row: IssueRow, deliveries: Record<NewsletterDeliveryStatus, number>, unsubscribes = 0): NewsletterIssueSummary {
+     return { id: row.id, subject: row.subject, status: row.status as NewsletterIssueStatus, last_error: row.last_error, sent_at: row.sent_at?.toISOString() ?? null, created_at: row.created_at.toISOString(), deliveries, unsubscribes };
+}
+
+/** Window after an issue in which an unsubscribe counts against it. */
+const UNSUBSCRIBE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * @param db - Prisma client.
+ * @param row - Issue.
+ * @returns Recipients who unsubscribed within the window after the issue started sending.
+ */
+async function unsubscribesOf(db: Db, row: IssueRow): Promise<number> {
+     if (row.status === 'draft') return 0;
+     const from = row.sent_at ?? row.updated_at;
+     return db.newsletter_deliveries.count({
+          where: { issue_id: row.id, newsletter_subscribers: { status: 'unsubscribed', unsubscribed_at: { gte: from, lt: new Date(from.getTime() + UNSUBSCRIBE_WINDOW_MS) } } },
+     });
 }
 
 /**
@@ -87,14 +103,15 @@ export const newsletterIssueProcedures = {
           const list = await assertListRole(db, user, listId, 'sender');
           const rows = await db.newsletter_issues.findMany({ where: { list_id: list.id }, orderBy: { created_at: 'desc' } });
           const counts = await deliveryCounts(db, rows.map((r) => r.id));
-          return rows.map((r) => toSummary(r, counts.get(r.id)!));
+          const unsubscribes = await Promise.all(rows.map((r) => unsubscribesOf(db, r)));
+          return rows.map((r, i) => toSummary(r, counts.get(r.id)!, unsubscribes[i]));
      }),
 
      /** One issue with its content (senders). */
      getNewsletterIssue: procedure<{ listId: string; id: string }, NewsletterIssue>(async ({ db, user }, { listId, id }) => {
           const { issue } = await loadIssue(db, user, listId, id);
           const counts = await deliveryCounts(db, [issue.id]);
-          return { ...toSummary(issue, counts.get(issue.id)!), preheader: issue.preheader, body: issue.body };
+          return { ...toSummary(issue, counts.get(issue.id)!, await unsubscribesOf(db, issue)), preheader: issue.preheader, body: issue.body };
      }),
 
      /** Starts a draft (senders). */

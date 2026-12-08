@@ -14,7 +14,7 @@ import {
      useSendNewsletterTestMutation,
      useUpdateNewsletterIssueMutation,
 } from '@/app/store/newsletterApi';
-import type { NewsletterIssueStatus, NewsletterList } from '@/app/types/newsletterTypes';
+import type { NewsletterIssueStatus, NewsletterIssueSummary, NewsletterList } from '@/app/types/newsletterTypes';
 import Loader from '@/app/components/Loader';
 import { errorText, formatDateTime } from '@/app/components/Outreach/shared';
 
@@ -25,6 +25,28 @@ const ISSUE_STATUS: Record<NewsletterIssueStatus, { label: string; tone: 'accent
      sent: { label: 'wysłane', tone: 'accent' },
      failed: { label: 'błąd', tone: 'danger' },
 };
+
+/**
+ * One line of numbers for an issue: sent, delivered, bounces, spam reports, unsubscribes.
+ *
+ * @param issue - Issue summary.
+ * @returns Text such as "120 wysłanych · 118 dostarczonych · 1 odbicie · 0,8% wypisów".
+ */
+export function issueStats(issue: Pick<NewsletterIssueSummary, 'deliveries' | 'unsubscribes'>): string {
+     const d = issue.deliveries;
+     const sent = d.sent + d.delivered + d.bounced + d.complained;
+     const pct = (n: number) => (sent ? `${((n / sent) * 100).toLocaleString('pl-PL', { maximumFractionDigits: 1 })}%` : '0%');
+     return [
+          `${sent} wysłanych`,
+          `${d.delivered} dostarczonych`,
+          `odbicia ${d.bounced}`,
+          `spam ${d.complained}`,
+          `wypisy ${issue.unsubscribes} (${pct(issue.unsubscribes)})`,
+          d.failed ? `błędy ${d.failed}` : '',
+     ]
+          .filter(Boolean)
+          .join(' · ');
+}
 
 /**
  * Issues of a list: list of issues, or the editor of one.
@@ -80,7 +102,7 @@ function IssueList({ list, onOpen }: { list: NewsletterList; onOpen: (id: string
                                                   <p className="truncate text-body text-fg">{i.subject}</p>
                                                   <p className="text-small text-fg-muted">{i.sent_at ? `wysłane ${formatDateTime(i.sent_at)}` : `utworzone ${formatDateTime(i.created_at)}`}{i.last_error ? ` · ${i.last_error}` : ''}</p>
                                              </div>
-                                             {total > 0 && <span className="text-small tabular-nums text-fg-muted">{total - d.queued - d.failed} z {total} wysłanych{d.failed ? ` · ${d.failed} błędów` : ''}</span>}
+                                             {total > 0 && <span className="text-small tabular-nums text-fg-muted">{issueStats(i)}</span>}
                                              <Badge tone={ISSUE_STATUS[i.status].tone}>{ISSUE_STATUS[i.status].label}</Badge>
                                         </button>
                                    </li>
@@ -164,11 +186,7 @@ function IssueEditor({ list, id, onBack }: { list: NewsletterList; id: string; o
                <div className="flex flex-wrap items-center gap-3">
                     <Button variant="ghost" leadingIcon={<ChevronLeft />} onClick={onBack}>Wydania</Button>
                     <Badge tone={ISSUE_STATUS[issue.status].tone}>{ISSUE_STATUS[issue.status].label}</Badge>
-                    {issue.status !== 'draft' && (
-                         <span className="text-small tabular-nums text-fg-muted">
-                              wysłane {d.sent + d.delivered + d.bounced + d.complained} · w kolejce {d.queued} · błędy {d.failed}
-                         </span>
-                    )}
+                    {issue.status !== 'draft' && <span className="text-small tabular-nums text-fg-muted">{issueStats(issue)}{d.queued ? ` · w kolejce ${d.queued}` : ''}</span>}
                     {editable && <IconButton className="ml-auto" size="sm" aria-label="Usuń szkic" icon={<Trash2 />} onClick={() => remove({ listId: list.id, id }).unwrap().then(onBack, (err) => toast.error(errorText(err)))} />}
                </div>
                {issue.last_error && <p className="rounded-md bg-danger-soft px-3 py-2 text-small text-danger">{issue.last_error}</p>}
