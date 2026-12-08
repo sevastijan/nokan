@@ -72,3 +72,51 @@ export interface OutreachGoogleClientInfo {
      /** Redirect URI to paste in Google Cloud. */
      redirectUri: string;
 }
+
+/** Kind of sequence: a consent question, or an offer (only to contacts who agreed). */
+export type OutreachSequenceKind = 'consent_request' | 'offer';
+/** Sequence status. */
+export type OutreachSequenceStatus = 'draft' | 'active' | 'paused' | 'archived';
+/** Enrollment status. */
+export type OutreachEnrollmentStatus = 'active' | 'replied' | 'bounced' | 'unsubscribed' | 'finished' | 'paused' | 'failed';
+
+/** One e-mail of a sequence. */
+export interface OutreachStep {
+     id?: string;
+     position: number;
+     /** Business days after the previous e-mail (0 for the first). */
+     delay_days: number;
+     subject: string;
+     body: string;
+     mode: 'new_thread' | 'reply';
+}
+
+/** Sequence as listed. */
+export interface OutreachSequenceSummary {
+     id: string;
+     workspace_id: string;
+     name: string;
+     kind: OutreachSequenceKind;
+     status: OutreachSequenceStatus;
+     step_count: number;
+     mailbox_ids: string[];
+     enrollments: Partial<Record<OutreachEnrollmentStatus, number>>;
+     created_at: string;
+     updated_at: string;
+}
+
+/** Sequence with its steps. */
+export interface OutreachSequence extends OutreachSequenceSummary {
+     min_gap_seconds: number;
+     max_gap_seconds: number;
+     steps: OutreachStep[];
+}
+
+/** Rendered e-mail for a preview. */
+export interface OutreachPreview {
+     subject: string;
+     body: string;
+     missing: string[];
+     to: string | null;
+     from: string | null;
+}

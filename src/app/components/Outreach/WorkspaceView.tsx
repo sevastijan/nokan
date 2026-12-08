@@ -12,6 +12,7 @@ import Loader from '@/app/components/Loader';
 import { can } from './shared';
 import MembersPanel from './MembersPanel';
 import MailboxesPanel from './MailboxesPanel';
+import SequencesPanel from './SequencesPanel';
 import AuditPanel from './AuditPanel';
 import SettingsPanel from './SettingsPanel';
 
@@ -25,6 +26,7 @@ interface TabDef {
 
 /** Tabs of a space, in display order. Later modules add theirs here. */
 const TABS: TabDef[] = [
+     { id: 'sequences', label: 'Sekwencje', min: 'viewer', render: (ws) => <SequencesPanel workspaceId={ws.id} role={ws.my_role} /> },
      { id: 'mailboxes', label: 'Skrzynki', min: 'viewer', render: (ws) => <MailboxesPanel workspaceId={ws.id} role={ws.my_role} /> },
      { id: 'members', label: 'Członkowie', min: 'admin', render: (ws) => <MembersPanel workspaceId={ws.id} /> },
      { id: 'log', label: 'Historia zmian', min: 'admin', render: (ws) => <AuditPanel workspaceId={ws.id} /> },

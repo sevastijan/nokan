@@ -53,3 +53,17 @@ export function formatDateTime(iso: string | null | undefined): string {
      if (!iso) return '';
      return new Date(iso).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
+
+/** Polish labels of sequence statuses and their badge tones. */
+export const SEQUENCE_STATUS: Record<string, { label: string; tone: 'accent' | 'warning' | 'neutral' | 'outline' }> = {
+     draft: { label: 'szkic', tone: 'outline' },
+     active: { label: 'wysyła', tone: 'accent' },
+     paused: { label: 'wstrzymana', tone: 'warning' },
+     archived: { label: 'archiwum', tone: 'neutral' },
+};
+
+/** Polish labels of sequence kinds. */
+export const SEQUENCE_KIND: Record<string, string> = {
+     consent_request: 'Prośba o zgodę',
+     offer: 'Oferta (tylko po zgodzie)',
+};
