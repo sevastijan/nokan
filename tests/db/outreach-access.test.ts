@@ -52,6 +52,13 @@ test('outreach: only members see a space; roles limit what they can do', async (
      const mine = await call<any[]>('getOutreachWorkspaces', undefined, sender);
      assert.deepEqual(mine.map((w) => [w.name, w.my_role, w.member_count]), [['FrostBase', 'sender', 2]]);
 
+     // Encrypted newsletter secrets never leave the server, not even as ciphertext
+     await getDb().outreach_workspaces.update({ where: { id: ws.id }, data: { newsletter_resend_key: 'cipher', newsletter_webhook_secret: 'cipher' } });
+     const [listed] = await call<any[]>('getOutreachWorkspaces', undefined, sender);
+     assert.equal('newsletter_resend_key' in listed, false);
+     assert.equal('newsletter_webhook_secret' in listed, false);
+     assert.equal('newsletter_resend_key' in ws, false);
+
      // A sender cannot manage members or the space
      await expectStatus(call('getOutreachMembers', ws.id, sender), 403);
      await expectStatus(call('addOutreachMember', { workspaceId: ws.id, email: outsider.email, role: 'admin' }, sender), 403);

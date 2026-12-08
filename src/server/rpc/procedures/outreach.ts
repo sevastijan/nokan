@@ -56,6 +56,19 @@ function optionalUrl(value: unknown): string | null {
 }
 
 /**
+ * Drops columns that hold (encrypted) secrets from a space row before it is
+ * serialised for the client. Every member, viewers included, receives the
+ * space list, so ciphertext must never travel with it.
+ *
+ * @param row - Space row as Prisma returns it.
+ * @returns The row without its secret columns.
+ */
+function withoutSecrets<T extends Record<string, unknown>>(row: T): Omit<T, 'newsletter_resend_key' | 'newsletter_webhook_secret'> {
+     const { newsletter_resend_key: _key, newsletter_webhook_secret: _secret, ...rest } = row;
+     return rest;
+}
+
+/**
  * Fields of a space that admins may edit.
  *
  * @param payload - Client data.
@@ -105,7 +118,7 @@ export const outreachProcedures = {
                },
           });
           return rows.map(({ outreach_members, _count, ...ws }) => ({
-               ...serialize<Omit<OutreachWorkspace, 'my_role' | 'member_count' | 'mailbox_count' | 'sequence_count'>>('outreach_workspaces', ws),
+               ...serialize<Omit<OutreachWorkspace, 'my_role' | 'member_count' | 'mailbox_count' | 'sequence_count'>>('outreach_workspaces', withoutSecrets(ws)),
                my_role: (owner ? 'admin' : outreach_members[0]?.role) as OutreachRole,
                member_count: _count.outreach_members,
                mailbox_count: _count.outreach_mailboxes,
@@ -123,7 +136,7 @@ export const outreachProcedures = {
           const ws = await db.outreach_workspaces.create({ data: { ...(data as { name: string }), slug, created_by: user.id } });
           await db.outreach_members.create({ data: { workspace_id: ws.id, user_id: user.id, role: 'admin' } });
           await auditOutreach(db, ws.id, user.id, 'workspace.created', { name: ws.name, slug });
-          return { ...serialize<OutreachWorkspace>('outreach_workspaces', ws), my_role: 'admin', member_count: 1, mailbox_count: 0, sequence_count: 0 };
+          return { ...serialize<OutreachWorkspace>('outreach_workspaces', withoutSecrets(ws)), my_role: 'admin', member_count: 1, mailbox_count: 0, sequence_count: 0 };
      }),
 
      /** Renames a space or changes its privacy link and legal footer (admins). */
