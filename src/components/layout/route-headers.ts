@@ -30,6 +30,7 @@ export function getRouteHeader(pathname: string, t: TFunction): RouteHeader {
      if (pathname.startsWith('/docs')) return { title: t('nav.docs') };
      if (pathname.startsWith('/profile')) return { title: t('nav.profile') };
      if (pathname.startsWith('/settings')) return { title: t('nav.settings') };
+     if (/^\/outreach\/[^/]+\/sequences\//.test(pathname)) return { title: 'Sekwencja', crumbs: [{ label: 'Outreach', href: '/outreach' }] };
      if (pathname.startsWith('/outreach/')) return { title: 'Przestrzeń', crumbs: [{ label: 'Outreach', href: '/outreach' }] };
      if (pathname.startsWith('/outreach')) return { title: 'Outreach', crumbs: [] };
      if (pathname.startsWith('/crm/pipeline')) return { title: 'Pipeline', crumbs: [crm] };
