@@ -1,0 +1,180 @@
+/**
+ * Newsletter issues: drafts, preview, test e-mail to the caller and sending to
+ * the whole list through Resend (senders and up). Sent issues are read-only.
+ *
+ * @module server/rpc/procedures/newsletterIssues
+ */
+
+import type { Prisma } from '@/generated/prisma/client';
+import type { NewsletterDeliveryStatus, NewsletterIssue, NewsletterIssueInput, NewsletterIssuePreview, NewsletterIssueStatus, NewsletterIssueSummary } from '@/app/types/newsletterTypes';
+import type { Db } from '@/server/db/client';
+import { procedure } from '../procedure';
+import { badRequest, notFound } from '../errors';
+import { auditOutreach, requireId } from '@/server/outreach/access';
+import { assertListRole, optionalText } from '@/server/newsletter/lists';
+import { queueIssue, renderIssue, runNewsletterTick, unsubscribeHeaders } from '@/server/newsletter/issues';
+import { newsletterUnsubscribeUrl } from '@/server/newsletter/links';
+import { formatFrom, getResendKey, ResendError, sendEmail } from '@/server/newsletter/resend';
+import { suppressedAmong } from '@/server/outreach/suppression';
+
+const DELIVERY_STATUSES: readonly NewsletterDeliveryStatus[] = ['queued', 'sent', 'delivered', 'bounced', 'complained', 'failed'];
+
+/** Longest issue body. */
+const MAX_BODY = 50_000;
+
+type IssueRow = Prisma.newsletter_issuesGetPayload<Record<string, never>>;
+type ListRow = Awaited<ReturnType<typeof assertListRole>>;
+
+/**
+ * @param db - Prisma client.
+ * @param issueIds - Issues.
+ * @returns Delivery counts per issue and status.
+ */
+async function deliveryCounts(db: Db, issueIds: string[]): Promise<Map<string, Record<NewsletterDeliveryStatus, number>>> {
+     const grouped = issueIds.length ? await db.newsletter_deliveries.groupBy({ by: ['issue_id', 'status'], where: { issue_id: { in: issueIds } }, _count: { _all: true } }) : [];
+     return new Map(issueIds.map((id) => [id, Object.fromEntries(DELIVERY_STATUSES.map((s) => [s, grouped.find((g) => g.issue_id === id && g.status === s)?._count._all ?? 0])) as Record<NewsletterDeliveryStatus, number>]));
+}
+
+/**
+ * @param row - Issue row.
+ * @param deliveries - Its delivery counts.
+ * @returns Issue summary for the client.
+ */
+function toSummary(row: IssueRow, deliveries: Record<NewsletterDeliveryStatus, number>): NewsletterIssueSummary {
+     return { id: row.id, subject: row.subject, status: row.status as NewsletterIssueStatus, last_error: row.last_error, sent_at: row.sent_at?.toISOString() ?? null, created_at: row.created_at.toISOString(), deliveries };
+}
+
+/**
+ * Loads an issue of a list the caller may send from.
+ *
+ * @param db - Prisma client.
+ * @param user - Caller.
+ * @param listId - List.
+ * @param id - Issue.
+ * @returns The list and the issue.
+ */
+async function loadIssue(db: Db, user: Parameters<typeof assertListRole>[1], listId: unknown, id: unknown): Promise<{ list: ListRow; issue: IssueRow }> {
+     const list = await assertListRole(db, user, listId, 'sender');
+     const issue = await db.newsletter_issues.findFirst({ where: { id: requireId(id, 'issue id'), list_id: list.id } });
+     if (!issue) throw notFound('Issue not found');
+     return { list, issue };
+}
+
+/**
+ * @param db - Prisma client.
+ * @param list - List.
+ * @returns Brand data for rendering.
+ */
+async function brandOf(db: Db, list: ListRow) {
+     const ws = await db.outreach_workspaces.findUniqueOrThrow({ where: { id: list.workspace_id }, select: { legal_footer: true, privacy_url: true } });
+     return { listName: list.name, legalFooter: ws.legal_footer, privacyUrl: ws.privacy_url };
+}
+
+/**
+ * @param db - Prisma client.
+ * @param list - List.
+ * @returns Subscribed addresses not on the suppression list.
+ */
+async function recipientCount(db: Db, list: ListRow): Promise<number> {
+     const subs = await db.newsletter_subscribers.findMany({ where: { list_id: list.id, status: 'subscribed' }, select: { email: true } });
+     const blocked = await suppressedAmong(db, list.workspace_id, subs.map((s) => s.email));
+     return subs.length - blocked.size;
+}
+
+export const newsletterIssueProcedures = {
+     /** Issues of a list, newest first, with delivery counts (senders). */
+     getNewsletterIssues: procedure<string, NewsletterIssueSummary[]>(async ({ db, user }, listId) => {
+          const list = await assertListRole(db, user, listId, 'sender');
+          const rows = await db.newsletter_issues.findMany({ where: { list_id: list.id }, orderBy: { created_at: 'desc' } });
+          const counts = await deliveryCounts(db, rows.map((r) => r.id));
+          return rows.map((r) => toSummary(r, counts.get(r.id)!));
+     }),
+
+     /** One issue with its content (senders). */
+     getNewsletterIssue: procedure<{ listId: string; id: string }, NewsletterIssue>(async ({ db, user }, { listId, id }) => {
+          const { issue } = await loadIssue(db, user, listId, id);
+          const counts = await deliveryCounts(db, [issue.id]);
+          return { ...toSummary(issue, counts.get(issue.id)!), preheader: issue.preheader, body: issue.body };
+     }),
+
+     /** Starts a draft (senders). */
+     createNewsletterIssue: procedure<{ listId: string; subject: string }, { id: string }>(async ({ db, user }, { listId, subject }) => {
+          const list = await assertListRole(db, user, listId, 'sender');
+          const title = optionalText(subject, 200);
+          if (!title) throw badRequest('Podaj temat wydania');
+          const row = await db.newsletter_issues.create({ data: { list_id: list.id, subject: title, created_by: user.id } });
+          return { id: row.id };
+     }),
+
+     /** Saves a draft (senders). */
+     updateNewsletterIssue: procedure<{ listId: string; id: string; data: NewsletterIssueInput }, { id: string }>(async ({ db, user }, { listId, id, data }) => {
+          const { issue } = await loadIssue(db, user, listId, id);
+          if (issue.status !== 'draft') throw badRequest('Wysłanego wydania nie można zmieniać');
+          const input = data ?? {};
+          const update: Prisma.newsletter_issuesUpdateInput = { updated_at: new Date() };
+          if (input.subject !== undefined) {
+               const subject = optionalText(input.subject, 200);
+               if (!subject) throw badRequest('Podaj temat wydania');
+               update.subject = subject;
+          }
+          if (input.preheader !== undefined) update.preheader = optionalText(input.preheader, 200);
+          if (input.body !== undefined) {
+               if (typeof input.body !== 'string' || input.body.length > MAX_BODY) throw badRequest('Treść jest za długa');
+               update.body = input.body;
+          }
+          await db.newsletter_issues.update({ where: { id: issue.id }, data: update });
+          return { id: issue.id };
+     }),
+
+     /** Deletes a draft (senders). */
+     deleteNewsletterIssue: procedure<{ listId: string; id: string }, { id: string }>(async ({ db, user }, { listId, id }) => {
+          const { issue } = await loadIssue(db, user, listId, id);
+          if (issue.status !== 'draft') throw badRequest('Wysłanego wydania nie można usunąć');
+          await db.newsletter_issues.delete({ where: { id: issue.id } });
+          return { id: issue.id };
+     }),
+
+     /** Renders the issue as a recipient will see it (senders). */
+     previewNewsletterIssue: procedure<{ listId: string; id: string }, NewsletterIssuePreview>(async ({ db, user }, { listId, id }) => {
+          const { list, issue } = await loadIssue(db, user, listId, id);
+          const mail = renderIssue(issue, await brandOf(db, list), newsletterUnsubscribeUrl('preview'));
+          return { ...mail, recipients: await recipientCount(db, list) };
+     }),
+
+     /** Sends the issue to the caller's own address with a "[TEST]" subject (senders). */
+     sendNewsletterTest: procedure<{ listId: string; id: string }, { to: string }>(async ({ db, user }, { listId, id }) => {
+          const { list, issue } = await loadIssue(db, user, listId, id);
+          const apiKey = await getResendKey(db, list.workspace_id);
+          if (!apiKey) throw badRequest('Najpierw zapisz klucz Resend w zakładce Newsletter');
+          if (!list.from_email) throw badRequest('Ustaw adres nadawcy w ustawieniach listy');
+          const url = newsletterUnsubscribeUrl('preview');
+          const mail = renderIssue(issue, await brandOf(db, list), url);
+          try {
+               await sendEmail(apiKey, { from: formatFrom(list.from_name, list.from_email), to: [user.email], subject: `[TEST] ${mail.subject}`, html: mail.html, text: mail.text, ...(list.reply_to ? { reply_to: list.reply_to } : {}), headers: unsubscribeHeaders(url), tags: [{ name: 'kind', value: 'test' }] });
+          } catch (err) {
+               if (err instanceof ResendError) throw badRequest(`Resend: ${err.message}`);
+               throw err;
+          }
+          return { to: user.email };
+     }),
+
+     /**
+      * Sends the issue to every subscribed address (senders). Also resumes a
+      * failed issue: addresses that already got it are not sent again.
+      */
+     sendNewsletterIssue: procedure<{ listId: string; id: string }, { queued: number }>(async ({ db, user }, { listId, id }) => {
+          const { list, issue } = await loadIssue(db, user, listId, id);
+          if (issue.status !== 'draft' && issue.status !== 'failed') throw badRequest('To wydanie jest już wysyłane albo wysłane');
+          if (!issue.body.trim()) throw badRequest('Wydanie nie ma treści');
+          if (!(await getResendKey(db, list.workspace_id))) throw badRequest('Najpierw zapisz klucz Resend w zakładce Newsletter');
+          if (!list.from_email) throw badRequest('Ustaw adres nadawcy w ustawieniach listy');
+          const queued = await queueIssue(db, issue.id, list.id, list.workspace_id);
+          const pending = await db.newsletter_deliveries.count({ where: { issue_id: issue.id, status: 'queued' } });
+          if (!pending) throw badRequest('Brak zapisanych osób, do których można wysłać');
+          await db.newsletter_issues.update({ where: { id: issue.id }, data: { status: 'sending', last_error: null, updated_at: new Date() } });
+          await auditOutreach(db, list.workspace_id, user.id, 'newsletter.issue_sent', { list_id: list.id, issue_id: issue.id, queued: pending });
+          // First batches go out right away; the scheduler loop sends the rest every minute
+          await runNewsletterTick(db, { maxBatches: 3 });
+          return { queued };
+     }),
+};

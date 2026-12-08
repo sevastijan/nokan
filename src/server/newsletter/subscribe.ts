@@ -14,6 +14,8 @@ import { confirmUrl } from './links';
 import { confirmationMail } from './mails';
 import { formatFrom, getResendKey, sendEmail } from './resend';
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Shortest gap between two confirmation e-mails to one address. */
 export const CONFIRM_RESEND_MS = 10 * 60 * 1000;
 
@@ -96,6 +98,7 @@ export interface SubscriberPageInfo {
  * @returns Page data, or null for an unknown subscriber.
  */
 export async function subscriberPageInfo(db: Db, subscriberId: string): Promise<SubscriberPageInfo | null> {
+     if (!UUID_RE.test(subscriberId)) return null;
      const row = await db.newsletter_subscribers.findUnique({ where: { id: subscriberId }, include: { newsletter_lists: { include: { outreach_workspaces: true } } } });
      if (!row) return null;
      return { listName: row.newsletter_lists.name, maskedEmail: maskEmail(row.email), status: row.status, privacyUrl: row.newsletter_lists.outreach_workspaces.privacy_url, redirectUrl: row.newsletter_lists.confirm_redirect_url };
@@ -111,6 +114,7 @@ export async function subscriberPageInfo(db: Db, subscriberId: string): Promise<
  * @returns Page data after the change, or null for an unknown subscriber.
  */
 export async function confirmSubscription(db: Db, subscriberId: string, now = new Date()): Promise<SubscriberPageInfo | null> {
+     if (!UUID_RE.test(subscriberId)) return null;
      await db.newsletter_subscribers.updateMany({ where: { id: subscriberId, status: 'pending' }, data: { status: 'subscribed', confirmed_at: now, updated_at: now } });
      return subscriberPageInfo(db, subscriberId);
 }
@@ -124,6 +128,7 @@ export async function confirmSubscription(db: Db, subscriberId: string, now = ne
  * @returns Page data after the change, or null for an unknown subscriber.
  */
 export async function unsubscribeSubscriber(db: Db, subscriberId: string, now = new Date()): Promise<SubscriberPageInfo | null> {
+     if (!UUID_RE.test(subscriberId)) return null;
      await db.newsletter_subscribers.updateMany({ where: { id: subscriberId, status: { in: ['pending', 'subscribed'] } }, data: { status: 'unsubscribed', unsubscribed_at: now, updated_at: now } });
      return subscriberPageInfo(db, subscriberId);
 }
