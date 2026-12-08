@@ -313,21 +313,26 @@ model crm_companies {
 }
 
 model crm_contacts {
-  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  company_id        String              @db.Uuid
-  first_name        String
-  last_name         String
-  email             String?
-  phone             String?
-  position          String?
-  notes             String?
-  created_at        DateTime?           @default(now()) @db.Timestamptz(6)
-  updated_at        DateTime?           @default(now()) @db.Timestamptz(6)
-  crm_activities    crm_activities[]
-  crm_companies     crm_companies       @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  crm_deal_contacts crm_deal_contacts[]
-  crm_deal_partners crm_deal_partners[]
-  crm_deals         crm_deals[]
+  id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id           String                 @db.Uuid
+  first_name           String
+  last_name            String
+  email                String?
+  phone                String?
+  position             String?
+  notes                String?
+  created_at           DateTime?              @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime?              @default(now()) @db.Timestamptz(6)
+  /// Consent to commercial e-mail (art. 398 PKE): none | asked | granted | refused
+  consent_status       String                 @default("none")
+  consent_at           DateTime?              @db.Timestamptz(6)
+  consent_source       String?
+  crm_activities       crm_activities[]
+  outreach_enrollments outreach_enrollments[]
+  crm_companies        crm_companies          @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  crm_deal_contacts    crm_deal_contacts[]
+  crm_deal_partners    crm_deal_partners[]
+  crm_deals            crm_deals[]
 
   @@index([company_id], map: "idx_crm_contacts_company_id")
 }
@@ -375,28 +380,29 @@ model crm_deal_sources {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model crm_deals {
-  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  title               String
-  company_id          String              @db.Uuid
-  contact_id          String?             @db.Uuid
-  stage               String              @default("lead")
-  value               Decimal?            @default(0) @db.Decimal
-  value_max           Decimal?            @default(0) @db.Decimal
-  currency            String?             @default("PLN")
-  probability         Int?                @default(10)
-  expected_close_date DateTime?           @db.Date
-  notes               String?
-  created_by          String?             @db.Uuid
-  created_at          DateTime?           @default(now()) @db.Timestamptz(6)
-  updated_at          DateTime?           @default(now()) @db.Timestamptz(6)
-  source              String?
-  crm_activities      crm_activities[]
-  crm_deal_boards     crm_deal_boards?
-  crm_deal_contacts   crm_deal_contacts[]
-  crm_deal_partners   crm_deal_partners[]
-  crm_companies       crm_companies       @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  crm_contacts        crm_contacts?       @relation(fields: [contact_id], references: [id], onUpdate: NoAction)
-  users               users?              @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+  id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title                String
+  company_id           String                 @db.Uuid
+  contact_id           String?                @db.Uuid
+  stage                String                 @default("lead")
+  value                Decimal?               @default(0) @db.Decimal
+  value_max            Decimal?               @default(0) @db.Decimal
+  currency             String?                @default("PLN")
+  probability          Int?                   @default(10)
+  expected_close_date  DateTime?              @db.Date
+  notes                String?
+  created_by           String?                @db.Uuid
+  created_at           DateTime?              @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime?              @default(now()) @db.Timestamptz(6)
+  source               String?
+  crm_activities       crm_activities[]
+  crm_deal_boards      crm_deal_boards?
+  crm_deal_contacts    crm_deal_contacts[]
+  crm_deal_partners    crm_deal_partners[]
+  outreach_enrollments outreach_enrollments[]
+  crm_companies        crm_companies          @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  crm_contacts         crm_contacts?          @relation(fields: [contact_id], references: [id], onUpdate: NoAction)
+  users                users?                 @relation(fields: [created_by], references: [id], onUpdate: NoAction)
 
   @@index([company_id], map: "idx_crm_deals_company_id")
   @@index([stage], map: "idx_crm_deals_stage")
@@ -861,6 +867,8 @@ model users {
   wiki_pages_by_updated_by     wiki_pages[]                @relation("wiki_pages_updated_byTousers")
   wiki_comments                wiki_comments[]
   wiki_share_recipients        wiki_share_recipients[]
+  outreach_members             outreach_members[]
+  outreach_audit_log           outreach_audit_log[]
 
   @@index([custom_image], map: "idx_users_custom_image")
   @@index([google_id], map: "idx_users_google_id")
@@ -947,4 +955,190 @@ enum user_role {
   PROJECT_MANAGER
   MEMBER
   CLIENT
+}
+
+/// Outreach (cold mailing) space of one product: its own mailboxes, sequences,
+/// suppression list and unsubscribe page. Access only through outreach_members.
+model outreach_workspaces {
+  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                  String
+  slug                  String                  @unique
+  privacy_url           String?
+  legal_footer          String?
+  created_by            String?                 @db.Uuid
+  created_at            DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime                @default(now()) @db.Timestamptz(6)
+  outreach_members      outreach_members[]
+  outreach_mailboxes    outreach_mailboxes[]
+  outreach_sequences    outreach_sequences[]
+  outreach_suppressions outreach_suppressions[]
+  outreach_audit_log    outreach_audit_log[]
+}
+
+/// Membership in an outreach space; role: admin | sender | viewer.
+model outreach_members {
+  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspace_id        String              @db.Uuid
+  user_id             String              @db.Uuid
+  role                String
+  created_at          DateTime            @default(now()) @db.Timestamptz(6)
+  outreach_workspaces outreach_workspaces @relation(fields: [workspace_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users               users               @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([workspace_id, user_id])
+  @@index([user_id], map: "idx_outreach_members_user")
+}
+
+/// Sender mailbox. credentials hold the provider secret (OAuth refresh token or
+/// SMTP/IMAP password) encrypted with OUTREACH_ENCRYPTION_KEY; never sent to the browser.
+model outreach_mailboxes {
+  id                   String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspace_id         String                        @db.Uuid
+  provider             String
+  email                String
+  display_name         String?
+  credentials          String?
+  daily_limit          Int                           @default(30)
+  window_start_hour    Int                           @default(8)
+  window_end_hour      Int                           @default(16)
+  timezone             String                        @default("Europe/Warsaw")
+  signature            String?
+  status               String                        @default("active")
+  status_reason        String?
+  sync_cursor          String?
+  last_synced_at       DateTime?                     @db.Timestamptz(6)
+  created_by           String?                       @db.Uuid
+  created_at           DateTime                      @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime                      @default(now()) @db.Timestamptz(6)
+  outreach_workspaces  outreach_workspaces           @relation(fields: [workspace_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  sequence_mailboxes   outreach_sequence_mailboxes[]
+  outreach_enrollments outreach_enrollments[]
+  outreach_messages    outreach_messages[]
+
+  @@unique([workspace_id, email])
+}
+
+/// Sequence of e-mails; kind: consent_request | offer; status: draft | active | paused | archived.
+model outreach_sequences {
+  id                   String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspace_id         String                        @db.Uuid
+  name                 String
+  kind                 String                        @default("consent_request")
+  status               String                        @default("draft")
+  min_gap_seconds      Int                           @default(120)
+  max_gap_seconds      Int                           @default(480)
+  created_by           String?                       @db.Uuid
+  created_at           DateTime                      @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime                      @default(now()) @db.Timestamptz(6)
+  outreach_workspaces  outreach_workspaces           @relation(fields: [workspace_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  outreach_steps       outreach_steps[]
+  sequence_mailboxes   outreach_sequence_mailboxes[]
+  outreach_enrollments outreach_enrollments[]
+
+  @@index([workspace_id], map: "idx_outreach_sequences_workspace")
+}
+
+/// Mailbox pool of a sequence.
+model outreach_sequence_mailboxes {
+  sequence_id        String             @db.Uuid
+  mailbox_id         String             @db.Uuid
+  outreach_sequences outreach_sequences @relation(fields: [sequence_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  outreach_mailboxes outreach_mailboxes @relation(fields: [mailbox_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([sequence_id, mailbox_id])
+}
+
+/// One e-mail of a sequence; mode: new_thread | reply; delay_days counts business days.
+model outreach_steps {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sequence_id        String              @db.Uuid
+  position           Int
+  delay_days         Int                 @default(0)
+  subject            String
+  body               String
+  mode               String              @default("new_thread")
+  outreach_sequences outreach_sequences  @relation(fields: [sequence_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  outreach_messages  outreach_messages[]
+
+  @@unique([sequence_id, position])
+}
+
+/// A CRM contact going through a sequence; status: active | replied | bounced |
+/// unsubscribed | finished | paused | failed. next_step is the position to send next.
+model outreach_enrollments {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sequence_id        String              @db.Uuid
+  contact_id         String              @db.Uuid
+  deal_id            String?             @db.Uuid
+  mailbox_id         String?             @db.Uuid
+  variables          Json                @default("{}")
+  status             String              @default("active")
+  next_step          Int                 @default(0)
+  next_send_at       DateTime?           @db.Timestamptz(6)
+  thread_id          String?
+  last_error         String?
+  enrolled_by        String?             @db.Uuid
+  created_at         DateTime            @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime            @default(now()) @db.Timestamptz(6)
+  outreach_sequences outreach_sequences  @relation(fields: [sequence_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  crm_contacts       crm_contacts        @relation(fields: [contact_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  crm_deals          crm_deals?          @relation(fields: [deal_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  outreach_mailboxes outreach_mailboxes? @relation(fields: [mailbox_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  outreach_messages  outreach_messages[]
+
+  @@unique([sequence_id, contact_id])
+  @@index([status, next_send_at], map: "idx_outreach_enrollments_due")
+}
+
+/// Sent or received e-mail of an enrollment; direction: out | in;
+/// kind: step | reply | auto_reply | bounce.
+model outreach_messages {
+  id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  enrollment_id        String               @db.Uuid
+  step_id              String?              @db.Uuid
+  mailbox_id           String?              @db.Uuid
+  direction            String
+  kind                 String               @default("step")
+  provider_message_id  String?
+  thread_id            String?
+  rfc_message_id       String?
+  subject              String?
+  snippet              String?
+  created_at           DateTime             @default(now()) @db.Timestamptz(6)
+  outreach_enrollments outreach_enrollments @relation(fields: [enrollment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  outreach_steps       outreach_steps?      @relation(fields: [step_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  outreach_mailboxes   outreach_mailboxes?  @relation(fields: [mailbox_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([enrollment_id], map: "idx_outreach_messages_enrollment")
+  @@index([thread_id], map: "idx_outreach_messages_thread")
+  @@index([mailbox_id, created_at], map: "idx_outreach_messages_mailbox_day")
+}
+
+/// Addresses and domains that never get outreach e-mail. workspace_id null = every space.
+/// kind: email | domain; reason: unsubscribed | refused | bounced | manual.
+model outreach_suppressions {
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspace_id        String?              @db.Uuid
+  value               String
+  kind                String               @default("email")
+  reason              String
+  created_by          String?              @db.Uuid
+  created_at          DateTime             @default(now()) @db.Timestamptz(6)
+  outreach_workspaces outreach_workspaces? @relation(fields: [workspace_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([value], map: "idx_outreach_suppressions_value")
+}
+
+/// Who changed what in an outreach space (members, mailboxes, sequence starts).
+model outreach_audit_log {
+  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspace_id        String              @db.Uuid
+  user_id             String?             @db.Uuid
+  action              String
+  details             Json                @default("{}")
+  created_at          DateTime            @default(now()) @db.Timestamptz(6)
+  outreach_workspaces outreach_workspaces @relation(fields: [workspace_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users               users?              @relation(fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([workspace_id, created_at], map: "idx_outreach_audit_workspace")
 }
