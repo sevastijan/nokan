@@ -2,7 +2,7 @@
 
 import { useEffect, useCallback, useState } from 'react';
 import Image from 'next/image';
-import { FaTimes, FaChevronLeft, FaChevronRight, FaDownload, FaExpand, FaCompress } from 'react-icons/fa';
+import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, Maximize2Icon, Minimize2Icon, XIcon } from 'lucide-react';
 
 export interface LightboxImage {
      src: string;
@@ -129,7 +129,7 @@ const Lightbox = ({ images, currentIndex, isOpen, onClose, onNavigate }: Lightbo
                               aria-label="Download image"
                               title="Download"
                          >
-                              <FaDownload className="w-5 h-5" />
+                              <DownloadIcon className="w-5 h-5" />
                          </button>
 
                          <button
@@ -141,7 +141,7 @@ const Lightbox = ({ images, currentIndex, isOpen, onClose, onNavigate }: Lightbo
                               aria-label={isZoomed ? 'Zoom out' : 'Zoom in'}
                               title={isZoomed ? 'Zoom out' : 'Zoom in'}
                          >
-                              {isZoomed ? <FaCompress className="w-5 h-5" /> : <FaExpand className="w-5 h-5" />}
+                              {isZoomed ? <Minimize2Icon className="w-5 h-5" /> : <Maximize2Icon className="w-5 h-5" />}
                          </button>
 
                          <button
@@ -153,7 +153,7 @@ const Lightbox = ({ images, currentIndex, isOpen, onClose, onNavigate }: Lightbo
                               aria-label="Close lightbox"
                               title="Close (Esc)"
                          >
-                              <FaTimes className="w-6 h-6" />
+                              <XIcon className="w-6 h-6" />
                          </button>
                     </div>
                </div>
@@ -169,7 +169,7 @@ const Lightbox = ({ images, currentIndex, isOpen, onClose, onNavigate }: Lightbo
                               aria-label="Previous image"
                               title="Previous (←)"
                          >
-                              <FaChevronLeft className="w-6 h-6" />
+                              <ChevronLeftIcon className="w-6 h-6" />
                          </button>
 
                          <button
@@ -181,7 +181,7 @@ const Lightbox = ({ images, currentIndex, isOpen, onClose, onNavigate }: Lightbo
                               aria-label="Next image"
                               title="Next (→)"
                          >
-                              <FaChevronRight className="w-6 h-6" />
+                              <ChevronRightIcon className="w-6 h-6" />
                          </button>
                     </>
                )}

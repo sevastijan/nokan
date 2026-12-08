@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { FaReply, FaTrash } from 'react-icons/fa';
+import { ReplyIcon, Trash2Icon } from 'lucide-react';
 import { formatDate } from '@/app/utils/helpers';
 import MarkdownContent from '@/app/components/MarkdownContent/MarkdownContent';
 import Avatar from '../Avatar/Avatar';
@@ -71,11 +71,11 @@ const CommentItem = ({ comment, depth = 0, currentUser, task, onDeleteComment, o
 
                          <div className="flex items-center gap-4 text-xs">
                               <button onClick={() => setReplying(true)} className="text-accent-text hover:text-accent-text flex items-center gap-1">
-                                   <FaReply className="w-3 h-3" /> {t('comments.reply')}
+                                   <ReplyIcon className="w-3 h-3" /> {t('comments.reply')}
                               </button>
                               {(comment.user_id === currentUser.id || task.user_id === currentUser.id) && (
                                    <button onClick={() => onDeleteComment(comment.id)} className="text-danger hover:text-danger">
-                                        <FaTrash className="w-3 h-3" />
+                                        <Trash2Icon className="w-3 h-3" />
                                    </button>
                               )}
                          </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslation } from 'react-i18next';
-import { FaCheckSquare, FaLayerGroup, FaFire } from 'react-icons/fa';
+import { FlameIcon, LayersIcon, SquareCheckIcon } from 'lucide-react';
 import { TaskType } from '@/app/types/globalTypes';
 
 interface TaskVariantSelectorProps {
@@ -27,19 +27,19 @@ const TaskVariantSelector = ({ selectedType, onChange, large }: TaskVariantSelec
                value: 'task',
                label: t('taskVariant.newTask'),
                description: t('taskVariant.newTaskDesc'),
-               icon: <FaCheckSquare className={large ? 'w-5 h-5' : 'w-4 h-4'} />,
+               icon: <SquareCheckIcon className={large ? 'w-5 h-5' : 'w-4 h-4'} />,
           },
           {
                value: 'story',
                label: t('taskVariant.story'),
                description: t('taskVariant.storyDesc'),
-               icon: <FaLayerGroup className={large ? 'w-5 h-5' : 'w-4 h-4'} />,
+               icon: <LayersIcon className={large ? 'w-5 h-5' : 'w-4 h-4'} />,
           },
           {
                value: 'bug',
                label: t('taskVariant.bug'),
                description: t('taskVariant.bugDesc'),
-               icon: <FaFire className={large ? 'w-5 h-5' : 'w-4 h-4'} />,
+               icon: <FlameIcon className={large ? 'w-5 h-5' : 'w-4 h-4'} />,
           },
      ];
 

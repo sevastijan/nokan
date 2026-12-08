@@ -3,7 +3,7 @@
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaPlus, FaLayerGroup } from 'react-icons/fa';
+import { LayersIcon } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { Task } from '@/app/types/globalTypes';
 import { useAddSubtaskMutation, useUpdateSubtaskCompletionMutation, useRemoveSubtaskMutation, useReorderSubtasksMutation } from '@/app/store/apiSlice';
@@ -206,7 +206,7 @@ const SubtaskList = ({ storyId, boardId, columnId, subtasks = [], onSubtaskOpen,
                          }`}
                     >
                          {subtasks.length === 0 && (
-                              <FaLayerGroup className="w-4 h-4 text-fg-subtle" />
+                              <LayersIcon className="w-4 h-4 text-fg-subtle" />
                          )}
                          <p className="text-xs text-fg-subtle">
                               {subtasks.length === 0 ? 'Dodaj pierwszy subtask' : '+ Dodaj subtask'}

@@ -2,7 +2,7 @@
 
 import { useRef, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FiFilter, FiX } from 'react-icons/fi';
+import { FilterIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOutsideClick } from '@/app/hooks/useOutsideClick';
 import FilterRadioItem from './FilterRadioItem';
@@ -83,7 +83,7 @@ const FilterDropdown = ({
                     aria-haspopup="true"
                     aria-expanded={isOpen}
                >
-                    <FiFilter className="w-4 h-4" />
+                    <FilterIcon className="w-4 h-4" />
                     <span className="hidden sm:inline font-medium">{t('filter.filters')}</span>
                     {hasActiveFilters && <span className="bg-border-control text-fg text-xs px-1.5 py-0.5 rounded min-w-[18px] text-center">{activeFiltersCount}</span>}
                </button>

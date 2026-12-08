@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { FiMonitor, FiSmartphone } from 'react-icons/fi';
+import { MonitorIcon, SmartphoneIcon } from 'lucide-react';
 
 type Platform = 'web' | 'mobile' | null;
 
@@ -69,7 +69,7 @@ const BugFields = ({ bugUrl, bugScenario, onBugUrlChange, onBugScenarioChange, h
                                    }`}>
                                         {platform === 'web' && <div className="w-2 h-2 rounded-full bg-accent" />}
                                    </div>
-                                   <FiMonitor className={`w-4 h-4 shrink-0 ${platform === 'web' ? 'text-fg' : 'text-fg-subtle'}`} />
+                                   <MonitorIcon className={`w-4 h-4 shrink-0 ${platform === 'web' ? 'text-fg' : 'text-fg-subtle'}`} />
                                    <p className={`text-sm ${platform === 'web' ? 'text-fg' : 'text-fg-muted'}`}>Strona internetowa</p>
                               </div>
                               <p className="text-caption text-fg-subtle pl-6">Błąd na stronie www lub aplikacji webowej</p>
@@ -107,7 +107,7 @@ const BugFields = ({ bugUrl, bugScenario, onBugUrlChange, onBugScenarioChange, h
                                    }`}>
                                         {platform === 'mobile' && <div className="w-2 h-2 rounded-full bg-accent" />}
                                    </div>
-                                   <FiSmartphone className={`w-4 h-4 shrink-0 ${platform === 'mobile' ? 'text-fg' : 'text-fg-subtle'}`} />
+                                   <SmartphoneIcon className={`w-4 h-4 shrink-0 ${platform === 'mobile' ? 'text-fg' : 'text-fg-subtle'}`} />
                                    <p className={`text-sm ${platform === 'mobile' ? 'text-fg' : 'text-fg-muted'}`}>Aplikacja mobilna</p>
                               </div>
                               <p className="text-caption text-fg-subtle pl-6">Błąd w aplikacji na telefonie lub tablecie</p>

@@ -17,7 +17,7 @@ import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $generateHtmlFromNodes, $generateNodesFromDOM } from '@lexical/html';
 import { $getRoot, $getSelection, $insertNodes, EditorState, LexicalEditor, $createParagraphNode, TextNode } from 'lexical';
-import { FiBold, FiItalic, FiUnderline, FiCode, FiSave, FiList, FiAlignLeft, FiAlignCenter, FiAlignRight, FiLink } from 'react-icons/fi';
+import { AlignCenterIcon, AlignLeftIcon, AlignRightIcon, BoldIcon, CodeIcon, ItalicIcon, LinkIcon, ListIcon, SaveIcon, UnderlineIcon } from 'lucide-react';
 import { $isRangeSelection, FORMAT_TEXT_COMMAND, UNDO_COMMAND, REDO_COMMAND, FORMAT_ELEMENT_COMMAND } from 'lexical';
 import { INSERT_ORDERED_LIST_COMMAND, INSERT_UNORDERED_LIST_COMMAND, REMOVE_LIST_COMMAND, $isListNode } from '@lexical/list';
 import { $createHeadingNode, $createQuoteNode, $isHeadingNode } from '@lexical/rich-text';
@@ -255,21 +255,21 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
                          className={`p-2 rounded hover:bg-bg-hover transition ${isBold ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Bold (Ctrl+B)"
                     >
-                         <FiBold className="w-4 h-4" />
+                         <BoldIcon className="w-4 h-4" />
                     </button>
                     <button
                          onClick={() => formatText('italic')}
                          className={`p-2 rounded hover:bg-bg-hover transition ${isItalic ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Italic (Ctrl+I)"
                     >
-                         <FiItalic className="w-4 h-4" />
+                         <ItalicIcon className="w-4 h-4" />
                     </button>
                     <button
                          onClick={() => formatText('underline')}
                          className={`p-2 rounded hover:bg-bg-hover transition ${isUnderline ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Underline (Ctrl+U)"
                     >
-                         <FiUnderline className="w-4 h-4" />
+                         <UnderlineIcon className="w-4 h-4" />
                     </button>
                     <button
                          onClick={() => formatText('strikethrough')}
@@ -279,7 +279,7 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
                          <span className="text-lg font-bold">S</span>
                     </button>
                     <button onClick={() => formatText('code')} className={`p-2 rounded hover:bg-bg-hover transition ${isCode ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`} title="Code">
-                         <FiCode className="w-4 h-4" />
+                         <CodeIcon className="w-4 h-4" />
                     </button>
 
                     <div className="w-px h-6 bg-bg-active mx-1" />
@@ -290,7 +290,7 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
                          className={`p-2 rounded hover:bg-bg-hover transition ${isLink ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title={isLink ? 'Remove Link' : 'Insert Link'}
                     >
-                         <FiLink className="w-4 h-4" />
+                         <LinkIcon className="w-4 h-4" />
                     </button>
 
                     <div className="w-px h-6 bg-bg-active mx-1" />
@@ -301,7 +301,7 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
                          className={`p-2 rounded hover:bg-bg-hover transition ${blockType === 'bullet' ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Bullet List"
                     >
-                         <FiList className="w-4 h-4" />
+                         <ListIcon className="w-4 h-4" />
                     </button>
                     <button
                          onClick={formatNumberedList}
@@ -315,13 +315,13 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
 
                     {/* Alignment */}
                     <button onClick={() => formatAlign('left')} className="p-2 rounded hover:bg-bg-hover transition text-fg-muted" title="Align Left">
-                         <FiAlignLeft className="w-4 h-4" />
+                         <AlignLeftIcon className="w-4 h-4" />
                     </button>
                     <button onClick={() => formatAlign('center')} className="p-2 rounded hover:bg-bg-hover transition text-fg-muted" title="Align Center">
-                         <FiAlignCenter className="w-4 h-4" />
+                         <AlignCenterIcon className="w-4 h-4" />
                     </button>
                     <button onClick={() => formatAlign('right')} className="p-2 rounded hover:bg-bg-hover transition text-fg-muted" title="Align Right">
-                         <FiAlignRight className="w-4 h-4" />
+                         <AlignRightIcon className="w-4 h-4" />
                     </button>
 
                     <div className="w-px h-6 bg-bg-active mx-1" />
@@ -342,7 +342,7 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
                          disabled={isSaving}
                          className="flex items-center gap-2 px-4 py-1.5 bg-accent hover:bg-accent-hover disabled:bg-bg-active disabled:cursor-not-allowed text-accent-fg rounded transition text-sm font-medium"
                     >
-                         <FiSave className="w-4 h-4" />
+                         <SaveIcon className="w-4 h-4" />
                          {isSaving ? t('common.saving') : t('common.save')}
                     </button>
                </div>

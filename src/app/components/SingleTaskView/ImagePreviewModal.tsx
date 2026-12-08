@@ -2,7 +2,7 @@
 
 import { useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaTimes } from 'react-icons/fa';
+import { XIcon } from 'lucide-react';
 import Image from 'next/image';
 import { ImagePreviewModalProps } from '@/app/types/globalTypes';
 
@@ -48,7 +48,7 @@ const ImagePreviewModal = ({ imageUrl, onClose }: ImagePreviewModalProps) => {
                               onClick={onClose}
                               className="absolute top-4 right-4 p-2 bg-black/50 text-white rounded-full hover:bg-black/70 transition-colors z-10"
                          >
-                              <FaTimes className="w-5 h-5" />
+                              <XIcon className="w-5 h-5" />
                          </motion.button>
 
                          <div className="relative w-full h-full">

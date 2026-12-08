@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { FiChevronDown, FiX, FiPlus, FiCheck } from 'react-icons/fi';
+import { CheckIcon, ChevronDownIcon, PlusIcon, XIcon } from 'lucide-react';
 import Avatar from '../Avatar/Avatar';
 import { UserSelectorProps } from '@/app/types/globalTypes';
 
@@ -81,7 +81,7 @@ const UserSelector = ({ selectedUsers, availableUsers, onUsersChange, label }: U
                     <div className="flex items-center justify-between gap-2">
                          {selectedUsers.length === 0 ? (
                               <span className="text-fg-subtle text-sm flex items-center gap-2">
-                                   <FiPlus className="w-4 h-4" />
+                                   <PlusIcon className="w-4 h-4" />
                                    {t('taskMeta.selectPeople')}
                               </span>
                          ) : (
@@ -113,7 +113,7 @@ const UserSelector = ({ selectedUsers, availableUsers, onUsersChange, label }: U
                               </div>
                          )}
                          <motion.div animate={{ rotate: isOpen ? 180 : 0 }} transition={{ duration: 0.2 }} className="shrink-0">
-                              <FiChevronDown className="w-4 h-4 text-fg-muted" />
+                              <ChevronDownIcon className="w-4 h-4 text-fg-muted" />
                          </motion.div>
                     </div>
                </div>
@@ -144,7 +144,7 @@ const UserSelector = ({ selectedUsers, availableUsers, onUsersChange, label }: U
                                                             onClick={(e) => handleRemoveUser(user.id, e)}
                                                             className="text-fg-subtle hover:text-danger transition-colors"
                                                        >
-                                                            <FiX className="w-3 h-3" />
+                                                            <XIcon className="w-3 h-3" />
                                                        </button>
                                                   </span>
                                              ))}
@@ -176,7 +176,7 @@ const UserSelector = ({ selectedUsers, availableUsers, onUsersChange, label }: U
                                                                  ${selected ? 'bg-accent' : 'border border-border-control'}
                                                             `}
                                                        >
-                                                            {selected && <FiCheck className="w-3 h-3 text-fg" />}
+                                                            {selected && <CheckIcon className="w-3 h-3 text-fg" />}
                                                        </div>
                                                        <Avatar src={getDisplayAvatar(user)} alt={getDisplayName(user)} size={24} />
                                                        <div className="flex flex-col min-w-0 flex-1">

@@ -1,4 +1,4 @@
-import { FaPen, FaTrash } from 'react-icons/fa';
+import { PenIcon, Trash2Icon } from 'lucide-react';
 import type { BoardWithCounts } from '@/app/types/globalTypes';
 
 interface BoardListProps {
@@ -25,10 +25,10 @@ const BoardList = ({ boards, onEdit, onDelete }: BoardListProps) => {
 
                          <div className="absolute top-3 right-3 flex gap-3 opacity-0 group-hover:opacity-100 transition">
                               <button onClick={() => onEdit(b.id)} className="text-accent-text hover:text-accent-text" title="Edit board">
-                                   <FaPen className="w-4 h-4" />
+                                   <PenIcon className="w-4 h-4" />
                               </button>
                               <button onClick={() => onDelete(b.id)} className="text-danger hover:text-danger" title="Delete board">
-                                   <FaTrash className="w-4 h-4" />
+                                   <Trash2Icon className="w-4 h-4" />
                               </button>
                          </div>
                     </div>

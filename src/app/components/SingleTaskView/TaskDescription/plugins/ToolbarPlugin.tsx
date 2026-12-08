@@ -5,7 +5,7 @@ import { $isListNode, INSERT_ORDERED_LIST_COMMAND, INSERT_UNORDERED_LIST_COMMAND
 import { $createHeadingNode, $createQuoteNode, $isHeadingNode } from '@lexical/rich-text';
 import { $setBlocksType } from '@lexical/selection';
 import { $isLinkNode, TOGGLE_LINK_COMMAND } from '@lexical/link';
-import { FiBold, FiItalic, FiUnderline, FiCode, FiList, FiLink, FiImage } from 'react-icons/fi';
+import { BoldIcon, CodeIcon, ImageIcon, ItalicIcon, LinkIcon, ListIcon, UnderlineIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { uploadImage, insertImageIntoEditor } from '../utils/imageUpload';
 
@@ -186,24 +186,24 @@ export function ToolbarPlugin({ taskId, uploading, onUploadStart, onUploadEnd }:
                     <div className="w-px h-5 bg-bg-active mx-1" />
 
                     <button onClick={() => formatText('bold')} className={`p-1.5 rounded hover:bg-bg-hover transition ${isBold ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`} title="Bold">
-                         <FiBold className="w-3.5 h-3.5" />
+                         <BoldIcon className="w-3.5 h-3.5" />
                     </button>
                     <button
                          onClick={() => formatText('italic')}
                          className={`p-1.5 rounded hover:bg-bg-hover transition ${isItalic ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Italic"
                     >
-                         <FiItalic className="w-3.5 h-3.5" />
+                         <ItalicIcon className="w-3.5 h-3.5" />
                     </button>
                     <button
                          onClick={() => formatText('underline')}
                          className={`p-1.5 rounded hover:bg-bg-hover transition ${isUnderline ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Underline"
                     >
-                         <FiUnderline className="w-3.5 h-3.5" />
+                         <UnderlineIcon className="w-3.5 h-3.5" />
                     </button>
                     <button onClick={() => formatText('code')} className={`p-1.5 rounded hover:bg-bg-hover transition ${isCode ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`} title="Code">
-                         <FiCode className="w-3.5 h-3.5" />
+                         <CodeIcon className="w-3.5 h-3.5" />
                     </button>
 
                     <div className="w-px h-5 bg-bg-active mx-1" />
@@ -213,7 +213,7 @@ export function ToolbarPlugin({ taskId, uploading, onUploadStart, onUploadEnd }:
                          className={`p-1.5 rounded hover:bg-bg-hover transition ${isLink ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title={isLink ? 'Remove Link' : 'Insert Link'}
                     >
-                         <FiLink className="w-3.5 h-3.5" />
+                         <LinkIcon className="w-3.5 h-3.5" />
                     </button>
 
                     <button
@@ -222,7 +222,7 @@ export function ToolbarPlugin({ taskId, uploading, onUploadStart, onUploadEnd }:
                          className={`p-1.5 rounded hover:bg-bg-hover transition ${uploading ? 'opacity-50 cursor-not-allowed' : ''} text-fg-muted`}
                          title="Insert Image"
                     >
-                         <FiImage className="w-3.5 h-3.5" />
+                         <ImageIcon className="w-3.5 h-3.5" />
                     </button>
 
                     <div className="w-px h-5 bg-bg-active mx-1" />
@@ -232,7 +232,7 @@ export function ToolbarPlugin({ taskId, uploading, onUploadStart, onUploadEnd }:
                          className={`p-1.5 rounded hover:bg-bg-hover transition ${blockType === 'bullet' ? 'bg-bg-active text-accent-text' : 'text-fg-muted'}`}
                          title="Bullet List"
                     >
-                         <FiList className="w-3.5 h-3.5" />
+                         <ListIcon className="w-3.5 h-3.5" />
                     </button>
                     <button
                          onClick={formatNumberedList}

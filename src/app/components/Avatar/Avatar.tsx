@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { FaUser } from 'react-icons/fa';
+import { UserIcon } from 'lucide-react';
 import { AvatarProps } from './types';
 
 const Avatar = ({ src, alt = 'User avatar', size = 'md', className = '', priority = false }: AvatarProps) => {
@@ -61,7 +61,7 @@ const Avatar = ({ src, alt = 'User avatar', size = 'md', className = '', priorit
                          }}
                     />
                ) : (
-                    <FaUser
+                    <UserIcon
                          className="text-fg-muted"
                          style={typeof size === 'number' && typeof iconSize !== 'string' ? iconSize : {}}
                          size={typeof size === 'number' && typeof iconSize !== 'string' ? iconSize.width : undefined}

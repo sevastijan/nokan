@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { FaTimes } from 'react-icons/fa';
+import { XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CommentFormProps } from '@/app/types/globalTypes';
 import CommentEditor from './CommentEditor';
@@ -31,7 +31,7 @@ const CommentForm = ({
                          <div className="text-caption text-accent-text mb-1.5 flex items-center gap-2">
                               <span>{t('comments.replyTo', { name: replyingTo.authorName })}</span>
                               <button onClick={onCancelReply} className="text-fg-subtle hover:text-fg-muted">
-                                   <FaTimes size={10} />
+                                   <XIcon size={10} />
                               </button>
                          </div>
                     )}

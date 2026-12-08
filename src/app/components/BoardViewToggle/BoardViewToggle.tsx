@@ -1,4 +1,4 @@
-import { FiGrid, FiList } from "react-icons/fi";
+import { LayoutGridIcon, ListIcon } from 'lucide-react';
 
 interface BoardViewToggleProps {
   viewMode: "columns" | "list";
@@ -16,7 +16,7 @@ const BoardViewToggle = ({ viewMode, onViewChange }: BoardViewToggleProps) => {
             : "text-fg-muted hover:text-fg hover:bg-bg-hover/50"
         }`}
       >
-        <FiGrid className="w-4 h-4" />
+        <LayoutGridIcon className="w-4 h-4" />
         Columns
       </button>
       <button
@@ -27,7 +27,7 @@ const BoardViewToggle = ({ viewMode, onViewChange }: BoardViewToggleProps) => {
             : "text-fg-muted hover:text-fg hover:bg-bg-hover/50"
         }`}
       >
-        <FiList className="w-4 h-4" />
+        <ListIcon className="w-4 h-4" />
         List
       </button>
     </div>

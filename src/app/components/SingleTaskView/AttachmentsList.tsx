@@ -1,4 +1,4 @@
-import { FaDownload, FaTrash, FaEye } from 'react-icons/fa';
+import { DownloadIcon, EyeIcon, Trash2Icon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Attachment } from '@/app/types/globalTypes';
 import { formatFileSize, getFileIcon } from '@/app/utils/helpers';
@@ -98,13 +98,13 @@ const AttachmentsList = ({ attachments, onTaskUpdate, onAttachmentsUpdate, onPre
                                    className="p-2 text-fg-muted hover:text-fg hover:bg-bg-hover/50 rounded transition-colors"
                                    title={attachment.mime_type.startsWith('image/') ? t('common.preview') : t('common.download')}
                               >
-                                   <FaEye className="w-4 h-4" />
+                                   <EyeIcon className="w-4 h-4" />
                               </button>
                               <button onClick={() => handleDownload(attachment)} className="p-2 text-fg-muted hover:text-fg hover:bg-bg-hover/50 rounded transition-colors" title={t('common.download')}>
-                                   <FaDownload className="w-4 h-4" />
+                                   <DownloadIcon className="w-4 h-4" />
                               </button>
                               <button onClick={() => handleDelete(attachment)} className="p-2 text-danger hover:text-danger hover:bg-red-900/20 rounded transition-colors" title={t('common.delete')}>
-                                   <FaTrash className="w-4 h-4" />
+                                   <Trash2Icon className="w-4 h-4" />
                               </button>
                          </div>
                     </div>

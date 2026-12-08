@@ -4,7 +4,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { signIn } from 'next-auth/react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiAlertCircle } from 'react-icons/fi';
+import { CircleAlertIcon } from 'lucide-react';
 
 type Mode = 'login' | 'register';
 type Accent = 'brand' | 'indigo';
@@ -267,7 +267,7 @@ export default function EmailPasswordForm({
 							role="alert"
 							className="flex items-start gap-2 text-xs text-danger"
 						>
-							<FiAlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+							<CircleAlertIcon className="w-3.5 h-3.5 mt-0.5 shrink-0" />
 							{error}
 						</motion.p>
 					)}

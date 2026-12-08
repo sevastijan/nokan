@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FiList, FiCalendar } from 'react-icons/fi';
+import { CalendarIcon, ListIcon } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Column as ColumnType } from '@/app/types/globalTypes';
 import Avatar from '@/app/components/Avatar/Avatar';
@@ -88,7 +88,7 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
                     className="w-full max-w-5xl mx-auto mt-8"
                >
                     <div className="bg-bg-raised/50 rounded-xl border border-border/50 p-12 text-center">
-                         <FiList className="w-12 h-12 mx-auto mb-4 text-fg-subtle" />
+                         <ListIcon className="w-12 h-12 mx-auto mb-4 text-fg-subtle" />
                          <p className="text-lg font-medium text-fg-muted mb-1">{t('listView.noTasks')}</p>
                          <p className="text-sm text-fg-subtle">{t('listView.createFirstTask')}</p>
                     </div>
@@ -246,7 +246,7 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
                                                             </div>
                                                        )}
                                                        <div className="flex items-center gap-1">
-                                                            <FiCalendar className="w-3 h-3" />
+                                                            <CalendarIcon className="w-3 h-3" />
                                                             <span>{formatDate(task.created_at)}</span>
                                                        </div>
                                                   </div>

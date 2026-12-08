@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import Button from '../Button/Button';
 import ColumnSelector from '@/app/components/ColumnSelector';
-import { FaTimes, FaRedo } from 'react-icons/fa';
+import { RotateCwIcon, XIcon } from 'lucide-react';
 import { Column } from '@/app/types/globalTypes';
 
 interface RecurringTaskModalProps {
@@ -50,11 +50,11 @@ const RecurringTaskModal = ({
                >
                     <div className="flex items-center justify-between mb-5">
                          <h3 className="text-xl font-semibold text-fg flex items-center gap-2">
-                              <FaRedo className="text-accent-text" />
+                              <RotateCwIcon size="1em" className="text-accent-text" />
                               {t('recurring.title')}
                          </h3>
                          <button onClick={onClose} className="text-fg-muted hover:text-fg transition">
-                              <FaTimes className="w-5 h-5" />
+                              <XIcon className="w-5 h-5" />
                          </button>
                     </div>
 
