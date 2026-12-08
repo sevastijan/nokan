@@ -174,7 +174,7 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
                                                                  </div>
                                                             ))}
                                                             {collaborators.length > 3 && (
-                                                                 <div className="w-6 h-6 rounded-full bg-bg-active border-2 border-border-subtle flex items-center justify-center text-[10px] text-fg-muted font-medium">
+                                                                 <div className="w-6 h-6 rounded-full bg-bg-active border-2 border-border-subtle flex items-center justify-center text-caption text-fg-muted font-medium">
                                                                       +{collaborators.length - 3}
                                                                  </div>
                                                             )}
@@ -235,7 +235,7 @@ const ListView = ({ columns, onOpenTaskDetail, priorities }: ListViewProps) => {
                                                                            </div>
                                                                       ))}
                                                                       {collaborators.length > 3 && (
-                                                                           <div className="w-4 h-4 rounded-full bg-bg-active border border-border-subtle flex items-center justify-center text-[9px] text-fg-muted font-medium">
+                                                                           <div className="size-5 rounded-full bg-bg-active border border-border-subtle flex items-center justify-center text-caption text-fg-muted font-medium">
                                                                                 +{collaborators.length - 3}
                                                                            </div>
                                                                       )}

@@ -88,7 +88,7 @@ const CommentMarkers = ({ containerRef, threads, scope, onOpen }: CommentMarkers
                          onClick={() => onOpen(m.threadIds[0])}
                          style={{ top: m.top }}
                          title={m.waiting ? 'Komentarz czeka na Midasa' : 'Pokaż komentarz'}
-                         className={`absolute right-0 z-20 flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-full border px-1.5 text-[11px] shadow-sm transition-colors ${
+                         className={`absolute right-0 z-20 flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-full border px-1.5 text-caption shadow-sm transition-colors ${
                               m.waiting ? 'border-accent bg-accent text-white' : 'border-border bg-bg-raised text-fg-muted hover:text-fg hover:border-accent'
                          }`}
                     >

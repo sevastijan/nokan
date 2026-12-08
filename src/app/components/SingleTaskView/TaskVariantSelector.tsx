@@ -76,7 +76,7 @@ const TaskVariantSelector = ({ selectedType, onChange, large }: TaskVariantSelec
                                    </span>
                                    <span className={`text-sm ${isActive ? 'text-fg' : 'text-fg-muted'}`}>{variant.label}</span>
                               </span>
-                              <span className={`pl-6 text-[11px] leading-tight text-fg-subtle ${large ? 'block' : 'hidden sm:block'}`}>{variant.description}</span>
+                              <span className={`pl-6 text-caption leading-tight text-fg-subtle ${large ? 'block' : 'hidden sm:block'}`}>{variant.description}</span>
                          </button>
                     );
                })}
@@ -87,7 +87,7 @@ const TaskVariantSelector = ({ selectedType, onChange, large }: TaskVariantSelec
           return (
                <div>
                     <p className="text-xs text-fg-muted mb-1">Co chcesz utworzyć?</p>
-                    <p className="text-[11px] text-fg-subtle mb-3">Wybierz typ zadania, które chcesz dodać</p>
+                    <p className="text-caption text-fg-subtle mb-3">Wybierz typ zadania, które chcesz dodać</p>
                     {renderCards()}
                </div>
           );

@@ -210,7 +210,7 @@ const ThreadAnchor = ({ quote, exists, onShow }: ThreadAnchorProps) => {
      return (
           <button type="button" onClick={onShow} className="group mb-2 flex w-full items-start gap-2 border-l-2 border-accent pl-2 text-left" title={t('docs.comments.showInText', 'Pokaż w tekście')}>
                <span className="flex-1 text-xs italic text-fg-muted line-clamp-3">{quote || t('docs.comments.pinnedBlock', 'Komentarz do elementu strony')}</span>
-               <span className="flex shrink-0 items-center gap-1 text-[11px] text-accent-text opacity-70 group-hover:opacity-100">
+               <span className="flex shrink-0 items-center gap-1 text-caption text-accent-text opacity-70 group-hover:opacity-100">
                     <Crosshair size={11} />
                     {t('docs.comments.showInText', 'Pokaż w tekście')}
                </span>
@@ -247,7 +247,7 @@ const CommentItem = ({ comment, highlighted, canDelete, onDelete }: CommentItemP
                <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-xs">
                          <span className="font-medium text-fg">{isAgent ? AGENT_NAME : comment.author.name}</span>
-                         {isAgent && <span className="rounded bg-accent/15 px-1 text-[10px] text-accent-text">{t('docs.comments.agentBadge', 'agent AI')}</span>}
+                         {isAgent && <span className="rounded bg-accent/15 px-1 text-caption text-accent-text">{t('docs.comments.agentBadge', 'agent AI')}</span>}
                          <span className="text-fg-subtle">{formatDate(comment.created_at)}</span>
                          {canDelete && (
                               <button type="button" onClick={onDelete} aria-label={t('common.delete', 'Usuń')} className="ml-auto text-fg-subtle hover:text-red-500">

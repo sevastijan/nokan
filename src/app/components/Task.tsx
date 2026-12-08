@@ -220,7 +220,7 @@ const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [],
                                         }}
                                         title="Filtruj przypisanych"
                                         className={cn(
-                                             'inline-grid size-6 place-items-center rounded-full bg-bg-active text-[11px] font-semibold text-fg-muted ring-2 ring-bg-raised',
+                                             'inline-grid size-6 place-items-center rounded-full bg-bg-active text-caption font-semibold text-fg-muted ring-2 ring-bg-raised',
                                              isFilteredByAnyAssignee && 'ring-accent',
                                         )}
                                    >

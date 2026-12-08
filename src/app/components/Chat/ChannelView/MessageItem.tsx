@@ -125,7 +125,7 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 				{!isGrouped && (
 					<div className="flex items-baseline gap-2 mb-0.5">
 						<span className="text-sm font-semibold text-fg">{displayName}</span>
-						<span className="text-[11px] text-fg-subtle">{formatMessageTime(message.created_at)}</span>
+						<span className="text-caption text-fg-subtle">{formatMessageTime(message.created_at)}</span>
 					</div>
 				)}
 
@@ -149,7 +149,7 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 						<p className="text-sm text-fg-muted whitespace-pre-wrap break-words">
 							<LinkifyText text={message.content} />
 							{message.is_edited && (
-								<span className="text-[10px] text-fg-subtle ml-1">(edytowano)</span>
+								<span className="text-caption text-fg-subtle ml-1">(edytowano)</span>
 							)}
 						</p>
 

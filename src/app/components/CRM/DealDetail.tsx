@@ -359,10 +359,10 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
                     </div>
                     {partnerDeleteConfirmId === partner.id ? (
                       <div className="flex items-center gap-1 shrink-0">
-                        <button onClick={() => handleRemovePartner(partner.id)} className="px-1.5 py-0.5 text-[10px] text-white bg-red-600 rounded">
+                        <button onClick={() => handleRemovePartner(partner.id)} className="px-1.5 py-0.5 text-caption text-white bg-red-600 rounded">
                           {t('common.delete')}
                         </button>
-                        <button onClick={() => setPartnerDeleteConfirmId(null)} className="px-1.5 py-0.5 text-[10px] text-fg-muted bg-bg-active rounded">
+                        <button onClick={() => setPartnerDeleteConfirmId(null)} className="px-1.5 py-0.5 text-caption text-fg-muted bg-bg-active rounded">
                           {t('common.cancel')}
                         </button>
                       </div>

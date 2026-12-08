@@ -26,7 +26,7 @@ const FileUploadPreview = ({ files, onRemove }: FileUploadPreviewProps) => {
 						)}
 						<div className="min-w-0">
 							<p className="text-xs text-fg truncate">{file.name}</p>
-							<p className="text-[10px] text-fg-subtle">{formatFileSize(file.size)}</p>
+							<p className="text-caption text-fg-subtle">{formatFileSize(file.size)}</p>
 						</div>
 						<button
 							onClick={() => onRemove(idx)}

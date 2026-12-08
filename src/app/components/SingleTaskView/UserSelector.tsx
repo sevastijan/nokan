@@ -98,7 +98,7 @@ const UserSelector = ({ selectedUsers, availableUsers, onUsersChange, label }: U
                                              </div>
                                         ))}
                                         {selectedUsers.length > 4 && (
-                                             <div className="w-[26px] h-[26px] rounded-full bg-bg-active border-2 border-border flex items-center justify-center text-[10px] text-fg-muted font-medium">
+                                             <div className="w-[26px] h-[26px] rounded-full bg-bg-active border-2 border-border flex items-center justify-center text-caption text-fg-muted font-medium">
                                                   +{selectedUsers.length - 4}
                                              </div>
                                         )}

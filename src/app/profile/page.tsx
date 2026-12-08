@@ -333,7 +333,7 @@ const ProfilePage = () => {
                                                                  ) : (
                                                                       <div className="flex flex-col items-center gap-0.5">
                                                                            <Camera className="w-5 h-5 text-fg drop-shadow-lg" />
-                                                                           <span className="text-[10px] text-fg font-medium">{t('profile.change')}</span>
+                                                                           <span className="text-caption text-fg font-medium">{t('profile.change')}</span>
                                                                       </div>
                                                                  )}
                                                             </button>

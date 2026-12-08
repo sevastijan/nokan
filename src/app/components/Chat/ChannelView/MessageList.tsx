@@ -49,7 +49,7 @@ const MessageList = ({ messages, currentUserId, isThread = false, isAdmin = fals
 						{showDateSeparator && (
 							<div className="flex items-center gap-3 py-3">
 								<div className="flex-1 h-px bg-bg-raised" />
-								<span className="text-[11px] font-medium text-fg-subtle shrink-0">
+								<span className="text-caption font-medium text-fg-subtle shrink-0">
 									{formatDateSeparator(msg.created_at)}
 								</span>
 								<div className="flex-1 h-px bg-bg-raised" />
