@@ -73,3 +73,38 @@ export interface NewsletterSettings {
      /** Endpoint to register in Resend webhooks. */
      webhook_url: string;
 }
+
+/** Issue status. */
+export type NewsletterIssueStatus = 'draft' | 'sending' | 'sent' | 'failed';
+
+/** Delivery status. */
+export type NewsletterDeliveryStatus = 'queued' | 'sent' | 'delivered' | 'bounced' | 'complained' | 'failed';
+
+/** An issue as listed, with deliveries per status. */
+export interface NewsletterIssueSummary {
+     id: string;
+     subject: string;
+     status: NewsletterIssueStatus;
+     last_error: string | null;
+     sent_at: string | null;
+     created_at: string;
+     deliveries: Record<NewsletterDeliveryStatus, number>;
+}
+
+/** An issue with its content. */
+export interface NewsletterIssue extends NewsletterIssueSummary {
+     preheader: string | null;
+     body: string;
+}
+
+/** Editable fields of an issue. */
+export type NewsletterIssueInput = Partial<Pick<NewsletterIssue, 'subject' | 'preheader' | 'body'>>;
+
+/** Rendered preview of an issue. */
+export interface NewsletterIssuePreview {
+     subject: string;
+     html: string;
+     text: string;
+     /** Subscribed addresses the issue would go to now. */
+     recipients: number;
+}

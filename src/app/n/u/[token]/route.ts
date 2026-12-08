@@ -21,6 +21,7 @@ const invalid = () => publicPage('Nieprawidłowy link', '<p>Ten link do wypisu j
 /** Page with the unsubscribe button. */
 export async function GET(_req: Request, { params }: Params): Promise<Response> {
      const id = readNewsletterUnsubscribeToken((await params).token);
+     if (id === 'preview') return publicPage('Podgląd linku wypisu', '<p>To jest link z maila testowego. W prawdziwym wydaniu wypisuje odbiorcę.</p>');
      const info = id ? await subscriberPageInfo(getDb(), id) : null;
      if (!info) return invalid();
      if (info.status === 'unsubscribed') return publicPage('Wypisano', `<p>Adres <strong>${esc(info.maskedEmail)}</strong> nie jest już na liście ${esc(info.listName)}.</p>${privacyFooter(info.privacyUrl)}`);
@@ -30,6 +31,7 @@ export async function GET(_req: Request, { params }: Params): Promise<Response> 
 /** Unsubscribes (button or one-click). */
 export async function POST(_req: Request, { params }: Params): Promise<Response> {
      const id = readNewsletterUnsubscribeToken((await params).token);
+     if (id === 'preview') return publicPage('Podgląd linku wypisu', '<p>Nic nie zmieniono.</p>');
      if (!id) return invalid();
      const info = await unsubscribeSubscriber(getDb(), id);
      if (!info) return invalid();

@@ -6,9 +6,9 @@
 
 import { apiSlice } from './apiSlice';
 import { rpc } from './rpcBaseQuery';
-import type { NewsletterSettings, NewsletterImportResult, NewsletterImportRow, NewsletterList, NewsletterListInput, NewsletterSubscriberPage, NewsletterSubscriberStatus } from '@/app/types/newsletterTypes';
+import type { NewsletterIssue, NewsletterIssueInput, NewsletterIssuePreview, NewsletterIssueSummary, NewsletterSettings, NewsletterImportResult, NewsletterImportRow, NewsletterList, NewsletterListInput, NewsletterSubscriberPage, NewsletterSubscriberStatus } from '@/app/types/newsletterTypes';
 
-const api = apiSlice.enhanceEndpoints({ addTagTypes: ['NewsletterSettings', 'NewsletterList', 'NewsletterSubscriber', 'OutreachAudit'] }).injectEndpoints({
+const api = apiSlice.enhanceEndpoints({ addTagTypes: ['NewsletterIssue', 'NewsletterSettings', 'NewsletterList', 'NewsletterSubscriber', 'OutreachAudit'] }).injectEndpoints({
      endpoints: (builder) => ({
           getNewsletterSettings: builder.query<NewsletterSettings, string>({
                query: (workspaceId) => rpc('getNewsletterSettings', workspaceId),
@@ -59,12 +59,59 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['NewsletterSettings', 'New
                query: ({ listId, id }) => rpc('deleteNewsletterSubscriber', { listId, id }),
                invalidatesTags: (_r, _e, { listId, workspaceId }) => [{ type: 'NewsletterSubscriber', id: listId }, { type: 'NewsletterList', id: workspaceId }],
           }),
+
+          getNewsletterIssues: builder.query<NewsletterIssueSummary[], string>({
+               query: (listId) => rpc('getNewsletterIssues', listId),
+               providesTags: (_r, _e, listId) => [{ type: 'NewsletterIssue', id: listId }],
+          }),
+
+          getNewsletterIssue: builder.query<NewsletterIssue, { listId: string; id: string }>({
+               query: (args) => rpc('getNewsletterIssue', args),
+               providesTags: (_r, _e, { id }) => [{ type: 'NewsletterIssue', id }],
+          }),
+
+          previewNewsletterIssue: builder.query<NewsletterIssuePreview, { listId: string; id: string; rev?: number }>({
+               query: ({ listId, id }) => rpc('previewNewsletterIssue', { listId, id }),
+               providesTags: (_r, _e, { id }) => [{ type: 'NewsletterIssue', id }],
+          }),
+
+          createNewsletterIssue: builder.mutation<{ id: string }, { listId: string; subject: string }>({
+               query: (args) => rpc('createNewsletterIssue', args),
+               invalidatesTags: (_r, _e, { listId }) => [{ type: 'NewsletterIssue', id: listId }],
+          }),
+
+          updateNewsletterIssue: builder.mutation<{ id: string }, { listId: string; id: string; data: NewsletterIssueInput }>({
+               query: (args) => rpc('updateNewsletterIssue', args),
+               invalidatesTags: (_r, _e, { listId, id }) => [{ type: 'NewsletterIssue', id: listId }, { type: 'NewsletterIssue', id }],
+          }),
+
+          deleteNewsletterIssue: builder.mutation<{ id: string }, { listId: string; id: string }>({
+               query: (args) => rpc('deleteNewsletterIssue', args),
+               invalidatesTags: (_r, _e, { listId }) => [{ type: 'NewsletterIssue', id: listId }],
+          }),
+
+          sendNewsletterTest: builder.mutation<{ to: string }, { listId: string; id: string }>({
+               query: (args) => rpc('sendNewsletterTest', args),
+          }),
+
+          sendNewsletterIssue: builder.mutation<{ queued: number }, { listId: string; id: string; workspaceId: string }>({
+               query: ({ listId, id }) => rpc('sendNewsletterIssue', { listId, id }),
+               invalidatesTags: (_r, _e, { listId, id, workspaceId }) => [{ type: 'NewsletterIssue', id: listId }, { type: 'NewsletterIssue', id }, { type: 'OutreachAudit', id: workspaceId }],
+          }),
      }),
 });
 
 export const newsletterApi = api;
 
 export const {
+     useGetNewsletterIssuesQuery,
+     useGetNewsletterIssueQuery,
+     usePreviewNewsletterIssueQuery,
+     useCreateNewsletterIssueMutation,
+     useUpdateNewsletterIssueMutation,
+     useDeleteNewsletterIssueMutation,
+     useSendNewsletterTestMutation,
+     useSendNewsletterIssueMutation,
      useGetNewsletterSettingsQuery,
      useSaveNewsletterResendKeyMutation,
      useGetNewsletterListsQuery,

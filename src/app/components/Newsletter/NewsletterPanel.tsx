@@ -20,6 +20,7 @@ import Loader from '@/app/components/Loader';
 import { can, errorText, formatDateTime } from '@/app/components/Outreach/shared';
 import { parseSubscribers } from './subscriberImport';
 import ResendCard from './ResendCard';
+import IssuesSection from './IssuesSection';
 import { formSnippet } from './formSnippet';
 
 /** Polish labels and badge tones of subscriber statuses. */
@@ -32,7 +33,7 @@ const STATUS: Record<NewsletterSubscriberStatus, { label: string; tone: 'accent'
 };
 
 /** Sections of one list. */
-type Section = 'subscribers' | 'import' | 'settings';
+type Section = 'issues' | 'subscribers' | 'import' | 'settings';
 
 /**
  * Newsletter lists of a space: pick a list, browse and import subscribers,
@@ -45,7 +46,7 @@ export default function NewsletterPanel({ workspaceId, role }: { workspaceId: st
      const { data: lists = [], isLoading } = useGetNewsletterListsQuery(workspaceId);
      const [listId, setListId] = useState<string | null>(null);
      const [creating, setCreating] = useState(false);
-     const [section, setSection] = useState<Section>('subscribers');
+     const [section, setSection] = useState<Section>('issues');
 
      useEffect(() => {
           if (!lists.some((l) => l.id === listId)) setListId(lists[0]?.id ?? null);
@@ -54,7 +55,7 @@ export default function NewsletterPanel({ workspaceId, role }: { workspaceId: st
      if (isLoading) return <Loader />;
      const list = lists.find((l) => l.id === listId);
      const sections: Array<{ value: Section; label: string }> = [
-          ...(can(role, 'sender') ? [{ value: 'subscribers' as const, label: 'Subskrybenci' }, { value: 'import' as const, label: 'Import' }] : []),
+          ...(can(role, 'sender') ? [{ value: 'issues' as const, label: 'Wydania' }, { value: 'subscribers' as const, label: 'Subskrybenci' }, { value: 'import' as const, label: 'Import' }] : []),
           ...(can(role, 'admin') ? [{ value: 'settings' as const, label: 'Ustawienia listy' }] : []),
      ];
      const current = sections.find((s) => s.value === section)?.value ?? sections[0]?.value;
@@ -84,6 +85,7 @@ export default function NewsletterPanel({ workspaceId, role }: { workspaceId: st
                               <Stat label="Odbicia i spam" value={list.counts.bounced + list.counts.complained} />
                          </div>
                          {sections.length > 1 && current && <SegmentedControl aria-label="Sekcje listy" options={sections} value={current} onChange={setSection} />}
+                         {current === 'issues' && <IssuesSection list={list} />}
                          {current === 'subscribers' && <SubscribersSection list={list} role={role} />}
                          {current === 'import' && <ImportSection list={list} onDone={() => setSection('subscribers')} />}
                          {current === 'settings' && <ListSettings key={list.id} list={list} />}
