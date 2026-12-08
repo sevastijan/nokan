@@ -7,7 +7,7 @@
 
 import { apiSlice } from './apiSlice';
 import { rpc } from './rpcBaseQuery';
-import type { OutreachAuditEntry, OutreachConsent, OutreachContactOption, OutreachEnrollment, OutreachEnrollResult, OutreachGoogleClientInfo, OutreachImportRow, OutreachMailbox, OutreachMember, OutreachPreview, OutreachRole, OutreachSequence, OutreachSequenceKind, OutreachSequenceStatus, OutreachSequenceSummary, OutreachStep, OutreachSuppression, OutreachWorkspace } from '@/app/types/outreachTypes';
+import type { OutreachAuditEntry, OutreachConsent, OutreachContactOption, OutreachEnrollment, OutreachEnrollResult, OutreachGoogleClientInfo, OutreachImportRow, OutreachMailbox, OutreachMember, OutreachPreview, OutreachRole, OutreachSendAs, OutreachSequence, OutreachSequenceKind, OutreachSequenceStatus, OutreachSequenceSummary, OutreachStep, OutreachSuppression, OutreachWorkspace } from '@/app/types/outreachTypes';
 
 const api = apiSlice.enhanceEndpoints({ addTagTypes: ['OutreachAccess', 'OutreachWorkspace', 'OutreachMember', 'OutreachAudit', 'OutreachMailbox', 'OutreachGoogle', 'OutreachSequence', 'OutreachEnrollment', 'OutreachSuppression'] }).injectEndpoints({
      endpoints: (builder) => ({
@@ -74,6 +74,10 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['OutreachAccess', 'Outreac
           getOutreachMailboxes: builder.query<OutreachMailbox[], string>({
                query: (workspaceId) => rpc('getOutreachMailboxes', workspaceId),
                providesTags: (_r, _e, workspaceId) => [{ type: 'OutreachMailbox', id: workspaceId }],
+          }),
+
+          getOutreachMailboxAliases: builder.query<OutreachSendAs[], string>({
+               query: (id) => rpc('getOutreachMailboxAliases', id),
           }),
 
           updateOutreachMailbox: builder.mutation<{ id: string }, { id: string; workspaceId: string; data: Partial<OutreachMailbox> }>({
@@ -204,6 +208,7 @@ export const {
      useGetOutreachGoogleClientQuery,
      useSaveOutreachGoogleClientMutation,
      useGetOutreachMailboxesQuery,
+     useGetOutreachMailboxAliasesQuery,
      useUpdateOutreachMailboxMutation,
      useRemoveOutreachMailboxMutation,
      useCheckOutreachMailboxMutation,

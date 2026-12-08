@@ -19,5 +19,6 @@ describe('classifyIncoming', () => {
           assert.equal(classifyIncoming({ ...base, fromEmail: 'mailer-daemon@googlemail.com' }, 'seb@heywesele.pl'), 'bounce');
           assert.equal(classifyIncoming({ ...base, fromEmail: 'x@y.pl', contentType: 'multipart/report; report-type=delivery-status' }, 'seb@heywesele.pl'), 'bounce');
           assert.equal(classifyIncoming({ ...base, fromEmail: 'SEB@heywesele.pl' }, 'seb@heywesele.pl'), 'own');
+          assert.equal(classifyIncoming({ ...base, fromEmail: 'kontakt@heywesele.pl' }, ['biuro@centrumautomatyki.com.pl', 'kontakt@heywesele.pl']), 'own');
      });
 });

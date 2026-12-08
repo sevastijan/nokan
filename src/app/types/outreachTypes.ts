@@ -51,6 +51,8 @@ export interface OutreachMailbox {
      provider: 'gmail' | 'smtp';
      email: string;
      display_name: string | null;
+     /** "Send as" alias used as From, or null for the mailbox address. */
+     send_as: string | null;
      daily_limit: number;
      window_start_hour: number;
      window_end_hour: number;
@@ -62,6 +64,13 @@ export interface OutreachMailbox {
      created_at: string;
      /** Messages sent in the last 24 hours. */
      sent_last_24h: number;
+}
+
+/** A verified "send as" address of a mailbox. */
+export interface OutreachSendAs {
+     email: string;
+     name: string | null;
+     isPrimary: boolean;
 }
 
 /** Google OAuth client configuration as owners see it. */

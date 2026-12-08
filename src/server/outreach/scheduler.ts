@@ -23,6 +23,7 @@ import type { OutgoingEmail } from './mime';
 import { isSuppressed } from './suppression';
 import { composeBody, contactVariables, renderTemplate } from './template';
 import { unsubscribeUrlFor } from './unsubscribe';
+import { senderAddress } from './mailboxes';
 
 /** Advisory lock key of the planner (any constant shared by all instances). */
 const LOCK_KEY = 4_815_162_342;
@@ -221,7 +222,7 @@ export async function sendPlanned(db: Db, item: PlanItem, now: Date): Promise<bo
      const chain = e.outreach_messages.map((m) => m.rfc_message_id).filter((id): id is string => !!id);
      const unsubscribeUrl = unsubscribeUrlFor(e.id);
      const mail: OutgoingEmail = {
-          from: { email: mailbox.email, name: mailbox.display_name },
+          from: senderAddress(mailbox),
           to: { email: contact.email, name: [contact.first_name, contact.last_name].filter(Boolean).join(' ') || null },
           subject: reply ? subject.text : ownSubject.text,
           text: composeBody(body.text, { signature: mailbox.signature, legalFooter: ws.legal_footer, privacyUrl: ws.privacy_url, unsubscribeUrl }),

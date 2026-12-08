@@ -88,7 +88,7 @@ export async function connectGmailMailbox(
  */
 export async function checkMailbox(db: Db, mailboxId: string, resolve?: TxtResolver): Promise<{ status: string; reason: string | null; domain: DomainCheck }> {
      const mailbox = await db.outreach_mailboxes.findUniqueOrThrow({ where: { id: mailboxId } });
-     const domain = await checkSenderDomain(mailbox.email.split('@')[1], ['google'], resolve);
+     const domain = await checkSenderDomain((mailbox.send_as || mailbox.email).split('@')[1], ['google'], resolve);
      let status = 'active';
      let reason: string | null = null;
      try {
@@ -105,4 +105,24 @@ export async function checkMailbox(db: Db, mailboxId: string, resolve?: TxtResol
      if (mailbox.status === 'paused' && status === 'active') status = 'paused';
      await db.outreach_mailboxes.update({ where: { id: mailboxId }, data: { status, status_reason: reason, updated_at: new Date() } });
      return { status, reason, domain };
+}
+
+/**
+ * Address a mailbox sends from: its "send as" alias when set, else its own address.
+ *
+ * @param mailbox - Mailbox row.
+ * @returns From address.
+ */
+export function senderAddress(mailbox: { email: string; send_as?: string | null; display_name: string | null }): { email: string; name: string | null } {
+     return { email: mailbox.send_as || mailbox.email, name: mailbox.display_name };
+}
+
+/**
+ * Addresses of the mailbox itself, so its own sent copies are not taken for replies.
+ *
+ * @param mailbox - Mailbox row.
+ * @returns Lower-case addresses.
+ */
+export function ownAddresses(mailbox: { email: string; send_as?: string | null }): string[] {
+     return [mailbox.email, mailbox.send_as].filter((e): e is string => !!e).map((e) => e.trim().toLowerCase());
 }

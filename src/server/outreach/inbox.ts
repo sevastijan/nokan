@@ -14,6 +14,7 @@
 import type { Db } from '@/server/db/client';
 import { driverFor, MailboxAuthError, type IncomingEmail } from './drivers';
 import { addSuppression } from './suppression';
+import { ownAddresses } from './mailboxes';
 
 /** How often a mailbox is read. */
 export const SYNC_INTERVAL_MS = 5 * 60 * 1000;
@@ -30,12 +31,13 @@ const EMAIL_IN_TEXT = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
  * Classifies an incoming message by its headers.
  *
  * @param msg - Message.
- * @param mailboxEmail - Address of the mailbox (its own copies are ignored).
+ * @param mailboxEmails - Addresses of the mailbox, its aliases included (its own copies are ignored).
  * @returns Kind.
  */
-export function classifyIncoming(msg: Pick<IncomingEmail, 'fromEmail' | 'subject' | 'autoSubmitted' | 'precedence' | 'xAutoResponseSuppress' | 'contentType'>, mailboxEmail: string): IncomingKind {
+export function classifyIncoming(msg: Pick<IncomingEmail, 'fromEmail' | 'subject' | 'autoSubmitted' | 'precedence' | 'xAutoResponseSuppress' | 'contentType'>, mailboxEmails: string | string[]): IncomingKind {
      const from = msg.fromEmail.trim().toLowerCase();
-     if (from === mailboxEmail.trim().toLowerCase()) return 'own';
+     const own = (Array.isArray(mailboxEmails) ? mailboxEmails : [mailboxEmails]).map((e) => e.trim().toLowerCase());
+     if (own.includes(from)) return 'own';
      if (BOUNCE_SENDER.test(from) || /multipart\/report/i.test(msg.contentType ?? '') && /delivery-status/i.test(msg.contentType ?? '')) return 'bounce';
      if (msg.autoSubmitted && !/^no$/i.test(msg.autoSubmitted.trim())) return 'auto_reply';
      if (msg.precedence && AUTO_PRECEDENCE.test(msg.precedence.trim())) return 'auto_reply';
@@ -115,13 +117,13 @@ export interface InboxResult {
  * @param now - Current time.
  * @returns Counts.
  */
-export async function syncMailbox(db: Db, mailbox: { id: string; provider: string; email: string; credentials: string | null; sync_cursor: string | null }, now: Date): Promise<InboxResult> {
+export async function syncMailbox(db: Db, mailbox: { id: string; provider: string; email: string; send_as?: string | null; credentials: string | null; sync_cursor: string | null }, now: Date): Promise<InboxResult> {
      const out: InboxResult = { replies: 0, bounces: 0, autoReplies: 0 };
      try {
           const driver = await driverFor(db, mailbox);
           const { messages, cursor } = await driver.fetchNew(mailbox.sync_cursor);
           for (const msg of messages) {
-               const kind = classifyIncoming(msg, mailbox.email);
+               const kind = classifyIncoming(msg, ownAddresses(mailbox));
                if (kind === 'own') continue;
                const seen = await db.outreach_messages.findFirst({ where: { mailbox_id: mailbox.id, direction: 'in', provider_message_id: msg.providerMessageId }, select: { id: true } });
                if (seen) continue;
