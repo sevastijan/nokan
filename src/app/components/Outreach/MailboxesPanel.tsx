@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { Inbox, Plus, RefreshCw, Send, Settings2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Badge, Button, Dialog, EmptyState, Field, IconButton, Input, Textarea } from '@/components/ui';
+import { Badge, Button, Dialog, EmptyState, Field, IconButton, Input, Select, Textarea } from '@/components/ui';
 import {
+     useGetOutreachMailboxAliasesQuery,
      useCheckOutreachMailboxMutation,
      useGetOutreachMailboxesQuery,
      useRemoveOutreachMailboxMutation,
@@ -69,7 +70,8 @@ export default function MailboxesPanel({ workspaceId, role }: { workspaceId: str
                                         <div className="min-w-0 flex-1">
                                              <p className="truncate text-body text-fg">
                                                   {mb.display_name ? `${mb.display_name} ` : ''}
-                                                  <span className="text-fg-muted">&lt;{mb.email}&gt;</span>
+                                                  <span className="text-fg-muted">&lt;{mb.send_as ?? mb.email}&gt;</span>
+                                                  {mb.send_as && <span className="text-small text-fg-muted"> przez {mb.email}</span>}
                                              </p>
                                              <p className="text-small tabular-nums text-fg-muted">
                                                   {mb.sent_last_24h}/{mb.daily_limit} w ciągu 24 h · okno {mb.window_start_hour}:00-{mb.window_end_hour}:00 ({mb.timezone})
@@ -114,6 +116,8 @@ function MailboxDialog({ mailbox, workspaceId, onClose }: { mailbox: OutreachMai
      const [end, setEnd] = useState(String(mailbox.window_end_hour));
      const [signature, setSignature] = useState(mailbox.signature ?? '');
      const [paused, setPaused] = useState(mailbox.status === 'paused');
+     const [sendAs, setSendAs] = useState(mailbox.send_as ?? '');
+     const { data: aliases, isFetching: loadingAliases, error: aliasError } = useGetOutreachMailboxAliasesQuery(mailbox.id);
 
      const submit = async () => {
           try {
@@ -126,6 +130,7 @@ function MailboxDialog({ mailbox, workspaceId, onClose }: { mailbox: OutreachMai
                          window_start_hour: Number(start),
                          window_end_hour: Number(end),
                          signature: signature || null,
+                         ...(sendAs !== (mailbox.send_as ?? '') ? { send_as: sendAs || null } : {}),
                          ...(paused !== (mailbox.status === 'paused') ? { status: paused ? 'paused' : 'active' } : {}),
                     },
                }).unwrap();
@@ -149,6 +154,15 @@ function MailboxDialog({ mailbox, workspaceId, onClose }: { mailbox: OutreachMai
                }
           >
                <div className="flex flex-col gap-4">
+                    <Field label="Wysyłaj jako" htmlFor="mb-send-as" help={aliasError ? errorText(aliasError, 'Nie udało się pobrać aliasów z Gmaila') : 'Aliasy z ustawienia Gmaila "Wyślij jako". Odpowiedzi na alias też są rozpoznawane.'}>
+                         <Select id="mb-send-as" value={sendAs} onChange={(e) => setSendAs(e.target.value)} disabled={loadingAliases}>
+                              <option value="">{mailbox.email} (adres skrzynki)</option>
+                              {(aliases ?? []).filter((a) => !a.isPrimary).map((a) => (
+                                   <option key={a.email} value={a.email}>{a.name ? `${a.name} <${a.email}>` : a.email}</option>
+                              ))}
+                              {mailbox.send_as && !(aliases ?? []).some((a) => a.email === mailbox.send_as) && <option value={mailbox.send_as}>{mailbox.send_as}</option>}
+                         </Select>
+                    </Field>
                     <Field label="Nazwa nadawcy" htmlFor="mb-name" help="Widoczna u odbiorcy, np. Sebastian z HeyWesele.">
                          <Input id="mb-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
                     </Field>

@@ -45,6 +45,9 @@ function fakeDriver(fail?: Error) {
           async fetchNew() {
                return { messages: [], cursor: '1' };
           },
+          async listSendAs() {
+               return [];
+          },
           async verify() {
                return { email: mailbox.email };
           },

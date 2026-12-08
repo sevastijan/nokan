@@ -9,7 +9,7 @@
  */
 
 import { buildRawEmail, newMessageId, type OutgoingEmail } from '../mime';
-import { MailboxAuthError, type IncomingEmail, type MailboxDriver, type SentEmail, type SyncResult } from './types';
+import { MailboxAuthError, type IncomingEmail, type MailboxDriver, type SendAsAddress, type SentEmail, type SyncResult } from './types';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
@@ -89,12 +89,19 @@ export class GmailApiDriver implements MailboxDriver {
      }
 
      async send(mail: OutgoingEmail): Promise<SentEmail> {
-          const rfcMessageId = newMessageId(this.fromEmail);
+          const rfcMessageId = newMessageId(mail.from.email || this.fromEmail);
           const raw = base64url(buildRawEmail(mail, rfcMessageId));
           const body: { raw: string; threadId?: string } = { raw };
           if (mail.threadId) body.threadId = mail.threadId;
           const sent = await this.api<{ id: string; threadId?: string }>('/messages/send', { method: 'POST', body: JSON.stringify(body) });
           return { providerMessageId: sent.id, threadId: sent.threadId ?? null, rfcMessageId };
+     }
+
+     async listSendAs(): Promise<SendAsAddress[]> {
+          const data = await this.api<{ sendAs?: Array<{ sendAsEmail: string; displayName?: string; isPrimary?: boolean; verificationStatus?: string }> }>('/settings/sendAs');
+          return (data.sendAs ?? [])
+               .filter((a) => a.isPrimary || a.verificationStatus === 'accepted')
+               .map((a) => ({ email: a.sendAsEmail.toLowerCase(), name: a.displayName || null, isPrimary: !!a.isPrimary }));
      }
 
      async fetchNew(cursor: string | null): Promise<SyncResult> {

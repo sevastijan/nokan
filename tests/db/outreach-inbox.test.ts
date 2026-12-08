@@ -37,6 +37,9 @@ function fakeMailbox() {
                cursors.push(cursor);
                return { messages: cursor === null ? [] : inbox.splice(0), cursor: String(Number(cursor ?? 0) + 1) };
           },
+          async listSendAs() {
+               return [];
+          },
           async verify() {
                return { email: 'seb@heywesele.pl' };
           },

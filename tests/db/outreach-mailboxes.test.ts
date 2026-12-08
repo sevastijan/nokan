@@ -118,12 +118,25 @@ test('mailboxes: test e-mail goes to the caller; a revoked grant marks the mailb
                if (revoked) throw new MailboxAuthError('revoked');
                return { email: 'seb@heywesele.pl' };
           },
+          async listSendAs() {
+               return [{ email: 'seb@heywesele.pl', name: null, isPrimary: true }, { email: 'kontakt@heywesele.pl', name: 'HeyWesele', isPrimary: false }];
+          },
      };
      setMailboxDriverFactory(async () => driver);
 
      assert.deepEqual(await call('sendOutreachTestEmail', mb.id, owner), { sentTo: owner.email });
      assert.equal(sent[0].to.email, owner.email);
      assert.match(sent[0].text, /Seb$/);
+
+     // "Send as" alias: only verified aliases, used as From of the test
+     assert.equal((await call<any[]>('getOutreachMailboxAliases', mb.id, owner)).length, 2);
+     await expectStatus(call('updateOutreachMailbox', { id: mb.id, data: { send_as: 'obcy@inna.pl' } }, owner), 400);
+     await call('updateOutreachMailbox', { id: mb.id, data: { send_as: 'Kontakt@HeyWesele.pl' } }, owner);
+     assert.equal((await call<any[]>('getOutreachMailboxes', ws.id, owner))[0].send_as, 'kontakt@heywesele.pl');
+     await call('sendOutreachTestEmail', mb.id, owner);
+     assert.equal(sent[1].from.email, 'kontakt@heywesele.pl');
+     await call('updateOutreachMailbox', { id: mb.id, data: { send_as: null } }, owner);
+     assert.equal((await getDb().outreach_mailboxes.findUniqueOrThrow({ where: { id: mb.id } })).send_as, null);
 
      revoked = true;
      await expectStatus(call('sendOutreachTestEmail', mb.id, owner), 400);

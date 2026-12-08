@@ -42,6 +42,13 @@ export interface SyncResult {
      cursor: string;
 }
 
+/** A "send as" address of a mailbox. */
+export interface SendAsAddress {
+     email: string;
+     name: string | null;
+     isPrimary: boolean;
+}
+
 /** Provider of one mailbox. */
 export interface MailboxDriver {
      /** Sends one message. */
@@ -53,6 +60,8 @@ export interface MailboxDriver {
      fetchNew(cursor: string | null): Promise<SyncResult>;
      /** Confirms the credentials still work; returns the mailbox address. */
      verify(): Promise<{ email: string }>;
+     /** Verified addresses the mailbox may send as (Gmail "Send mail as"); the primary one included. */
+     listSendAs(): Promise<SendAsAddress[]>;
 }
 
 /** Error that means the mailbox must be reconnected (revoked or expired grant). */

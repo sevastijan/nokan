@@ -1002,6 +1002,8 @@ model outreach_mailboxes {
   provider             String
   email                String
   display_name         String?
+  /// "Send as" alias of the mailbox used as From (verified in the provider), or null for the mailbox address.
+  send_as              String?
   credentials          String?
   daily_limit          Int                           @default(30)
   window_start_hour    Int                           @default(8)

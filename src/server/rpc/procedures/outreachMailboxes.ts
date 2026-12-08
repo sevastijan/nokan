@@ -6,7 +6,7 @@
  * @module server/rpc/procedures/outreachMailboxes
  */
 
-import type { OutreachGoogleClientInfo, OutreachMailbox } from '@/app/types/outreachTypes';
+import type { OutreachGoogleClientInfo, OutreachMailbox, OutreachSendAs } from '@/app/types/outreachTypes';
 import { procedure } from '../procedure';
 import { badRequest, notFound } from '../errors';
 import { serialize } from '@/server/db/serialize';
@@ -15,7 +15,7 @@ import type { CurrentUser } from '@/server/auth/current-user';
 import { assertOwner } from '@/server/auth/access';
 import { assertOutreachRole, auditOutreach, requireId, type OutreachRole } from '@/server/outreach/access';
 import { describeGoogleClient, saveGoogleClient } from '@/server/outreach/googleConfig';
-import { checkMailbox } from '@/server/outreach/mailboxes';
+import { checkMailbox, senderAddress } from '@/server/outreach/mailboxes';
 import { driverFor, MailboxAuthError } from '@/server/outreach/drivers';
 import { getAppUrl } from '@/app/lib/oauth/config';
 
@@ -127,9 +127,30 @@ export const outreachMailboxProcedures = {
      updateOutreachMailbox: procedure<{ id: string; data: Partial<OutreachMailbox> }, { id: string }>(async ({ db, user }, { id, data }) => {
           const mailbox = await loadMailbox(db, user, id, 'admin');
           const changes = mailboxData(data ?? {});
+          if (data?.send_as !== undefined) {
+               const alias = data.send_as ? String(data.send_as).trim().toLowerCase() : '';
+               if (!alias || alias === mailbox.email.toLowerCase()) changes.send_as = null;
+               else {
+                    const allowed = await (await driverFor(db, mailbox)).listSendAs().catch((err: unknown) => {
+                         throw badRequest(err instanceof Error ? err.message : 'Nie udało się pobrać aliasów');
+                    });
+                    if (!allowed.some((a) => a.email === alias)) throw badRequest(`${alias} nie jest zweryfikowanym aliasem "Wyślij jako" tej skrzynki`);
+                    changes.send_as = alias;
+               }
+          }
           await db.outreach_mailboxes.update({ where: { id: mailbox.id }, data: { ...changes, updated_at: new Date() } });
           await auditOutreach(db, mailbox.workspace_id, user.id, 'mailbox.updated', { email: mailbox.email, fields: Object.keys(changes) });
           return { id: mailbox.id };
+     }),
+
+     /** Verified "send as" aliases of a mailbox, read from the provider (admins). */
+     getOutreachMailboxAliases: procedure<string, OutreachSendAs[]>(async ({ db, user }, id) => {
+          const mailbox = await loadMailbox(db, user, id, 'admin');
+          try {
+               return await (await driverFor(db, mailbox)).listSendAs();
+          } catch (err) {
+               throw badRequest(err instanceof Error ? err.message : 'Nie udało się pobrać aliasów');
+          }
      }),
 
      /** Disconnects a mailbox (admins). Sent history stays, without the link. */
@@ -152,10 +173,10 @@ export const outreachMailboxProcedures = {
           try {
                const driver = await driverFor(db, mailbox);
                await driver.send({
-                    from: { email: mailbox.email, name: mailbox.display_name },
+                    from: senderAddress(mailbox),
                     to: { email: user.email, name: user.name },
                     subject: 'Test skrzynki w Nokan Outreach',
-                    text: `To jest test skrzynki ${mailbox.email} z Nokan Outreach.\nJeśli ten mail jest w Odebranych (nie w spamie), skrzynka jest gotowa.${mailbox.signature ? `\n\n${mailbox.signature}` : ''}`,
+                    text: `To jest test skrzynki ${senderAddress(mailbox).email} z Nokan Outreach.\nJeśli ten mail jest w Odebranych (nie w spamie), skrzynka jest gotowa.${mailbox.signature ? `\n\n${mailbox.signature}` : ''}`,
                });
           } catch (err) {
                if (err instanceof MailboxAuthError) {
