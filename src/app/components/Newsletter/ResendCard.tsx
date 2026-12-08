@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Badge, Button, Field, Input } from '@/components/ui';
-import { useGetNewsletterSettingsQuery, useSaveNewsletterResendKeyMutation } from '@/app/store/newsletterApi';
+import { useGetNewsletterSettingsQuery, useSaveNewsletterResendKeyMutation, useSaveNewsletterWebhookSecretMutation } from '@/app/store/newsletterApi';
 import { errorText } from '@/app/components/Outreach/shared';
 
 /**
@@ -17,7 +17,19 @@ export default function ResendCard({ workspaceId }: { workspaceId: string }) {
      const [save, { isLoading }] = useSaveNewsletterResendKeyMutation();
      const [key, setKey] = useState('');
      const [editing, setEditing] = useState(false);
+     const [saveSecret, { isLoading: savingSecret }] = useSaveNewsletterWebhookSecretMutation();
+     const [secret, setSecret] = useState('');
      if (!data) return null;
+
+     const submitSecret = async () => {
+          try {
+               await saveSecret({ workspaceId, secret }).unwrap();
+               toast.success('Zapisano sekret webhooka');
+               setSecret('');
+          } catch (err) {
+               toast.error(errorText(err));
+          }
+     };
      const showForm = !data.resend_configured || editing;
 
      const submit = async () => {
@@ -49,6 +61,21 @@ export default function ResendCard({ workspaceId }: { workspaceId: string }) {
                          </div>
                     </>
                )}
+               <div className="flex flex-col gap-3 border-t border-border pt-3">
+                    <div className="flex items-center gap-3">
+                         <h3 className="text-body font-medium text-fg">Odbicia i zgłoszenia spamu</h3>
+                         <Badge tone={data.webhook_configured ? 'accent' : 'outline'}>{data.webhook_configured ? 'webhook działa' : 'brak webhooka'}</Badge>
+                    </div>
+                    <Field label="Adres webhooka do wklejenia w Resend" htmlFor="nl-webhook-url" help="Resend, Webhooks, Add endpoint: zdarzenia email.delivered, email.bounced, email.complained. Odbite adresy i zgłoszenia spamu znikną z listy same.">
+                         <Input id="nl-webhook-url" readOnly value={data.webhook_url} onFocus={(e) => e.target.select()} className="font-mono" />
+                    </Field>
+                    <Field label="Signing secret z Resend" htmlFor="nl-webhook-secret">
+                         <Input id="nl-webhook-secret" type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={data.webhook_configured ? 'zapisany, wklej nowy żeby zmienić' : 'whsec_...'} />
+                    </Field>
+                    <div className="flex justify-end">
+                         <Button onClick={submitSecret} disabled={savingSecret || !secret.trim()}>Zapisz sekret</Button>
+                    </div>
+               </div>
           </section>
      );
 }

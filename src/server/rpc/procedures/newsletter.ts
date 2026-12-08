@@ -98,6 +98,9 @@ function isUniqueViolation(err: unknown): boolean {
      return !!err && typeof err === 'object' && (err as { code?: string }).code === 'P2002';
 }
 
+/** Resend webhook signing secrets start with "whsec_". */
+const WEBHOOK_SECRET_RE = /^whsec_[A-Za-z0-9+/=]{16,200}$/;
+
 /** Resend API keys start with "re_". */
 const RESEND_KEY_RE = /^re_[A-Za-z0-9_-]{10,200}$/;
 
@@ -118,6 +121,16 @@ export const newsletterProcedures = {
           await db.outreach_workspaces.update({ where: { id: workspaceId }, data: { newsletter_resend_key: key ? encryptSecret(key) : null, updated_at: new Date() } });
           await auditOutreach(db, workspaceId, user.id, key ? 'newsletter.resend_key_saved' : 'newsletter.resend_key_removed');
           return { configured: !!key };
+     }),
+
+     /** Saves (or with an empty value removes) the Resend webhook signing secret (admins). */
+     saveNewsletterWebhookSecret: procedure<{ workspaceId: string; secret: string }, { configured: boolean }>(async ({ db, user }, { workspaceId, secret }) => {
+          await assertOutreachRole(db, user, workspaceId, 'admin');
+          const value = typeof secret === 'string' ? secret.trim() : '';
+          if (value && !WEBHOOK_SECRET_RE.test(value)) throw badRequest('Sekret webhooka Resend zaczyna się od "whsec_"');
+          await db.outreach_workspaces.update({ where: { id: workspaceId }, data: { newsletter_webhook_secret: value ? encryptSecret(value) : null, updated_at: new Date() } });
+          await auditOutreach(db, workspaceId, user.id, value ? 'newsletter.webhook_saved' : 'newsletter.webhook_removed');
+          return { configured: !!value };
      }),
 
      /** Lists of a space with subscriber counts (viewers and up). */

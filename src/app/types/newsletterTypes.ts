@@ -89,6 +89,8 @@ export interface NewsletterIssueSummary {
      sent_at: string | null;
      created_at: string;
      deliveries: Record<NewsletterDeliveryStatus, number>;
+     /** Recipients who unsubscribed within 7 days of the issue. */
+     unsubscribes: number;
 }
 
 /** An issue with its content. */

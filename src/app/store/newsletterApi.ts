@@ -60,6 +60,11 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['NewsletterIssue', 'Newsle
                invalidatesTags: (_r, _e, { listId, workspaceId }) => [{ type: 'NewsletterSubscriber', id: listId }, { type: 'NewsletterList', id: workspaceId }],
           }),
 
+          saveNewsletterWebhookSecret: builder.mutation<{ configured: boolean }, { workspaceId: string; secret: string }>({
+               query: (args) => rpc('saveNewsletterWebhookSecret', args),
+               invalidatesTags: (_r, _e, { workspaceId }) => [{ type: 'NewsletterSettings', id: workspaceId }, { type: 'OutreachAudit', id: workspaceId }],
+          }),
+
           getNewsletterIssues: builder.query<NewsletterIssueSummary[], string>({
                query: (listId) => rpc('getNewsletterIssues', listId),
                providesTags: (_r, _e, listId) => [{ type: 'NewsletterIssue', id: listId }],
@@ -104,6 +109,7 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['NewsletterIssue', 'Newsle
 export const newsletterApi = api;
 
 export const {
+     useSaveNewsletterWebhookSecretMutation,
      useGetNewsletterIssuesQuery,
      useGetNewsletterIssueQuery,
      usePreviewNewsletterIssueQuery,
