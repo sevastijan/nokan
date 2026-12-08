@@ -6,10 +6,20 @@
 
 import { apiSlice } from './apiSlice';
 import { rpc } from './rpcBaseQuery';
-import type { NewsletterImportResult, NewsletterImportRow, NewsletterList, NewsletterListInput, NewsletterSubscriberPage, NewsletterSubscriberStatus } from '@/app/types/newsletterTypes';
+import type { NewsletterSettings, NewsletterImportResult, NewsletterImportRow, NewsletterList, NewsletterListInput, NewsletterSubscriberPage, NewsletterSubscriberStatus } from '@/app/types/newsletterTypes';
 
-const api = apiSlice.enhanceEndpoints({ addTagTypes: ['NewsletterList', 'NewsletterSubscriber', 'OutreachAudit'] }).injectEndpoints({
+const api = apiSlice.enhanceEndpoints({ addTagTypes: ['NewsletterSettings', 'NewsletterList', 'NewsletterSubscriber', 'OutreachAudit'] }).injectEndpoints({
      endpoints: (builder) => ({
+          getNewsletterSettings: builder.query<NewsletterSettings, string>({
+               query: (workspaceId) => rpc('getNewsletterSettings', workspaceId),
+               providesTags: (_r, _e, workspaceId) => [{ type: 'NewsletterSettings', id: workspaceId }],
+          }),
+
+          saveNewsletterResendKey: builder.mutation<{ configured: boolean }, { workspaceId: string; apiKey: string }>({
+               query: (args) => rpc('saveNewsletterResendKey', args),
+               invalidatesTags: (_r, _e, { workspaceId }) => [{ type: 'NewsletterSettings', id: workspaceId }, { type: 'OutreachAudit', id: workspaceId }],
+          }),
+
           getNewsletterLists: builder.query<NewsletterList[], string>({
                query: (workspaceId) => rpc('getNewsletterLists', workspaceId),
                providesTags: (_r, _e, workspaceId) => [{ type: 'NewsletterList', id: workspaceId }],
@@ -55,6 +65,8 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['NewsletterList', 'Newslet
 export const newsletterApi = api;
 
 export const {
+     useGetNewsletterSettingsQuery,
+     useSaveNewsletterResendKeyMutation,
      useGetNewsletterListsQuery,
      useCreateNewsletterListMutation,
      useUpdateNewsletterListMutation,

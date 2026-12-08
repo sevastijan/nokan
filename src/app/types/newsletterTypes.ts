@@ -63,3 +63,13 @@ export interface NewsletterImportResult {
      suppressed: number;
      invalid: string[];
 }
+
+/** Connection state of a space's newsletter sending; no secrets. */
+export interface NewsletterSettings {
+     resend_configured: boolean;
+     webhook_configured: boolean;
+     /** Endpoint for site forms. */
+     subscribe_url: string;
+     /** Endpoint to register in Resend webhooks. */
+     webhook_url: string;
+}
