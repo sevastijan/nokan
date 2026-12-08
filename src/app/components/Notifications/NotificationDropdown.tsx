@@ -56,7 +56,7 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                <MenuButton className="relative p-2.5 rounded-xl text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition-all cursor-pointer">
                     <Bell className="w-4 h-4" />
                     {unreadCount > 0 && (
-                         <span className="absolute -top-1 -right-1 bg-rose-500/90 text-fg text-xs rounded-full w-5 h-5 flex items-center justify-center text-[10px] font-bold shadow-lg">
+                         <span className="absolute -top-1 -right-1 bg-rose-500/90 text-fg text-xs rounded-full w-5 h-5 flex items-center justify-center text-caption font-bold shadow-lg">
                               {unreadCount}
                          </span>
                     )}
@@ -97,7 +97,7 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                          </div>
 
                          {/* Notification list */}
-                         <div className="max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent">
+                         <div className="max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
                               {filteredNotifications.length === 0 ? (
                                    <div className="flex flex-col items-center justify-center py-10 px-4 text-fg-subtle">
                                         <BellOff className="w-8 h-8 mb-2 opacity-50" />
@@ -135,14 +135,14 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                                                                       {notificationTypeLabels[n.type]?.label || n.type || t('notifications.title')}
                                                                  </span>
                                                                  {n.board_id && (
-                                                                      <span className="flex-shrink-0 bg-bg-active/30 px-1.5 py-0.5 rounded text-[11px] text-fg-muted border border-border-control/30">
+                                                                      <span className="flex-shrink-0 bg-bg-active/30 px-1.5 py-0.5 rounded text-caption text-fg-muted border border-border-control/30">
                                                                            {getBoardName(n.board_id)}
                                                                       </span>
                                                                  )}
                                                                  {n.task_id && <ExternalLink className="flex-shrink-0 w-3 h-3 text-accent-text/70" />}
                                                             </div>
                                                             <p className="text-xs text-fg-muted mt-0.5 break-words line-clamp-2">{n.message}</p>
-                                                            <span className="text-[10px] text-fg-subtle mt-1 block">
+                                                            <span className="text-caption text-fg-subtle mt-1 block">
                                                                  {new Date(n.created_at).toLocaleString()}
                                                             </span>
                                                        </div>

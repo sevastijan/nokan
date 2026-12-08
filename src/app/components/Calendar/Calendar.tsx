@@ -503,7 +503,7 @@ const Calendar = () => {
                          {/* Day names header */}
                          <div className="grid grid-cols-7 border-b border-border/50">
                               {dayNames.map((d) => (
-                                   <div key={d} className="py-2.5 text-center text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">
+                                   <div key={d} className="py-2.5 text-center text-caption font-semibold uppercase tracking-wider text-fg-subtle">
                                         {d}
                                    </div>
                               ))}
@@ -551,7 +551,7 @@ const Calendar = () => {
                                                                  <Plus className="w-3.5 h-3.5 text-fg-subtle opacity-0 group-hover:opacity-100 transition-opacity" />
                                                             </div>
                                                             {overflow && (
-                                                                 <div className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[10px] text-fg-subtle font-medium">
+                                                                 <div className="absolute bottom-1 left-1/2 -translate-x-1/2 text-caption text-fg-subtle font-medium">
                                                                       +{overflow}
                                                                  </div>
                                                             )}
@@ -580,7 +580,7 @@ const Calendar = () => {
                                                             return (
                                                                  <div
                                                                       key={t.id}
-                                                                      className={`absolute flex items-center bg-gradient-to-r ${barGradient} border ${borderClass} text-fg text-[11px] px-1.5 rounded-md cursor-pointer pointer-events-auto hover:brightness-125 transition-all shadow-sm`}
+                                                                      className={`absolute flex items-center bg-gradient-to-r ${barGradient} border ${borderClass} text-fg text-caption px-1.5 rounded-md cursor-pointer pointer-events-auto hover:brightness-125 transition-all shadow-sm`}
                                                                       style={{
                                                                            left: `calc(${leftPct}% + 2px)`,
                                                                            width: `calc(${widthPct}% - 4px)`,

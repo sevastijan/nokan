@@ -123,7 +123,7 @@ export default function InviteMemberModal({ boardId, isOpen, onClose }: InviteMe
 									</div>
 									<div>
 										<h3 className="text-sm font-semibold text-fg">Zaproś do tablicy</h3>
-										<p className="text-[11px] text-fg-subtle">Wyślij zaproszenie na adres email</p>
+										<p className="text-caption text-fg-subtle">Wyślij zaproszenie na adres email</p>
 									</div>
 								</div>
 								<button
@@ -164,7 +164,7 @@ export default function InviteMemberModal({ boardId, isOpen, onClose }: InviteMe
 								{/* Pending invitations */}
 								{pendingInvitations.length > 0 && (
 									<div>
-										<p className="text-[11px] font-medium text-fg-subtle uppercase tracking-wider mb-2">
+										<p className="text-caption font-medium text-fg-subtle uppercase tracking-wider mb-2">
 											Oczekujące zaproszenia ({pendingInvitations.length})
 										</p>
 										<div className="space-y-1.5 max-h-48 overflow-y-auto">

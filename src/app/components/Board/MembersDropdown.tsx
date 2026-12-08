@@ -156,7 +156,7 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 			>
 				<FiUsers className="w-4 h-4" />
 				{boardMembers.length > 0 && (
-					<span className="absolute -top-1 -right-1 bg-bg-active text-fg text-[9px] font-medium min-w-[14px] h-[14px] flex items-center justify-center rounded-full">
+					<span className="absolute -top-1 -right-1 bg-bg-active text-fg text-caption font-medium min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full">
 						{boardMembers.length}
 					</span>
 				)}
@@ -206,7 +206,7 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 													<div className="min-w-0">
 														<div className="text-sm text-fg truncate flex items-center gap-1.5">
 															{userDisplay.name}
-															{isCurrentUser && <span className="text-[10px] text-fg-subtle">{t('common.you')}</span>}
+															{isCurrentUser && <span className="text-caption text-fg-subtle">{t('common.you')}</span>}
 														</div>
 														<div className="text-xs text-fg-subtle truncate">{user.email}</div>
 													</div>

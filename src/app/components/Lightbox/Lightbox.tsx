@@ -113,7 +113,7 @@ const Lightbox = ({ images, currentIndex, isOpen, onClose, onNavigate }: Lightbo
                     <div className="flex-1 min-w-0">
                          {currentImage.title && <h2 className="text-white text-lg font-semibold truncate">{currentImage.title}</h2>}
                          {images.length > 1 && (
-                              <p className="text-slate-300 text-sm">
+                              <p className="text-white/80 text-sm">
                                    {imageIndex + 1} / {images.length}
                               </p>
                          )}
@@ -189,7 +189,7 @@ const Lightbox = ({ images, currentIndex, isOpen, onClose, onNavigate }: Lightbo
                <div className="relative flex items-center justify-center w-full h-full p-4 md:p-8 lg:p-16" onClick={(e) => e.stopPropagation()}>
                     {!imageLoaded && (
                          <div className="absolute inset-0 flex items-center justify-center">
-                              <div className="w-12 h-12 border-4 border-slate-600 border-t-white rounded-full animate-spin" />
+                              <div className="w-12 h-12 border-4 border-white/30 border-t-white rounded-full animate-spin" />
                          </div>
                     )}
 
@@ -211,7 +211,7 @@ const Lightbox = ({ images, currentIndex, isOpen, onClose, onNavigate }: Lightbo
 
                {images.length > 1 && (
                     <div className="absolute bottom-0 left-0 right-0 z-10 p-4 bg-gradient-to-t from-black/60 to-transparent">
-                         <div className="flex items-center justify-center gap-2 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-600 scrollbar-track-transparent">
+                         <div className="flex items-center justify-center gap-2 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-white/30 scrollbar-track-transparent">
                               {images.map((img, idx) => (
                                    <button
                                         key={idx}
@@ -223,7 +223,7 @@ const Lightbox = ({ images, currentIndex, isOpen, onClose, onNavigate }: Lightbo
                                              onNavigate?.(idx);
                                         }}
                                         className={`flex-shrink-0 w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden border-2 transition-all ${
-                                             idx === imageIndex ? 'border-white scale-110' : 'border-slate-600 hover:border-slate-400 opacity-60 hover:opacity-100'
+                                             idx === imageIndex ? 'border-white scale-110' : 'border-white/30 hover:border-white/60 opacity-60 hover:opacity-100'
                                         }`}
                                         aria-label={`View image ${idx + 1}`}
                                         aria-current={idx === imageIndex ? 'true' : 'false'}
@@ -237,7 +237,7 @@ const Lightbox = ({ images, currentIndex, isOpen, onClose, onNavigate }: Lightbo
                     </div>
                )}
 
-               <div className="absolute bottom-20 left-1/2 -translate-x-1/2 text-slate-400 text-xs opacity-50 pointer-events-none hidden md:block">Use ← → to navigate • ESC to close</div>
+               <div className="absolute bottom-20 left-1/2 -translate-x-1/2 text-white/70 text-caption opacity-50 pointer-events-none hidden md:block">Use ← → to navigate • ESC to close</div>
           </div>
      );
 };

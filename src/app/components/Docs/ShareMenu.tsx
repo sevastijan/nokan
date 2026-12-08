@@ -93,7 +93,7 @@ function Option({ checked, disabled, onChange, label, hint }: { checked: boolean
                <input type="checkbox" className="mt-0.5" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
                <span>
                     <span className="block text-xs text-fg">{label}</span>
-                    <span className="block text-[11px] text-fg-subtle">{hint}</span>
+                    <span className="block text-caption text-fg-subtle">{hint}</span>
                </span>
           </label>
      );
@@ -194,7 +194,7 @@ const ShareMenu = ({ pageId, shareToken }: ShareMenuProps) => {
                                         <input readOnly value={shareUrl(token)} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 rounded-md border border-border-subtle bg-bg-app px-2 py-1 text-xs text-fg" />
                                         <CopyButton value={shareUrl(token)} label={t('docs.share.copy', 'Kopiuj')} copiedLabel={t('docs.share.copied', 'Skopiowano')} />
                                    </div>
-                                   <p className="text-[11px] text-fg-subtle">
+                                   <p className="text-caption text-fg-subtle">
                                         {t('docs.share.views', 'Wyświetlenia: {{count}}', { count: settings.views })}
                                         {settings.last_viewed_at ? ` · ${t('docs.share.lastViewed', 'ostatnio {{date}}', { date: formatDate(settings.last_viewed_at) })}` : ''}
                                    </p>
@@ -230,7 +230,7 @@ const ShareMenu = ({ pageId, shareToken }: ShareMenuProps) => {
                                                   }}
                                              />
                                         )}
-                                        {settings.expires_at && !customExpiry && <p className="mt-1 text-[11px] text-fg-subtle">{t('docs.share.expiryHint', 'Po tym terminie link pokaże informację, że wygasł.')}</p>}
+                                        {settings.expires_at && !customExpiry && <p className="mt-1 text-caption text-fg-subtle">{t('docs.share.expiryHint', 'Po tym terminie link pokaże informację, że wygasł.')}</p>}
                                    </Section>
 
                                    <Section title={t('docs.share.password', 'Hasło')}>
@@ -292,7 +292,7 @@ const ShareMenu = ({ pageId, shareToken }: ShareMenuProps) => {
                                         />
                                         {settings.allow_embed && (
                                              <div className="mt-1.5 flex items-start gap-2">
-                                                  <textarea readOnly rows={3} value={embedCode(token)} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 resize-none rounded-md border border-border-subtle bg-bg-app px-2 py-1 font-mono text-[11px] text-fg" />
+                                                  <textarea readOnly rows={3} value={embedCode(token)} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 resize-none rounded-md border border-border-subtle bg-bg-app px-2 py-1 font-mono text-caption text-fg" />
                                                   <CopyButton value={embedCode(token)} label={t('docs.share.copy', 'Kopiuj')} copiedLabel={t('docs.share.copied', 'Skopiowano')} />
                                              </div>
                                         )}
@@ -326,11 +326,11 @@ const ShareMenu = ({ pageId, shareToken }: ShareMenuProps) => {
                                                   {sending ? t('docs.share.sending', 'Wysyłam…') : t('docs.share.send', 'Wyślij')}
                                              </button>
                                         </form>
-                                        {sendResult && <p className="mt-1 text-[11px] text-accent-text">{sendResult}</p>}
+                                        {sendResult && <p className="mt-1 text-caption text-accent-text">{sendResult}</p>}
                                         {settings.recipients.length > 0 && (
                                              <div className="mt-2">
-                                                  <p className="text-[11px] text-fg-subtle">{t('docs.share.recipients', 'Link wysłany do:')}</p>
-                                                  <ul className="mt-0.5 max-h-24 overflow-y-auto text-[11px] text-fg-muted">
+                                                  <p className="text-caption text-fg-subtle">{t('docs.share.recipients', 'Link wysłany do:')}</p>
+                                                  <ul className="mt-0.5 max-h-24 overflow-y-auto text-caption text-fg-muted">
                                                        {settings.recipients.map((r) => (
                                                             <li key={`${r.email}-${r.sent_at}`} className="flex justify-between gap-2">
                                                                  <span className="truncate">{r.email}</span>

@@ -122,7 +122,7 @@ const MiniChat = ({ channelId, minimized, style }: MiniChatProps) => {
 					</div>
 				) : (
 					<div className="w-6 h-6 rounded bg-accent/20 flex items-center justify-center shrink-0">
-						<span className="text-[10px] font-bold text-accent-text">#</span>
+						<span className="text-caption font-bold text-accent-text">#</span>
 					</div>
 				)}
 				<span className="text-sm font-semibold text-fg truncate flex-1">{headerName}</span>
@@ -190,7 +190,7 @@ const MiniChat = ({ channelId, minimized, style }: MiniChatProps) => {
 															<span className="whitespace-pre-wrap break-words"><LinkifyText text={msg.content} /></span>
 														)}
 													</div>
-													<span className={`text-[10px] text-fg-subtle mt-0.5 block ${isOwn ? 'text-right' : ''}`}>
+													<span className={`text-caption text-fg-subtle mt-0.5 block ${isOwn ? 'text-right' : ''}`}>
 														{formatMessageTime(msg.created_at)}
 													</span>
 												</div>
@@ -211,7 +211,7 @@ const MiniChat = ({ channelId, minimized, style }: MiniChatProps) => {
 									<span className="w-1 h-1 rounded-full bg-accent animate-bounce" style={{ animationDelay: '150ms' }} />
 									<span className="w-1 h-1 rounded-full bg-accent animate-bounce" style={{ animationDelay: '300ms' }} />
 								</div>
-								<span className="text-[10px] text-fg-subtle">
+								<span className="text-caption text-fg-subtle">
 									{typingUsers.map((u) => u.userName).join(', ')} {typingUsers.length === 1 ? 'pisze' : 'piszą'}...
 								</span>
 							</div>

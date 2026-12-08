@@ -93,7 +93,7 @@ const PinnedMessagesPanel = ({ channelId, onClose }: PinnedMessagesPanelProps) =
 													<div className="flex-1 min-w-0">
 														<div className="flex items-baseline gap-2 mb-0.5">
 															<span className="text-xs font-semibold text-fg">{displayName}</span>
-															<span className="text-[10px] text-fg-subtle">
+															<span className="text-caption text-fg-subtle">
 																{msg.pinned_at ? formatMessageTime(msg.pinned_at) : ''}
 															</span>
 														</div>

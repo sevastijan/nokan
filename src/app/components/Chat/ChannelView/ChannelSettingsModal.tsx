@@ -145,14 +145,14 @@ const ChannelSettingsModal = ({ channel, members, currentUserId, onClose }: Chan
 													<div className="flex-1 min-w-0">
 														<div className="flex items-center gap-1.5">
 															<p className="text-sm font-medium text-fg truncate">{displayName}</p>
-															{isSelf && <span className="text-[10px] text-fg-subtle">{t('common.you')}</span>}
+															{isSelf && <span className="text-caption text-fg-subtle">{t('common.you')}</span>}
 														</div>
 														<p className="text-xs text-fg-subtle truncate">{member.user?.email}</p>
 													</div>
 													{member.role === 'admin' && (
 														<div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/10 shrink-0">
 															<Crown className="w-3 h-3 text-warning" />
-															<span className="text-[10px] font-medium text-warning">{t('chat.admin')}</span>
+															<span className="text-caption font-medium text-warning">{t('chat.admin')}</span>
 														</div>
 													)}
 													{isAdmin && member.role !== 'admin' && !isSelf && (

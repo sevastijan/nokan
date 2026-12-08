@@ -218,7 +218,7 @@ const TaskAttachmentsSection = ({
                                                   <div key={lp.id} className="relative group/thumb w-16 h-16 rounded-lg overflow-hidden cursor-pointer" onClick={() => handleLocalPreviewClick(lp)}>
                                                        <img src={lp.previewUrl} alt={lp.file.name} className="w-full h-full object-cover" />
                                                        <button type="button" onClick={(e) => { e.stopPropagation(); onRemoveLocalFile(lp.id); }} className="absolute top-0.5 right-0.5 w-4 h-4 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover/thumb:opacity-100 transition">
-                                                            <span className="text-fg text-[10px]">×</span>
+                                                            <span className="text-fg text-caption">×</span>
                                                        </button>
                                                   </div>
                                              ))}
@@ -237,7 +237,7 @@ const TaskAttachmentsSection = ({
                                         <span className="text-lg">{getFileIcon(lp.file.type)}</span>
                                         <div className="flex-1 min-w-0">
                                              <p className="text-xs text-fg truncate">{lp.file.name}</p>
-                                             <p className="text-[10px] text-fg-subtle">{formatFileSize(lp.file.size)}</p>
+                                             <p className="text-caption text-fg-subtle">{formatFileSize(lp.file.size)}</p>
                                         </div>
                                         <button type="button" onClick={() => onRemoveLocalFile(lp.id)} className="text-fg-subtle hover:text-danger transition opacity-0 group-hover/file:opacity-100">
                                              <span className="text-sm">×</span>

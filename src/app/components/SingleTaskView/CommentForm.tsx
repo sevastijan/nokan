@@ -28,7 +28,7 @@ const CommentForm = ({
           <div>
                <div className="flex-1">
                     {replyingTo && (
-                         <div className="text-[11px] text-accent-text mb-1.5 flex items-center gap-2">
+                         <div className="text-caption text-accent-text mb-1.5 flex items-center gap-2">
                               <span>{t('comments.replyTo', { name: replyingTo.authorName })}</span>
                               <button onClick={onCancelReply} className="text-fg-subtle hover:text-fg-muted">
                                    <FaTimes size={10} />
@@ -42,7 +42,7 @@ const CommentForm = ({
                          taskId={taskId}
                     />
                     <div className="flex items-center justify-end mt-1">
-                         <span className="text-[10px] text-fg-subtle">Enter — wyślij · Shift+Enter — nowa linia · @ — oznacz</span>
+                         <span className="text-caption text-fg-subtle">Enter — wyślij · Shift+Enter — nowa linia · @ — oznacz</span>
                     </div>
                </div>
           </div>

@@ -40,7 +40,7 @@ const ImageLightbox = ({ src, alt = 'Image', onClose }: ImageLightboxProps) => {
 							{/* Close button */}
 							<button
 								onClick={onClose}
-								className="absolute -top-10 right-0 p-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700 transition cursor-pointer"
+								className="absolute -top-10 right-0 p-1.5 rounded-lg bg-black/60 text-white/80 hover:text-white hover:bg-black/80 transition cursor-pointer"
 							>
 								<X className="w-5 h-5" />
 							</button>
@@ -49,7 +49,7 @@ const ImageLightbox = ({ src, alt = 'Image', onClose }: ImageLightboxProps) => {
 							{src && (
 								<a
 									href={`${src}${src.includes('?') ? '&' : '?'}action=download`}
-									className="absolute -top-10 right-10 p-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700 transition"
+									className="absolute -top-10 right-10 p-1.5 rounded-lg bg-black/60 text-white/80 hover:text-white hover:bg-black/80 transition"
 									title="Pobierz"
 								>
 									<Download className="w-5 h-5" />

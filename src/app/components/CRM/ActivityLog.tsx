@@ -213,7 +213,7 @@ const ActivityLog = ({ companyId, dealId, limit }: ActivityLogProps) => {
                               className="w-4 h-4 rounded-full object-cover"
                             />
                           ) : (
-                            <div className="w-4 h-4 rounded-full bg-bg-active flex items-center justify-center text-[8px] font-medium text-fg-muted">
+                            <div className="size-5 rounded-full bg-bg-active flex items-center justify-center text-caption font-medium text-fg-muted">
                               {activity.creator.name?.charAt(0)?.toUpperCase() ?? '?'}
                             </div>
                           )}

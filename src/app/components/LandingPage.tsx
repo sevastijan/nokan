@@ -9,10 +9,10 @@ export default function LandingPage() {
 	const { t } = useTranslation();
 
 	return (
-		<div className="min-h-screen bg-slate-950 flex flex-col overflow-hidden">
+		<div className="min-h-screen bg-bg-app flex flex-col overflow-hidden">
 			{/* Interactive grid background with content as children */}
 			<InteractiveGridPattern
-				className="absolute inset-0 bg-slate-950"
+				className="absolute inset-0 bg-bg-app"
 				cellSize={54}
 				glowColor="rgba(0, 166, 139, 0.35)"
 				borderColor="rgba(71, 85, 105, 0.15)"
@@ -26,8 +26,8 @@ export default function LandingPage() {
 						transition={{ duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] as const }}
 						className="pointer-events-auto flex items-center justify-between px-8 md:px-12 py-6"
 					>
-						<span className="text-lg font-bold tracking-widest text-slate-100 uppercase">Nokan</span>
-						<span className="text-xs text-slate-600 tracking-wider uppercase hidden sm:block">{t('landing.openSource')}</span>
+						<span className="text-lg font-bold tracking-widest text-fg uppercase">Nokan</span>
+						<span className="text-xs text-fg-subtle tracking-wider uppercase hidden sm:block">{t('landing.openSource')}</span>
 					</motion.nav>
 
 					{/* Main content */}
@@ -42,14 +42,14 @@ export default function LandingPage() {
 								className="space-y-10"
 							>
 								<div className="space-y-6">
-									<h1 className="text-5xl sm:text-6xl md:text-7xl font-black text-slate-100 leading-[0.95] tracking-tight">
+									<h1 className="text-5xl sm:text-6xl md:text-7xl font-black text-fg leading-[0.95] tracking-tight">
 										{t('landing.heroTitle1')}
 										<br />
 										<span className="text-transparent bg-clip-text bg-linear-to-r from-accent to-accent">
 											{t('landing.heroTitle2')}
 										</span>
 									</h1>
-									<p className="text-lg text-slate-400 max-w-md leading-relaxed">
+									<p className="text-lg text-fg-muted max-w-md leading-relaxed">
 										{t('landing.subtitle')}
 									</p>
 								</div>
@@ -68,12 +68,12 @@ export default function LandingPage() {
 											transition={{ duration: 0.5, delay: 0.4 + i * 0.1, ease: [0.25, 0.46, 0.45, 0.94] as const }}
 											className="flex items-start gap-4 group"
 										>
-											<span className="text-xs font-mono text-slate-600 mt-1 shrink-0">0{i + 1}</span>
+											<span className="text-xs font-mono text-fg-subtle mt-1 shrink-0">0{i + 1}</span>
 											<div>
-												<span className="text-sm font-medium text-slate-200 group-hover:text-accent-text transition-colors">
+												<span className="text-sm font-medium text-fg group-hover:text-accent-text transition-colors">
 													{f.label}
 												</span>
-												<span className="text-sm text-slate-500 ml-2">
+												<span className="text-sm text-fg-subtle ml-2">
 													- {f.desc}
 												</span>
 											</div>
@@ -92,12 +92,12 @@ export default function LandingPage() {
 								<div className="relative group rounded-2xl">
 									{/* Ambient glow behind card */}
 									<div className="absolute -inset-8 rounded-3xl bg-accent/[0.07] blur-3xl group-hover:bg-accent/[0.12] transition-all duration-1000 pointer-events-none" />
-									<div className="relative bg-slate-900/80 backdrop-blur-2xl border border-slate-800/50 group-hover:border-slate-700/50 rounded-2xl p-8 shadow-2xl shadow-black/30 transition-colors duration-700">
+									<div className="relative bg-bg-raised/80 backdrop-blur-2xl border border-border-subtle/50 group-hover:border-border/50 rounded-2xl p-8 shadow-2xl shadow-black/30 transition-colors duration-700">
 										<motion.p
 											initial={{ opacity: 0 }}
 											animate={{ opacity: 1 }}
 											transition={{ delay: 0.5, duration: 0.5 }}
-											className="relative text-[10px] uppercase tracking-[0.25em] text-slate-500 font-medium mb-7"
+											className="relative text-caption uppercase tracking-[0.25em] text-fg-subtle font-medium mb-7"
 										>
 											{t('landing.getStarted')}
 										</motion.p>
@@ -115,10 +115,10 @@ export default function LandingPage() {
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						transition={{ delay: 0.8, duration: 0.5 }}
-						className="pointer-events-auto px-8 md:px-12 py-6 flex items-center justify-between border-t border-slate-800/50"
+						className="pointer-events-auto px-8 md:px-12 py-6 flex items-center justify-between border-t border-border-subtle/50"
 					>
-						<span className="text-xs text-slate-600">&copy; {new Date().getFullYear()} Nokan</span>
-						<span className="text-xs text-slate-600">{t('landing.tagline').replace(/<\/?1>/g, '')}</span>
+						<span className="text-xs text-fg-subtle">&copy; {new Date().getFullYear()} Nokan</span>
+						<span className="text-xs text-fg-subtle">{t('landing.tagline').replace(/<\/?1>/g, '')}</span>
 					</motion.footer>
 				</div>
 			</InteractiveGridPattern>

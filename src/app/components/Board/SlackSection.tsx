@@ -44,10 +44,10 @@ const SlackSection = ({ boardId }: SlackSectionProps) => {
                          <AlertCircle className="w-4 h-4 text-warning shrink-0" />
                          <span className="text-xs font-medium text-fg-muted">{t('slack.title')}</span>
                     </div>
-                    <p className="text-[11px] text-fg-subtle mb-2">{t('slack.notConfigured')}</p>
+                    <p className="text-caption text-fg-subtle mb-2">{t('slack.notConfigured')}</p>
                     <Link
                          href="/settings"
-                         className="inline-flex items-center gap-1.5 text-[11px] text-accent-text hover:text-accent-text transition-colors"
+                         className="inline-flex items-center gap-1.5 text-caption text-accent-text hover:text-accent-text transition-colors"
                     >
                          {t('slack.configureFirst')}
                          <ExternalLink className="w-3 h-3" />
@@ -76,7 +76,7 @@ const SlackSection = ({ boardId }: SlackSectionProps) => {
                          <span className="text-xs font-medium text-fg-muted">{t('slack.title')}</span>
                          <button
                               onClick={handleConnect}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-fg bg-[#4A154B] hover:bg-[#611f64] rounded-md transition-colors"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-caption font-medium text-fg bg-[#4A154B] hover:bg-[#611f64] rounded-md transition-colors"
                          >
                               <svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
                                    <path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.271 0a2.528 2.528 0 0 1-2.521 2.521 2.528 2.528 0 0 1-2.521-2.521V2.522A2.528 2.528 0 0 1 15.164 0a2.528 2.528 0 0 1 2.521 2.522v6.312zM15.164 18.956a2.528 2.528 0 0 1 2.521 2.522A2.528 2.528 0 0 1 15.164 24a2.528 2.528 0 0 1-2.521-2.522v-2.522h2.521zm0-1.271a2.528 2.528 0 0 1-2.521-2.521 2.528 2.528 0 0 1 2.521-2.521h6.314A2.528 2.528 0 0 1 24 15.164a2.528 2.528 0 0 1-2.522 2.521h-6.314z" />
@@ -93,7 +93,7 @@ const SlackSection = ({ boardId }: SlackSectionProps) => {
           <div className="rounded-lg border border-border/50 bg-bg-raised/50 p-3">
                <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-medium text-fg-muted">{t('slack.title')}</span>
-                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-caption font-medium ${
                          integration.active
                               ? 'bg-emerald-500/10 text-accent-text'
                               : 'bg-bg-active/50 text-fg-subtle'
@@ -105,14 +105,14 @@ const SlackSection = ({ boardId }: SlackSectionProps) => {
 
                <div className="space-y-1.5 mb-3">
                     {integration.channel_name && (
-                         <div className="flex items-center gap-1.5 text-[11px]">
+                         <div className="flex items-center gap-1.5 text-caption">
                               <Hash className="w-3 h-3 text-fg-subtle shrink-0" />
                               <span className="text-fg-muted">{t('slack.channel')}:</span>
                               <span className="text-fg font-medium truncate">{integration.channel_name}</span>
                          </div>
                     )}
                     {integration.workspace_name && (
-                         <div className="flex items-center gap-1.5 text-[11px]">
+                         <div className="flex items-center gap-1.5 text-caption">
                               <svg className="w-3 h-3 text-fg-subtle shrink-0" viewBox="0 0 24 24" fill="currentColor">
                                    <path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.271 0a2.528 2.528 0 0 1-2.521 2.521 2.528 2.528 0 0 1-2.521-2.521V2.522A2.528 2.528 0 0 1 15.164 0a2.528 2.528 0 0 1 2.521 2.522v6.312zM15.164 18.956a2.528 2.528 0 0 1 2.521 2.522A2.528 2.528 0 0 1 15.164 24a2.528 2.528 0 0 1-2.521-2.522v-2.522h2.521zm0-1.271a2.528 2.528 0 0 1-2.521-2.521 2.528 2.528 0 0 1 2.521-2.521h6.314A2.528 2.528 0 0 1 24 15.164a2.528 2.528 0 0 1-2.522 2.521h-6.314z" />
                               </svg>
@@ -124,7 +124,7 @@ const SlackSection = ({ boardId }: SlackSectionProps) => {
 
                <button
                     onClick={handleDisconnect}
-                    className="inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium text-danger hover:text-danger bg-red-500/5 hover:bg-red-500/10 border border-red-500/20 rounded-md transition-colors"
+                    className="inline-flex items-center gap-1.5 px-2 py-1 text-caption font-medium text-danger hover:text-danger bg-red-500/5 hover:bg-red-500/10 border border-red-500/20 rounded-md transition-colors"
                >
                     <Unlink className="w-3 h-3" />
                     {t('slack.disconnect')}

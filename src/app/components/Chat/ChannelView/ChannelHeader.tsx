@@ -89,7 +89,7 @@ const ChannelHeader = ({ members, currentUserId, channel }: ChannelHeaderProps) 
 					>
 						<Pin className="w-4 h-4" />
 						{pinnedMessages.length > 0 && (
-							<span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-amber-500 text-[9px] font-bold text-white flex items-center justify-center">
+							<span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-warning text-caption font-semibold text-bg-app flex items-center justify-center">
 								{pinnedMessages.length > 9 ? '9+' : pinnedMessages.length}
 							</span>
 						)}

@@ -105,7 +105,7 @@ export const UserTaskItem = ({ task, onToggleComplete }: UserTaskItemProps) => {
                                    <Avatar key={collab.id} src={collab.custom_image || collab.image || undefined} alt={collab.custom_name || collab.name} size={24} className="ring-2 ring-bg-raised" />
                               ))}
                               {overflowCount > 0 && (
-                                   <div className="w-6 h-6 rounded-full bg-bg-active border-2 border-border-subtle flex items-center justify-center text-[10px] text-fg-muted font-medium">
+                                   <div className="w-6 h-6 rounded-full bg-bg-active border-2 border-border-subtle flex items-center justify-center text-caption text-fg-muted font-medium">
                                         +{overflowCount}
                                    </div>
                               )}

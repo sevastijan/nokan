@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint src",
     "test:mcp": "npx --yes tsx --test tests/mcp/*.test.ts",
     "test:public-api": "npx --yes tsx --test tests/public-api/*.test.ts",
     "test:db": "tsx --test --test-concurrency=1 tests/db/*.test.ts",
