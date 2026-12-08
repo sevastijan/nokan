@@ -960,19 +960,24 @@ enum user_role {
 /// Outreach (cold mailing) space of one product: its own mailboxes, sequences,
 /// suppression list and unsubscribe page. Access only through outreach_members.
 model outreach_workspaces {
-  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name                  String
-  slug                  String                  @unique
-  privacy_url           String?
-  legal_footer          String?
-  created_by            String?                 @db.Uuid
-  created_at            DateTime                @default(now()) @db.Timestamptz(6)
-  updated_at            DateTime                @default(now()) @db.Timestamptz(6)
-  outreach_members      outreach_members[]
-  outreach_mailboxes    outreach_mailboxes[]
-  outreach_sequences    outreach_sequences[]
-  outreach_suppressions outreach_suppressions[]
-  outreach_audit_log    outreach_audit_log[]
+  id                        String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                      String
+  slug                      String                  @unique
+  privacy_url               String?
+  legal_footer              String?
+  /// Resend API key for newsletters, encrypted like mailbox credentials.
+  newsletter_resend_key     String?
+  /// Resend webhook signing secret (whsec_...), encrypted.
+  newsletter_webhook_secret String?
+  created_by                String?                 @db.Uuid
+  created_at                DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime                @default(now()) @db.Timestamptz(6)
+  outreach_members          outreach_members[]
+  outreach_mailboxes        outreach_mailboxes[]
+  outreach_sequences        outreach_sequences[]
+  outreach_suppressions     outreach_suppressions[]
+  outreach_audit_log        outreach_audit_log[]
+  newsletter_lists          newsletter_lists[]
 }
 
 /// Membership in an outreach space; role: admin | sender | viewer.
@@ -1141,4 +1146,89 @@ model outreach_audit_log {
   users               users?              @relation(fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
   @@index([workspace_id, created_at], map: "idx_outreach_audit_workspace")
+}
+
+/// Newsletter list of an outreach space. public_key identifies the list in the
+/// public subscribe API; allowed_origins limits which sites may call it.
+model newsletter_lists {
+  id                     String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspace_id           String                   @db.Uuid
+  name                   String
+  description            String?
+  from_name              String?
+  from_email             String?
+  reply_to               String?
+  public_key             String                   @unique
+  allowed_origins        String[]                 @default([])
+  confirm_redirect_url   String?
+  created_by             String?                  @db.Uuid
+  created_at             DateTime                 @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
+  outreach_workspaces    outreach_workspaces      @relation(fields: [workspace_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  newsletter_subscribers newsletter_subscribers[]
+  newsletter_issues      newsletter_issues[]
+
+  @@unique([workspace_id, name])
+}
+
+/// Subscriber of a list; status: pending | subscribed | unsubscribed | bounced | complained.
+/// source: form | import | manual. consent_text records what the person agreed to.
+model newsletter_subscribers {
+  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  list_id               String                  @db.Uuid
+  email                 String
+  name                  String?
+  status                String                  @default("pending")
+  source                String
+  consent_text          String?
+  consent_at            DateTime?               @db.Timestamptz(6)
+  confirmed_at          DateTime?               @db.Timestamptz(6)
+  confirm_sent_at       DateTime?               @db.Timestamptz(6)
+  unsubscribed_at       DateTime?               @db.Timestamptz(6)
+  created_by            String?                 @db.Uuid
+  created_at            DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime                @default(now()) @db.Timestamptz(6)
+  newsletter_lists      newsletter_lists        @relation(fields: [list_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  newsletter_deliveries newsletter_deliveries[]
+
+  @@unique([list_id, email])
+  @@index([list_id, status], map: "idx_newsletter_subscribers_status")
+}
+
+/// One issue sent to a list; status: draft | sending | sent | failed. body is Markdown.
+model newsletter_issues {
+  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  list_id               String                  @db.Uuid
+  subject               String
+  preheader             String?
+  body                  String                  @default("")
+  status                String                  @default("draft")
+  last_error            String?
+  sent_at               DateTime?               @db.Timestamptz(6)
+  created_by            String?                 @db.Uuid
+  created_at            DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime                @default(now()) @db.Timestamptz(6)
+  newsletter_lists      newsletter_lists        @relation(fields: [list_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  newsletter_deliveries newsletter_deliveries[]
+
+  @@index([list_id], map: "idx_newsletter_issues_list")
+}
+
+/// One e-mail of an issue to one subscriber; status: queued | sent | delivered |
+/// bounced | complained | failed.
+model newsletter_deliveries {
+  id                     String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  issue_id               String                 @db.Uuid
+  subscriber_id          String                 @db.Uuid
+  email                  String
+  status                 String                 @default("queued")
+  provider_message_id    String?
+  error                  String?
+  created_at             DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime               @default(now()) @db.Timestamptz(6)
+  newsletter_issues      newsletter_issues      @relation(fields: [issue_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  newsletter_subscribers newsletter_subscribers @relation(fields: [subscriber_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([issue_id, subscriber_id])
+  @@index([provider_message_id], map: "idx_newsletter_deliveries_provider")
 }

@@ -16,6 +16,7 @@ import SequencesPanel from './SequencesPanel';
 import AuditPanel from './AuditPanel';
 import SettingsPanel from './SettingsPanel';
 import SuppressionsPanel from './SuppressionsPanel';
+import NewsletterPanel from '@/app/components/Newsletter/NewsletterPanel';
 
 /** A tab of a space and the weakest role that sees it. */
 interface TabDef {
@@ -29,6 +30,7 @@ interface TabDef {
 const TABS: TabDef[] = [
      { id: 'sequences', label: 'Sekwencje', min: 'viewer', render: (ws) => <SequencesPanel workspaceId={ws.id} role={ws.my_role} /> },
      { id: 'mailboxes', label: 'Skrzynki', min: 'viewer', render: (ws) => <MailboxesPanel workspaceId={ws.id} role={ws.my_role} /> },
+     { id: 'newsletter', label: 'Newsletter', min: 'viewer', render: (ws) => <NewsletterPanel workspaceId={ws.id} role={ws.my_role} /> },
      { id: 'suppressions', label: 'Lista blokad', min: 'sender', render: (ws) => <SuppressionsPanel workspaceId={ws.id} role={ws.my_role} /> },
      { id: 'members', label: 'Członkowie', min: 'admin', render: (ws) => <MembersPanel workspaceId={ws.id} /> },
      { id: 'log', label: 'Historia zmian', min: 'admin', render: (ws) => <AuditPanel workspaceId={ws.id} /> },

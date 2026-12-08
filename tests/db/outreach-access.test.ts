@@ -93,12 +93,12 @@ test('outreach: every procedure refuses callers outside the space', async () => 
      const [member] = await call<any[]>('getOutreachMembers', ws.id, owner);
      const anyId = member.id;
 
-     const outreachNames = Object.keys(procedures).filter((n) => /Outreach/.test(n));
+     const outreachNames = Object.keys(procedures).filter((n) => /Outreach|Newsletter/.test(n));
      assert.ok(outreachNames.length > 10);
      for (const name of outreachNames) {
           if (OPEN_TO_ALL.has(name) || PUBLIC.has(name)) continue;
           // Every shape of argument a procedure takes points at the guarded space or its rows
-          const probes: unknown[] = [ws.id, anyId, { workspaceId: ws.id, id: anyId, sequenceId: anyId, mailboxId: anyId, data: {} }, { id: ws.id, data: {} }];
+          const probes: unknown[] = [ws.id, anyId, { workspaceId: ws.id, id: anyId, sequenceId: anyId, mailboxId: anyId, listId: anyId, issueId: anyId, data: {} }, { id: ws.id, data: {} }];
           for (const args of probes) {
                try {
                     await call(name, args, outsider);
