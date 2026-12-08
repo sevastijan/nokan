@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { FaChevronDown, FaFlag, FaPlus, FaEdit, FaTrash, FaCheck, FaTimes } from 'react-icons/fa';
+import { CheckIcon, ChevronDownIcon, FlagIcon, PlusIcon, SquarePenIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { getPriorities, addPriority, updatePriority, deletePriority } from '@/app/lib/api';
 import { PrioritySelectorProps, Priority } from '@/app/types/globalTypes';
 import { useDropdownManager } from '@/app/hooks/useDropdownManager';
@@ -170,12 +170,12 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                               </>
                          ) : (
                               <>
-                                   <FaFlag className="w-3.5 h-3.5 text-fg-subtle" />
+                                   <FlagIcon className="w-3.5 h-3.5 text-fg-subtle" />
                                    <span className="text-fg-subtle truncate text-sm">{t('priority.selectPriority')}</span>
                               </>
                          )}
                     </div>
-                    <FaChevronDown className={`w-3.5 h-3.5 text-fg-muted transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDownIcon className={`w-3.5 h-3.5 text-fg-muted transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
                </button>
 
                <AnimatePresence>
@@ -196,7 +196,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                         ${selectedObj === null ? 'bg-bg-active/50' : 'hover:bg-bg-hover/50'}
                                    `}
                               >
-                                   <FaTimes className="w-3.5 h-3.5 text-fg-muted" />
+                                   <XIcon className="w-3.5 h-3.5 text-fg-muted" />
                                    <span className="text-fg-muted text-sm">{t('priority.noPriority')}</span>
                               </button>
 
@@ -228,7 +228,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                                                  className="w-8 h-8 rounded border border-border-control"
                                                                  disabled={operationLoading}
                                                             />
-                                                            <FaFlag className="w-4 h-4" style={{ color: formData.color }} />
+                                                            <FlagIcon className="w-4 h-4" style={{ color: formData.color }} />
                                                        </div>
                                                        <div className="flex gap-2">
                                                             <button
@@ -236,7 +236,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                                                  disabled={!formData.label.trim() || operationLoading}
                                                                  className="flex items-center gap-1 px-2 py-1 bg-green-600 hover:bg-green-700 disabled:bg-green-800 disabled:opacity-50 text-white text-xs rounded"
                                                             >
-                                                                 <FaCheck className="w-3 h-3" />
+                                                                 <CheckIcon className="w-3 h-3" />
                                                                  {t('priority.save')}
                                                             </button>
                                                             <button
@@ -244,7 +244,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                                                  disabled={operationLoading}
                                                                  className="flex items-center gap-1 px-2 py-1 bg-bg-active hover:bg-border-control disabled:opacity-50 text-fg text-xs rounded"
                                                             >
-                                                                 <FaTimes className="w-3 h-3" />
+                                                                 <XIcon className="w-3 h-3" />
                                                                  {t('priority.cancel')}
                                                             </button>
                                                        </div>
@@ -260,7 +260,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                           ${isSel ? 'bg-accent/30' : ''}
                         `}
                                                        >
-                                                            <FaFlag className="w-4 h-4" style={{ color: p.color }} />
+                                                            <FlagIcon className="w-4 h-4" style={{ color: p.color }} />
                                                             <span className="text-fg truncate">{p.label}</span>
                                                        </button>
                                                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity p-2">
@@ -272,7 +272,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                                                  disabled={operationLoading}
                                                                  className="p-1 text-accent-text hover:text-accent-text disabled:opacity-50"
                                                             >
-                                                                 <FaEdit className="w-3 h-3" />
+                                                                 <SquarePenIcon className="w-3 h-3" />
                                                             </button>
                                                             <button
                                                                  onClick={(e) => {
@@ -282,7 +282,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                                                  disabled={operationLoading}
                                                                  className="p-1 text-danger hover:text-danger disabled:opacity-50"
                                                             >
-                                                                 <FaTrash className="w-3 h-3" />
+                                                                 <Trash2Icon className="w-3 h-3" />
                                                             </button>
                                                        </div>
                                                   </div>
@@ -309,7 +309,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                                   className="w-8 h-8 rounded border border-border-control"
                                                   disabled={operationLoading}
                                              />
-                                             <FaFlag className="w-4 h-4" style={{ color: formData.color }} />
+                                             <FlagIcon className="w-4 h-4" style={{ color: formData.color }} />
                                         </div>
                                         <div className="flex gap-2">
                                              <button
@@ -317,7 +317,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                                   disabled={!formData.label.trim() || operationLoading}
                                                   className="flex items-center gap-1 px-2 py-1 bg-green-600 hover:bg-green-700 disabled:bg-green-800 disabled:opacity-50 text-white text-xs rounded"
                                              >
-                                                  <FaPlus className="w-3 h-3" />
+                                                  <PlusIcon className="w-3 h-3" />
                                                   {t('common.add')}
                                              </button>
                                              <button
@@ -325,7 +325,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                                   disabled={operationLoading}
                                                   className="flex items-center gap-1 px-2 py-1 bg-bg-active hover:bg-border-control disabled:opacity-50 text-fg text-xs rounded"
                                              >
-                                                  <FaTimes className="w-3 h-3" />
+                                                  <XIcon className="w-3 h-3" />
                                                   {t('priority.cancel')}
                                              </button>
                                         </div>
@@ -337,7 +337,7 @@ const PrioritySelector = ({ selectedPriority, onChange, onDropdownToggle, priori
                                         disabled={operationLoading}
                                         className="w-full flex items-center gap-2 px-3 py-2 text-left text-accent-text hover:bg-bg-hover hover:text-accent-text transition-colors duration-150"
                                    >
-                                        <FaPlus className="w-4 h-4" />
+                                        <PlusIcon className="w-4 h-4" />
                                         <span className="text-sm">{t('priority.addNewPriority')}</span>
                                    </button>
                               )}

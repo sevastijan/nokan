@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FiX, FiCopy, FiTrash2, FiPlus, FiCheck, FiAlertTriangle } from 'react-icons/fi';
+import { CheckIcon, CopyIcon, PlusIcon, Trash2Icon, TriangleAlertIcon, XIcon } from 'lucide-react';
 import { Code, MessageSquare } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -143,7 +143,7 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                                     onClick={onClose}
                                     className="p-2 hover:bg-bg-hover rounded-lg transition-colors"
                                 >
-                                    <FiX size={20} />
+                                    <XIcon size={20} />
                                 </button>
                             </div>
                             {/* Tabs */}
@@ -189,7 +189,7 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                             {createdToken && (
                                 <div className="mb-6 p-4 bg-amber-500/20 border border-amber-500 rounded-lg">
                                     <div className="flex items-start gap-3">
-                                        <FiAlertTriangle className="text-warning mt-0.5 flex-shrink-0" size={20} />
+                                        <TriangleAlertIcon className="text-warning mt-0.5 flex-shrink-0" size={20} />
                                         <div className="flex-1">
                                             <p className="font-medium text-warning mb-2">
                                                 {t('apiTokens.tokenCreated')}
@@ -201,7 +201,7 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                                                     className="p-2 hover:bg-bg-hover rounded transition-colors flex-shrink-0"
                                                     title={t('apiTokens.copy')}
                                                 >
-                                                    {copied ? <FiCheck className="text-accent-text" /> : <FiCopy />}
+                                                    {copied ? <CheckIcon size="1em" className="text-accent-text" /> : <CopyIcon size="1em" />}
                                                 </button>
                                             </div>
                                             <button
@@ -294,7 +294,7 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                                     onClick={() => setShowCreateForm(true)}
                                     className="mb-6 flex items-center gap-2 px-4 py-2 bg-accent hover:bg-accent-hover rounded-lg transition-colors"
                                 >
-                                    <FiPlus />
+                                    <PlusIcon size="1em" />
                                     {t('apiTokens.createToken')}
                                 </button>
                             )}
@@ -333,7 +333,7 @@ export default function ApiTokensModal({ isOpen, onClose, boardId, isOwner }: Ap
                                                         className="p-2 text-danger hover:bg-red-500/20 rounded-lg transition-colors disabled:opacity-50"
                                                         title={t('apiTokens.revokeToken')}
                                                     >
-                                                        <FiTrash2 />
+                                                        <Trash2Icon size="1em" />
                                                     </button>
                                                 </div>
 

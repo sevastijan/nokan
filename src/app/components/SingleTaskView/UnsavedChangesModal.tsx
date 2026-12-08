@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { FiAlertTriangle, FiX, FiSave } from 'react-icons/fi';
+import { SaveIcon, TriangleAlertIcon, XIcon } from 'lucide-react';
 
 interface UnsavedChangesModalProps {
      isOpen: boolean;
@@ -33,7 +33,7 @@ export const UnsavedChangesModal = ({ isOpen, onClose, onConfirmExit, onSaveAndE
                     >
                          <div className="flex items-start gap-4 mb-5">
                               <div className="p-3 rounded-xl bg-amber-500/15">
-                                   <FiAlertTriangle className="w-6 h-6 text-warning" />
+                                   <TriangleAlertIcon className="w-6 h-6 text-warning" />
                               </div>
                               <div className="flex-1 min-w-0 pt-1">
                                    <h3 className="text-lg font-semibold text-fg mb-1">{t('task.unsavedChanges')}</h3>
@@ -49,7 +49,7 @@ export const UnsavedChangesModal = ({ isOpen, onClose, onConfirmExit, onSaveAndE
                                    onClick={onConfirmExit}
                                    className="flex items-center justify-center gap-2 px-4 py-2.5 text-fg-muted bg-bg-active/50 border border-border-control/50 rounded-lg hover:bg-bg-hover hover:border-border-control transition-all duration-200 text-sm font-medium"
                               >
-                                   <FiX className="w-4 h-4" />
+                                   <XIcon className="w-4 h-4" />
                                    {t('task.exitWithoutSaving')}
                               </motion.button>
                               <motion.button
@@ -73,7 +73,7 @@ export const UnsavedChangesModal = ({ isOpen, onClose, onConfirmExit, onSaveAndE
                                         </>
                                    ) : (
                                         <>
-                                             <FiSave className="w-4 h-4" />
+                                             <SaveIcon className="w-4 h-4" />
                                              {t('task.saveAndExit')}
                                         </>
                                    )}

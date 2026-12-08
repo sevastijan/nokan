@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { FiMoreHorizontal, FiEdit, FiTrash2 } from "react-icons/fi";
+import { EllipsisIcon, SquarePenIcon, Trash2Icon } from 'lucide-react';
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -45,7 +45,7 @@ const BoardDropdown = ({ onEdit, onDelete }: BoardDropdownProps) => {
         }}
         className="p-1 text-fg-muted hover:text-fg rounded cursor-pointer"
       >
-        <FiMoreHorizontal size={22} />
+        <EllipsisIcon size={22} />
       </button>
 
       <AnimatePresence>
@@ -64,7 +64,7 @@ const BoardDropdown = ({ onEdit, onDelete }: BoardDropdownProps) => {
               }}
               className="w-full px-3 py-2 text-left text-sm text-fg-muted hover:bg-bg-hover flex items-center gap-2 rounded-t-lg"
             >
-              <FiEdit size={14} />
+              <SquarePenIcon size={14} />
               {t('common.edit')}
             </button>
             <button
@@ -75,7 +75,7 @@ const BoardDropdown = ({ onEdit, onDelete }: BoardDropdownProps) => {
               }}
               className="w-full px-3 py-2 text-left text-sm text-danger hover:bg-bg-hover flex items-center gap-2 rounded-b-lg"
             >
-              <FiTrash2 size={14} />
+              <Trash2Icon size={14} />
               {t('common.delete')}
             </button>
           </motion.div>

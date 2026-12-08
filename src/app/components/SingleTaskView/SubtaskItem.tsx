@@ -1,8 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { FiCheck, FiTrash2 } from 'react-icons/fi';
-import { FaGripVertical } from 'react-icons/fa';
+import { CheckIcon, GripVerticalIcon, Trash2Icon } from 'lucide-react';
 import { Task, User } from '@/app/types/globalTypes';
 import { DraggableProvidedDragHandleProps } from '@hello-pangea/dnd';
 import Avatar from '../Avatar/Avatar';
@@ -36,7 +35,7 @@ const SubtaskItem = ({ subtask, onToggleComplete, onDelete, onOpen, isDragging =
                     {...dragHandleProps}
                     className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing"
                >
-                    <FaGripVertical className="w-3 h-3 text-fg-subtle" />
+                    <GripVerticalIcon className="w-3 h-3 text-fg-subtle" />
                </div>
 
                {/* Checkbox */}
@@ -48,7 +47,7 @@ const SubtaskItem = ({ subtask, onToggleComplete, onDelete, onOpen, isDragging =
                               : 'border-border-control hover:border-border-control'
                     }`}
                >
-                    {subtask.completed && <FiCheck className="w-2.5 h-2.5 text-fg" />}
+                    {subtask.completed && <CheckIcon className="w-2.5 h-2.5 text-fg" />}
                </button>
 
                {/* Title */}
@@ -74,7 +73,7 @@ const SubtaskItem = ({ subtask, onToggleComplete, onDelete, onOpen, isDragging =
                     onClick={(e) => { e.stopPropagation(); onDelete(subtask.id); }}
                     className="shrink-0 opacity-0 group-hover:opacity-100 text-fg-subtle hover:text-danger transition p-0.5"
                >
-                    <FiTrash2 className="w-3 h-3" />
+                    <Trash2Icon className="w-3 h-3" />
                </button>
           </motion.div>
      );

@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, use } from 'react';
 import { signIn, useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { FiCheck, FiAlertCircle, FiClock } from 'react-icons/fi';
+import { CheckIcon, CircleAlertIcon, ClockIcon } from 'lucide-react';
 import EmailPasswordForm from '@/app/components/Auth/EmailPasswordForm';
 
 interface InvitationData {
@@ -102,7 +102,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
 					className="max-w-sm w-full bg-bg-app border border-border-subtle rounded-2xl p-8 text-center"
 				>
 					<div className="w-12 h-12 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-						<FiAlertCircle className="w-6 h-6 text-danger" />
+						<CircleAlertIcon className="w-6 h-6 text-danger" />
 					</div>
 					<h2 className="text-lg font-semibold text-fg mb-2">Błąd</h2>
 					<p className="text-sm text-fg-muted mb-6">{error}</p>
@@ -127,7 +127,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
 					className="max-w-sm w-full bg-bg-app border border-border-subtle rounded-2xl p-8 text-center"
 				>
 					<div className="w-12 h-12 bg-amber-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-						<FiClock className="w-6 h-6 text-warning" />
+						<ClockIcon className="w-6 h-6 text-warning" />
 					</div>
 					<h2 className="text-lg font-semibold text-fg mb-2">Zaproszenie wygasło</h2>
 					<p className="text-sm text-fg-muted mb-6">To zaproszenie nie jest już aktywne. Poproś o ponowne wysłanie zaproszenia.</p>
@@ -151,7 +151,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
 					className="max-w-sm w-full bg-bg-app border border-border-subtle rounded-2xl p-8 text-center"
 				>
 					<div className="w-12 h-12 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-						<FiCheck className="w-6 h-6 text-accent-text" />
+						<CheckIcon className="w-6 h-6 text-accent-text" />
 					</div>
 					<h2 className="text-lg font-semibold text-fg mb-2">Zaproszenie już wykorzystane</h2>
 					<p className="text-sm text-fg-muted mb-6">To zaproszenie zostało już zaakceptowane.</p>
@@ -178,7 +178,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
 					{accepted ? (
 						<>
 							<div className="w-12 h-12 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-								<FiCheck className="w-6 h-6 text-accent-text" />
+								<CheckIcon className="w-6 h-6 text-accent-text" />
 							</div>
 							<h2 className="text-lg font-semibold text-fg mb-2">Dołączono do tablicy!</h2>
 							<p className="text-sm text-fg-muted">Przekierowuję do tablicy <strong className="text-fg">{invitation?.boardName}</strong>...</p>

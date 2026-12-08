@@ -3,7 +3,7 @@
 import { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiCheck, FiChevronDown, FiColumns } from 'react-icons/fi';
+import { CheckIcon, ChevronDownIcon, Columns2Icon } from 'lucide-react';
 import type { Column } from '@/app/types/globalTypes';
 
 interface ColumnSelectorProps {
@@ -66,11 +66,11 @@ const ColumnSelector = ({ columns, value, onChange, label, disabled = false }: C
                     onClick={() => setOpen((v) => !v)}
                >
                     <span className="flex items-center gap-2.5 min-w-0">
-                         <FiColumns className="w-4 h-4 text-fg-muted" />
+                         <Columns2Icon className="w-4 h-4 text-fg-muted" />
                          <span className="truncate text-sm font-medium">{selected.title}</span>
                     </span>
                     <motion.div animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }} className="ml-2 shrink-0">
-                         <FiChevronDown className="w-3.5 h-3.5 text-fg-muted" />
+                         <ChevronDownIcon className="w-3.5 h-3.5 text-fg-muted" />
                     </motion.div>
                </button>
                <AnimatePresence>
@@ -102,11 +102,11 @@ const ColumnSelector = ({ columns, value, onChange, label, disabled = false }: C
                                                   role="option"
                                                   aria-selected={isSelected}
                                              >
-                                                  <FiColumns className={`w-4 h-4 ${isSelected ? 'text-accent-text' : 'text-fg-muted'}`} />
+                                                  <Columns2Icon className={`w-4 h-4 ${isSelected ? 'text-accent-text' : 'text-fg-muted'}`} />
                                                   <span className={`flex-1 truncate text-sm font-medium ${isSelected ? 'text-fg' : 'text-fg-muted'}`}>
                                                        {col.title}
                                                   </span>
-                                                  {isSelected && <FiCheck className="w-4 h-4 text-accent-text stroke-[3]" />}
+                                                  {isSelected && <CheckIcon className="w-4 h-4 text-accent-text stroke-[3]" />}
                                              </button>
                                         </li>
                                    );

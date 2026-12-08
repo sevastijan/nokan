@@ -1,6 +1,6 @@
 'use client';
 
-import { FiGrid, FiList } from 'react-icons/fi';
+import { LayoutGridIcon, ListIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 interface ViewModeToggleProps {
@@ -19,7 +19,7 @@ const ViewModeToggle = ({ viewMode, onViewModeChange }: ViewModeToggleProps) => 
                          ${viewMode === 'columns' ? 'bg-bg-active text-fg' : 'text-fg-muted hover:text-fg'}
                     `}
                >
-                    <FiGrid className="w-4 h-4" />
+                    <LayoutGridIcon className="w-4 h-4" />
                     <span className="hidden sm:inline font-medium">{t('board.boardView')}</span>
                </button>
                <button
@@ -29,7 +29,7 @@ const ViewModeToggle = ({ viewMode, onViewModeChange }: ViewModeToggleProps) => 
                          ${viewMode === 'list' ? 'bg-bg-active text-fg' : 'text-fg-muted hover:text-fg'}
                     `}
                >
-                    <FiList className="w-4 h-4" />
+                    <ListIcon className="w-4 h-4" />
                     <span className="hidden sm:inline font-medium">{t('board.listView')}</span>
                </button>
           </div>

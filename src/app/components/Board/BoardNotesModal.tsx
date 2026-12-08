@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FiX } from 'react-icons/fi';
+import { XIcon } from 'lucide-react';
 import BoardNotesEditor from './BoardNotesEditor';
 import { useGetBoardNotesQuery, useSaveBoardNotesMutation } from '@/app/store/apiSlice';
 import { toast } from 'sonner';
@@ -93,7 +93,7 @@ export default function BoardNotesModal({ isOpen, onClose, boardId }: BoardNotes
                               <div className="flex items-center justify-between p-4 border-b border-border bg-bg-raised">
                                    <h2 className="text-xl font-bold text-fg">{t('board.boardNotes')}</h2>
                                    <button onClick={onClose} className="p-2 hover:bg-bg-hover rounded-lg transition text-fg-muted hover:text-fg" aria-label={t('board.closeNotes')}>
-                                        <FiX className="w-6 h-6" />
+                                        <XIcon className="w-6 h-6" />
                                    </button>
                               </div>
 

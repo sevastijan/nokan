@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { FiX, FiMail, FiTrash2, FiSend, FiCopy } from 'react-icons/fi';
+import { CopyIcon, MailIcon, SendIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import {
@@ -119,7 +119,7 @@ export default function InviteMemberModal({ boardId, isOpen, onClose }: InviteMe
 							<div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
 								<div className="flex items-center gap-2.5">
 									<div className="w-8 h-8 bg-indigo-500/10 rounded-lg flex items-center justify-center">
-										<FiMail className="w-4 h-4 text-info" />
+										<MailIcon className="w-4 h-4 text-info" />
 									</div>
 									<div>
 										<h3 className="text-sm font-semibold text-fg">Zaproś do tablicy</h3>
@@ -130,7 +130,7 @@ export default function InviteMemberModal({ boardId, isOpen, onClose }: InviteMe
 									onClick={onClose}
 									className="p-1.5 rounded-md text-fg-subtle hover:text-fg-muted hover:bg-bg-hover transition-colors"
 								>
-									<FiX className="w-4 h-4" />
+									<XIcon className="w-4 h-4" />
 								</button>
 							</div>
 
@@ -155,7 +155,7 @@ export default function InviteMemberModal({ boardId, isOpen, onClose }: InviteMe
 										{isSending ? (
 											<div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
 										) : (
-											<FiSend className="w-3.5 h-3.5" />
+											<SendIcon className="w-3.5 h-3.5" />
 										)}
 										Wyślij
 									</button>
@@ -175,7 +175,7 @@ export default function InviteMemberModal({ boardId, isOpen, onClose }: InviteMe
 												>
 													<div className="flex items-center gap-2.5 min-w-0">
 														<div className="w-7 h-7 bg-bg-active rounded-full flex items-center justify-center shrink-0">
-															<FiMail className="w-3 h-3 text-fg-muted" />
+															<MailIcon className="w-3 h-3 text-fg-muted" />
 														</div>
 														<span className="text-sm text-fg-muted truncate">{inv.email}</span>
 													</div>
@@ -185,14 +185,14 @@ export default function InviteMemberModal({ boardId, isOpen, onClose }: InviteMe
 														className="p-1 rounded text-fg-subtle hover:text-info hover:bg-indigo-500/10 transition-colors"
 														title="Kopiuj link zaproszenia"
 													>
-														<FiCopy className="w-3.5 h-3.5" />
+														<CopyIcon className="w-3.5 h-3.5" />
 													</button>
 													<button
 														onClick={() => handleCancel(inv.id, inv.email)}
 														className="p-1 rounded text-fg-subtle hover:text-danger hover:bg-red-500/10 transition-colors"
 														title="Anuluj zaproszenie"
 													>
-														<FiTrash2 className="w-3.5 h-3.5" />
+														<Trash2Icon className="w-3.5 h-3.5" />
 													</button>
 													</div>
 												</div>

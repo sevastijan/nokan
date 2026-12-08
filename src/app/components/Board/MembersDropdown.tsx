@@ -2,7 +2,7 @@
 
 import { useRef, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FiX, FiUsers, FiSearch, FiLoader, FiMail, FiSend, FiTrash2 } from 'react-icons/fi';
+import { LoaderCircleIcon, MailIcon, SearchIcon, SendIcon, Trash2Icon, UsersIcon, XIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOutsideClick } from '@/app/hooks/useOutsideClick';
 import Avatar from '@/app/components/Avatar/Avatar';
@@ -154,7 +154,7 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 				}`}
 				title={t('membersDropdown.boardMembers')}
 			>
-				<FiUsers className="w-4 h-4" />
+				<UsersIcon className="w-4 h-4" />
 				{boardMembers.length > 0 && (
 					<span className="absolute -top-1 -right-1 bg-bg-active text-fg text-caption font-medium min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full">
 						{boardMembers.length}
@@ -184,7 +184,7 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 
 							{boardMembers.length === 0 ? (
 								<div className="text-center py-3 text-fg-subtle text-sm">
-									<FiUsers className="w-5 h-5 mx-auto mb-1 opacity-50" />
+									<UsersIcon className="w-5 h-5 mx-auto mb-1 opacity-50" />
 									{t('membersDropdown.noMembers')}
 								</div>
 							) : (
@@ -232,9 +232,9 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 															aria-label={`${t('membersDropdown.remove')} ${userDisplay.name}`}
 														>
 															{isRemoving ? (
-																<FiLoader className="w-4 h-4 animate-spin" />
+																<LoaderCircleIcon className="w-4 h-4 animate-spin" />
 															) : (
-																<FiX className="w-4 h-4" />
+																<XIcon className="w-4 h-4" />
 															)}
 														</button>
 													)
@@ -252,7 +252,7 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 								<div className="text-xs font-medium text-fg-subtle uppercase tracking-wider mb-2 px-1">{t('membersDropdown.addNew')}</div>
 
 								<div className="relative mb-2">
-									<FiSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-subtle" />
+									<SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-subtle" />
 									<input
 										type="text"
 										placeholder={t('membersDropdown.search')}
@@ -283,7 +283,7 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 														<div className="text-sm text-fg truncate">{userDisplay.name}</div>
 														<div className="text-xs text-fg-subtle truncate">{user.email}</div>
 													</div>
-													{isAdding && <FiLoader className="w-4 h-4 text-fg-muted animate-spin" />}
+													{isAdding && <LoaderCircleIcon className="w-4 h-4 text-fg-muted animate-spin" />}
 												</li>
 											);
 										})
@@ -295,7 +295,7 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 						{/* Invite by Email */}
 						<div className="p-3">
 							<div className="text-xs font-medium text-fg-subtle uppercase tracking-wider mb-2 px-1">
-								<FiMail className="w-3 h-3 inline mr-1" />
+								<MailIcon className="w-3 h-3 inline mr-1" />
 								Zaproś przez email
 							</div>
 
@@ -314,9 +314,9 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 									className="h-9 px-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-medium rounded-lg transition-colors flex items-center gap-1.5 shrink-0"
 								>
 									{isSending ? (
-										<FiLoader className="w-3.5 h-3.5 animate-spin" />
+										<LoaderCircleIcon className="w-3.5 h-3.5 animate-spin" />
 									) : (
-										<FiSend className="w-3.5 h-3.5" />
+										<SendIcon className="w-3.5 h-3.5" />
 									)}
 								</button>
 							</div>
@@ -331,7 +331,7 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 										>
 											<div className="flex items-center gap-2 min-w-0">
 												<div className="w-6 h-6 bg-indigo-500/10 rounded-full flex items-center justify-center shrink-0">
-													<FiMail className="w-3 h-3 text-info" />
+													<MailIcon className="w-3 h-3 text-info" />
 												</div>
 												<span className="text-xs text-fg-muted truncate">{inv.email}</span>
 											</div>
@@ -340,7 +340,7 @@ const MembersDropdown = ({ boardId, currentUserId, isOpen, onToggle, onClose }: 
 												className="p-1 rounded text-fg-subtle hover:text-danger hover:bg-red-500/10 transition-colors opacity-0 group-hover:opacity-100"
 												title="Anuluj zaproszenie"
 											>
-												<FiTrash2 className="w-3 h-3" />
+												<Trash2Icon className="w-3 h-3" />
 											</button>
 										</div>
 									))}

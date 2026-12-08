@@ -1,6 +1,6 @@
 "use client";
 
-import { FiGrid, FiCalendar } from "react-icons/fi";
+import { CalendarIcon, LayoutGridIcon } from 'lucide-react';
 import Button from "../Button/Button";
 import { ViewToggleProps } from "./types";
 
@@ -17,7 +17,7 @@ const ViewToggle = ({ showCalendar, setShowCalendar }: ViewToggleProps) => {
             : "!text-fg-muted hover:!text-fg !bg-transparent hover:!bg-bg-active/50"
         }`}
       >
-        <FiGrid className="w-4 h-4" />
+        <LayoutGridIcon className="w-4 h-4" />
         Board
       </Button>
 
@@ -31,7 +31,7 @@ const ViewToggle = ({ showCalendar, setShowCalendar }: ViewToggleProps) => {
             : "!text-fg-muted hover:!text-fg !bg-transparent hover:!bg-bg-active/50"
         }`}
       >
-        <FiCalendar className="w-4 h-4" />
+        <CalendarIcon className="w-4 h-4" />
         Calendar
       </Button>
     </div>
