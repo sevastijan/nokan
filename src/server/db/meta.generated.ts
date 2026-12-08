@@ -215,6 +215,7 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
           "bigints": [],
           "relations": {
                "crm_activities": "crm_activities",
+               "outreach_enrollments": "outreach_enrollments",
                "crm_companies": "crm_companies",
                "crm_deal_contacts": "crm_deal_contacts",
                "crm_deal_partners": "crm_deal_partners",
@@ -269,6 +270,7 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
                "crm_deal_boards": "crm_deal_boards",
                "crm_deal_contacts": "crm_deal_contacts",
                "crm_deal_partners": "crm_deal_partners",
+               "outreach_enrollments": "outreach_enrollments",
                "crm_companies": "crm_companies",
                "crm_contacts": "crm_contacts",
                "users": "users"
@@ -553,7 +555,9 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
                "wiki_pages_by_created_by": "wiki_pages",
                "wiki_pages_by_updated_by": "wiki_pages",
                "wiki_comments": "wiki_comments",
-               "wiki_share_recipients": "wiki_share_recipients"
+               "wiki_share_recipients": "wiki_share_recipients",
+               "outreach_members": "outreach_members",
+               "outreach_audit_log": "outreach_audit_log"
           }
      },
      "wiki_pages": {
@@ -595,6 +599,106 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
           "decimals": [],
           "bigints": [],
           "relations": {
+               "users": "users"
+          }
+     },
+     "outreach_workspaces": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "outreach_members": "outreach_members",
+               "outreach_mailboxes": "outreach_mailboxes",
+               "outreach_sequences": "outreach_sequences",
+               "outreach_suppressions": "outreach_suppressions",
+               "outreach_audit_log": "outreach_audit_log"
+          }
+     },
+     "outreach_members": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "outreach_workspaces": "outreach_workspaces",
+               "users": "users"
+          }
+     },
+     "outreach_mailboxes": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "outreach_workspaces": "outreach_workspaces",
+               "sequence_mailboxes": "outreach_sequence_mailboxes",
+               "outreach_enrollments": "outreach_enrollments",
+               "outreach_messages": "outreach_messages"
+          }
+     },
+     "outreach_sequences": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "outreach_workspaces": "outreach_workspaces",
+               "outreach_steps": "outreach_steps",
+               "sequence_mailboxes": "outreach_sequence_mailboxes",
+               "outreach_enrollments": "outreach_enrollments"
+          }
+     },
+     "outreach_sequence_mailboxes": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "outreach_sequences": "outreach_sequences",
+               "outreach_mailboxes": "outreach_mailboxes"
+          }
+     },
+     "outreach_steps": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "outreach_sequences": "outreach_sequences",
+               "outreach_messages": "outreach_messages"
+          }
+     },
+     "outreach_enrollments": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "outreach_sequences": "outreach_sequences",
+               "crm_contacts": "crm_contacts",
+               "crm_deals": "crm_deals",
+               "outreach_mailboxes": "outreach_mailboxes",
+               "outreach_messages": "outreach_messages"
+          }
+     },
+     "outreach_messages": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "outreach_enrollments": "outreach_enrollments",
+               "outreach_steps": "outreach_steps",
+               "outreach_mailboxes": "outreach_mailboxes"
+          }
+     },
+     "outreach_suppressions": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "outreach_workspaces": "outreach_workspaces"
+          }
+     },
+     "outreach_audit_log": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "outreach_workspaces": "outreach_workspaces",
                "users": "users"
           }
      }
