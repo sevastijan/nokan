@@ -208,7 +208,7 @@ export const outreachSequenceProcedures = {
                if (!pool.some((p) => p.outreach_mailboxes.status === 'active')) throw badRequest('Żadna skrzynka z puli nie jest aktywna');
           }
           await db.outreach_sequences.update({ where: { id: seq.id }, data: { status, updated_at: new Date() } });
-          await auditOutreach(db, seq.workspace_id, user.id, status === 'active' ? 'sequence.started' : status === 'paused' ? 'sequence.paused' : 'sequence.archived', { name: seq.name });
+          await auditOutreach(db, seq.workspace_id, user.id, status === 'active' ? 'sequence.started' : status === 'paused' ? 'sequence.paused' : 'sequence.archived', { name: seq.name, sequence_id: seq.id });
           return { id: seq.id, status };
      }),
 
