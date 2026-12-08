@@ -8,6 +8,7 @@ import { Badge, Button, Dialog, EmptyState, Field, Input } from '@/components/ui
 import { useCreateOutreachWorkspaceMutation, useGetOutreachAccessQuery, useGetOutreachWorkspacesQuery } from '@/app/store/outreachApi';
 import Loader from '@/app/components/Loader';
 import { ROLE_LABELS, errorText } from './shared';
+import GoogleClientCard from './GoogleClientCard';
 
 /**
  * Outreach home: the spaces the caller belongs to, one per product, and for
@@ -22,6 +23,7 @@ export default function WorkspaceList() {
 
      return (
           <>
+               {access?.canCreate && <GoogleClientCard />}
                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                     <p className="text-body text-fg-muted">Przestrzeń to jeden produkt: własne skrzynki, sekwencje, lista blokad i ludzie z dostępem.</p>
                     {access?.canCreate && (

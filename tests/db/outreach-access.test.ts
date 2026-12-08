@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useTestDatabase, call, expectStatus, createUser, getDb, CallError } from './harness';
-import { outreachProcedures } from '../../src/server/rpc/procedures/outreach';
+import { procedures } from '../../src/server/rpc/registry';
 
 useTestDatabase();
 
@@ -93,7 +93,9 @@ test('outreach: every procedure refuses callers outside the space', async () => 
      const [member] = await call<any[]>('getOutreachMembers', ws.id, owner);
      const anyId = member.id;
 
-     for (const name of Object.keys(outreachProcedures)) {
+     const outreachNames = Object.keys(procedures).filter((n) => /Outreach/.test(n));
+     assert.ok(outreachNames.length > 10);
+     for (const name of outreachNames) {
           if (OPEN_TO_ALL.has(name) || PUBLIC.has(name)) continue;
           // Every shape of argument a procedure takes points at the guarded space or its rows
           const probes: unknown[] = [ws.id, anyId, { workspaceId: ws.id, id: anyId, sequenceId: anyId, mailboxId: anyId, data: {} }, { id: ws.id, data: {} }];

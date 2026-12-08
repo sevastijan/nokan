@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { SegmentedControl } from '@/components/ui';
@@ -9,6 +11,7 @@ import type { OutreachRole, OutreachWorkspace } from '@/app/types/outreachTypes'
 import Loader from '@/app/components/Loader';
 import { can } from './shared';
 import MembersPanel from './MembersPanel';
+import MailboxesPanel from './MailboxesPanel';
 import AuditPanel from './AuditPanel';
 import SettingsPanel from './SettingsPanel';
 
@@ -22,6 +25,7 @@ interface TabDef {
 
 /** Tabs of a space, in display order. Later modules add theirs here. */
 const TABS: TabDef[] = [
+     { id: 'mailboxes', label: 'Skrzynki', min: 'viewer', render: (ws) => <MailboxesPanel workspaceId={ws.id} role={ws.my_role} /> },
      { id: 'members', label: 'Członkowie', min: 'admin', render: (ws) => <MembersPanel workspaceId={ws.id} /> },
      { id: 'log', label: 'Historia zmian', min: 'admin', render: (ws) => <AuditPanel workspaceId={ws.id} /> },
      { id: 'settings', label: 'Ustawienia', min: 'admin', render: (ws) => <SettingsPanel workspace={ws} /> },
@@ -36,7 +40,19 @@ export default function WorkspaceView({ workspaceId }: { workspaceId: string }) 
      const { data: workspaces = [], isLoading } = useGetOutreachWorkspacesQuery();
      const ws = workspaces.find((w) => w.id === workspaceId);
      const tabs = TABS.filter((tab) => can(ws?.my_role, tab.min));
-     const [tabId, setTabId] = useState<string | null>(null);
+     const searchParams = useSearchParams();
+     const [tabId, setTabId] = useState<string | null>(searchParams.get('tab'));
+
+     // Result of the Gmail OAuth round trip, passed back in the URL by the callback
+     useEffect(() => {
+          const result = searchParams.get('mailbox');
+          if (!result) return;
+          const message = searchParams.get('message');
+          if (result === 'connected') toast.success('Skrzynka podłączona');
+          else if (result === 'dns') toast.warning(`Skrzynka podłączona, ale nie wyśle maili: ${message ?? 'popraw DNS'}`);
+          else toast.error(message || 'Nie udało się podłączyć skrzynki');
+          window.history.replaceState(null, '', window.location.pathname);
+     }, [searchParams]);
 
      if (isLoading) return <Loader />;
      if (!ws) {
