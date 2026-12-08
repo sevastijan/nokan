@@ -23,7 +23,7 @@ async function tick(): Promise<void> {
      running = true;
      try {
           const result = await runOutreachTick(getDb());
-          if (result.sent || result.failed || result.paused.length) console.info('[outreach] tick', result);
+          if (result.sent || result.failed || result.paused.length || result.inbox.replies || result.inbox.bounces) console.info('[outreach] tick', result);
      } catch (err) {
           console.error('[outreach] tick failed', err);
      } finally {

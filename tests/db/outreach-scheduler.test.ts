@@ -81,7 +81,7 @@ test('scheduler: rotation, gaps, window, follow-ups in thread, daily limit', asy
      const { db, owner, a, b, sequenceId, company } = await setup();
      const sent = fakeDriver();
 
-     assert.deepEqual(await runOutreachTick(db, MON_10), { sent: 2, failed: 0, paused: [] });
+     assert.deepEqual(await runOutreachTick(db, MON_10), { sent: 2, failed: 0, paused: [], inbox: { replies: 0, bounces: 0, autoReplies: 0 } });
      assert.deepEqual(sent.map((s) => s.from).sort(), ['a@heywesele.pl', 'b@heywesele.pl']);
      assert.equal(sent[0].mail.subject, 'Pytanie: Sala');
      assert.match(sent[0].mail.text, /^Dzień dobry (anna|ola), https:\/\/heywesele\.pl\/\?u=/);
