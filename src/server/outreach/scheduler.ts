@@ -1,6 +1,7 @@
 /**
  * Outreach sender. One tick (every minute, see `schedulerLoop.ts`):
  *
+ * 0. Reads mailboxes for replies and bounces (`inbox.ts`), so nobody who answered gets a follow-up.
  * 1. Pauses unhealthy active sequences (bounces above 5% or two unsubscribes in a row since start).
  * 2. Under a Postgres advisory lock, plans at most one e-mail per mailbox:
  *    first steps rotate over the sequence's mailbox pool (least used first),
@@ -17,6 +18,7 @@ import type { Db } from '@/server/db/client';
 import { auditOutreach } from './access';
 import { addWorkingDays, inSendingWindow, seededBetween } from './calendar';
 import { driverFor, MailboxAuthError } from './drivers';
+import { syncInboxes, type InboxResult } from './inbox';
 import type { OutgoingEmail } from './mime';
 import { isSuppressed } from './suppression';
 import { composeBody, contactVariables, renderTemplate } from './template';
@@ -37,6 +39,8 @@ export interface TickResult {
      failed: number;
      /** Sequences paused by the health check. */
      paused: string[];
+     /** Replies, bounces and auto-replies found in the mailboxes. */
+     inbox: InboxResult;
 }
 
 /** One planned e-mail. */
@@ -265,11 +269,12 @@ export async function sendPlanned(db: Db, item: PlanItem, now: Date): Promise<bo
  * @returns What happened.
  */
 export async function runOutreachTick(db: Db, now = new Date()): Promise<TickResult> {
+     const inbox = await syncInboxes(db, now);
      const paused = await pauseUnhealthySequences(db);
      const plan = await planSends(db, now);
      let sent = 0;
      for (const item of plan) {
           if (await sendPlanned(db, item, now)) sent += 1;
      }
-     return { sent, failed: plan.length - sent, paused };
+     return { sent, failed: plan.length - sent, paused, inbox };
 }

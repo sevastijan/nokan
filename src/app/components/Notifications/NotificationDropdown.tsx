@@ -41,6 +41,7 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                due_date_changed: { label: t('notifications.dueDateChanged') },
                collaborator_added: { label: t('notifications.collaboratorAdded') },
                collaborator_removed: { label: t('notifications.collaboratorRemoved') },
+               outreach_reply: { label: t('notifications.outreachReply'), icon: <Inbox className="w-3.5 h-3.5 text-accent-text inline mr-1" /> },
                new_submission: { label: t('notifications.newSubmission'), icon: <Inbox className="w-3.5 h-3.5 text-accent-text inline mr-1" /> },
           }),
           [t],
