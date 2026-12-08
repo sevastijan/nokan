@@ -22,6 +22,7 @@ const ACTION_LABELS: Record<string, string> = {
      'enrollment.added': 'Dodano odbiorców',
      'enrollment.removed': 'Usunięto odbiorcę',
      'contact.consent': 'Zmieniono zgodę kontaktu',
+     'contact.unsubscribed': 'Odbiorca wypisał się',
      'suppression.added': 'Dodano do listy blokad',
      'suppression.removed': 'Usunięto z listy blokad',
 };

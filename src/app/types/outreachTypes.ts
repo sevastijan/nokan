@@ -170,3 +170,12 @@ export interface OutreachImportRow {
      email: string;
      variables?: Record<string, string>;
 }
+
+/** An address or domain that gets no outreach e-mail. */
+export interface OutreachSuppression {
+     id: string;
+     value: string;
+     kind: 'email' | 'domain';
+     reason: 'unsubscribed' | 'refused' | 'bounced' | 'manual';
+     created_at: string;
+}

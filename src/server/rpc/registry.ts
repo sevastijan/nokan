@@ -10,6 +10,7 @@ import { outreachProcedures } from './procedures/outreach';
 import { outreachMailboxProcedures } from './procedures/outreachMailboxes';
 import { outreachSequenceProcedures } from './procedures/outreachSequences';
 import { outreachEnrollmentProcedures } from './procedures/outreachEnrollments';
+import { outreachSuppressionProcedures } from './procedures/outreachSuppressions';
 import { commentProcedures, collaboratorProcedures, taskSnapshotProcedures, notificationProcedures, preferenceProcedures } from './procedures/taskExtras';
 
 /**
@@ -36,6 +37,7 @@ export const procedures = {
      ...outreachMailboxProcedures,
      ...outreachSequenceProcedures,
      ...outreachEnrollmentProcedures,
+     ...outreachSuppressionProcedures,
 };
 
 /** Map of procedure name to procedure. */
