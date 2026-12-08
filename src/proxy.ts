@@ -40,5 +40,6 @@ export const config = {
           '/calendar/:path*',
           '/chat/:path*',
           '/profile/:path*',
+          '/outreach/:path*',
      ],
 };
