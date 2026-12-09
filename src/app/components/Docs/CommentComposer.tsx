@@ -3,7 +3,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AtSign, Bot, X } from 'lucide-react';
-import { AGENT_HANDLE, AGENT_NAME } from '@/lib/agent-mention';
+import { AGENTS, type Agent } from '@/lib/agent-mention';
 
 interface CommentComposerProps {
      placeholder: string;
@@ -17,22 +17,32 @@ interface CommentComposerProps {
      autoFocus?: boolean;
 }
 
-/**
- * Finds an "@..." word being typed at the cursor that could become the agent handle.
- *
- * @param text - Box content
- * @param cursor - Caret position
- * @returns Start index of the partial handle, or null
- */
-function partialHandleAt(text: string, cursor: number): number | null {
-     const match = /(^|\s)@([\p{L}]*)$/u.exec(text.slice(0, cursor));
-     if (!match) return null;
-     return AGENT_NAME.toLowerCase().startsWith(match[2].toLowerCase()) ? cursor - match[2].length - 1 : null;
+/** An "@..." word being typed and the agents it could become. */
+interface Suggestion {
+     /** Start index of the partial handle (the "@"). */
+     start: number;
+     agents: Agent[];
 }
 
 /**
- * Comment box with an @Midas suggestion: typing "@" (or "@mi") offers the agent,
- * Enter or Tab inserts it. Ctrl/Cmd+Enter sends.
+ * Finds an "@..." word being typed at the cursor that could become an agent handle.
+ *
+ * @param text - Box content
+ * @param cursor - Caret position
+ * @returns The partial handle and the matching agents, or null
+ */
+function suggestionAt(text: string, cursor: number): Suggestion | null {
+     const match = /(^|\s)@([\p{L}]*)$/u.exec(text.slice(0, cursor));
+     if (!match) return null;
+     const typed = match[2].toLowerCase();
+     const agents = AGENTS.filter((a) => a.name.toLowerCase().startsWith(typed));
+     return agents.length ? { start: cursor - match[2].length - 1, agents } : null;
+}
+
+/**
+ * Comment box with agent suggestions: typing "@" offers every agent ("@ca"
+ * narrows to Calliope); arrows pick, Enter or Tab inserts. One button per
+ * agent inserts its handle. Ctrl/Cmd+Enter sends.
  *
  * @param props - Labels, callbacks and the optional quote
  * @returns The composer
@@ -42,19 +52,26 @@ const CommentComposer = ({ placeholder, submitLabel, onSubmit, onCancel, quote, 
      const [text, setText] = useState('');
      const [sending, setSending] = useState(false);
      const [error, setError] = useState<string | null>(null);
-     const [suggestAt, setSuggestAt] = useState<number | null>(null);
+     const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
+     const [picked, setPicked] = useState(0);
      const boxRef = useRef<HTMLTextAreaElement>(null);
 
-     const insertHandle = (start: number | null) => {
+     const showSuggestion = (next: Suggestion | null) => {
+          setSuggestion(next);
+          setPicked(0);
+     };
+
+     const insertHandle = (agent: Agent, start: number | null) => {
+          const handle = `@${agent.name}`;
           const box = boxRef.current;
           const cursor = box?.selectionStart ?? text.length;
           const from = start ?? cursor;
           const before = text.slice(0, from);
           const spacer = before && !/\s$/.test(before) ? ' ' : '';
-          const next = `${before}${spacer}${AGENT_HANDLE} ${text.slice(cursor)}`;
+          const next = `${before}${spacer}${handle} ${text.slice(cursor)}`;
           setText(next);
-          setSuggestAt(null);
-          const caret = before.length + spacer.length + AGENT_HANDLE.length + 1;
+          showSuggestion(null);
+          const caret = before.length + spacer.length + handle.length + 1;
           requestAnimationFrame(() => {
                box?.focus();
                box?.setSelectionRange(caret, caret);
@@ -69,7 +86,7 @@ const CommentComposer = ({ placeholder, submitLabel, onSubmit, onCancel, quote, 
           try {
                await onSubmit(content);
                setText('');
-               setSuggestAt(null);
+               showSuggestion(null);
           } catch {
                setError(t('docs.comments.sendError', 'Nie udało się wysłać komentarza. Spróbuj ponownie.'));
           } finally {
@@ -78,13 +95,19 @@ const CommentComposer = ({ placeholder, submitLabel, onSubmit, onCancel, quote, 
      };
 
      const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-          if (suggestAt !== null && (e.key === 'Enter' || e.key === 'Tab')) {
+          if (suggestion && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
                e.preventDefault();
-               insertHandle(suggestAt);
+               const n = suggestion.agents.length;
+               setPicked((p) => (p + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
                return;
           }
-          if (e.key === 'Escape' && suggestAt !== null) {
-               setSuggestAt(null);
+          if (suggestion && (e.key === 'Enter' || e.key === 'Tab') && !e.metaKey && !e.ctrlKey) {
+               e.preventDefault();
+               insertHandle(suggestion.agents[picked] ?? suggestion.agents[0], suggestion.start);
+               return;
+          }
+          if (e.key === 'Escape' && suggestion) {
+               showSuggestion(null);
                return;
           }
           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
@@ -114,35 +137,45 @@ const CommentComposer = ({ placeholder, submitLabel, onSubmit, onCancel, quote, 
                          placeholder={placeholder}
                          onChange={(e) => {
                               setText(e.target.value);
-                              setSuggestAt(partialHandleAt(e.target.value, e.target.selectionStart));
+                              showSuggestion(suggestionAt(e.target.value, e.target.selectionStart));
                          }}
                          onKeyDown={onKeyDown}
-                         onBlur={() => setTimeout(() => setSuggestAt(null), 150)}
+                         onBlur={() => setTimeout(() => showSuggestion(null), 150)}
                          className="w-full resize-y bg-transparent px-3 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none"
                     />
-                    {suggestAt !== null && (
-                         <button
-                              type="button"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => insertHandle(suggestAt)}
-                              className="absolute left-3 top-full z-30 -mt-1 flex items-center gap-2 rounded-lg border border-border bg-bg-raised px-3 py-1.5 text-sm text-fg shadow-xl hover:bg-bg-hover"
-                         >
-                              <Bot size={14} className="text-accent-text" />
-                              {AGENT_HANDLE}
-                              <span className="text-xs text-fg-subtle">{t('docs.comments.agentHint', 'agent AI odpowie w wątku')}</span>
-                         </button>
+                    {suggestion && (
+                         <div role="listbox" className="absolute left-3 top-full z-30 -mt-1 flex flex-col overflow-hidden rounded-lg border border-border bg-bg-raised py-1 shadow-xl">
+                              {suggestion.agents.map((agent, i) => (
+                                   <button
+                                        key={agent.id}
+                                        type="button"
+                                        role="option"
+                                        aria-selected={i === picked}
+                                        onMouseDown={(e) => e.preventDefault()}
+                                        onMouseEnter={() => setPicked(i)}
+                                        onClick={() => insertHandle(agent, suggestion.start)}
+                                        className={`flex items-center gap-2 px-3 py-1.5 text-left text-sm text-fg ${i === picked ? 'bg-bg-hover' : ''}`}
+                                   >
+                                        <Bot size={14} className="text-accent-text" />@{agent.name}
+                                        <span className="text-xs text-fg-subtle">{t(`docs.comments.agentHint.${agent.id}`, agent.hint)}</span>
+                                   </button>
+                              ))}
+                         </div>
                     )}
                </div>
                <div className="flex items-center gap-2 px-2 pb-2">
-                    <button
-                         type="button"
-                         onClick={() => insertHandle(null)}
-                         title={t('docs.comments.tagAgent', 'Oznacz Midasa')}
-                         className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-fg-subtle hover:bg-bg-hover hover:text-fg"
-                    >
-                         <AtSign size={12} />
-                         {AGENT_NAME}
-                    </button>
+                    {AGENTS.map((agent) => (
+                         <button
+                              key={agent.id}
+                              type="button"
+                              onClick={() => insertHandle(agent, null)}
+                              title={t('docs.comments.tagAgentName', 'Oznacz agenta {{name}}', { name: agent.name })}
+                              className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-fg-subtle hover:bg-bg-hover hover:text-fg"
+                         >
+                              <AtSign size={12} />
+                              {agent.name}
+                         </button>
+                    ))}
                     {error && <span className="text-xs text-red-500">{error}</span>}
                     <div className="ml-auto flex items-center gap-2">
                          {onCancel && (

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type RefObject } from 'react';
+import { waitingAgents } from '@/lib/agent-mention';
 import { MessageSquare } from 'lucide-react';
 import type { CommentThreadData } from '@/app/hooks/usePageComments';
 
@@ -52,7 +53,7 @@ const CommentMarkers = ({ containerRef, threads, scope, onOpen }: CommentMarkers
                     const top = line.top - base + Math.max(0, Math.min(line.height, 32) / 2 - 12);
                     const m = byBlock.get(id) ?? { blockId: id, top, threadIds: [], waiting: false };
                     m.threadIds.push(t.root.id);
-                    m.waiting ||= [t.root, ...t.replies].some((c) => c.mentions_agent && !c.agent_handled_at);
+                    m.waiting ||= [t.root, ...t.replies].some((c) => waitingAgents(c).length > 0);
                     byBlock.set(id, m);
                }
                const next = [...byBlock.values()];
@@ -87,7 +88,7 @@ const CommentMarkers = ({ containerRef, threads, scope, onOpen }: CommentMarkers
                          type="button"
                          onClick={() => onOpen(m.threadIds[0])}
                          style={{ top: m.top }}
-                         title={m.waiting ? 'Komentarz czeka na Midasa' : 'Pokaż komentarz'}
+                         title={m.waiting ? 'Komentarz czeka na agenta AI' : 'Pokaż komentarz'}
                          className={`absolute right-0 z-20 flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-full border px-1.5 text-caption shadow-sm transition-colors ${
                               m.waiting ? 'border-accent bg-accent text-white' : 'border-border bg-bg-raised text-fg-muted hover:text-fg hover:border-accent'
                          }`}

@@ -37,7 +37,7 @@ const InlineCommentBox = ({ anchor, containerRef, onSubmit, onClose }: InlineCom
                <CommentComposer
                     autoFocus
                     quote={anchor.quote || null}
-                    placeholder={t('docs.comments.pinPlaceholder', 'Komentarz do zaznaczonego fragmentu. @Midas oznacza agenta AI.')}
+                    placeholder={t('docs.comments.pinPlaceholder', 'Komentarz do zaznaczonego fragmentu. @Midas albo @Calliope oznacza agenta AI.')}
                     submitLabel={t('docs.comments.send', 'Komentuj')}
                     onSubmit={onSubmit}
                     onCancel={onClose}

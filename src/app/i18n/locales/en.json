@@ -954,12 +954,12 @@
           },
           "comments": {
                "pinHint": "To comment on a specific place, select text and click “Comment”, or pick “Comment” in the block menu (the ⋮⋮ handle next to a line).",
-               "pinPlaceholder": "Comment on the selected passage. @Midas tags the AI agent.",
+               "pinPlaceholder": "Comment on the selected passage. @Midas or @Calliope tags an AI agent.",
                "anchorGone": "Passage deleted from the page",
                "showInText": "Show in text",
                "pinnedBlock": "Comment on a page element",
                "title": "Comments",
-               "placeholder": "Comment on the whole page. @Midas tags the AI agent.",
+               "placeholder": "Comment on the whole page. @Midas or @Calliope tags an AI agent.",
                "send": "Comment",
                "reply": "Reply",
                "replyPlaceholder": "Reply in thread…",
@@ -968,10 +968,13 @@
                "showResolved": "Show resolved ({{count}})",
                "hideResolved": "Hide resolved",
                "waitingForAgent": "Waiting for {{name}}",
-               "agentAnswered": "{{name}} replied",
+               "agentAnsweredAll": "Replied: {{name}}",
                "agentBadge": "AI agent",
-               "agentHint": "the AI agent replies in the thread",
-               "tagAgent": "Tag Midas",
+               "agentHint": {
+                    "midas": "AI agent: code, analytics, planning",
+                    "calliope": "AI agent: content and copy"
+               },
+               "tagAgentName": "Tag {{name}}",
                "clearQuote": "Remove quote",
                "sendError": "Could not send the comment. Try again."
           }
