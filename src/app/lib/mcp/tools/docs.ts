@@ -11,10 +11,10 @@ import { markdownToBlocks } from '../markdown-blocks';
 import type { DocPageSummary } from '../repository';
 import type { WikiComment } from '@/app/types/wikiTypes';
 import type { PendingAgentMention } from '@/server/services/wikiComments';
-import { AGENT_HANDLE } from '@/lib/agent-mention';
+import { AGENT_IDS, AGENTS, DEFAULT_AGENT, agentHandle, findAgent, type AgentId } from '@/lib/agent-mention';
 import { findBlock } from '@/lib/blocknote-text';
-import { DOC_COMMENT_PREFIX, describe, num, optional, str, uuid } from '../schema';
-import { defineTool, type McpContext } from '../tool';
+import { DOC_COMMENT_PREFIX, describe, num, oneOf, optional, str, uuid } from '../schema';
+import { defineTool, McpToolError, type McpContext } from '../tool';
 
 /** Longest markdown accepted for one page. */
 const MAX_MARKDOWN = 200_000;
@@ -29,8 +29,39 @@ export function docPageUrl(page: Pick<DocPageSummary, 'id' | 'board_id'>): strin
      return `${getAppUrl()}/board/${page.board_id}/docs/${page.id}`;
 }
 
-/** list_tasks query value that lists waiting @Midas mentions instead of tasks. */
+/** list_tasks query value that lists waiting @Midas mentions instead of tasks ("doc-mentions:calliope" for another agent). */
 export const DOC_MENTIONS_QUERY = 'doc-mentions';
+
+/** Agents as text for tool descriptions: "@Midas (midas), @Calliope (calliope)". */
+const AGENT_LIST = AGENTS.map((a) => `@${a.name} (${a.id})`).join(', ');
+
+/**
+ * Optional `agent` argument shared by the mention tools.
+ *
+ * @returns Field accepting an agent id
+ */
+export function agentArg() {
+     return optional(describe(oneOf(AGENT_IDS), `Agent, w którego imieniu działasz: ${AGENT_LIST}. Domyślnie ${DEFAULT_AGENT}.`));
+}
+
+/**
+ * Reads a list_tasks query asking for waiting mentions.
+ *
+ * @param query - list_tasks query
+ * @returns The agent whose mentions are asked for, or null when the query is not a mentions query
+ * @throws McpToolError for an unknown agent after "doc-mentions:"
+ * @example docMentionsAgent('doc-mentions') // 'midas'
+ * @example docMentionsAgent('doc-mentions:Calliope') // 'calliope'
+ */
+export function docMentionsAgent(query: string | undefined): AgentId | null {
+     const q = query?.trim().toLowerCase();
+     if (!q || (q !== DOC_MENTIONS_QUERY && !q.startsWith(`${DOC_MENTIONS_QUERY}:`))) return null;
+     const name = q.slice(DOC_MENTIONS_QUERY.length + 1);
+     if (!name) return DEFAULT_AGENT;
+     const agent = findAgent(name);
+     if (!agent) throw new McpToolError(`Nieznany agent „${name}”. Dostępni: ${AGENT_LIST}.`);
+     return agent;
+}
 
 /**
  * URL opening a page with a comment highlighted in its comments panel.
@@ -58,11 +89,15 @@ function commentLine(c: WikiComment): string {
  * Waiting mentions as text and data, the same for list_tasks and list_doc_mentions.
  *
  * @param mentions - Mentions from the repository
+ * @param agent - Agent whose queue this is
  * @returns Tool result
  */
-export function mentionsResult(mentions: PendingAgentMention[]): { text: string; data: { items: Record<string, unknown>[] } } {
+export function mentionsResult(mentions: PendingAgentMention[], agent: AgentId = DEFAULT_AGENT): { text: string; data: { items: Record<string, unknown>[] } } {
+     const handle = agentHandle(agent);
+     const agentHint = agent === DEFAULT_AGENT ? '' : `, agent: "${agent}"`;
      const items = mentions.map((m) => ({
           kind: 'doc_mention',
+          agent,
           comment_id: m.comment.id,
           reply_task_id: `${DOC_COMMENT_PREFIX}${m.comment.id}`,
           author: m.comment.author.name,
@@ -73,19 +108,19 @@ export function mentionsResult(mentions: PendingAgentMention[]): { text: string;
           board: m.board,
           page: { id: m.page.id, title: m.page.title, url: docPageUrl(m.page) },
           url: docCommentUrl(m.page, m.comment.id),
-          thread: m.thread.map((c) => ({ id: c.id, author: c.author.name, source: c.source, content: c.content, created_at: c.created_at })),
+          thread: m.thread.map((c) => ({ id: c.id, author: c.author.name, source: c.source, agent: c.agent, content: c.content, created_at: c.created_at })),
      }));
-     if (!items.length) return { text: `Brak nieobsłużonych wzmianek ${AGENT_HANDLE} w dokumentacji.`, data: { items } };
+     if (!items.length) return { text: `Brak nieobsłużonych wzmianek ${handle} w dokumentacji.`, data: { items } };
      const blocks = mentions.map((m, i) => {
           const quote = m.thread[0]?.quote ? `\n  Cytat ze strony: „${m.thread[0].quote}”` : '';
           const anchor = !m.anchor ? '\n  Dotyczy: całej strony' : m.anchor.exists ? `\n  Dotyczy elementu (${m.anchor.type}, blok ${m.anchor.id}): „${m.anchor.text}”` : `\n  Dotyczy elementu, który usunięto ze strony (blok ${m.anchor.id})`;
           return [
                `${i + 1}. ${m.board.title} / ${m.page.title}: ${items[i].url}${anchor}${quote}`,
                ...m.thread.map((c) => `  ${commentLine(c)}${c.id === m.comment.id ? '  <- wzmianka' : ''}`),
-               `  Odpowiedz: add_comment z task_id "${items[i].reply_task_id}" (albo reply_doc_comment).`,
+               `  Odpowiedz: add_comment z task_id "${items[i].reply_task_id}"${agentHint} (albo reply_doc_comment).`,
           ].join('\n');
      });
-     return { text: `${items.length} nieobsłużonych wzmianek ${AGENT_HANDLE} w dokumentacji:\n${blocks.join('\n')}`, data: { items } };
+     return { text: `${items.length} nieobsłużonych wzmianek ${handle} w dokumentacji:\n${blocks.join('\n')}`, data: { items } };
 }
 
 /**
@@ -94,10 +129,11 @@ export function mentionsResult(mentions: PendingAgentMention[]): { text: string;
  * @param ctx - Tool context
  * @param commentId - Comment to answer
  * @param content - Reply text
+ * @param agent - Agent answering (default: Midas)
  * @returns Tool result
  */
-export async function replyResult(ctx: McpContext, commentId: string, content: string): Promise<{ text: string; data: Record<string, unknown> }> {
-     const { comment, page } = await ctx.repo.replyToDocComment(commentId, content);
+export async function replyResult(ctx: McpContext, commentId: string, content: string, agent: AgentId = DEFAULT_AGENT): Promise<{ text: string; data: Record<string, unknown> }> {
+     const { comment, page } = await ctx.repo.replyToDocComment(commentId, content, agent);
      const url = docCommentUrl(page, comment.id);
      return { text: `Odpowiedziano w wątku komentarza na stronie „${page.title}”: ${url}`, data: { id: comment.id, url, page: { ...page, url: docPageUrl(page) } } };
 }
@@ -182,25 +218,26 @@ export const listDocComments = defineTool({
      },
 });
 
-/** Mentions of the agent waiting for an answer. */
+/** Mentions of an agent waiting for its answer. */
 export const listDocMentions = defineTool({
      name: 'list_doc_mentions',
      title: 'Wzmianki agenta w dokumentacji',
-     description: `Komentarze w dokumentacji tablic, w których ktoś oznaczył agenta (${AGENT_HANDLE}), a agent jeszcze nie odpowiedział; z całym wątkiem i linkiem. To samo zwraca list_tasks z query "${DOC_MENTIONS_QUERY}".`,
+     description: `Komentarze w dokumentacji tablic, w których ktoś oznaczył agenta, a ten agent jeszcze nie odpowiedział; z całym wątkiem i linkiem. Każdy agent ma własną kolejkę: ${AGENT_LIST}; domyślnie ${agentHandle(DEFAULT_AGENT)}. To samo zwraca list_tasks z query "${DOC_MENTIONS_QUERY}" (albo "${DOC_MENTIONS_QUERY}:<agent>").`,
      kind: 'read',
      input: {
           board_id: optional(uuid()),
           limit: optional(describe(num({ min: 1, max: 200, int: true }), 'Maksymalna liczba wzmianek (domyślnie 50).')),
+          agent: agentArg(),
      },
-     run: async ({ board_id, limit }, ctx) => mentionsResult(await ctx.repo.listDocMentions(board_id, limit ?? 50)),
+     run: async ({ board_id, limit, agent }, ctx) => mentionsResult(await ctx.repo.listDocMentions(board_id, limit ?? 50, agent ?? DEFAULT_AGENT), agent ?? DEFAULT_AGENT),
 });
 
 /** Answer in a documentation comment's thread. */
 export const replyDocComment = defineTool({
      name: 'reply_doc_comment',
      title: 'Odpowiedź na komentarz w dokumentacji',
-     description: `Odpowiada w wątku komentarza w dokumentacji (oznaczone jako odpowiedź agenta) i zamyka wzmianki ${AGENT_HANDLE} w tym wątku. To samo robi add_comment z task_id "${DOC_COMMENT_PREFIX}<id komentarza>".`,
+     description: `Odpowiada w wątku komentarza w dokumentacji jako agent (domyślnie ${agentHandle(DEFAULT_AGENT)}, parametr agent) i zamyka wzmianki tego agenta w wątku; wzmianki innych agentów czekają dalej. To samo robi add_comment z task_id "${DOC_COMMENT_PREFIX}<id komentarza>".`,
      kind: 'write',
-     input: { comment_id: uuid(), content: describe(str({ max: 10_000 }), 'Treść odpowiedzi (markdown).') },
-     run: async ({ comment_id, content }, ctx) => replyResult(ctx, comment_id, content),
+     input: { comment_id: uuid(), content: describe(str({ max: 10_000 }), 'Treść odpowiedzi (markdown).'), agent: agentArg() },
+     run: async ({ comment_id, content, agent }, ctx) => replyResult(ctx, comment_id, content, agent ?? DEFAULT_AGENT),
 });

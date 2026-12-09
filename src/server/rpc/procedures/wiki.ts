@@ -141,7 +141,7 @@ export const wikiProcedures = {
           return listPageComments(db, pageId);
      }),
 
-     /** New thread (optionally pinned to a block and quoting a passage) or a reply; "@Midas" tags the AI agent. */
+     /** New thread (optionally pinned to a block and quoting a passage) or a reply; "@Midas" / "@Calliope" tag an AI agent. */
      createWikiComment: procedure<{ page_id: string; parent_id?: string | null; content: string; quote?: string | null; block_id?: string | null }, WikiComment>(async ({ db, user }, input) => {
           await assertPageAccess(db, user, input.page_id);
           return addPageComment(db, { pageId: input.page_id, parentId: input.parent_id, userId: user.id, content: input.content, quote: input.quote, blockId: input.block_id, source: 'user' });

@@ -1,5 +1,5 @@
 /**
- * Documentation comments: UI procedures, @Midas mentions and the MCP flow
+ * Documentation comments: UI procedures, @Midas / @Calliope mentions and the MCP flow
  * agents use to find and answer them (also through the pre-existing
  * list_tasks / add_comment tools).
  *
@@ -124,6 +124,62 @@ test('@Midas mention reaches the agent through list_tasks "doc-mentions" and is 
      const denied = await replyDocComment.execute({ comment_id: ask.id, content: 'x' }, mcpContext(obcy));
      assert.equal(denied.isError, true);
      assert.equal((await addComment.execute({ task_id: 'doc-comment:nope', content: 'x' }, ctx)).isError, true);
+});
+
+test('@Calliope has its own queue: Midas never sees it, replies close only the answering agent\'s mentions', async () => {
+     const { seb, ola, page } = await seed();
+     const ctx = mcpContext(seb);
+     const forCalliope = await call<any>('createWikiComment', { page_id: page.id, content: '@Calliope popraw nagłówek' }, ola);
+     assert.equal(forCalliope.mentions_agent, true);
+     assert.deepEqual(forCalliope.mentioned_agents, ['calliope']);
+
+     const items = async (args: Record<string, unknown>) => ((await listDocMentions.execute(args, ctx)).structuredContent as any).items;
+     const viaTasks = async (query: string) => ((await listTasks.execute({ query }, ctx)).structuredContent as any).items;
+
+     // Midas's flow (no agent given) stays empty; Calliope finds the mention both ways.
+     assert.equal((await items({})).length, 0);
+     assert.equal((await viaTasks('doc-mentions')).length, 0);
+     assert.equal((await items({ agent: 'calliope' }))[0].comment_id, forCalliope.id);
+     const listed = await listTasks.execute({ query: 'doc-mentions:Calliope' }, ctx);
+     assert.equal((listed.structuredContent as any).items[0].agent, 'calliope');
+     assert.match(listed.content[0].text, /wzmianek @Calliope/);
+     assert.match(listed.content[0].text, /agent: "calliope"/);
+     assert.equal((await listTasks.execute({ query: 'doc-mentions:nikt' }, ctx)).isError, true);
+
+     // Both agents tagged: each answers its own part.
+     const both = await call<any>('createWikiComment', { page_id: page.id, content: '@Midas sprawdź liczby, @calliope wygładź tekst' }, seb);
+     assert.deepEqual(both.mentioned_agents, ['midas', 'calliope']);
+     assert.equal((await items({})).length, 1);
+     assert.equal((await items({ agent: 'calliope' })).length, 2);
+
+     await addComment.execute({ task_id: `doc-comment:${both.id}`, content: 'Liczby OK.' }, ctx);
+     let row = await getDb().wiki_comments.findUniqueOrThrow({ where: { id: both.id } });
+     assert.deepEqual(row.handled_agents, ['midas']);
+     assert.equal(row.agent_handled_at, null);
+     assert.equal((await items({})).length, 0);
+     assert.equal((await items({ agent: 'calliope' })).length, 2);
+
+     await replyDocComment.execute({ comment_id: both.id, content: 'Tekst wygładzony.', agent: 'calliope' }, ctx);
+     row = await getDb().wiki_comments.findUniqueOrThrow({ where: { id: both.id } });
+     assert.deepEqual(row.handled_agents, ['midas', 'calliope']);
+     assert.ok(row.agent_handled_at);
+
+     // A Midas reply in Calliope's thread does not close Calliope's mention.
+     await addComment.execute({ task_id: `doc-comment:${forCalliope.id}`, content: 'To dla Calliope.' }, ctx);
+     assert.equal((await items({ agent: 'calliope' })).length, 1);
+     await addComment.execute({ task_id: `doc-comment:${forCalliope.id}`, content: 'Poprawione.', agent: 'calliope' }, ctx);
+     assert.equal((await items({ agent: 'calliope' })).length, 0);
+
+     // Replies show which agent wrote them.
+     const thread = await call<any[]>('getWikiComments', page.id, ola);
+     const replies = thread.filter((c) => c.source === 'mcp').map((c) => [c.content, c.agent]);
+     assert.deepEqual(replies, [
+          ['Liczby OK.', 'midas'],
+          ['Tekst wygładzony.', 'calliope'],
+          ['To dla Calliope.', 'midas'],
+          ['Poprawione.', 'calliope'],
+     ]);
+     assert.ok(thread.filter((c) => c.source === 'user').every((c) => c.agent === null));
 });
 
 test('threads pinned to a block: anchor kept on roots, reported to agents with the block text, deleted blocks flagged', async () => {

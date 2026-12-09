@@ -18,6 +18,7 @@ import { taskUrl } from '@/lib/task-url';
 import { getAppUrl } from '@/app/lib/oauth/config';
 import type { WikiComment } from '@/app/types/wikiTypes';
 import { addPageComment, listPageComments, listPendingAgentMentions, type PendingAgentMention } from '@/server/services/wikiComments';
+import { DEFAULT_AGENT, type AgentId } from '@/lib/agent-mention';
 import { fetchMcpErrorData, type McpErrorData } from '@/server/reports/mcp-errors';
 
 /** Agent work track. */
@@ -644,33 +645,36 @@ export class NokanRepository {
      }
 
      /**
-      * Mentions of the agent (@Midas) in documentation comments that nobody has
-      * answered through MCP yet, oldest first.
+      * Mentions of one agent (@Midas by default, or @Calliope) in documentation
+      * comments that this agent has not answered through MCP yet, oldest first.
       *
       * @param boardId - Only this board (default: every accessible board)
       * @param limit - Maximum number of mentions
+      * @param agent - Agent whose queue to read
       * @returns Mentions with their threads and pages
       */
-     async listDocMentions(boardId?: string, limit = 50): Promise<PendingAgentMention[]> {
+     async listDocMentions(boardId?: string, limit = 50, agent: AgentId = DEFAULT_AGENT): Promise<PendingAgentMention[]> {
           const boardIds = boardId ? [(await this.requireBoard(boardId)).id] : [...(await this.accessibleBoards()).keys()];
-          return listPendingAgentMentions(this.db, boardIds, limit);
+          return listPendingAgentMentions(this.db, boardIds, limit, agent);
      }
 
      /**
       * Answers in a documentation comment's thread as the signed-in user
-      * (source "mcp"); the thread's waiting mentions become handled.
+      * (source "mcp") on behalf of an agent; that agent's waiting mentions in
+      * the thread become handled.
       *
       * @param commentId - Any comment of the thread
       * @param content - Reply text
+      * @param agent - Agent answering (default: Midas)
       * @returns The reply and its page
       * @throws McpToolError when the comment is missing or not accessible
       */
-     async replyToDocComment(commentId: string, content: string): Promise<{ comment: WikiComment; page: DocPageSummary }> {
+     async replyToDocComment(commentId: string, content: string, agent: AgentId = DEFAULT_AGENT): Promise<{ comment: WikiComment; page: DocPageSummary }> {
           const target = await this.db.wiki_comments.findUnique({ where: { id: commentId }, select: { id: true, page_id: true, page: { select: DOC_PAGE_SELECT } } });
           const boards = await this.accessibleBoards();
           if (!target || !target.page.board_id || !boards.has(target.page.board_id)) throw new McpToolError('Nie znaleziono komentarza w dokumentacji albo nie masz do niego dostępu.');
           if (!content.trim()) throw new McpToolError('Treść odpowiedzi jest pusta.');
-          const comment = await addPageComment(this.db, { pageId: target.page_id, parentId: target.id, userId: this.userId, content, source: 'mcp' });
+          const comment = await addPageComment(this.db, { pageId: target.page_id, parentId: target.id, userId: this.userId, content, source: 'mcp', agent });
           return { comment, page: toDocSummary(target.page) };
      }
 

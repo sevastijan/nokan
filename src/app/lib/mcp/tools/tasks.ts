@@ -9,7 +9,8 @@ import { DOC_COMMENT_PREFIX, bool, dateTime, describe, num, oneOf, optional, str
 import { defineTool } from '../tool';
 import { columnRefFields, completedFilter, pickTaskInput, splitRejectedQuery, taskCard, taskFields, taskLine } from './fields';
 import { commentAdded, taskCreated, taskMoved, taskUpdated } from '../notifications';
-import { DOC_MENTIONS_QUERY, mentionsResult, replyResult } from './docs';
+import { DOC_MENTIONS_QUERY, agentArg, docMentionsAgent, mentionsResult, replyResult } from './docs';
+import { DEFAULT_AGENT } from '@/lib/agent-mention';
 
 /**
  * List line of a task, followed by its latest rejection when the list carries one.
@@ -36,14 +37,15 @@ export const listTasks = defineTool({
           agent_track: optional(oneOf(AGENT_TRACKS)),
           agent_autonomy: optional(oneOf(AGENT_AUTONOMY)),
           completed: completedFilter,
-          query: optional(describe(str({ max: 200 }), `Fragment tytułu albo klucz zadania, np. NG-12. Wartość rejected:<czas ISO> działa jak rejected_since. Wartość "${DOC_MENTIONS_QUERY}" zwraca zamiast zadań nieobsłużone wzmianki @Midas w komentarzach dokumentacji.`)),
+          query: optional(describe(str({ max: 200 }), `Fragment tytułu albo klucz zadania, np. NG-12. Wartość rejected:<czas ISO> działa jak rejected_since. Wartość "${DOC_MENTIONS_QUERY}" zwraca zamiast zadań nieobsłużone wzmianki @Midas w komentarzach dokumentacji, a "${DOC_MENTIONS_QUERY}:calliope" wzmianki @Calliope.`)),
           rejected_since: optional(
                describe(dateTime(), 'Tylko zadania odrzucone przez człowieka od tego czasu (ISO 8601, np. 2026-12-04T10:00:00Z). Każdy wynik ma pole rejection: at, by, comment (powód i wycofany wynik).'),
           ),
           limit: optional(describe(num({ min: 1, max: 200, int: true }), 'Maksymalna liczba wyników (domyślnie 50).')),
      },
      run: async (args, ctx) => {
-          if (args.query?.trim().toLowerCase() === DOC_MENTIONS_QUERY) return mentionsResult(await ctx.repo.listDocMentions(args.board_id, args.limit ?? 50));
+          const mentionsAgent = docMentionsAgent(args.query);
+          if (mentionsAgent) return mentionsResult(await ctx.repo.listDocMentions(args.board_id, args.limit ?? 50, mentionsAgent), mentionsAgent);
           const tasks = await ctx.repo.listTasks({
                boardId: args.board_id,
                columnId: args.column_id,
@@ -141,11 +143,11 @@ export const moveTask = defineTool({
 export const addComment = defineTool({
      name: 'add_comment',
      title: 'Komentarz do zadania',
-     description: `Dodaje komentarz jako zalogowany użytkownik (oznaczony jako z MCP). Używaj do raportu z postępu, pytań i podsumowania wyniku. Z task_id "${DOC_COMMENT_PREFIX}<id>" odpowiada w wątku komentarza w dokumentacji.`,
+     description: `Dodaje komentarz jako zalogowany użytkownik (oznaczony jako z MCP). Używaj do raportu z postępu, pytań i podsumowania wyniku. Z task_id "${DOC_COMMENT_PREFIX}<id>" odpowiada w wątku komentarza w dokumentacji (jako agent z parametru agent, domyślnie ${DEFAULT_AGENT}).`,
      kind: 'write',
-     input: { task_id: taskOrDocCommentRef(), content: describe(str({ max: 10_000 }), 'Treść komentarza (markdown).') },
-     run: async ({ task_id, content }, ctx) => {
-          if (task_id.startsWith(DOC_COMMENT_PREFIX)) return replyResult(ctx, task_id.slice(DOC_COMMENT_PREFIX.length), content);
+     input: { task_id: taskOrDocCommentRef(), content: describe(str({ max: 10_000 }), 'Treść komentarza (markdown).'), agent: agentArg() },
+     run: async ({ task_id, content, agent }, ctx) => {
+          if (task_id.startsWith(DOC_COMMENT_PREFIX)) return replyResult(ctx, task_id.slice(DOC_COMMENT_PREFIX.length), content, agent ?? DEFAULT_AGENT);
           const task = await ctx.repo.getTask(task_id);
           const { id } = await ctx.repo.addComment(task.id, content);
           await ctx.notify(commentAdded(task, ctx.user.id, content));

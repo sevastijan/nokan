@@ -11,7 +11,7 @@ import { useCreateWikiCommentMutation, useDeleteWikiCommentMutation, useResolveW
 import type { CommentThreadData } from '@/app/hooks/usePageComments';
 import type { WikiComment } from '@/app/types/wikiTypes';
 import { formatDate } from '@/app/utils/helpers';
-import { AGENT_NAME } from '@/lib/agent-mention';
+import { agentName, waitingAgents } from '@/lib/agent-mention';
 import Avatar from '../Avatar/Avatar';
 import CommentComposer from './CommentComposer';
 
@@ -30,7 +30,7 @@ interface PageCommentsProps {
 /**
  * Comments of a documentation page: threads on the whole page or pinned to a
  * place in it (from the selection toolbar or a block's menu), with replies,
- * resolve/reopen, and @Midas to ask the AI agent (it answers in the thread).
+ * resolve/reopen, and @Midas / @Calliope to ask an AI agent (it answers in the thread).
  * Opens on the thread named by `?comment=<id>` or picked from a margin marker.
  *
  * @param props - Page, user, threads and navigation callbacks
@@ -71,7 +71,7 @@ const PageComments = ({ pageId, userId, threads, activeThreadId, onShowInText, b
                <p className="mb-3 text-xs text-fg-subtle">{t('docs.comments.pinHint', 'Żeby skomentować konkretne miejsce, zaznacz tekst i kliknij „Komentuj” albo wybierz „Komentuj” w menu bloku (uchwyt ⋮⋮ obok linii).')}</p>
 
                <CommentComposer
-                    placeholder={t('docs.comments.placeholder', 'Skomentuj całą stronę. @Midas oznacza agenta AI.')}
+                    placeholder={t('docs.comments.placeholder', 'Skomentuj całą stronę. @Midas albo @Calliope oznacza agenta AI.')}
                     submitLabel={t('docs.comments.send', 'Komentuj')}
                     onSubmit={async (content) => {
                          await createComment({ page_id: pageId, content }).unwrap();
@@ -126,8 +126,8 @@ const CommentThread = ({ pageId, root, replies, userId, focusId, focusRoot, onSh
      const [deleteComment] = useDeleteWikiCommentMutation();
      const [resolveThread] = useResolveWikiThreadMutation();
      const all = [root, ...replies];
-     const waitingForAgent = all.some((c) => c.mentions_agent && !c.agent_handled_at);
-     const agentAnswered = !waitingForAgent && all.some((c) => c.mentions_agent);
+     const waitingFor = [...new Set(all.flatMap(waitingAgents))].map(agentName);
+     const answeredBy = waitingFor.length ? [] : [...new Set(all.flatMap((c) => c.mentioned_agents ?? []))].map(agentName);
 
      return (
           <article className={`rounded-lg border bg-bg-raised/40 p-3 ${root.id === focusRoot ? 'border-accent' : 'border-border-subtle'}`}>
@@ -155,14 +155,14 @@ const CommentThread = ({ pageId, root, replies, userId, focusId, focusRoot, onSh
                          {root.resolved_at ? <RotateCcw size={11} /> : <Check size={11} />}
                          {root.resolved_at ? t('docs.comments.reopen', 'Otwórz ponownie') : t('docs.comments.resolve', 'Rozwiązane')}
                     </button>
-                    {waitingForAgent && (
+                    {waitingFor.length > 0 && (
                          <span className="ml-auto flex items-center gap-1 text-fg-subtle">
-                              <Bot size={11} /> {t('docs.comments.waitingForAgent', 'Czeka na odpowiedź {{name}}', { name: AGENT_NAME })}
+                              <Bot size={11} /> {t('docs.comments.waitingForAgent', 'Czeka na odpowiedź: {{name}}', { name: waitingFor.join(', ') })}
                          </span>
                     )}
-                    {agentAnswered && (
+                    {answeredBy.length > 0 && (
                          <span className="ml-auto flex items-center gap-1 text-fg-subtle">
-                              <Bot size={11} /> {t('docs.comments.agentAnswered', '{{name}} odpowiedział', { name: AGENT_NAME })}
+                              <Bot size={11} /> {t('docs.comments.agentAnsweredAll', 'Odpowiedź: {{name}}', { name: answeredBy.join(', ') })}
                          </span>
                     )}
                </div>
@@ -246,7 +246,7 @@ const CommentItem = ({ comment, highlighted, canDelete, onDelete }: CommentItemP
                )}
                <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-xs">
-                         <span className="font-medium text-fg">{isAgent ? AGENT_NAME : comment.author.name}</span>
+                         <span className="font-medium text-fg">{isAgent ? agentName(comment.agent) : comment.author.name}</span>
                          {isAgent && <span className="rounded bg-accent/15 px-1 text-caption text-accent-text">{t('docs.comments.agentBadge', 'agent AI')}</span>}
                          <span className="text-fg-subtle">{formatDate(comment.created_at)}</span>
                          {canDelete && (

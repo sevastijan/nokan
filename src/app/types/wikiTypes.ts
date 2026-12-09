@@ -27,8 +27,16 @@ export interface WikiComment {
   block_id: string | null;
   /** 'user' (written in Nokan) or 'mcp' (written by the AI agent). */
   source: string;
+  /** Any agent tagged (summary of mentioned_agents). */
   mentions_agent: boolean;
+  /** Set once every tagged agent has answered in the thread. */
   agent_handled_at: string | null;
+  /** Agents tagged in this comment (ids, e.g. "midas", "calliope"). */
+  mentioned_agents: string[];
+  /** Tagged agents that have answered since. */
+  handled_agents: string[];
+  /** Agent that wrote an MCP reply (source "mcp"); null for human comments. */
+  agent: string | null;
   resolved_at: string | null;
   created_at: string;
   author: { id: string | null; name: string; avatar_url: string | null };

@@ -4,16 +4,18 @@
  * writes comments.
  *
  * Threads are one level deep: a reply to a reply joins the root's thread. A
- * human comment that tags the agent (`@Midas`) is marked `mentions_agent`; when
- * the agent writes in the thread (source "mcp"), every mention waiting there is
- * marked handled.
+ * human comment that tags agents (`@Midas`, `@Calliope`) lists them in
+ * `mentioned_agents`; when an agent writes in the thread (source "mcp"), the
+ * mentions of that agent waiting there are marked handled (`handled_agents`).
+ * Mentions of other agents keep waiting. `mentions_agent` / `agent_handled_at`
+ * summarize: any agent tagged / every tagged agent answered.
  *
  * @module server/services/wikiComments
  */
 
 import type { Db } from '@/server/db/client';
 import type { WikiComment } from '@/app/types/wikiTypes';
-import { mentionsAgent } from '@/lib/agent-mention';
+import { DEFAULT_AGENT, mentionedAgents, type AgentId } from '@/lib/agent-mention';
 import { findBlock, type BlockInfo } from '@/lib/blocknote-text';
 import { badRequest, notFound } from '@/server/rpc/errors';
 
@@ -37,6 +39,9 @@ const COMMENT_SELECT = {
      source: true,
      mentions_agent: true,
      agent_handled_at: true,
+     mentioned_agents: true,
+     handled_agents: true,
+     agent: true,
      resolved_at: true,
      created_at: true,
      users: { select: { id: true, name: true, custom_name: true, email: true, image: true, custom_image: true } },
@@ -52,6 +57,9 @@ type CommentRow = {
      source: string;
      mentions_agent: boolean;
      agent_handled_at: Date | null;
+     mentioned_agents: string[];
+     handled_agents: string[];
+     agent: string | null;
      resolved_at: Date | null;
      created_at: Date;
      users: { id: string; name: string | null; custom_name: string | null; email: string; image: string | null; custom_image: string | null } | null;
@@ -75,6 +83,9 @@ function toComment(row: CommentRow): WikiComment {
           source: row.source,
           mentions_agent: row.mentions_agent,
           agent_handled_at: row.agent_handled_at?.toISOString() ?? null,
+          mentioned_agents: row.mentioned_agents,
+          handled_agents: row.handled_agents,
+          agent: row.source === 'mcp' ? (row.agent ?? DEFAULT_AGENT) : null,
           resolved_at: row.resolved_at?.toISOString() ?? null,
           created_at: row.created_at.toISOString(),
           author: { id: u?.id ?? null, name: u?.custom_name || u?.name || u?.email || 'Usunięty użytkownik', avatar_url: u?.custom_image || u?.image || null },
@@ -110,21 +121,24 @@ export async function getComment(db: Db, id: string): Promise<WikiComment & { bo
 /**
  * Adds a comment or a reply. A reply to a reply goes to the root's thread.
  * A new thread may be pinned to a block of the page (`blockId`) and quote it.
- * An agent comment (source "mcp") marks the thread's waiting mentions handled.
+ * An agent comment (source "mcp") marks that agent's waiting mentions in the
+ * thread handled; mentions of other agents keep waiting.
  *
  * @param db - Prisma client
- * @param input - Page, optional parent, author, text, optional quote and source
+ * @param input - Page, optional parent, author, text, optional quote, source and (for "mcp") the agent writing
  * @returns The new comment
  * @throws RpcError 400 for empty or too long text, or a parent on another page
  */
 export async function addPageComment(
      db: Db,
-     input: { pageId: string; parentId?: string | null; userId: string; content: string; quote?: string | null; blockId?: string | null; source?: CommentSource }
+     input: { pageId: string; parentId?: string | null; userId: string; content: string; quote?: string | null; blockId?: string | null; source?: CommentSource; agent?: AgentId }
 ): Promise<WikiComment> {
      const content = input.content.trim();
      if (!content) throw badRequest('Comment is empty');
      if (content.length > MAX_COMMENT) throw badRequest('Comment is too long');
      const source = input.source ?? 'user';
+     const agent = source === 'mcp' ? (input.agent ?? DEFAULT_AGENT) : null;
+     const mentioned = source === 'user' ? mentionedAgents(content) : [];
 
      let rootId: string | null = null;
      if (input.parentId) {
@@ -138,14 +152,18 @@ export async function addPageComment(
 
      const row = await db.$transaction(async (tx) => {
           const created = await tx.wiki_comments.create({
-               data: { page_id: input.pageId, parent_id: rootId, user_id: input.userId, content, quote, block_id: blockId, source, mentions_agent: source === 'user' && mentionsAgent(content) },
+               data: { page_id: input.pageId, parent_id: rootId, user_id: input.userId, content, quote, block_id: blockId, source, agent, mentioned_agents: mentioned, mentions_agent: mentioned.length > 0 },
                select: COMMENT_SELECT,
           });
-          if (source === 'mcp' && rootId) {
-               await tx.wiki_comments.updateMany({
-                    where: { OR: [{ id: rootId }, { parent_id: rootId }], mentions_agent: true, agent_handled_at: null },
-                    data: { agent_handled_at: new Date() },
-               });
+          if (agent && rootId) {
+               // Adds the agent to handled_agents; the summary flag is set once every tagged agent has answered.
+               await tx.$executeRaw`
+                    UPDATE public.wiki_comments
+                       SET handled_agents = array_append(handled_agents, ${agent}::text),
+                           agent_handled_at = CASE WHEN mentioned_agents <@ array_append(handled_agents, ${agent}::text) THEN now() ELSE agent_handled_at END
+                     WHERE (id = ${rootId}::uuid OR parent_id = ${rootId}::uuid)
+                       AND ${agent}::text = ANY(mentioned_agents)
+                       AND NOT (${agent}::text = ANY(handled_agents))`;
           }
           return created;
      });
@@ -173,7 +191,7 @@ export async function resolvePageThread(db: Db, rootId: string, resolved: boolea
      await db.wiki_comments.update({ where: { id: rootId }, data: { resolved_at: resolved ? new Date() : null } });
 }
 
-/** A mention of the agent still waiting for an answer, with its context. */
+/** A mention of an agent still waiting for that agent's answer, with its context. */
 export interface PendingAgentMention {
      comment: WikiComment;
      /** Whole thread, oldest first (includes the comment). */
@@ -185,17 +203,24 @@ export interface PendingAgentMention {
 }
 
 /**
- * Mentions of the agent not answered yet, on the given boards' documentation.
+ * Mentions of one agent not answered by it yet, on the given boards' documentation.
  *
  * @param db - Prisma client
  * @param boardIds - Boards the caller can reach
  * @param limit - Maximum number of mentions (oldest first)
+ * @param agent - Agent whose queue to read (default: Midas)
  * @returns Mentions with their threads
  */
-export async function listPendingAgentMentions(db: Db, boardIds: string[], limit = 50): Promise<PendingAgentMention[]> {
+export async function listPendingAgentMentions(db: Db, boardIds: string[], limit = 50, agent: AgentId = DEFAULT_AGENT): Promise<PendingAgentMention[]> {
      if (!boardIds.length) return [];
      const rows = await db.wiki_comments.findMany({
-          where: { mentions_agent: true, agent_handled_at: null, page: { board_id: { in: boardIds } } },
+          where: {
+               mentions_agent: true,
+               agent_handled_at: null,
+               mentioned_agents: { has: agent },
+               NOT: { handled_agents: { has: agent } },
+               page: { board_id: { in: boardIds } },
+          },
           select: { ...COMMENT_SELECT, page: { select: { id: true, title: true, board_id: true, content: true, boards: { select: { id: true, title: true } } } } },
           orderBy: { created_at: 'asc' },
           take: limit,

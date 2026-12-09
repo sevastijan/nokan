@@ -611,7 +611,8 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
                "outreach_mailboxes": "outreach_mailboxes",
                "outreach_sequences": "outreach_sequences",
                "outreach_suppressions": "outreach_suppressions",
-               "outreach_audit_log": "outreach_audit_log"
+               "outreach_audit_log": "outreach_audit_log",
+               "newsletter_lists": "newsletter_lists"
           }
      },
      "outreach_members": {
@@ -700,6 +701,43 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
           "relations": {
                "outreach_workspaces": "outreach_workspaces",
                "users": "users"
+          }
+     },
+     "newsletter_lists": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "outreach_workspaces": "outreach_workspaces",
+               "newsletter_subscribers": "newsletter_subscribers",
+               "newsletter_issues": "newsletter_issues"
+          }
+     },
+     "newsletter_subscribers": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "newsletter_lists": "newsletter_lists",
+               "newsletter_deliveries": "newsletter_deliveries"
+          }
+     },
+     "newsletter_issues": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "newsletter_lists": "newsletter_lists",
+               "newsletter_deliveries": "newsletter_deliveries"
+          }
+     },
+     "newsletter_deliveries": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "newsletter_issues": "newsletter_issues",
+               "newsletter_subscribers": "newsletter_subscribers"
           }
      }
 };
