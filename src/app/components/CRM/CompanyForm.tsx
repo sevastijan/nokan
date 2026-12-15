@@ -13,6 +13,7 @@ import {
   useGetCurrentUserQuery,
 } from '@/app/store/apiSlice';
 import type { CrmCompany } from '@/app/types/crmTypes';
+import { isValidNip } from '@/lib/nip';
 
 interface CompanyFormProps {
   isOpen: boolean;
@@ -38,7 +39,11 @@ const CompanyForm = ({ isOpen, onClose, company }: CompanyFormProps) => {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [industry, setIndustry] = useState('');
+  const [nip, setNip] = useState('');
+  const [billingAddress, setBillingAddress] = useState('');
   const [notes, setNotes] = useState('');
+
+  const nipInvalid = !!nip.trim() && !isValidNip(nip);
 
   useEffect(() => {
     if (isOpen) {
@@ -48,13 +53,15 @@ const CompanyForm = ({ isOpen, onClose, company }: CompanyFormProps) => {
       setPhone(company?.phone ?? '');
       setEmail(company?.email ?? '');
       setIndustry(company?.industry ?? '');
+      setNip(company?.nip ?? '');
+      setBillingAddress(company?.billing_address ?? '');
       setNotes(company?.notes ?? '');
     }
   }, [isOpen, company]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || nipInvalid) return;
 
     try {
       const payload = {
@@ -64,6 +71,8 @@ const CompanyForm = ({ isOpen, onClose, company }: CompanyFormProps) => {
         phone: phone.trim() || null,
         email: email.trim() || null,
         industry: industry.trim() || null,
+        nip: nip.trim(),
+        billing_address: billingAddress.trim() || null,
         notes: notes.trim() || null,
       };
 
@@ -166,6 +175,37 @@ const CompanyForm = ({ isOpen, onClose, company }: CompanyFormProps) => {
                     className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors"
                     placeholder={t('crm.address')}
                   />
+                </div>
+
+                {/* NIP & billing address, used on invoices */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium mb-1.5 text-fg-muted">
+                      {t('crm.nip')}
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={nip}
+                      onChange={(e) => setNip(e.target.value)}
+                      aria-invalid={nipInvalid || undefined}
+                      className={`w-full bg-bg-app/50 text-fg border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors ${nipInvalid ? 'border-danger' : 'border-border/50'}`}
+                      placeholder="123-456-32-18"
+                    />
+                    {nipInvalid && <p className="mt-1 text-xs text-danger">{t('crm.invalidNip')}</p>}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1.5 text-fg-muted">
+                      {t('crm.billingAddress')}
+                    </label>
+                    <input
+                      type="text"
+                      value={billingAddress}
+                      onChange={(e) => setBillingAddress(e.target.value)}
+                      className="w-full bg-bg-app/50 text-fg border border-border/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent/50 placeholder:text-fg-subtle transition-colors"
+                      placeholder={t('crm.billingAddress')}
+                    />
+                  </div>
                 </div>
 
                 {/* Phone & Email row */}

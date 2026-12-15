@@ -10,11 +10,12 @@ import type { CrmActivity, CrmCompany, CrmContact, CrmDeal, CrmDealContact, CrmD
 import { STAGE_PROBABILITY } from '@/app/types/crmTypes';
 import { procedure } from '../procedure';
 import type { RpcContext } from '../procedure';
-import { notFound } from '../errors';
+import { badRequest, notFound } from '../errors';
 import { serialize, dateOnly } from '@/server/db/serialize';
 import { assertBoardAccess, assertOwner } from '@/server/auth/access';
+import { isValidNip, normalizeNip } from '@/lib/nip';
 
-const COMPANY_FIELDS = ['name', 'domain', 'address', 'phone', 'email', 'industry', 'notes'] as const;
+const COMPANY_FIELDS = ['name', 'domain', 'address', 'phone', 'email', 'industry', 'notes', 'nip', 'billing_address', 'billing_country'] as const;
 const CONTACT_FIELDS = ['company_id', 'first_name', 'last_name', 'email', 'phone', 'position', 'notes'] as const;
 const DEAL_FIELDS = ['title', 'company_id', 'contact_id', 'stage', 'value', 'value_max', 'currency', 'probability', 'expected_close_date', 'notes', 'source'] as const;
 const ACTIVITY_FIELDS = ['company_id', 'contact_id', 'deal_id', 'type', 'subject', 'body', 'date'] as const;
@@ -33,6 +34,28 @@ function pick(payload: Record<string, unknown>, fields: readonly string[]): Reco
      if ('expected_close_date' in out) out.expected_close_date = dateOnly(out.expected_close_date);
      if ('date' in out && out.date) out.date = new Date(out.date);
      return out;
+}
+
+/**
+ * Validates the invoicing fields of a company payload in place: NIP with its
+ * checksum (stored as ten digits), billing country as an ISO code.
+ *
+ * @param data - Picked company fields.
+ * @returns The same object.
+ * @throws 400 when the NIP or country is invalid.
+ */
+function checkCompanyBilling(data: Record<string, any>): Record<string, any> {
+     if (typeof data.nip === 'string') {
+          const nip = data.nip.trim() ? normalizeNip(data.nip) : null;
+          if (nip && !isValidNip(nip)) throw badRequest('NIP: nieprawidłowa suma kontrolna');
+          data.nip = nip;
+     }
+     if (data.billing_country !== undefined) {
+          const country = typeof data.billing_country === 'string' ? data.billing_country.trim().toUpperCase() : '';
+          if (!/^[A-Z]{2}$/.test(country)) throw badRequest('Kraj: kod ISO, np. PL');
+          data.billing_country = country;
+     }
+     return data;
 }
 
 /**
@@ -72,12 +95,12 @@ export const crmProcedures = {
      }),
 
      createCrmCompany: crm<Partial<CrmCompany>, CrmCompany>(async ({ db, user }, payload) => {
-          const row = await db.crm_companies.create({ data: { ...(pick(payload, COMPANY_FIELDS) as { name: string }), created_by: user.id } });
+          const row = await db.crm_companies.create({ data: { ...(checkCompanyBilling(pick(payload, COMPANY_FIELDS)) as { name: string }), created_by: user.id } });
           return serialize<CrmCompany>('crm_companies', row);
      }),
 
      updateCrmCompany: crm<{ id: string; data: Partial<CrmCompany> }, CrmCompany>(async ({ db }, { id, data }) => {
-          const row = await db.crm_companies.update({ where: { id }, data: { ...pick(data, COMPANY_FIELDS), updated_at: new Date() } });
+          const row = await db.crm_companies.update({ where: { id }, data: { ...checkCompanyBilling(pick(data, COMPANY_FIELDS)), updated_at: new Date() } });
           return serialize<CrmCompany>('crm_companies', row);
      }),
 

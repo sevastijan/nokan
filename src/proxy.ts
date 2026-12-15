@@ -41,5 +41,6 @@ export const config = {
           '/chat/:path*',
           '/profile/:path*',
           '/outreach/:path*',
+          '/invoices/:path*',
      ],
 };

@@ -28,6 +28,10 @@ export interface CrmCompany {
   email?: string | null;
   industry?: string | null;
   notes?: string | null;
+  /** Polish tax id, ten digits. */
+  nip?: string | null;
+  billing_address?: string | null;
+  billing_country?: string | null;
   created_by?: string | null;
   created_at?: string | null;
   updated_at?: string | null;

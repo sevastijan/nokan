@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { BookOpen, Briefcase, Building2, Calendar, ChevronDown, Download, GitBranch, GripVertical, Hash, LayoutDashboard, LogOut, Menu, Plus, Send, Settings, X } from 'lucide-react';
+import { BookOpen, Briefcase, FileText, Building2, Calendar, ChevronDown, Download, GitBranch, GripVertical, Hash, LayoutDashboard, LogOut, Menu, Plus, Send, Settings, X } from 'lucide-react';
 import {
      useDeleteNotificationMutation,
      useGetBoardAvatarsQuery,
@@ -34,6 +34,7 @@ import { taskPath } from '@/lib/task-url';
 import { MAC_APP_DOWNLOAD_PAGE, showsMacAppShortcut } from '@/lib/mac-app';
 import { useMacApp } from '@/app/hooks/useMacApp';
 import { useGetOutreachAccessQuery } from '@/app/store/outreachApi';
+import { useGetInvoicingAccessQuery } from '@/app/store/invoicingApi';
 
 /** A pinned board shown in the "Projekty" group. */
 interface SidebarBoard {
@@ -133,6 +134,7 @@ export default function Sidebar() {
      );
 
      const { data: outreachAccess } = useGetOutreachAccessQuery(undefined, { skip: !session?.user });
+     const { data: invoicingAccess } = useGetInvoicingAccessQuery(undefined, { skip: !session?.user });
      const [drawerOpen, setDrawerOpen] = useState(false);
      const [crmExpanded, setCrmExpanded] = useState(false);
      const [createModalMode, setCreateModalMode] = useState<'dm' | 'group' | null>(null);
@@ -207,6 +209,7 @@ export default function Sidebar() {
                               </>
                          )}
                          {outreachAccess?.allowed && <NavItem href="/outreach" label="Outreach" icon={Send} active={isActive('/outreach')} onClick={closeDrawer} />}
+                         {invoicingAccess?.allowed && <NavItem href="/invoices" label="Faktury" icon={FileText} active={isActive('/invoices')} onClick={closeDrawer} />}
                     </div>
 
                     {favoriteBoards.length > 0 && (
