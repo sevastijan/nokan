@@ -7,9 +7,17 @@
 
 import { apiSlice } from './apiSlice';
 import { rpc } from './rpcBaseQuery';
-import type { InvoiceSeller, InvoiceSellerInput, InvoiceSeries, InvoiceSeriesInput } from '@/app/types/invoicingTypes';
+import type { InvoiceDetail, InvoiceDraftInput, InvoiceKind, InvoiceKsefStatus, InvoiceSeller, InvoiceSellerInput, InvoiceSeries, InvoiceSeriesInput, InvoiceStatus, InvoiceSummary } from '@/app/types/invoicingTypes';
 
-const api = apiSlice.enhanceEndpoints({ addTagTypes: ['InvoicingAccess', 'InvoiceSeller', 'InvoiceSeries'] }).injectEndpoints({
+/** Filters of the invoice list. */
+export interface InvoiceListFilter {
+     status?: InvoiceStatus;
+     kind?: InvoiceKind;
+     ksef_status?: InvoiceKsefStatus;
+     q?: string;
+}
+
+const api = apiSlice.enhanceEndpoints({ addTagTypes: ['InvoicingAccess', 'InvoiceSeller', 'InvoiceSeries', 'Invoice'] }).injectEndpoints({
      endpoints: (builder) => ({
           getInvoicingAccess: builder.query<{ allowed: boolean }, void>({
                query: () => rpc('getInvoicingAccess', undefined),
@@ -55,6 +63,50 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['InvoicingAccess', 'Invoic
                query: (id) => rpc('deleteInvoiceSeries', id),
                invalidatesTags: ['InvoiceSeries'],
           }),
+
+          listInvoices: builder.query<InvoiceSummary[], InvoiceListFilter | undefined>({
+               query: (filter) => rpc('listInvoices', filter),
+               providesTags: [{ type: 'Invoice', id: 'LIST' }],
+          }),
+
+          getInvoice: builder.query<InvoiceDetail, string>({
+               query: (id) => rpc('getInvoice', id),
+               providesTags: (_r, _e, id) => [{ type: 'Invoice', id }],
+          }),
+
+          createInvoiceDraft: builder.mutation<InvoiceDetail, InvoiceDraftInput>({
+               query: (args) => rpc('createInvoiceDraft', args),
+               invalidatesTags: [{ type: 'Invoice', id: 'LIST' }],
+          }),
+
+          updateInvoiceDraft: builder.mutation<InvoiceDetail, { id: string; data: InvoiceDraftInput }>({
+               query: (args) => rpc('updateInvoiceDraft', args),
+               invalidatesTags: (_r, _e, { id }) => [{ type: 'Invoice', id }, { type: 'Invoice', id: 'LIST' }],
+          }),
+
+          deleteInvoiceDraft: builder.mutation<{ id: string }, string>({
+               query: (id) => rpc('deleteInvoiceDraft', id),
+               invalidatesTags: [{ type: 'Invoice', id: 'LIST' }],
+          }),
+
+          issueInvoice: builder.mutation<InvoiceDetail, string>({
+               query: (id) => rpc('issueInvoice', id),
+               invalidatesTags: (_r, _e, id) => [{ type: 'Invoice', id }, { type: 'Invoice', id: 'LIST' }, 'InvoiceSeries'],
+          }),
+
+          setInvoicePaid: builder.mutation<InvoiceDetail, { id: string; paid: boolean; paid_on?: string | null }>({
+               query: (args) => rpc('setInvoicePaid', args),
+               invalidatesTags: (_r, _e, { id }) => [{ type: 'Invoice', id }, { type: 'Invoice', id: 'LIST' }],
+          }),
+
+          retryInvoiceKsef: builder.mutation<InvoiceDetail, string>({
+               query: (id) => rpc('retryInvoiceKsef', id),
+               invalidatesTags: (_r, _e, id) => [{ type: 'Invoice', id }, { type: 'Invoice', id: 'LIST' }],
+          }),
+
+          getInvoiceKsefDocument: builder.mutation<{ fileName: string; content: string }, { id: string; document: 'xml' | 'upo' }>({
+               query: (args) => rpc('getInvoiceKsefDocument', args),
+          }),
      }),
 });
 
@@ -68,4 +120,13 @@ export const {
      useCreateInvoiceSeriesMutation,
      useUpdateInvoiceSeriesMutation,
      useDeleteInvoiceSeriesMutation,
+     useListInvoicesQuery,
+     useGetInvoiceQuery,
+     useCreateInvoiceDraftMutation,
+     useUpdateInvoiceDraftMutation,
+     useDeleteInvoiceDraftMutation,
+     useIssueInvoiceMutation,
+     useSetInvoicePaidMutation,
+     useRetryInvoiceKsefMutation,
+     useGetInvoiceKsefDocumentMutation,
 } = api;
