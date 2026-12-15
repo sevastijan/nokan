@@ -54,6 +54,8 @@ RUN mkdir -p /app/storage && chown nextjs:nodejs /app/storage
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# Pinned FA(3) schema for XSD validation of invoices before they go to KSeF (packages/ksef)
+COPY --from=builder /app/packages/ksef/schemas ./packages/ksef/schemas
 
 USER nextjs
 
