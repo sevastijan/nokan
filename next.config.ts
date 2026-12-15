@@ -25,6 +25,8 @@ const SHARE_HEADERS = [
 const nextConfig: NextConfig = {
      output: 'standalone',
      poweredByHeader: false,
+     /** xmllint-wasm loads its wasm and worker from its own folder at run time; bundling breaks the file tracing. */
+     serverExternalPackages: ['xmllint-wasm'],
      /**
       * @returns Security headers for all routes (embeddable share pages apart)
       */
