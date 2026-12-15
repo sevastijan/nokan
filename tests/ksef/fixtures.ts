@@ -5,7 +5,7 @@
  * @module tests/ksef/fixtures
  */
 
-import type { Fa3Invoice } from '../../packages/ksef/src';
+import type { Fa3VatInvoice } from '../../packages/ksef/src';
 
 export const SELLER_NIP = '1234563218';
 
@@ -13,7 +13,7 @@ export const SELLER_NIP = '1234563218';
  * @param overrides - Fields to change.
  * @returns A VAT invoice with a 23% and an exempt line.
  */
-export function sampleInvoice(overrides: Partial<Fa3Invoice> = {}): Fa3Invoice {
+export function sampleInvoice(overrides: Partial<Fa3VatInvoice> = {}): Fa3VatInvoice {
      return {
           kind: 'VAT',
           number: 'FV/1/12/2026',

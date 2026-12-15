@@ -9,6 +9,6 @@ export * from './errors';
 export * from './crypto';
 export * from './client';
 export * from './fa3/types';
-export { buildFa3, computeTotals, lineNet, assertFa3Input, FA3_NAMESPACE, type Fa3Totals, type RateTotal } from './fa3/build';
-export { formatAmount, toScaled, fromScaled } from './fa3/money';
+export { buildFa3, computeTotals, advanceTotals, settlementTotals, correctionTotals, invoiceTotals, lineNet, assertFa3Input, FA3_NAMESPACE, type Fa3Totals, type RateTotal } from './fa3/build';
+export { formatAmount, toScaled, fromScaled, roundDiv } from './fa3/money';
 export { validateFa3, fa3SchemaDir, type Fa3ValidationResult } from './fa3/validate';

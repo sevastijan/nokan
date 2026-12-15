@@ -11,7 +11,7 @@ KSeF 2.0 client and FA(3) invoice builder for Nokan invoicing (NG-50, phase F1).
 | `src/crypto.ts` | RSA-OAEP SHA-256 (token, session key), AES-256-CBC (invoice), SHA-256 Base64 |
 | `src/client.ts` | `KsefClient`: token auth, refresh, online session, send, status polling, close, UPO |
 | `src/errors.ts` | `KsefApiError` (HTTP), `KsefStatusError` (KSeF status codes), `KsefTimeoutError` |
-| `src/fa3/build.ts` | `buildFa3`: VAT invoice XML, totals per rate (VAT from the net sum per rate) |
+| `src/fa3/build.ts` | `buildFa3`: XML of VAT, advance (ZAL), settlement (ROZ) and correcting (KOR, rows before/after) invoices; totals per rate (VAT from the net sum per rate, advance VAT from the gross amount) |
 | `src/fa3/validate.ts` | `validateFa3`: XSD validation against `schemas/fa3` (pinned, see its README) |
 | `src/testing/mockKsef.ts` | In-memory KSeF server for tests; decrypts with its own key |
 
