@@ -21,6 +21,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@nokan/ksef": [
+        "./packages/ksef/src/index.ts"
       ]
     },
     "incremental": true,
