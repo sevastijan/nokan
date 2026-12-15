@@ -29,7 +29,7 @@ type SeriesRow = Prisma.invoice_seriesGetPayload<{ include: { _count: { select: 
  * @param run - Procedure body.
  * @returns Procedure.
  */
-function invoicing<A, R>(run: (ctx: RpcContext, args: A) => Promise<R>) {
+export function invoicing<A, R>(run: (ctx: RpcContext, args: A) => Promise<R>) {
      return procedure<A, R>(async (ctx, args) => {
           assertInvoicingAccess(ctx.user);
           return run(ctx, args);
@@ -39,7 +39,7 @@ function invoicing<A, R>(run: (ctx: RpcContext, args: A) => Promise<R>) {
 /**
  * @returns Today in Warsaw as "YYYY-MM-DD", the date numbering previews use.
  */
-function todayInWarsaw(): string {
+export function todayInWarsaw(): string {
      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
 
@@ -49,7 +49,7 @@ function todayInWarsaw(): string {
  * @param label - Field name for the message.
  * @returns Trimmed text or null.
  */
-function optionalText(value: unknown, max: number, label: string): string | null {
+export function optionalText(value: unknown, max: number, label: string): string | null {
      if (value === undefined || value === null) return null;
      if (typeof value !== 'string') throw badRequest(`${label}: nieprawidłowa wartość`);
      const v = value.trim();
@@ -63,7 +63,7 @@ function optionalText(value: unknown, max: number, label: string): string | null
  * @param label - Field name for the message.
  * @returns Trimmed, non-empty text.
  */
-function requiredText(value: unknown, max: number, label: string): string {
+export function requiredText(value: unknown, max: number, label: string): string {
      const v = optionalText(value, max, label);
      if (!v) throw badRequest(`${label}: pole wymagane`);
      return v;
@@ -190,7 +190,7 @@ function seriesData(input: Partial<InvoiceSeriesInput> | undefined): InvoiceSeri
  * @returns The seller (INTR).
  * @throws 404 when the seller data has not been saved yet.
  */
-async function requireSeller({ db }: RpcContext): Promise<SellerRow> {
+export async function requireSeller({ db }: RpcContext): Promise<SellerRow> {
      const seller = await db.invoice_sellers.findFirst({ orderBy: { created_at: 'asc' } });
      if (!seller) throw notFound('Najpierw zapisz dane sprzedawcy');
      return seller;

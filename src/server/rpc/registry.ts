@@ -14,6 +14,7 @@ import { outreachSuppressionProcedures } from './procedures/outreachSuppressions
 import { newsletterProcedures } from './procedures/newsletter';
 import { newsletterIssueProcedures } from './procedures/newsletterIssues';
 import { invoicingProcedures } from './procedures/invoicing';
+import { invoicesProcedures } from './procedures/invoices';
 import { commentProcedures, collaboratorProcedures, taskSnapshotProcedures, notificationProcedures, preferenceProcedures } from './procedures/taskExtras';
 
 /**
@@ -44,6 +45,7 @@ export const procedures = {
      ...newsletterProcedures,
      ...newsletterIssueProcedures,
      ...invoicingProcedures,
+     ...invoicesProcedures,
 };
 
 /** Map of procedure name to procedure. */
