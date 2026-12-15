@@ -1,16 +1,18 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Badge, Button } from '@/components/ui';
-import { useGetInvoiceKsefDocumentMutation, useRetryInvoiceKsefMutation, useSetInvoicePaidMutation } from '@/app/store/invoicingApi';
+import { Badge, Button, Input } from '@/components/ui';
+import { useGetInvoiceKsefDocumentMutation, useGetInvoicePdfMutation, useRetryInvoiceKsefMutation, useSendInvoiceEmailMutation, useSetInvoicePaidMutation } from '@/app/store/invoicingApi';
 import type { InvoiceDetail } from '@/app/types/invoicingTypes';
-import { downloadText, errorText, formatDateTime, formatMoney, KIND_LABELS, KSEF_STATUS, PAYMENT_LABELS, STATUS_LABELS, VAT_RATE_LABELS } from './shared';
+import { downloadBase64, downloadText, errorText, formatDateTime, formatMoney, KIND_LABELS, KSEF_STATUS, PAYMENT_LABELS, STATUS_LABELS, VAT_RATE_LABELS } from './shared';
 
 /**
  * An issued invoice, read-only: header, buyer, lines, totals, KSeF state
- * and the actions that remain (paid, correction, KSeF retry, XML and UPO).
+ * and the actions that remain (paid, correction, KSeF retry, XML and UPO,
+ * PDF and e-mail to the buyer).
  *
  * @param props.invoice - Issued invoice.
  */
@@ -19,6 +21,9 @@ export default function InvoiceView({ invoice: inv }: { invoice: InvoiceDetail }
      const [setPaid, { isLoading: paying }] = useSetInvoicePaidMutation();
      const [retry, { isLoading: retrying }] = useRetryInvoiceKsefMutation();
      const [getDocument] = useGetInvoiceKsefDocumentMutation();
+     const [getPdf, { isLoading: renderingPdf }] = useGetInvoicePdfMutation();
+     const [sendEmail, { isLoading: sending }] = useSendInvoiceEmailMutation();
+     const [mailTo, setMailTo] = useState(inv.buyer_email ?? '');
      const ksef = KSEF_STATUS[inv.ksef_status];
 
      const togglePaid = async () => {
@@ -48,6 +53,24 @@ export default function InvoiceView({ invoice: inv }: { invoice: InvoiceDetail }
                downloadText(file.fileName, file.content);
           } catch (err) {
                toast.error(errorText(err, 'Nie udało się pobrać'));
+          }
+     };
+
+     const downloadPdf = async () => {
+          try {
+               const file = await getPdf(inv.id).unwrap();
+               downloadBase64(file.fileName, file.base64);
+          } catch (err) {
+               toast.error(errorText(err, 'Nie udało się utworzyć PDF'));
+          }
+     };
+
+     const mail = async () => {
+          try {
+               const after = await sendEmail({ id: inv.id, to: mailTo.trim() || undefined }).unwrap();
+               toast.success(`Wysłano do ${after.mailed_to}`);
+          } catch (err) {
+               toast.error(errorText(err, 'Nie udało się wysłać'));
           }
      };
 
@@ -119,6 +142,30 @@ export default function InvoiceView({ invoice: inv }: { invoice: InvoiceDetail }
                                    Pobierz UPO
                               </Button>
                          )}
+                    </div>
+               </div>
+
+               <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                         <span className="text-small font-medium text-fg">PDF i e-mail</span>
+                         {inv.mailed_at && <Badge tone="accent">wysłana mailem</Badge>}
+                    </div>
+                    {inv.mail_error && <p className="text-small text-danger">{inv.mail_error}</p>}
+                    <p className="text-caption text-fg-subtle">
+                         {inv.mailed_at && inv.mailed_to
+                              ? `Wysłana do ${inv.mailed_to} ${formatDateTime(inv.mailed_at)}`
+                              : inv.ksef_number
+                                ? 'Jeszcze nie wysłana do nabywcy'
+                                : 'PDF ma kod QR KSeF po przesłaniu faktury; mail idzie sam po nadaniu numeru KSeF, jeśli jest włączony'}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                         <Button size="sm" variant="secondary" onClick={downloadPdf} disabled={renderingPdf}>
+                              Pobierz PDF
+                         </Button>
+                         <Input wrapperClassName="w-64" size="sm" type="email" placeholder="adres e-mail" aria-label="Adres e-mail" value={mailTo} onChange={(e) => setMailTo(e.target.value)} />
+                         <Button size="sm" variant="ghost" onClick={mail} disabled={sending || !mailTo.trim()}>
+                              {inv.mailed_at ? 'Wyślij ponownie' : 'Wyślij mailem'}
+                         </Button>
                     </div>
                </div>
 

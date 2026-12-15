@@ -4,7 +4,7 @@
  * @module app/components/Invoicing/shared
  */
 
-import type { InvoiceKind, InvoiceKsefStatus, InvoicePaymentMethod, InvoiceResetPeriod, InvoiceStatus, InvoiceVatRate, KsefEnv } from '@/app/types/invoicingTypes';
+import type { InvoiceKind, InvoiceKsefStatus, InvoiceResetPeriod, InvoiceStatus, KsefEnv } from '@/app/types/invoicingTypes';
 
 export { errorText, formatDateTime } from '@/app/components/Outreach/shared';
 
@@ -48,36 +48,7 @@ export const KSEF_STATUS: Record<InvoiceKsefStatus, { label: string; tone: 'neut
      error: { label: 'błąd wysyłki', tone: 'danger' },
 };
 
-/** VAT rates with readable names, in the order the form lists them. */
-export const VAT_RATE_LABELS: Record<InvoiceVatRate, string> = {
-     '23': '23%',
-     '8': '8%',
-     '5': '5%',
-     '0 KR': '0% (kraj)',
-     '0 WDT': '0% (WDT)',
-     '0 EX': '0% (eksport)',
-     zw: 'zw',
-     'np II': 'np. (usługi UE, odwrotne obciążenie)',
-     'np I': 'np. (poza krajem)',
-     oo: 'oo (odwrotne obciążenie krajowe)',
-};
-
-/** Polish names of payment methods. */
-export const PAYMENT_LABELS: Record<InvoicePaymentMethod, string> = {
-     transfer: 'Przelew',
-     cash: 'Gotówka',
-     card: 'Karta',
-     other: 'Inna',
-};
-
-/**
- * @param amount - Decimal text.
- * @param currency - ISO code.
- * @returns Amount formatted for Poland, e.g. "1 845,00 PLN".
- */
-export function formatMoney(amount: string, currency = 'PLN'): string {
-     return `${new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(amount))} ${currency}`;
-}
+export { VAT_RATE_LABELS, PAYMENT_LABELS, formatMoney } from '@/lib/invoicing/labels';
 
 /**
  * Saves text as a file in the browser.
@@ -88,6 +59,23 @@ export function formatMoney(amount: string, currency = 'PLN'): string {
  */
 export function downloadText(fileName: string, content: string, type = 'application/xml'): void {
      const url = URL.createObjectURL(new Blob([content], { type }));
+     const a = document.createElement('a');
+     a.href = url;
+     a.download = fileName;
+     a.click();
+     URL.revokeObjectURL(url);
+}
+
+/**
+ * Saves Base64 content (e.g. a PDF) as a file in the browser.
+ *
+ * @param fileName - Name of the download.
+ * @param base64 - File content in Base64.
+ * @param type - MIME type.
+ */
+export function downloadBase64(fileName: string, base64: string, type = 'application/pdf'): void {
+     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+     const url = URL.createObjectURL(new Blob([bytes], { type }));
      const a = document.createElement('a');
      a.href = url;
      a.download = fileName;

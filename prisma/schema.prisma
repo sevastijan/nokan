@@ -1353,6 +1353,11 @@ model invoices {
   ksef_xml             String?
   /// UPO (official receipt) XML
   ksef_upo             String?
+  /// When the invoice e-mail with the PDF reached the mail provider
+  mailed_at            DateTime?               @db.Timestamptz(6)
+  mailed_to            String?
+  /// Last e-mail failure; the automatic send does not retry once set
+  mail_error           String?
   xml_sha256           String?
   xml_path             String?
   upo_path             String?
