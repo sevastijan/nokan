@@ -1275,96 +1275,109 @@ model invoice_sellers {
 
 /// Numbering series. `next_number` is taken under SELECT ... FOR UPDATE, so numbers have no gaps.
 model invoice_series {
-  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  seller_id      String          @db.Uuid
-  name           String
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  seller_id       String          @db.Uuid
+  name            String
   /// VAT | ZAL | ROZ | KOR
-  kind           String
+  kind            String
   /// e.g. "FV/{n}/{MM}/{YYYY}"
-  pattern        String
+  pattern         String
   /// year | month | never
-  reset_period   String          @default("year")
+  reset_period    String          @default("year")
   /// Period key of `next_number`, e.g. "2026" or "2026-12"; a new period starts again from 1
-  current_period String?
-  next_number    Int             @default(1)
-  is_default     Boolean         @default(false)
-  created_at     DateTime        @default(now()) @db.Timestamptz(6)
-  updated_at     DateTime        @default(now()) @db.Timestamptz(6)
+  current_period  String?
+  next_number     Int             @default(1)
+  is_default      Boolean         @default(false)
+  created_at      DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime        @default(now()) @db.Timestamptz(6)
   invoice_sellers invoice_sellers @relation(fields: [seller_id], references: [id], onDelete: Cascade)
-  invoices       invoices[]
+  invoices        invoices[]
 
   @@unique([seller_id, name])
 }
 
 /// Invoice header with a snapshot of the buyer, totals and KSeF state.
 model invoices {
-  id                  String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  seller_id           String                  @db.Uuid
-  series_id           String?                 @db.Uuid
+  id                   String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  seller_id            String                  @db.Uuid
+  series_id            String?                 @db.Uuid
   /// VAT | ZAL | ROZ | KOR
-  kind                String                  @default("VAT")
+  kind                 String                  @default("VAT")
   /// Null while a draft
-  number              String?
+  number               String?
   /// draft | issued | paid | cancelled
-  status              String                  @default("draft")
-  issue_date          DateTime?               @db.Date
-  sale_date           DateTime?               @db.Date
-  due_date            DateTime?               @db.Date
+  status               String                  @default("draft")
+  issue_date           DateTime?               @db.Date
+  sale_date            DateTime?               @db.Date
+  due_date             DateTime?               @db.Date
   /// transfer | cash | card | other
-  payment_method      String                  @default("transfer")
-  currency            String                  @default("PLN")
+  payment_method       String                  @default("transfer")
+  currency             String                  @default("PLN")
   /// NBP average rate from the working day before the sale date, for VAT in PLN
-  exchange_rate       Decimal?                @db.Decimal(12, 6)
-  exchange_rate_date  DateTime?               @db.Date
-  exchange_rate_table String?
-  buyer_name          String
-  buyer_nip           String?
-  buyer_address_line1 String?
-  buyer_address_line2 String?
-  buyer_country       String                  @default("PL")
-  buyer_email         String?
-  buyer_is_company    Boolean                 @default(true)
-  crm_company_id      String?                 @db.Uuid
-  deal_id             String?                 @db.Uuid
-  net_total           Decimal                 @default(0) @db.Decimal(14, 2)
-  vat_total           Decimal                 @default(0) @db.Decimal(14, 2)
-  gross_total         Decimal                 @default(0) @db.Decimal(14, 2)
-  corrects_id         String?                 @db.Uuid
-  correction_reason   String?
-  notes               String?
+  exchange_rate        Decimal?                @db.Decimal(12, 6)
+  exchange_rate_date   DateTime?               @db.Date
+  exchange_rate_table  String?
+  buyer_name           String
+  buyer_nip            String?
+  buyer_address_line1  String?
+  buyer_address_line2  String?
+  buyer_country        String                  @default("PL")
+  buyer_email          String?
+  buyer_is_company     Boolean                 @default(true)
+  crm_company_id       String?                 @db.Uuid
+  deal_id              String?                 @db.Uuid
+  net_total            Decimal                 @default(0) @db.Decimal(14, 2)
+  vat_total            Decimal                 @default(0) @db.Decimal(14, 2)
+  gross_total          Decimal                 @default(0) @db.Decimal(14, 2)
+  corrects_id          String?                 @db.Uuid
+  correction_reason    String?
+  notes                String?
   /// nokan | fakturownia (archive import)
-  source              String                  @default("nokan")
-  external_ref        String?
-  idempotency_key     String?                 @unique
+  source               String                  @default("nokan")
+  external_ref         String?
+  idempotency_key      String?                 @unique
   /// none | pending | sent | accepted | rejected | error
-  ksef_status         String                  @default("none")
-  ksef_number         String?                 @unique
-  ksef_ref            String?
-  ksef_error          String?
-  xml_sha256          String?
-  xml_path            String?
-  upo_path            String?
-  pdf_path            String?
-  issued_at           DateTime?               @db.Timestamptz(6)
-  issued_by           String?                 @db.Uuid
-  paid_at             DateTime?               @db.Timestamptz(6)
-  created_by          String?                 @db.Uuid
-  created_at          DateTime                @default(now()) @db.Timestamptz(6)
-  updated_at          DateTime                @default(now()) @db.Timestamptz(6)
-  invoice_sellers     invoice_sellers         @relation(fields: [seller_id], references: [id], onDelete: Restrict)
-  invoice_series      invoice_series?         @relation(fields: [series_id], references: [id], onDelete: Restrict)
-  crm_companies       crm_companies?          @relation(fields: [crm_company_id], references: [id], onDelete: SetNull)
-  crm_deals           crm_deals?              @relation(fields: [deal_id], references: [id], onDelete: SetNull)
-  corrects            invoices?               @relation("invoice_corrections", fields: [corrects_id], references: [id], onDelete: Restrict)
-  corrections         invoices[]              @relation("invoice_corrections")
-  invoice_lines       invoice_lines[]
-  advances_used       invoice_advance_links[] @relation("advance_final")
-  used_in_finals      invoice_advance_links[] @relation("advance_advance")
-  ksef_events         ksef_events[]
+  ksef_status          String                  @default("none")
+  ksef_number          String?                 @unique
+  ksef_ref             String?
+  ksef_error           String?
+  /// Session of the last send; status and UPO are read through it
+  ksef_session_ref     String?
+  /// Failed tries in a row; reset when a step succeeds
+  ksef_attempts        Int                     @default(0)
+  /// When the worker may touch the invoice again (retry backoff or lease)
+  ksef_next_attempt_at DateTime?               @db.Timestamptz(6)
+  ksef_sent_at         DateTime?               @db.Timestamptz(6)
+  ksef_accepted_at     DateTime?               @db.Timestamptz(6)
+  /// FA(3) XML exactly as sent
+  ksef_xml             String?
+  /// UPO (official receipt) XML
+  ksef_upo             String?
+  xml_sha256           String?
+  xml_path             String?
+  upo_path             String?
+  pdf_path             String?
+  issued_at            DateTime?               @db.Timestamptz(6)
+  issued_by            String?                 @db.Uuid
+  paid_at              DateTime?               @db.Timestamptz(6)
+  created_by           String?                 @db.Uuid
+  created_at           DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime                @default(now()) @db.Timestamptz(6)
+  invoice_sellers      invoice_sellers         @relation(fields: [seller_id], references: [id], onDelete: Restrict)
+  invoice_series       invoice_series?         @relation(fields: [series_id], references: [id], onDelete: Restrict)
+  crm_companies        crm_companies?          @relation(fields: [crm_company_id], references: [id], onDelete: SetNull)
+  crm_deals            crm_deals?              @relation(fields: [deal_id], references: [id], onDelete: SetNull)
+  corrects             invoices?               @relation("invoice_corrections", fields: [corrects_id], references: [id], onDelete: Restrict)
+  corrections          invoices[]              @relation("invoice_corrections")
+  invoice_lines        invoice_lines[]
+  advances_used        invoice_advance_links[] @relation("advance_final")
+  used_in_finals       invoice_advance_links[] @relation("advance_advance")
+  ksef_events          ksef_events[]
 
   @@unique([seller_id, number])
   @@index([status])
   @@index([ksef_status])
+  @@index([ksef_status, ksef_next_attempt_at], map: "invoices_ksef_due_idx")
   @@index([crm_company_id])
   @@index([external_ref])
 }
@@ -1378,7 +1391,7 @@ model invoice_lines {
   quantity   Decimal  @db.Decimal(14, 4)
   unit       String   @default("szt.")
   unit_net   Decimal  @db.Decimal(14, 4)
-  /// 23 | 8 | 5 | 0 | zw | np | oo
+  /// FA(3) code: 23 | 8 | 5 | 0 KR | 0 WDT | 0 EX | zw | np I | np II | oo
   vat_rate   String
   net        Decimal  @db.Decimal(14, 2)
   vat        Decimal  @db.Decimal(14, 2)
