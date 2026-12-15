@@ -96,6 +96,7 @@ export function createMockKsef(options: MockKsefOptions): MockKsef {
      const sessions = new Map<string, { key: Buffer; iv: Buffer; closed: boolean }>();
      const invoices: MockInvoice[] = [];
      const closedSessions: string[] = [];
+     const generatedTokens = new Map<string, { polls: number }>();
      let forced: { status: number; retryAfter?: string } | null = null;
      const validUntil = () => new Date(Date.now() + 3600_000).toISOString();
 
@@ -104,7 +105,9 @@ export function createMockKsef(options: MockKsefOptions): MockKsef {
           const method = (init?.method ?? 'GET').toUpperCase();
           const path = url.pathname.replace(/^\/v2/, '');
           const bearer = new Headers(init?.headers).get('authorization')?.replace(/^Bearer /, '') ?? null;
-          const body = init?.body ? JSON.parse(String(init.body)) : null;
+          const isXml = new Headers(init?.headers).get('content-type') === 'application/xml';
+          const rawBody = init?.body ? String(init.body) : '';
+          const body = rawBody && !isXml ? JSON.parse(rawBody) : null;
 
           if (forced) {
                const f = forced;
@@ -143,6 +146,16 @@ export function createMockKsef(options: MockKsefOptions): MockKsef {
                return json({ referenceNumber, authenticationToken: { token: authToken, validUntil: validUntil() } }, 202);
           }
 
+          if (method === 'POST' && path === '/auth/xades-signature') {
+               // The signature itself is checked by the XAdES unit test; the mock checks challenge and context.
+               const challenge = /<Challenge>([^<]+)<\/Challenge>/.exec(rawBody)?.[1] ?? '';
+               const ok = challenges.delete(challenge) && rawBody.includes(`<Nip>${options.nip}</Nip>`) && rawBody.includes('<ds:SignatureValue>');
+               const referenceNumber = `${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-AU-${hex(5)}-${hex(5)}-${hex(1)}`;
+               const authToken = `auth-${randomUUID()}`;
+               auths.set(referenceNumber, { authToken, ok, polls: 0, redeemed: false });
+               return json({ referenceNumber, authenticationToken: { token: authToken, validUntil: validUntil() } }, 202);
+          }
+
           const authMatch = /^\/auth\/rev2\/([^/]+)$/.exec(path);
           if (method === 'GET' && authMatch) {
                const op = auths.get(decodeURIComponent(authMatch[1]));
@@ -172,6 +185,21 @@ export function createMockKsef(options: MockKsefOptions): MockKsef {
 
           // Everything below needs an access token
           if (!bearer || !accessTokens.has(bearer)) return error(401, 21301, 'Brak autoryzacji');
+
+          if (method === 'POST' && path === '/tokens') {
+               if (!Array.isArray(body?.permissions) || !body.permissions.length || typeof body.description !== 'string' || body.description.length < 5) return error(400, 21405, 'Błąd walidacji danych wejściowych');
+               const referenceNumber = `${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-EC-${hex(5)}-${hex(5)}-${hex(1)}`;
+               generatedTokens.set(referenceNumber, { polls: 0 });
+               return json({ referenceNumber, token: `${referenceNumber}|nip-${options.nip}|${hex(16)}` }, 202);
+          }
+
+          const tokenMatch = /^\/tokens\/([^/]+)$/.exec(path);
+          if (method === 'GET' && tokenMatch) {
+               const tok = generatedTokens.get(decodeURIComponent(tokenMatch[1]));
+               if (!tok) return error(404, 21404, 'Nie znaleziono tokena');
+               tok.polls += 1;
+               return json({ referenceNumber: decodeURIComponent(tokenMatch[1]), status: tok.polls <= pending ? 'Pending' : 'Active' });
+          }
 
           if (method === 'POST' && path === '/sessions/online') {
                if (body?.formCode?.systemCode !== 'FA (3)' || body?.formCode?.schemaVersion !== '1-0E') return error(400, 21405, 'Nieobsługiwany formularz');
