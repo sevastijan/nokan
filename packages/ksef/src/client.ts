@@ -78,6 +78,18 @@ export interface SentInvoice {
      invoiceSize: number;
 }
 
+/** Answer of an authentication start. */
+interface AuthenticationInit {
+     referenceNumber: string;
+     authenticationToken: KsefToken;
+}
+
+/** Permissions a KSeF token can carry. */
+export type KsefTokenPermission = 'InvoiceRead' | 'InvoiceWrite' | 'CredentialsRead' | 'CredentialsManage' | 'SubunitManage' | 'EnforcementOperations' | 'Introspection' | 'CollectiveIdentifierManage';
+
+/** Lifecycle status of a KSeF token. */
+export type KsefTokenStatus = 'Pending' | 'Active' | 'Revoking' | 'Revoked' | 'Failed';
+
 /** Options of the client. */
 export interface KsefClientOptions {
      environment: KsefEnvironment;
@@ -138,15 +150,22 @@ export class KsefClient {
       *
       * @param method - HTTP method.
       * @param path - Path below the base URL.
-      * @param options - Bearer token and JSON body.
+      * @param options - Bearer token, and a JSON body or an XML document.
       * @returns Parsed body (null for an empty one).
       * @throws KsefApiError for a non-2xx answer.
       */
-     private async request<T>(method: 'GET' | 'POST', path: string, options: { bearer?: string; body?: unknown; accept?: string } = {}): Promise<T> {
+     private async request<T>(method: 'GET' | 'POST', path: string, options: { bearer?: string; body?: unknown; xml?: string; accept?: string } = {}): Promise<T> {
           const headers: Record<string, string> = { Accept: options.accept ?? 'application/json' };
           if (options.bearer) headers.Authorization = `Bearer ${options.bearer}`;
-          if (options.body !== undefined) headers['Content-Type'] = 'application/json';
-          const res = await this.fetchFn(`${this.baseUrl}${path}`, { method, headers, body: options.body === undefined ? undefined : JSON.stringify(options.body) });
+          let body: string | undefined;
+          if (options.xml !== undefined) {
+               headers['Content-Type'] = 'application/xml';
+               body = options.xml;
+          } else if (options.body !== undefined) {
+               headers['Content-Type'] = 'application/json';
+               body = JSON.stringify(options.body);
+          }
+          const res = await this.fetchFn(`${this.baseUrl}${path}`, { method, headers, body });
           const text = await res.text();
           if (!res.ok) throw apiErrorFromResponse(res.status, text, res.headers.get('retry-after'));
           if (options.accept && options.accept !== 'application/json') return text as T;
@@ -204,8 +223,8 @@ export class KsefClient {
       */
      async authenticateWithToken(params: { nip: string; token: string }, poll?: PollOptions): Promise<KsefAuthTokens> {
           const { key, publicKeyId } = await this.publicKey('KsefTokenEncryption');
-          const challenge = await this.request<{ challenge: string; timestampMs: number }>('POST', '/auth/challenge');
-          const init = await this.request<{ referenceNumber: string; authenticationToken: KsefToken }>('POST', '/auth/ksef-token', {
+          const challenge = await this.getChallenge();
+          const init = await this.request<AuthenticationInit>('POST', '/auth/ksef-token', {
                body: {
                     challenge: challenge.challenge,
                     contextIdentifier: { type: 'Nip', value: params.nip },
@@ -213,10 +232,86 @@ export class KsefClient {
                     publicKeyId,
                },
           });
+          return this.finishAuthentication(init, poll);
+     }
+
+     /**
+      * Starts an authentication: the challenge to put into the request.
+      *
+      * @returns Challenge and its timestamp; valid for 10 minutes.
+      */
+     async getChallenge(): Promise<{ challenge: string; timestampMs: number }> {
+          return this.request<{ challenge: string; timestampMs: number }>('POST', '/auth/challenge');
+     }
+
+     /**
+      * Authenticates with an `AuthTokenRequest` signed in XAdES (qualified
+      * certificate, company seal, or a self-signed certificate on TEST).
+      *
+      * @param signedXml - Signed AuthTokenRequest built on {@link getChallenge}.
+      * @param poll - Polling of the authentication status.
+      * @returns Access and refresh tokens.
+      */
+     async authenticateWithXades(signedXml: string, poll?: PollOptions): Promise<KsefAuthTokens> {
+          const init = await this.request<AuthenticationInit>('POST', '/auth/xades-signature', { xml: signedXml });
+          return this.finishAuthentication(init, poll);
+     }
+
+     /**
+      * Waits for a started authentication and redeems its tokens.
+      *
+      * @param init - Answer of the authentication start.
+      * @param poll - Polling of the status.
+      * @returns Access and refresh tokens.
+      */
+     private async finishAuthentication(init: AuthenticationInit, poll?: PollOptions): Promise<KsefAuthTokens> {
           const authToken = init.authenticationToken.token;
           await this.poll('authentication', () => this.request<{ status: KsefStatus }>('GET', `/auth/rev2/${encodeURIComponent(init.referenceNumber)}`, { bearer: authToken }), poll);
           const tokens = await this.request<{ accessToken: KsefToken; refreshToken: KsefToken }>('POST', '/auth/token/redeem', { bearer: authToken });
           return { ...tokens, referenceNumber: init.referenceNumber };
+     }
+
+     /**
+      * Generates a KSeF token in the authenticated context. It starts as
+      * Pending; wait for it with {@link waitForTokenActive} before use.
+      *
+      * @param accessToken - Access token.
+      * @param params.permissions - Permissions of the token.
+      * @param params.description - Description, 5-256 characters.
+      * @returns The token (shown only once) and its reference number.
+      */
+     async generateToken(accessToken: string, params: { permissions: KsefTokenPermission[]; description: string }): Promise<{ referenceNumber: string; token: string }> {
+          return this.request<{ referenceNumber: string; token: string }>('POST', '/tokens', { bearer: accessToken, body: params });
+     }
+
+     /**
+      * @param accessToken - Access token.
+      * @param referenceNumber - Token reference number.
+      * @returns Token status: Pending, Active, Revoking, Revoked or Failed.
+      */
+     async getTokenStatus(accessToken: string, referenceNumber: string): Promise<KsefTokenStatus> {
+          const res = await this.request<{ status: KsefTokenStatus }>('GET', `/tokens/${encodeURIComponent(referenceNumber)}`, { bearer: accessToken });
+          return res.status;
+     }
+
+     /**
+      * Waits until a generated token becomes Active.
+      *
+      * @param accessToken - Access token.
+      * @param referenceNumber - Token reference number.
+      * @param poll - Interval and timeout.
+      * @throws Error when the token fails or is revoked, KsefTimeoutError when time runs out.
+      */
+     async waitForTokenActive(accessToken: string, referenceNumber: string, poll: PollOptions = {}): Promise<void> {
+          const interval = poll.intervalMs ?? 1000;
+          const timeout = poll.timeoutMs ?? 60_000;
+          for (let waited = 0; ; waited += interval) {
+               const status = await this.getTokenStatus(accessToken, referenceNumber);
+               if (status === 'Active') return;
+               if (status !== 'Pending') throw new Error(`KSeF token ${referenceNumber} is ${status}`);
+               if (waited >= timeout) throw new KsefTimeoutError('token activation', waited);
+               await this.sleep(interval);
+          }
      }
 
      /**
