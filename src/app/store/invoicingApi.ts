@@ -107,6 +107,15 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['InvoicingAccess', 'Invoic
           getInvoiceKsefDocument: builder.mutation<{ fileName: string; content: string }, { id: string; document: 'xml' | 'upo' }>({
                query: (args) => rpc('getInvoiceKsefDocument', args),
           }),
+
+          getInvoicePdf: builder.mutation<{ fileName: string; base64: string }, string>({
+               query: (id) => rpc('getInvoicePdf', id),
+          }),
+
+          sendInvoiceEmail: builder.mutation<InvoiceDetail, { id: string; to?: string }>({
+               query: (args) => rpc('sendInvoiceEmail', args),
+               invalidatesTags: (_r, _e, args) => [{ type: 'Invoice', id: args.id }],
+          }),
      }),
 });
 
@@ -129,4 +138,6 @@ export const {
      useSetInvoicePaidMutation,
      useRetryInvoiceKsefMutation,
      useGetInvoiceKsefDocumentMutation,
+     useGetInvoicePdfMutation,
+     useSendInvoiceEmailMutation,
 } = api;

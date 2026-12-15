@@ -56,6 +56,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # Pinned FA(3) schema for XSD validation of invoices before they go to KSeF (packages/ksef)
 COPY --from=builder /app/packages/ksef/schemas ./packages/ksef/schemas
+# Invoice PDF fonts (server/invoicing/pdf/render reads assets/fonts from the working directory)
+COPY --from=builder /app/assets ./assets
 
 USER nextjs
 

@@ -9,48 +9,23 @@
 import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useTestDatabase, call, expectStatus, createUser, getDb } from './harness';
+import { BOOK, HOURS, setupSeller, TOKEN, vatDraft } from './invoicingFixtures';
 import { KsefClient, validateFa3 } from '../../packages/ksef/src';
 import { createMockKsef } from '../../packages/ksef/src/testing/mockKsef';
 import { generateMockKeys } from '../ksef/mockKeys';
 import { runKsefTick } from '../../src/server/invoicing/ksefWorker';
-import type { InvoiceDetail, InvoiceDraftInput } from '../../src/app/types/invoicingTypes';
+import type { InvoiceDetail } from '../../src/app/types/invoicingTypes';
 
 process.env.NEXTAUTH_SECRET ??= 'test-secret-for-invoicing';
 delete process.env.INVOICING_ALLOWED_EMAILS;
 
 useTestDatabase();
 
-const TOKEN = '20261215-EC-0123456789-ABCDEF0123-45|nip-1234563218|0123456789abcdef';
 let keys: { privateKeyPem: string; certificateBase64: string };
 
 before(() => {
      keys = generateMockKeys();
 });
-
-/**
- * Seller, default series for every kind, and Seb.
- *
- * @returns Seb as a caller.
- */
-async function setupSeller() {
-     const seb = await createUser({ email: 'seb@nokode.eu', role: 'OWNER' });
-     await call('saveInvoiceSeller', { name: 'INTR Sp. z o.o.', nip: '1234563218', address_line1: 'ul. Testowa 1', address_line2: '30-001 Kraków', country_code: 'PL', bank_account: '61109010140000071219812874', default_payment_days: 14, ksef_env: 'test' }, seb);
-     for (const [kind, prefix] of [['VAT', 'FV'], ['ZAL', 'FZ'], ['ROZ', 'FR'], ['KOR', 'FK']]) {
-          await call('createInvoiceSeries', { name: prefix, kind, pattern: `${prefix}/{n}/{YYYY}`, reset_period: 'year', is_default: true }, seb);
-     }
-     return seb;
-}
-
-const HOURS = { name: 'Usługa programistyczna', quantity: '10', unit: 'h', unit_net: '150', vat_rate: '23' as const };
-const BOOK = { name: 'Książka', quantity: '1', unit: 'szt.', unit_net: '100', vat_rate: '8' as const };
-
-/**
- * @param overrides - Fields to change.
- * @returns A VAT draft input.
- */
-function vatDraft(overrides: Partial<InvoiceDraftInput> = {}): InvoiceDraftInput {
-     return { kind: 'VAT', issue_date: '2026-12-15', buyer_name: 'Acme S.A.', buyer_nip: '526-025-09-95', buyer_address_line1: 'ul. B 2', buyer_address_line2: '00-001 Warszawa', lines: [HOURS], ...overrides };
-}
 
 test('invoices: only the invoicing account', async () => {
      await setupSeller();

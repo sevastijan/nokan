@@ -18,6 +18,9 @@ import { badRequest, conflict, notFound } from '../errors';
 import { invoicing, optionalText, requiredText, requireSeller, todayInWarsaw } from './invoicing';
 import { allocateNumber, NUMBERING_TX_OPTIONS } from '@/server/invoicing/numbering';
 import { toFa3Line } from '@/server/invoicing/fa3Mapping';
+import { loadInvoicePdfData } from '@/server/invoicing/pdf/data';
+import { renderInvoicePdf } from '@/server/invoicing/pdf/render';
+import { pdfFileName, resendInvoiceMailer, sendInvoiceMail, type InvoiceMailer } from '@/server/invoicing/mail';
 import { requireId } from '@/server/outreach/access';
 import { isValidNip, normalizeNip } from '@/lib/nip';
 
@@ -119,6 +122,9 @@ function toDetail(row: DetailRow): InvoiceDetail {
           ksef_sent_at: row.ksef_sent_at?.toISOString() ?? null,
           ksef_accepted_at: row.ksef_accepted_at?.toISOString() ?? null,
           has_upo: Boolean(row.ksef_upo),
+          mailed_at: row.mailed_at?.toISOString() ?? null,
+          mailed_to: row.mailed_to,
+          mail_error: row.mail_error,
      };
 }
 
@@ -415,6 +421,25 @@ function addDays(day: string, days: number): Date {
      return d;
 }
 
+/** Sender used by {@link invoicesProcedures}; tests swap it with {@link setInvoiceMailer}. */
+let mailerOverride: InvoiceMailer | null = null;
+
+/**
+ * @returns The e-mail sender in use.
+ */
+function invoiceMailer(): InvoiceMailer {
+     return mailerOverride ?? resendInvoiceMailer;
+}
+
+/**
+ * Replaces the e-mail sender (tests only).
+ *
+ * @param mailer - Sender, or null for Resend.
+ */
+export function setInvoiceMailer(mailer: InvoiceMailer | null): void {
+     mailerOverride = mailer;
+}
+
 export const invoicesProcedures = {
      /** Invoices, newest first, with optional filters. */
      listInvoices: invoicing<{ status?: InvoiceStatus; kind?: InvoiceKind; ksef_status?: InvoiceKsefStatus; q?: string } | undefined, InvoiceSummary[]>(async ({ db }, args) => {
@@ -534,6 +559,29 @@ export const invoicesProcedures = {
           if (row.ksef_status !== 'error' && row.ksef_status !== 'rejected') throw conflict('Ponowić można tylko fakturę z błędem lub odrzuconą przez KSeF');
           await ctx.db.invoices.update({ where: { id }, data: { ksef_status: 'pending', ksef_attempts: 0, ksef_next_attempt_at: null, ksef_error: null, ksef_session_ref: null, ksef_ref: null, updated_at: new Date() } });
           await ctx.db.ksef_events.create({ data: { invoice_id: id, operation: 'retry', message: `Ponowienie przez ${ctx.user.email ?? ctx.user.id}` } });
+          return loadDetail(ctx, id);
+     }),
+
+     /** PDF of an issued invoice with the KSeF QR code, as Base64. */
+     getInvoicePdf: invoicing<string, { fileName: string; base64: string }>(async (ctx, rawId) => {
+          const data = await loadInvoicePdfData(ctx.db, requireId(rawId, 'invoice')).catch((err: unknown) => {
+               throw conflict(err instanceof Error ? err.message : 'Nie da się utworzyć PDF');
+          });
+          if (!data) throw notFound('Nie ma takiej faktury');
+          const pdf = await renderInvoicePdf(data);
+          return { fileName: pdfFileName(data.number), base64: Buffer.from(pdf).toString('base64') };
+     }),
+
+     /** E-mails the PDF to the buyer, or to another address. */
+     sendInvoiceEmail: invoicing<{ id: string; to?: string }, InvoiceDetail>(async (ctx, args) => {
+          const id = requireId(args?.id, 'invoice');
+          const row = await ctx.db.invoices.findUnique({ where: { id }, select: { status: true } });
+          if (!row) throw notFound('Nie ma takiej faktury');
+          if (row.status === 'draft') throw conflict('Najpierw wystaw fakturę');
+          const to = optionalText(args.to, 320, 'Adres e-mail');
+          if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw badRequest('Nieprawidłowy adres e-mail');
+          const result = await sendInvoiceMail(ctx.db, id, invoiceMailer(), to ?? undefined);
+          if (!result.sent) throw conflict(result.reason);
           return loadDetail(ctx, id);
      }),
 

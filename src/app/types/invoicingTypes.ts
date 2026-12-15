@@ -169,4 +169,9 @@ export interface InvoiceDetail extends InvoiceSummary {
      ksef_sent_at: string | null;
      ksef_accepted_at: string | null;
      has_upo: boolean;
+     /** When the PDF was e-mailed, and to whom. */
+     mailed_at: string | null;
+     mailed_to: string | null;
+     /** Last e-mail failure. */
+     mail_error: string | null;
 }
