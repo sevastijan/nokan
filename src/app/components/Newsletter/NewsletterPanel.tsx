@@ -211,7 +211,7 @@ function ImportSection({ list, onDone }: { list: NewsletterList; onDone: () => v
 }
 
 /**
- * Settings of a list: sender, sites allowed to use the subscribe form, thank-you page.
+ * Settings of a list: sender, sites allowed to use the subscribe form, thank-you page, brand look of mails.
  *
  * @param props.list - List.
  */
@@ -226,6 +226,9 @@ function ListSettings({ list }: { list: NewsletterList }) {
           reply_to: list.reply_to ?? '',
           origins: list.allowed_origins.join('\n'),
           confirm_redirect_url: list.confirm_redirect_url ?? '',
+          brand_logo_url: list.brand_logo_url ?? '',
+          brand_color: list.brand_color ?? '',
+          brand_background: list.brand_background ?? '',
      });
      const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
@@ -260,6 +263,11 @@ function ListSettings({ list }: { list: NewsletterList }) {
                     <Field label="Nadawca (adres)" htmlFor="nl-from" help="Domena musi być zweryfikowana w Resend."><Input id="nl-from" value={form.from_email} onChange={set('from_email')} placeholder="newsletter@heywesele.pl" /></Field>
                     <Field label="Odpowiedzi do" htmlFor="nl-reply"><Input id="nl-reply" value={form.reply_to} onChange={set('reply_to')} placeholder="hej@heywesele.pl" /></Field>
                     <Field label="Strona po potwierdzeniu zapisu" htmlFor="nl-redirect"><Input id="nl-redirect" value={form.confirm_redirect_url} onChange={set('confirm_redirect_url')} placeholder="https://heywesele.pl/dziekujemy" /></Field>
+                    <Field label="Logo w mailach" htmlFor="nl-logo" help="Adres https pliku PNG lub JPG (SVG nie wyświetla się w poczcie)."><Input id="nl-logo" value={form.brand_logo_url} onChange={set('brand_logo_url')} placeholder="https://heywesele.pl/email/logo.png" /></Field>
+                    <div className="grid grid-cols-2 gap-4">
+                         <Field label="Kolor akcentu" htmlFor="nl-color" help="Nagłówki i przyciski."><Input id="nl-color" value={form.brand_color} onChange={set('brand_color')} placeholder="#1F3326" /></Field>
+                         <Field label="Kolor tła" htmlFor="nl-bg"><Input id="nl-bg" value={form.brand_background} onChange={set('brand_background')} placeholder="#E9EDE4" /></Field>
+                    </div>
                </div>
                <Field label="Strony z formularzem zapisu" htmlFor="nl-origins" help="Po jednej w linii, np. https://heywesele.pl. Tylko te strony mogą zapisywać na listę.">
                     <Textarea id="nl-origins" rows={3} value={form.origins} onChange={set('origins')} />

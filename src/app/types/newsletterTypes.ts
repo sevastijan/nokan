@@ -23,12 +23,16 @@ export interface NewsletterList {
      public_key: string;
      allowed_origins: string[];
      confirm_redirect_url: string | null;
+     /** Brand look of mails and public pages; null keeps the neutral look. */
+     brand_logo_url: string | null;
+     brand_color: string | null;
+     brand_background: string | null;
      counts: Record<NewsletterSubscriberStatus, number>;
      created_at: string;
 }
 
 /** Editable fields of a list. */
-export type NewsletterListInput = Pick<NewsletterList, 'name'> & Partial<Pick<NewsletterList, 'description' | 'from_name' | 'from_email' | 'reply_to' | 'allowed_origins' | 'confirm_redirect_url'>>;
+export type NewsletterListInput = Pick<NewsletterList, 'name'> & Partial<Pick<NewsletterList, 'description' | 'from_name' | 'from_email' | 'reply_to' | 'allowed_origins' | 'confirm_redirect_url' | 'brand_logo_url' | 'brand_color' | 'brand_background'>>;
 
 /** One subscriber. */
 export interface NewsletterSubscriber {

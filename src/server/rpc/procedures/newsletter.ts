@@ -11,7 +11,7 @@ import type { NewsletterSettings, NewsletterImportResult, NewsletterImportRow, N
 import { procedure } from '../procedure';
 import { badRequest, notFound } from '../errors';
 import { assertOutreachRole, auditOutreach, requireId } from '@/server/outreach/access';
-import { assertListRole, newPublicKey, normaliseOrigins, optionalEmail, optionalHttpsUrl, optionalText } from '@/server/newsletter/lists';
+import { assertListRole, newPublicKey, normaliseOrigins, optionalEmail, optionalHexColor, optionalHttpsUrl, optionalText } from '@/server/newsletter/lists';
 import { addSubscribers, MAX_IMPORT } from '@/server/newsletter/subscribers';
 import { encryptSecret } from '@/server/outreach/crypto';
 import { getAppUrl } from '@/app/lib/oauth/config';
@@ -42,6 +42,9 @@ function toList(row: ListRow, counts: Partial<Record<NewsletterSubscriberStatus,
           public_key: row.public_key,
           allowed_origins: row.allowed_origins ?? [],
           confirm_redirect_url: row.confirm_redirect_url,
+          brand_logo_url: row.brand_logo_url,
+          brand_color: row.brand_color,
+          brand_background: row.brand_background,
           counts: Object.fromEntries(STATUSES.map((s) => [s, counts[s] ?? 0])) as NewsletterList['counts'],
           created_at: row.created_at.toISOString(),
      };
@@ -87,6 +90,9 @@ function listData(data: Partial<NewsletterListInput> | undefined, partial: boole
      if (input.reply_to !== undefined) out.reply_to = optionalEmail(input.reply_to, 'odpowiedzi do');
      if (input.allowed_origins !== undefined) out.allowed_origins = normaliseOrigins(input.allowed_origins);
      if (input.confirm_redirect_url !== undefined) out.confirm_redirect_url = optionalHttpsUrl(input.confirm_redirect_url);
+     if (input.brand_logo_url !== undefined) out.brand_logo_url = optionalHttpsUrl(input.brand_logo_url);
+     if (input.brand_color !== undefined) out.brand_color = optionalHexColor(input.brand_color, 'kolor akcentu');
+     if (input.brand_background !== undefined) out.brand_background = optionalHexColor(input.brand_background, 'kolor tła');
      return out;
 }
 

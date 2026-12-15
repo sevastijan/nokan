@@ -14,6 +14,7 @@ import { auditOutreach, requireId } from '@/server/outreach/access';
 import { assertListRole, optionalText } from '@/server/newsletter/lists';
 import { queueIssue, renderIssue, runNewsletterTick, unsubscribeHeaders } from '@/server/newsletter/issues';
 import { newsletterUnsubscribeUrl } from '@/server/newsletter/links';
+import { themeOfList } from '@/server/newsletter/mails';
 import { formatFrom, getResendKey, ResendError, sendEmail } from '@/server/newsletter/resend';
 import { suppressedAmong } from '@/server/outreach/suppression';
 
@@ -83,7 +84,7 @@ async function loadIssue(db: Db, user: Parameters<typeof assertListRole>[1], lis
  */
 async function brandOf(db: Db, list: ListRow) {
      const ws = await db.outreach_workspaces.findUniqueOrThrow({ where: { id: list.workspace_id }, select: { legal_footer: true, privacy_url: true } });
-     return { listName: list.name, legalFooter: ws.legal_footer, privacyUrl: ws.privacy_url };
+     return { listName: list.name, legalFooter: ws.legal_footer, privacyUrl: ws.privacy_url, theme: themeOfList(list) };
 }
 
 /**

@@ -1174,6 +1174,10 @@ model newsletter_lists {
   public_key             String                   @unique
   allowed_origins        String[]                 @default([])
   confirm_redirect_url   String?
+  /// Brand look of the list's mails and public pages (logo URL, accent and background "#RRGGBB").
+  brand_logo_url         String?
+  brand_color            String?
+  brand_background       String?
   created_by             String?                  @db.Uuid
   created_at             DateTime                 @default(now()) @db.Timestamptz(6)
   updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
