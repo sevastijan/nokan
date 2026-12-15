@@ -35,3 +35,9 @@ export const notFound = (what = 'Not found') => new RpcError(404, what);
  * @returns 400 error.
  */
 export const badRequest = (message: string) => new RpcError(400, message);
+
+/**
+ * @param message - Why the change clashes with the current state.
+ * @returns 409 error.
+ */
+export const conflict = (message: string) => new RpcError(409, message);

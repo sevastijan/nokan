@@ -13,7 +13,8 @@
     "db:generate": "prisma generate && node scripts/gen-db-meta.mjs",
     "postinstall": "prisma generate",
     "test:ui": "npx --yes tsx --test tests/ui/*.test.ts",
-    "test:outreach": "npx --yes tsx --test tests/outreach/*.test.ts"
+    "test:outreach": "npx --yes tsx --test tests/outreach/*.test.ts",
+    "test:invoicing": "npx --yes tsx --test tests/invoicing/*.test.ts"
   },
   "dependencies": {
     "@blocknote/core": "^0.47.3",

@@ -145,6 +145,11 @@ const CompanyDetail = ({ companyId }: CompanyDetailProps) => {
                     {company.domain}
                   </a>
                 )}
+                {company.nip && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-bg-active/50 text-xs font-medium text-fg-muted tabular-nums">
+                    {t('crm.nip')} {company.nip}
+                  </span>
+                )}
                 {company.industry && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-bg-active/50 text-xs font-medium text-fg-muted">
                     <Briefcase size={11} />

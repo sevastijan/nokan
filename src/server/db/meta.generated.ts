@@ -203,6 +203,7 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
           "bigints": [],
           "relations": {
                "crm_activities": "crm_activities",
+               "invoices": "invoices",
                "users": "users",
                "crm_contacts": "crm_contacts",
                "crm_deal_partners": "crm_deal_partners",
@@ -271,6 +272,7 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
                "crm_deal_contacts": "crm_deal_contacts",
                "crm_deal_partners": "crm_deal_partners",
                "outreach_enrollments": "outreach_enrollments",
+               "invoices": "invoices",
                "crm_companies": "crm_companies",
                "crm_contacts": "crm_contacts",
                "users": "users"
@@ -738,6 +740,84 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
           "relations": {
                "newsletter_issues": "newsletter_issues",
                "newsletter_subscribers": "newsletter_subscribers"
+          }
+     },
+     "invoice_sellers": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "invoice_series": "invoice_series",
+               "invoices": "invoices"
+          }
+     },
+     "invoice_series": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "invoice_sellers": "invoice_sellers",
+               "invoices": "invoices"
+          }
+     },
+     "invoices": {
+          "dates": [
+               "issue_date",
+               "sale_date",
+               "due_date",
+               "exchange_rate_date"
+          ],
+          "decimals": [
+               "exchange_rate",
+               "net_total",
+               "vat_total",
+               "gross_total"
+          ],
+          "bigints": [],
+          "relations": {
+               "invoice_sellers": "invoice_sellers",
+               "invoice_series": "invoice_series",
+               "crm_companies": "crm_companies",
+               "crm_deals": "crm_deals",
+               "corrects": "invoices",
+               "corrections": "invoices",
+               "invoice_lines": "invoice_lines",
+               "advances_used": "invoice_advance_links",
+               "used_in_finals": "invoice_advance_links",
+               "ksef_events": "ksef_events"
+          }
+     },
+     "invoice_lines": {
+          "dates": [],
+          "decimals": [
+               "quantity",
+               "unit_net",
+               "net",
+               "vat",
+               "gross"
+          ],
+          "bigints": [],
+          "relations": {
+               "invoices": "invoices"
+          }
+     },
+     "invoice_advance_links": {
+          "dates": [],
+          "decimals": [
+               "amount_gross"
+          ],
+          "bigints": [],
+          "relations": {
+               "final_invoice": "invoices",
+               "advance_invoice": "invoices"
+          }
+     },
+     "ksef_events": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "invoices": "invoices"
           }
      }
 };
