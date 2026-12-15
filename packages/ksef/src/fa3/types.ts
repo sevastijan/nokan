@@ -94,14 +94,15 @@ export interface Fa3Payment {
      paidOn?: string | null;
 }
 
-/** A VAT invoice for FA(3). */
-export interface Fa3Invoice {
-     /** Only "VAT" in this version; advance, settlement and correction come next. */
-     kind: 'VAT';
+/** Fields every FA(3) invoice has, whatever its kind. */
+export interface Fa3InvoiceBase {
      number: string;
      /** "YYYY-MM-DD" (P_1). */
      issueDate: string;
-     /** "YYYY-MM-DD" (P_6), when different from the issue date. */
+     /**
+      * "YYYY-MM-DD" (P_6), when different from the issue date: date of sale, or
+      * for an advance invoice the date the advance was received.
+      */
      saleDate?: string | null;
      placeOfIssue?: string | null;
      /** ISO 4217, default PLN. */
@@ -110,7 +111,6 @@ export interface Fa3Invoice {
      exchangeRate?: Amount | null;
      seller: Fa3Seller;
      buyer: Fa3Buyer;
-     lines: Fa3Line[];
      annotations?: Fa3Annotations;
      payment?: Fa3Payment | null;
      /** Free key/value notes (DodatkowyOpis). */
@@ -120,3 +120,88 @@ export interface Fa3Invoice {
      /** SystemInfo; defaults to "Nokan". */
      systemInfo?: string;
 }
+
+/** A plain VAT invoice (RodzajFaktury VAT). */
+export interface Fa3VatInvoice extends Fa3InvoiceBase {
+     kind: 'VAT';
+     lines: Fa3Line[];
+}
+
+/**
+ * An advance invoice (ZAL, art. 106f): documents a payment received before the
+ * sale. The ordered goods go to Zamowienie; the advance is split over their VAT
+ * rates in proportion to the gross order value and its VAT is computed from the
+ * gross amount (art. 106f ust. 1 pkt 3).
+ */
+export interface Fa3AdvanceInvoice extends Fa3InvoiceBase {
+     kind: 'ZAL';
+     /** What was ordered: lines of the order or contract (ZamowienieWiersz). */
+     orderLines: Fa3Line[];
+     /** Gross amount received (P_15). */
+     advanceGross: Amount;
+}
+
+/** Totals of one VAT rate as given by the caller, e.g. stored with an advance invoice. */
+export interface Fa3RateAmount {
+     rate: Fa3VatRate;
+     net: Amount;
+     vat: Amount;
+}
+
+/** An advance invoice settled by a settlement invoice. */
+export interface Fa3AdvanceRef {
+     /** Invoice number of the advance invoice. */
+     number: string;
+     /** Its KSeF number; omit when it was issued outside KSeF. */
+     ksefNumber?: string | null;
+     /** Net and VAT per rate the advance invoice stated. */
+     byRate: Fa3RateAmount[];
+}
+
+/**
+ * A settlement invoice (ROZ, art. 106f ust. 3): states the whole sale in its
+ * lines, while the totals show what remains after the advances.
+ */
+export interface Fa3SettlementInvoice extends Fa3InvoiceBase {
+     kind: 'ROZ';
+     lines: Fa3Line[];
+     advances: Fa3AdvanceRef[];
+}
+
+/** The invoice a correction corrects (DaneFaKorygowanej). */
+export interface Fa3CorrectedInvoice {
+     number: string;
+     /** "YYYY-MM-DD". */
+     issueDate: string;
+     /** KSeF number; omit when the corrected invoice was issued outside KSeF. */
+     ksefNumber?: string | null;
+}
+
+/**
+ * When the correction counts for VAT (TypKorekty): in the period of the
+ * original invoice, of the correction, or another date.
+ */
+export type Fa3CorrectionEffect = 'original' | 'correction' | 'other';
+
+/**
+ * A correcting invoice (KOR, art. 106j) in the before/after style: the lines
+ * before the correction are written with StanPrzed, followed by the lines
+ * after it; the totals are the differences.
+ */
+export interface Fa3CorrectionInvoice extends Fa3InvoiceBase {
+     kind: 'KOR';
+     corrected: Fa3CorrectedInvoice;
+     /** PrzyczynaKorekty. */
+     reason?: string | null;
+     effect?: Fa3CorrectionEffect | null;
+     /** Lines as they were on the corrected invoice (the ones that change). */
+     linesBefore: Fa3Line[];
+     /** The same lines after the correction; an empty list cancels them. */
+     lines: Fa3Line[];
+}
+
+/** Any invoice the FA(3) builder handles. */
+export type Fa3Invoice = Fa3VatInvoice | Fa3AdvanceInvoice | Fa3SettlementInvoice | Fa3CorrectionInvoice;
+
+/** The kinds the builder handles (RodzajFaktury). */
+export type Fa3InvoiceKind = Fa3Invoice['kind'];

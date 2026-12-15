@@ -48,11 +48,21 @@ export function fromScaled(n: bigint, scale: number, minDigits = 0): string {
  * @returns VAT in minor units.
  */
 export function percentOf(grosze: bigint, percent: number): bigint {
-     const num = grosze * BigInt(percent);
-     const q = num / 100n;
-     const r = num % 100n;
+     return roundDiv(grosze * BigInt(percent), 100n);
+}
+
+/**
+ * Integer division rounding half away from zero.
+ *
+ * @param num - Dividend.
+ * @param div - Divisor, positive.
+ * @returns Rounded quotient.
+ */
+export function roundDiv(num: bigint, div: bigint): bigint {
+     const q = num / div;
+     const r = num % div;
      const absR = r < 0n ? -r : r;
-     if (absR * 2n >= 100n) return num < 0n ? q - 1n : q + 1n;
+     if (absR * 2n >= div) return num < 0n ? q - 1n : q + 1n;
      return q;
 }
 

@@ -1,5 +1,6 @@
 /**
- * Builds FA(3) invoice XML (schema "FA (3)" 1-0E) from {@link Fa3Invoice}.
+ * Builds FA(3) invoice XML (schema "FA (3)" 1-0E) from {@link Fa3Invoice}:
+ * VAT, advance (ZAL), settlement (ROZ) and correcting (KOR) invoices.
  * Totals are computed here from the lines: net summed per VAT rate, VAT from
  * that sum (not line by line), which is what Fakturownia does and what the
  * Ministry accepts. Validate the result with `validateFa3` before sending.
@@ -7,8 +8,8 @@
  * @module ksef/fa3/build
  */
 
-import type { Fa3Buyer, Fa3Invoice, Fa3Line, Fa3PaymentMethod, Fa3VatRate } from './types';
-import { formatAmount, fromScaled, percentOf, toScaled } from './money';
+import type { Fa3AdvanceRef, Fa3Buyer, Fa3CorrectionEffect, Fa3Invoice, Fa3Line, Fa3PaymentMethod, Fa3VatRate } from './types';
+import { formatAmount, fromScaled, percentOf, roundDiv, toScaled } from './money';
 import { el, serialize, type XmlNode } from './xml';
 
 /** Namespace of FA(3). */
@@ -48,6 +49,12 @@ export interface Fa3Totals {
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** KSeF number (TNumerKSeF), simplified to its shape. */
+const KSEF_NUMBER_RE = /^([0-9]{10}|M\d{9}|[A-Z]{3}\d{7})-\d{8}-[0-9A-F]{6}-?[0-9A-F]{6}-[0-9A-F]{2}$/;
+
+/** FA(3) TypKorekty codes. */
+const CORRECTION_EFFECT_CODES: Record<Fa3CorrectionEffect, string> = { original: '1', correction: '2', other: '3' };
+
 /**
  * Net value of a line in grosze: the given `net`, else quantity x unit price rounded.
  *
@@ -76,12 +83,105 @@ export function lineNet(line: Fa3Line): bigint {
 export function computeTotals(lines: Fa3Line[]): Fa3Totals {
      const sums = new Map<Fa3VatRate, bigint>();
      for (const line of lines) sums.set(line.vatRate, (sums.get(line.vatRate) ?? 0n) + lineNet(line));
-     const byRate = [...sums.entries()]
-          .sort(([a], [b]) => RATE_FIELDS[a].order - RATE_FIELDS[b].order)
-          .map(([rate, net]) => ({ rate, net, vat: percentOf(net, RATE_FIELDS[rate].percent) }));
-     const net = byRate.reduce((s, r) => s + r.net, 0n);
-     const vat = byRate.reduce((s, r) => s + r.vat, 0n);
-     return { byRate, net, vat, gross: net + vat };
+     return summarize([...sums.entries()].map(([rate, net]) => ({ rate, net, vat: percentOf(net, RATE_FIELDS[rate].percent) })));
+}
+
+/**
+ * Orders per-rate totals as FA(3) lists them and adds them up.
+ *
+ * @param byRate - Totals per rate, each rate at most once.
+ * @returns Invoice totals.
+ */
+function summarize(byRate: RateTotal[]): Fa3Totals {
+     const sorted = [...byRate].sort((a, b) => RATE_FIELDS[a.rate].order - RATE_FIELDS[b.rate].order);
+     const net = sorted.reduce((sum, r) => sum + r.net, 0n);
+     const vat = sorted.reduce((sum, r) => sum + r.vat, 0n);
+     return { byRate: sorted, net, vat, gross: net + vat };
+}
+
+/**
+ * Per-rate difference `a - b`, over the rates of both.
+ *
+ * @param a - Minuend totals.
+ * @param b - Subtrahend totals.
+ * @returns Totals of the difference.
+ */
+function subtractTotals(a: RateTotal[], b: RateTotal[]): Fa3Totals {
+     const out = new Map<Fa3VatRate, RateTotal>();
+     for (const r of a) out.set(r.rate, { ...r });
+     for (const r of b) {
+          const cur = out.get(r.rate) ?? { rate: r.rate, net: 0n, vat: 0n };
+          out.set(r.rate, { rate: r.rate, net: cur.net - r.net, vat: cur.vat - r.vat });
+     }
+     return summarize([...out.values()]);
+}
+
+/**
+ * Totals of an advance invoice: the advance split over the order's VAT rates
+ * in proportion to their gross value (the last rate takes the rounding rest),
+ * VAT of each part computed from the gross amount: gross x rate / (100 + rate).
+ *
+ * @param orderLines - Lines of the order.
+ * @param advanceGross - Gross advance, in grosze.
+ * @returns Totals of the advance.
+ * @throws When the order is worth nothing or less than the advance.
+ */
+export function advanceTotals(orderLines: Fa3Line[], advanceGross: bigint): Fa3Totals {
+     const order = computeTotals(orderLines);
+     if (order.gross <= 0n) throw new Error('The order must have a positive gross value');
+     if (advanceGross <= 0n) throw new Error('The advance must be positive');
+     if (advanceGross > order.gross) throw new Error('The advance exceeds the gross value of the order');
+     let left = advanceGross;
+     const parts = order.byRate.map((r, i) => {
+          const gross = i === order.byRate.length - 1 ? left : roundDiv(advanceGross * (r.net + r.vat), order.gross);
+          left -= gross;
+          const percent = BigInt(RATE_FIELDS[r.rate].percent);
+          const vat = roundDiv(gross * percent, 100n + percent);
+          return { rate: r.rate, net: gross - vat, vat };
+     });
+     return summarize(parts);
+}
+
+/**
+ * Totals of a settlement invoice: the whole sale minus the advances, per rate.
+ *
+ * @param lines - Lines of the whole sale.
+ * @param advances - Settled advance invoices.
+ * @returns Remaining totals.
+ */
+export function settlementTotals(lines: Fa3Line[], advances: Fa3AdvanceRef[]): Fa3Totals {
+     const paid = advances.flatMap((a) => a.byRate.map((r) => ({ rate: r.rate, net: toScaled(r.net, 2), vat: toScaled(r.vat, 2) })));
+     return subtractTotals(computeTotals(lines).byRate, paid);
+}
+
+/**
+ * Totals of a correction: lines after minus lines before, per rate.
+ *
+ * @param before - Lines before the correction.
+ * @param after - Lines after the correction.
+ * @returns Totals of the difference.
+ */
+export function correctionTotals(before: Fa3Line[], after: Fa3Line[]): Fa3Totals {
+     return subtractTotals(computeTotals(after).byRate, computeTotals(before).byRate);
+}
+
+/**
+ * Totals an invoice states in P_13_x, P_14_x and P_15, by its kind.
+ *
+ * @param inv - Invoice.
+ * @returns Totals in grosze.
+ */
+export function invoiceTotals(inv: Fa3Invoice): Fa3Totals {
+     switch (inv.kind) {
+          case 'VAT':
+               return computeTotals(inv.lines);
+          case 'ZAL':
+               return advanceTotals(inv.orderLines, toScaled(inv.advanceGross, 2));
+          case 'ROZ':
+               return settlementTotals(inv.lines, inv.advances);
+          case 'KOR':
+               return correctionTotals(inv.linesBefore, inv.lines);
+     }
 }
 
 /**
@@ -102,23 +202,56 @@ function validNip(nip: string): boolean {
  * @throws With a readable message on the first problem.
  */
 export function assertFa3Input(inv: Fa3Invoice): void {
-     if (inv.kind !== 'VAT') throw new Error(`Invoice kind ${inv.kind} is not supported yet`);
+     if (!['VAT', 'ZAL', 'ROZ', 'KOR'].includes(inv.kind)) throw new Error(`Invoice kind ${(inv as { kind: string }).kind} is not supported`);
      if (!inv.number.trim()) throw new Error('Invoice number is required');
      if (!DATE_RE.test(inv.issueDate)) throw new Error('issueDate must be YYYY-MM-DD');
      if (inv.saleDate && !DATE_RE.test(inv.saleDate)) throw new Error('saleDate must be YYYY-MM-DD');
      if (!validNip(inv.seller.nip)) throw new Error('Seller NIP is invalid');
      if (inv.buyer.id.type === 'nip' && !validNip(inv.buyer.id.nip)) throw new Error('Buyer NIP is invalid');
-     if (!inv.lines.length) throw new Error('An invoice needs at least one line');
-     for (const [i, line] of inv.lines.entries()) {
+     const lines = allLines(inv);
+     if (inv.kind === 'ZAL' && !inv.orderLines.length) throw new Error('An advance invoice needs the lines of the order');
+     if ((inv.kind === 'VAT' || inv.kind === 'ROZ') && !inv.lines.length) throw new Error('An invoice needs at least one line');
+     if (inv.kind === 'KOR' && !lines.length) throw new Error('A correction needs lines before or after the correction');
+     for (const [i, line] of lines.entries()) {
           if (!line.name.trim()) throw new Error(`Line ${i + 1}: name is required`);
           if (!(line.vatRate in RATE_FIELDS)) throw new Error(`Line ${i + 1}: unknown VAT rate ${line.vatRate}`);
      }
-     if (inv.lines.some((l) => l.vatRate === 'zw') && !inv.annotations?.exemption?.text.trim()) throw new Error('A "zw" line needs the legal basis of the exemption');
+     if (lines.some((l) => l.vatRate === 'zw') && !inv.annotations?.exemption?.text.trim()) throw new Error('A "zw" line needs the legal basis of the exemption');
      const currency = inv.currency ?? 'PLN';
      if (!/^[A-Z]{3}$/.test(currency)) throw new Error('currency must be an ISO 4217 code');
      if (currency !== 'PLN' && (inv.exchangeRate === undefined || inv.exchangeRate === null)) throw new Error('A foreign-currency invoice needs the NBP exchange rate');
      if (inv.payment?.dueDate && !DATE_RE.test(inv.payment.dueDate)) throw new Error('payment.dueDate must be YYYY-MM-DD');
      if (inv.payment?.paidOn && !DATE_RE.test(inv.payment.paidOn)) throw new Error('payment.paidOn must be YYYY-MM-DD');
+     if (inv.kind === 'ROZ') {
+          if (!inv.advances.length) throw new Error('A settlement invoice needs at least one advance invoice');
+          for (const a of inv.advances) {
+               if (!a.number.trim()) throw new Error('Advance invoice number is required');
+               if (a.ksefNumber && !KSEF_NUMBER_RE.test(a.ksefNumber)) throw new Error(`Advance ${a.number}: KSeF number is invalid`);
+               for (const r of a.byRate) if (!(r.rate in RATE_FIELDS)) throw new Error(`Advance ${a.number}: unknown VAT rate ${r.rate}`);
+          }
+     }
+     if (inv.kind === 'KOR') {
+          const c = inv.corrected;
+          if (!c.number.trim()) throw new Error('Number of the corrected invoice is required');
+          if (!DATE_RE.test(c.issueDate)) throw new Error('corrected.issueDate must be YYYY-MM-DD');
+          if (c.ksefNumber && !KSEF_NUMBER_RE.test(c.ksefNumber)) throw new Error('KSeF number of the corrected invoice is invalid');
+          if (inv.effect && !(inv.effect in CORRECTION_EFFECT_CODES)) throw new Error(`Unknown correction effect ${inv.effect}`);
+     }
+}
+
+/**
+ * @param inv - Invoice.
+ * @returns Every line the invoice carries, whatever the field.
+ */
+function allLines(inv: Fa3Invoice): Fa3Line[] {
+     switch (inv.kind) {
+          case 'ZAL':
+               return inv.orderLines;
+          case 'KOR':
+               return [...inv.linesBefore, ...inv.lines];
+          default:
+               return inv.lines;
+     }
 }
 
 /**
@@ -153,7 +286,95 @@ function buyerNode(buyer: Fa3Buyer): XmlNode {
 }
 
 /**
- * Builds the FA(3) XML of a VAT invoice.
+ * @param line - Line.
+ * @param no - Row number (NrWierszaFa).
+ * @param before - Whether it is a row "before the correction" (StanPrzed).
+ * @returns FaWiersz element.
+ */
+function lineNode(line: Fa3Line, no: number, before = false): XmlNode {
+     return el('FaWiersz', [
+          el('NrWierszaFa', String(no)),
+          el('P_7', line.name),
+          line.pkwiu ? el('PKWiU', line.pkwiu) : null,
+          el('P_8A', line.unit || 'szt.'),
+          el('P_8B', fromScaled(toScaled(line.quantity, 6), 6)),
+          el('P_9A', fromScaled(toScaled(line.unitNet, 8), 8, 2)),
+          el('P_11', formatAmount(lineNet(line))),
+          el('P_12', line.vatRate),
+          line.gtu ? el('GTU', line.gtu) : null,
+          before ? el('StanPrzed', '1') : null,
+     ]);
+}
+
+/**
+ * Invoice rows. An advance invoice has none (the order goes to Zamowienie); a
+ * correction lists the rows before it, then the rows after it, numbered on.
+ *
+ * @param inv - Invoice.
+ * @returns FaWiersz elements.
+ */
+function lineNodes(inv: Fa3Invoice): XmlNode[] {
+     switch (inv.kind) {
+          case 'ZAL':
+               return [];
+          case 'KOR':
+               return [...inv.linesBefore.map((l, i) => lineNode(l, i + 1, true)), ...inv.lines.map((l, i) => lineNode(l, inv.linesBefore.length + i + 1))];
+          default:
+               return inv.lines.map((l, i) => lineNode(l, i + 1));
+     }
+}
+
+/**
+ * @param inv - Correcting invoice.
+ * @returns PrzyczynaKorekty, TypKorekty and DaneFaKorygowanej.
+ */
+function correctionNodes(inv: Extract<Fa3Invoice, { kind: 'KOR' }>): XmlNode[] {
+     const c = inv.corrected;
+     return [
+          inv.reason?.trim() ? el('PrzyczynaKorekty', inv.reason.trim()) : null,
+          inv.effect ? el('TypKorekty', CORRECTION_EFFECT_CODES[inv.effect]) : null,
+          el('DaneFaKorygowanej', [
+               el('DataWystFaKorygowanej', c.issueDate),
+               el('NrFaKorygowanej', c.number),
+               ...(c.ksefNumber ? [el('NrKSeF', '1'), el('NrKSeFFaKorygowanej', c.ksefNumber)] : [el('NrKSeFN', '1')]),
+          ]),
+     ].filter((n): n is XmlNode => n !== null);
+}
+
+/**
+ * @param a - Settled advance invoice.
+ * @returns FakturaZaliczkowa element.
+ */
+function advanceRefNode(a: Fa3AdvanceRef): XmlNode {
+     return el('FakturaZaliczkowa', a.ksefNumber ? [el('NrKSeFFaZaliczkowej', a.ksefNumber)] : [el('NrKSeFZN', '1'), el('NrFaZaliczkowej', a.number)]);
+}
+
+/**
+ * @param lines - Lines of the order.
+ * @returns Zamowienie element with the gross order value and its lines.
+ */
+function orderNode(lines: Fa3Line[]): XmlNode {
+     const order = computeTotals(lines);
+     return el('Zamowienie', [
+          el('WartoscZamowienia', formatAmount(order.gross)),
+          ...lines.map((line, i) =>
+               el('ZamowienieWiersz', [
+                    el('NrWierszaZam', String(i + 1)),
+                    el('P_7Z', line.name),
+                    line.pkwiu ? el('PKWiUZ', line.pkwiu) : null,
+                    el('P_8AZ', line.unit || 'szt.'),
+                    el('P_8BZ', fromScaled(toScaled(line.quantity, 6), 6)),
+                    el('P_9AZ', fromScaled(toScaled(line.unitNet, 8), 8, 2)),
+                    el('P_11NettoZ', formatAmount(lineNet(line))),
+                    el('P_12Z', line.vatRate),
+                    line.gtu ? el('GTUZ', line.gtu) : null,
+               ]),
+          ),
+     ]);
+}
+
+/**
+ * Builds the FA(3) XML of an invoice of any supported kind.
  *
  * @param inv - Invoice.
  * @returns XML text (UTF-8) and the totals it states.
@@ -161,14 +382,9 @@ function buyerNode(buyer: Fa3Buyer): XmlNode {
 export function buildFa3(inv: Fa3Invoice): { xml: string; totals: Fa3Totals } {
      assertFa3Input(inv);
      const currency = inv.currency ?? 'PLN';
-     const totals = computeTotals(inv.lines);
+     const totals = invoiceTotals(inv);
      const rate = currency !== 'PLN' ? toScaled(inv.exchangeRate as string | number, 6) : null;
-     const toPln = (grosze: bigint) => {
-          const product = grosze * (rate as bigint);
-          const div = 1_000_000n;
-          const q = product / div;
-          return (product % div) * 2n >= div ? q + 1n : q;
-     };
+     const toPln = (grosze: bigint) => roundDiv(grosze * (rate as bigint), 1_000_000n);
      const ann = inv.annotations ?? {};
      const exemption = ann.exemption;
      const createdAt = (inv.createdAt ?? new Date()).toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -223,21 +439,12 @@ export function buildFa3(inv: Fa3Invoice): { xml: string; totals: Fa3Totals } {
                          el('PMarzy', [el('P_PMarzyN', '1')]),
                     ]),
                     el('RodzajFaktury', inv.kind),
+                    ...(inv.kind === 'KOR' ? correctionNodes(inv) : []),
                     ...(inv.notes ?? []).map((n) => el('DodatkowyOpis', [el('Klucz', n.key), el('Wartosc', n.value)])),
-                    ...inv.lines.map((line, i) =>
-                         el('FaWiersz', [
-                              el('NrWierszaFa', String(i + 1)),
-                              el('P_7', line.name),
-                              line.pkwiu ? el('PKWiU', line.pkwiu) : null,
-                              el('P_8A', line.unit || 'szt.'),
-                              el('P_8B', fromScaled(toScaled(line.quantity, 6), 6)),
-                              el('P_9A', fromScaled(toScaled(line.unitNet, 8), 8, 2)),
-                              el('P_11', formatAmount(lineNet(line))),
-                              el('P_12', line.vatRate),
-                              line.gtu ? el('GTU', line.gtu) : null,
-                         ]),
-                    ),
+                    ...(inv.kind === 'ROZ' ? inv.advances.map(advanceRefNode) : []),
+                    ...lineNodes(inv),
                     paymentNode,
+                    inv.kind === 'ZAL' ? orderNode(inv.orderLines) : null,
                ]),
           ],
           { xmlns: FA3_NAMESPACE },
