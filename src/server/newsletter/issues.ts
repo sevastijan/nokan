@@ -11,7 +11,7 @@
 import { createHash } from 'node:crypto';
 import type { Db } from '@/server/db/client';
 import { suppressedAmong } from '@/server/outreach/suppression';
-import { footer, frame, type MailBrand, type RenderedMail } from './mails';
+import { footer, frame, themeOfList, type MailBrand, type RenderedMail } from './mails';
 import { markdownToHtml, markdownToText } from './markdown';
 import { newsletterUnsubscribeUrl } from './links';
 import { formatFrom, getResendKey, RESEND_BATCH_LIMIT, ResendError, sendBatch, type ResendEmail } from './resend';
@@ -38,7 +38,7 @@ export function renderIssue(issue: IssueContent, brand: MailBrand, unsubscribeUr
      const foot = footer(brand, unsubscribeUrl);
      return {
           subject: issue.subject,
-          html: frame(markdownToHtml(issue.body), foot.html, issue.preheader ?? ''),
+          html: frame(markdownToHtml(issue.body), foot.html, issue.preheader ?? '', brand.theme, brand.listName),
           text: `${markdownToText(issue.body)}\n\n--\n${foot.text}`,
      };
 }
@@ -169,7 +169,7 @@ async function sendIssueBatch(db: Db, issueId: string, rows: Array<{ id: string;
      const batch = rows.filter((r) => still.has(r.subscriber_id));
      if (!batch.length) return { sent: 0, failed: gone.length, stop: false };
 
-     const brand: MailBrand = { listName: list.name, legalFooter: ws.legal_footer, privacyUrl: ws.privacy_url };
+     const brand: MailBrand = { listName: list.name, legalFooter: ws.legal_footer, privacyUrl: ws.privacy_url, theme: themeOfList(list) };
      const emails: ResendEmail[] = batch.map((r) => {
           const url = newsletterUnsubscribeUrl(r.subscriber_id);
           const mail = renderIssue(issue, brand, url);

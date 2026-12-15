@@ -11,7 +11,7 @@ import { isSuppressed } from '@/server/outreach/suppression';
 import { maskEmail } from '@/server/outreach/optOut';
 import { isEmail } from './lists';
 import { confirmUrl } from './links';
-import { confirmationMail } from './mails';
+import { confirmationMail, themeOfList, type MailTheme } from './mails';
 import { formatFrom, getResendKey, sendEmail } from './resend';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -78,7 +78,7 @@ export async function subscribe(db: Db, input: SubscribeInput): Promise<Subscrib
           ? await db.newsletter_subscribers.update({ where: { id: existing.id }, data: { status: 'pending', name: name ?? existing.name, source: 'form', consent_text: consent, consent_at: now, confirmed_at: null, unsubscribed_at: null, confirm_sent_at: now, updated_at: now } })
           : await db.newsletter_subscribers.create({ data: { list_id: list.id, email, name, status: 'pending', source: 'form', consent_text: consent, consent_at: now, confirm_sent_at: now, created_at: now, updated_at: now } });
 
-     const mail = confirmationMail({ listName: list.name, legalFooter: list.outreach_workspaces.legal_footer, privacyUrl: list.outreach_workspaces.privacy_url }, confirmUrl(row.id));
+     const mail = confirmationMail({ listName: list.name, legalFooter: list.outreach_workspaces.legal_footer, privacyUrl: list.outreach_workspaces.privacy_url, theme: themeOfList(list) }, confirmUrl(row.id), list.from_name);
      await sendEmail(apiKey, { from: formatFrom(list.from_name, list.from_email), to: [email], subject: mail.subject, html: mail.html, text: mail.text, ...(list.reply_to ? { reply_to: list.reply_to } : {}), tags: [{ name: 'kind', value: 'confirmation' }] });
      return { kind: 'ok', action: 'confirmation_sent' };
 }
@@ -90,6 +90,9 @@ export interface SubscriberPageInfo {
      status: string;
      privacyUrl: string | null;
      redirectUrl: string | null;
+     /** Look of the list, used by the public confirm and unsubscribe pages. */
+     theme: MailTheme;
+     senderName: string | null;
 }
 
 /**
@@ -101,7 +104,7 @@ export async function subscriberPageInfo(db: Db, subscriberId: string): Promise<
      if (!UUID_RE.test(subscriberId)) return null;
      const row = await db.newsletter_subscribers.findUnique({ where: { id: subscriberId }, include: { newsletter_lists: { include: { outreach_workspaces: true } } } });
      if (!row) return null;
-     return { listName: row.newsletter_lists.name, maskedEmail: maskEmail(row.email), status: row.status, privacyUrl: row.newsletter_lists.outreach_workspaces.privacy_url, redirectUrl: row.newsletter_lists.confirm_redirect_url };
+     return { listName: row.newsletter_lists.name, maskedEmail: maskEmail(row.email), status: row.status, privacyUrl: row.newsletter_lists.outreach_workspaces.privacy_url, redirectUrl: row.newsletter_lists.confirm_redirect_url, theme: themeOfList(row.newsletter_lists), senderName: row.newsletter_lists.from_name };
 }
 
 /**

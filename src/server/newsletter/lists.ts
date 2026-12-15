@@ -114,3 +114,17 @@ export function optionalText(value: unknown, max: number): string | null {
      const text = typeof value === 'string' ? value.trim() : '';
      return text ? text.slice(0, max) : null;
 }
+
+/**
+ * @param value - Colour as typed, e.g. "#1F3326" or "1f3326".
+ * @param what - Field name for the error.
+ * @returns Upper-case "#RRGGBB" or null when empty.
+ * @throws 400 for anything else.
+ */
+export function optionalHexColor(value: unknown, what: string): string | null {
+     const text = typeof value === 'string' ? value.trim() : '';
+     if (!text) return null;
+     const hex = text.startsWith('#') ? text : `#${text}`;
+     if (!/^#[0-9a-fA-F]{6}$/.test(hex)) throw badRequest(`Kolor w formacie #RRGGBB: ${what}`);
+     return hex.toUpperCase();
+}
