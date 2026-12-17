@@ -33,7 +33,7 @@ Potem w Claude Code `/mcp` → nokan → Authenticate.
 | `list_boards` | odczyt | Dostępne tablice |
 | `get_board` | odczyt | Kolumny, statusy, priorytety tablicy |
 | `create_board` | zapis | Nowa tablica z kolumnami Kolejka / Dziś / W toku / Do akceptacji / Gotowe |
-| `list_tasks` | odczyt | Zadania z filtrami (tablica, kolumna, ścieżka, autonomia, tekst); bez `board_id` cały portfel |
+| `list_tasks` | odczyt | Zadania z filtrami (tablica, kolumna, ścieżka, autonomia, tekst); bez `board_id` cały portfel; `fields: "summary"` zwraca krótkie karty |
 | `get_task` | odczyt | Pełna karta zadania i ostatnie komentarze |
 | `create_task` | zapis | Nowe zadanie lub podzadanie z polami agentowymi |
 | `update_task` | zapis | Zmiana pól (null czyści pole) |
@@ -45,6 +45,10 @@ Potem w Claude Code `/mcp` → nokan → Authenticate.
 | `list_doc_comments` | odczyt | Wątki komentarzy strony (z cytatami) |
 | `list_doc_mentions` | odczyt | Nieobsłużone wzmianki `@Midas` w komentarzach dokumentacji (to samo: `list_tasks` z `query` = `doc-mentions`) |
 | `reply_doc_comment` | zapis | Odpowiedź agenta w wątku komentarza; zamyka wzmianki w wątku |
+
+### Tryb skrócony `list_tasks`
+
+`list_tasks` z `fields: "summary"` służy do przeglądania tablic (plan dnia, kolejka). Każde zadanie ma wtedy tylko: `key` (albo `id`, gdy zadanie nie ma klucza), `title`, `column`, `status`, `assignee` (nazwa albo e-mail), `due_date`, `agent_track`, `agent_autonomy`, `estimate_hours` i `completed` (tylko gdy `true`). Kolumna i status to same nazwy, tablicę wskazuje prefiks klucza, a puste pola są pominięte. Opis, `priority`, `agent_goal`, `agent_context`, `definition_of_done` i `agent_output_url` zwraca `get_task`. Przy `rejected_since` zadanie zachowuje pole `rejection` z pełnym komentarzem odrzucenia, więc taka odpowiedź może przekroczyć 15 KB. Karty są tylko w `structuredContent.items`; tekst odpowiedzi wymienia same klucze zadań, żeby nie podwajać rozmiaru. Pełna strona 50 kart mieści się w 15 KB (wcześniej 60-76 KB). Bez `fields` (albo z `fields: "full"`) odpowiedź się nie zmienia.
 
 ### Komentarze w dokumentacji i wzmianki agenta
 

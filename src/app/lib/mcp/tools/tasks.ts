@@ -6,11 +6,14 @@
 
 import { AGENT_AUTONOMY, AGENT_TRACKS, type TaskRejection, type TaskView } from '../repository';
 import { DOC_COMMENT_PREFIX, bool, dateTime, describe, num, oneOf, optional, str, taskOrDocCommentRef, taskRef, uuid } from '../schema';
-import { defineTool } from '../tool';
-import { columnRefFields, completedFilter, pickTaskInput, splitRejectedQuery, taskCard, taskFields, taskLine } from './fields';
+import { defineTool, type ToolResult } from '../tool';
+import { TASK_LIST_FIELDS, columnRefFields, completedFilter, pickTaskInput, splitRejectedQuery, summarizeTask, taskCard, taskFields, taskLine } from './fields';
 import { commentAdded, taskCreated, taskMoved, taskUpdated } from '../notifications';
 import { DOC_MENTIONS_QUERY, agentArg, docMentionsAgent, mentionsResult, replyResult } from './docs';
 import { DEFAULT_AGENT } from '@/lib/agent-mention';
+
+/** Task of a list, with its latest rejection when the list was filtered by rejections. */
+type ListedTask = TaskView & { rejection?: TaskRejection | null };
 
 /**
  * List line of a task, followed by its latest rejection when the list carries one.
@@ -18,9 +21,21 @@ import { DEFAULT_AGENT } from '@/lib/agent-mention';
  * @param t - Task, optionally with `rejection`
  * @returns One or two lines
  */
-function listLine(t: TaskView & { rejection?: TaskRejection | null }): string {
+function listLine(t: ListedTask): string {
      if (!t.rejection) return taskLine(t);
      return `${taskLine(t)}\n  odrzucone ${t.rejection.at} przez ${t.rejection.by}: ${t.rejection.comment.replace(/\s+/g, ' ')}`;
+}
+
+/**
+ * Result of list_tasks in summary mode. The cards go to structured content only: repeating
+ * them in the text would double the answer, so the text names just the tasks.
+ *
+ * @param tasks - Tasks from the repository
+ * @returns Tool result with short cards
+ */
+function summaryResult(tasks: ListedTask[]): ToolResult {
+     const items = tasks.map((t) => ({ ...summarizeTask(t), ...(t.rejection === undefined ? {} : { rejection: t.rejection }) }));
+     return { text: `${tasks.length} zadań (tryb skrócony, karty w structuredContent.items): ${tasks.map((t) => t.key ?? t.id).join(', ')}`, data: { items } };
 }
 
 /** Lists tasks on one board or across all boards. */
@@ -28,7 +43,7 @@ export const listTasks = defineTool({
      name: 'list_tasks',
      title: 'Lista zadań',
      description:
-          'Zadania najwyższego poziomu (bez podzadań), od ostatnio zmienionych. Bez board_id przeszukuje wszystkie dostępne tablice (widok portfela). Filtry łączą się warunkiem AND.',
+          'Zadania najwyższego poziomu (bez podzadań), od ostatnio zmienionych. Bez board_id przeszukuje wszystkie dostępne tablice (widok portfela). Filtry łączą się warunkiem AND. Do przeglądania tablic podaj fields: "summary" (krótkie karty bez opisów).',
      kind: 'read',
      input: {
           board_id: optional(uuid()),
@@ -42,6 +57,12 @@ export const listTasks = defineTool({
                describe(dateTime(), 'Tylko zadania odrzucone przez człowieka od tego czasu (ISO 8601, np. 2026-12-04T10:00:00Z). Każdy wynik ma pole rejection: at, by, comment (powód i wycofany wynik).'),
           ),
           limit: optional(describe(num({ min: 1, max: 200, int: true }), 'Maksymalna liczba wyników (domyślnie 50).')),
+          fields: optional(
+               describe(
+                    oneOf(TASK_LIST_FIELDS),
+                    'Zakres pól każdego zadania. summary: tryb skrócony do przeglądania tablic (klucz, tytuł, kolumna, status, przypisanie, termin, agent_track, agent_autonomy, estimate_hours; puste pola pominięte), bez opisu, priorytetu, celu, kontekstu, definicji ukończenia i linku wyniku: po nie sięgnij przez get_task. full (domyślnie): pełne karty.'
+               )
+          ),
      },
      run: async (args, ctx) => {
           const mentionsAgent = docMentionsAgent(args.query);
@@ -56,7 +77,9 @@ export const listTasks = defineTool({
                ...splitRejectedQuery(args.query, args.rejected_since),
                limit: args.limit ?? 50,
           });
-          return { text: tasks.length ? `${tasks.length} zadań:\n${tasks.map(listLine).join('\n')}` : 'Brak zadań dla tych filtrów.', data: { items: tasks } };
+          if (!tasks.length) return { text: 'Brak zadań dla tych filtrów.', data: { items: tasks } };
+          if (args.fields === 'summary') return summaryResult(tasks);
+          return { text: `${tasks.length} zadań:\n${tasks.map(listLine).join('\n')}`, data: { items: tasks } };
      },
 });
 
