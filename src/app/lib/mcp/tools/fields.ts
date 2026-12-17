@@ -4,7 +4,7 @@
  * @module lib/mcp/tools/fields
  */
 
-import { AGENT_AUTONOMY, AGENT_TRACKS, type TaskInput, type TaskView } from '../repository';
+import { AGENT_AUTONOMY, AGENT_TRACKS, type AgentAutonomy, type AgentTrack, type TaskInput, type TaskView } from '../repository';
 import { McpToolError } from '../errors';
 import { date, describe, nullable, num, oneOf, optional, str, uuid, bool } from '../schema';
 
@@ -58,6 +58,53 @@ export function pickTaskInput(args: Record<string, unknown>): TaskInput {
 export function taskLine(t: TaskView): string {
      const meta = [t.board.title, t.column?.title, t.agent_track, t.agent_autonomy, t.priority, t.completed ? 'ukończone' : null].filter(Boolean).join(' · ');
      return `- ${t.key ? `${t.key} ` : ''}${t.title} [${meta}] (id: ${t.id}) ${t.url}`;
+}
+
+/** Level of detail of list_tasks items: `summary` for scanning boards, `full` for whole cards. */
+export const TASK_LIST_FIELDS = ['summary', 'full'] as const;
+
+/**
+ * Short form of a task for scanning boards: identification and state only. Long text
+ * (description, goal, context, definition of done) and the result link stay in get_task.
+ * The board shows in the key prefix. Empty fields are left out; `id` stands in for a missing `key`,
+ * `completed` appears only when true.
+ */
+export interface TaskSummary {
+     key?: string;
+     id?: string;
+     title: string;
+     column?: string;
+     status?: string;
+     /** Name of the assignee, or the e-mail when the account has no name. */
+     assignee?: string;
+     due_date?: string;
+     agent_track?: AgentTrack;
+     agent_autonomy?: AgentAutonomy;
+     estimate_hours?: number;
+     completed?: true;
+}
+
+/**
+ * Shortens a task to its summary.
+ *
+ * @param t - Full task
+ * @returns Summary without empty fields
+ */
+export function summarizeTask(t: TaskView): TaskSummary {
+     const fields: Record<keyof TaskSummary, unknown> = {
+          key: t.key,
+          id: t.key ? null : t.id,
+          title: t.title,
+          column: t.column?.title,
+          status: t.status?.label,
+          assignee: t.assignee ? t.assignee.name || t.assignee.email : null,
+          due_date: t.due_date,
+          agent_track: t.agent_track,
+          agent_autonomy: t.agent_autonomy,
+          estimate_hours: t.estimate_hours,
+          completed: t.completed || null,
+     };
+     return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined)) as unknown as TaskSummary;
 }
 
 /**
