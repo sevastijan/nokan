@@ -151,6 +151,14 @@ test('summary keeps the rejection of a rejected task', async () => {
      assert.ok(filters[0].rejectedSince, 'filters still reach the repository');
 });
 
+test('summary keeps a null rejection and answers an empty list like the full mode', async () => {
+     const withNull = await callListTasks([{ ...task(4), rejection: null }], { fields: 'summary', rejected_since: '2026-12-16T00:00:00Z' });
+     assert.equal(itemsOf(withNull.result)[0].rejection, null);
+     const empty = await callListTasks([], { fields: 'summary' });
+     assert.deepEqual(empty.result, (await callListTasks([], {})).result);
+     assert.deepEqual(itemsOf(empty.result), []);
+});
+
 test('a full page of 50 real-sized cards fits the budget in summary mode', async () => {
      const tasks = Array.from({ length: 50 }, (_, i) => task(i + 1));
      const full = await callListTasks(tasks, {});

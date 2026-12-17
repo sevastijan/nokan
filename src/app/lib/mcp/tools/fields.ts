@@ -85,13 +85,23 @@ export interface TaskSummary {
 }
 
 /**
+ * Drops the empty (null or undefined) fields of an object.
+ *
+ * @param fields - Every field of T, possibly empty
+ * @returns T with only the fields that hold a value
+ */
+function dropEmpty<T extends object>(fields: { [K in Extract<keyof T, string>]: NonNullable<T[K]> | null | undefined }): T {
+     return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined)) as T;
+}
+
+/**
  * Shortens a task to its summary.
  *
  * @param t - Full task
  * @returns Summary without empty fields
  */
 export function summarizeTask(t: TaskView): TaskSummary {
-     const fields: Record<keyof TaskSummary, unknown> = {
+     return dropEmpty<TaskSummary>({
           key: t.key,
           id: t.key ? null : t.id,
           title: t.title,
@@ -103,8 +113,7 @@ export function summarizeTask(t: TaskView): TaskSummary {
           agent_autonomy: t.agent_autonomy,
           estimate_hours: t.estimate_hours,
           completed: t.completed || null,
-     };
-     return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined)) as unknown as TaskSummary;
+     });
 }
 
 /**
