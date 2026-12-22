@@ -20,6 +20,7 @@ import type { WikiComment } from '@/app/types/wikiTypes';
 import { addPageComment, listPageComments, listPendingAgentMentions, type PendingAgentMention } from '@/server/services/wikiComments';
 import { DEFAULT_AGENT, type AgentId } from '@/lib/agent-mention';
 import { fetchMcpErrorData, type McpErrorData } from '@/server/reports/mcp-errors';
+import { findCompanies, upsertCompanyByNip, type CompanyUpsertInput, type CompanyUpsertResult, type CrmCompanySummary } from '@/server/services/crmCompanyUpsert';
 
 /** Agent work track. */
 export const AGENT_TRACKS = ['sales', 'marketing', 'tech'] as const;
@@ -250,6 +251,42 @@ export class NokanRepository {
       */
      async mcpErrorData(days: number): Promise<McpErrorData> {
           return fetchMcpErrorData(this.db, { days, userId: this.userId });
+     }
+
+     /**
+      * Throws unless the user may use the CRM: workspace owners only, the same
+      * rule as the CRM screens and procedures.
+      *
+      * @throws McpToolError for everyone else
+      */
+     async requireCrmAccess(): Promise<void> {
+          const user = await this.db.users.findUnique({ where: { id: this.userId }, select: { role: true } });
+          if (user?.role !== 'OWNER') throw new McpToolError('Brak dostępu do CRM: mają go tylko właściciele przestrzeni roboczej.');
+     }
+
+     /**
+      * CRM companies matching a name fragment or a NIP.
+      *
+      * @param query - Part of a name, or a NIP in any notation
+      * @param limit - Most rows returned
+      * @returns Companies ordered by name
+      * @throws McpToolError without access to the CRM
+      */
+     async findCrmCompanies(query: string, limit: number): Promise<CrmCompanySummary[]> {
+          await this.requireCrmAccess();
+          return findCompanies(this.db, query, limit);
+     }
+
+     /**
+      * Creates or updates the CRM company with the given NIP, with contacts and a research note.
+      *
+      * @param input - Validated company
+      * @returns What was saved
+      * @throws McpToolError without access to the CRM
+      */
+     async upsertCrmCompany(input: CompanyUpsertInput): Promise<CompanyUpsertResult> {
+          await this.requireCrmAccess();
+          return upsertCompanyByNip(this.db, this.userId, input);
      }
 
      /**

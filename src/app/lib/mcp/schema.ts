@@ -234,6 +234,60 @@ export function dateTime() {
 }
 
 /**
+ * List field: every item is parsed with `item`; problems name the item's index.
+ *
+ * @param item - Field of one item
+ * @param opts - Longest list accepted
+ * @returns Field
+ * @example list(str({ max: 50 }), { max: 10 })
+ */
+export function list<T>(item: Field<T>, opts: { max?: number } = {}) {
+     const max = opts.max ?? 100;
+     return field<T[]>({ type: 'array', maxItems: max, items: cleanSchema(item.schema) }, (value) => {
+          if (!Array.isArray(value)) return { ok: false, error: 'oczekiwano listy' };
+          if (value.length > max) return { ok: false, error: `maksimum ${max} elementów` };
+          const out: T[] = [];
+          const errors: string[] = [];
+          value.forEach((raw, i) => {
+               const parsed = item.parse(raw);
+               if (parsed.ok) out.push(parsed.value);
+               else errors.push(...parsed.error.split('; ').map((e) => `[${i}]${e.startsWith('.') || e.startsWith('[') ? '' : ': '}${e}`));
+          });
+          return errors.length ? { ok: false, error: errors.join('; ') } : { ok: true, value: out };
+     });
+}
+
+/**
+ * Nested object field with its own shape; unknown properties are refused, as
+ * at the top level.
+ *
+ * @param shape - Shape of the object
+ * @returns Field
+ * @example obj({ email: str(), phone: optional(str()) })
+ */
+export function obj<S extends Shape>(shape: S) {
+     return field<Infer<S>>(toJsonSchema(shape), (value) => {
+          if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, error: 'oczekiwano obiektu' };
+          try {
+               return { ok: true, value: parseArgs(shape, value) };
+          } catch (err) {
+               if (err instanceof ArgumentsError) return { ok: false, error: err.issues.map((issue) => `.${issue}`).join('; ') };
+               throw err;
+          }
+     });
+}
+
+/**
+ * Drops undefined keywords from a schema fragment.
+ *
+ * @param schema - Schema of one property
+ * @returns Schema with defined keywords only
+ */
+function cleanSchema(schema: JsonSchema): JsonSchema {
+     return Object.fromEntries(Object.entries(schema).filter(([, v]) => v !== undefined));
+}
+
+/**
  * JSON Schema of an object shape, as published in `tools/list`.
  *
  * @param shape - Object shape
@@ -243,7 +297,7 @@ export function toJsonSchema(shape: Shape): JsonSchema {
      const properties: Record<string, JsonSchema> = {};
      const required: string[] = [];
      for (const [key, f] of Object.entries(shape)) {
-          properties[key] = Object.fromEntries(Object.entries(f.schema).filter(([, v]) => v !== undefined));
+          properties[key] = cleanSchema(f.schema);
           if (!f.optional) required.push(key);
      }
      return { type: 'object', properties, ...(required.length ? { required } : {}), additionalProperties: false };
@@ -273,7 +327,7 @@ export function parseArgs<S extends Shape>(shape: S, raw: unknown): Infer<S> {
           }
           const parsed = f.parse(value);
           if (parsed.ok) out[key] = parsed.value;
-          else issues.push(`${key}: ${parsed.error}`);
+          else issues.push(...parsed.error.split('; ').map((e) => `${key}${e.startsWith('.') || e.startsWith('[') ? '' : ': '}${e}`));
      }
      if (issues.length) throw new ArgumentsError(issues);
      return out as Infer<S>;
