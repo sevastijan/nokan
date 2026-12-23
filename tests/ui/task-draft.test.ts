@@ -9,8 +9,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AutosaveQueue, type AutosaveTimers } from '../../src/lib/autosave';
-import { DirtyFields, TASK_AUTOSAVE_TIMINGS } from '../../src/lib/taskDraft';
-import { continuesEditSession, EDIT_SESSION_MS } from '../../src/app/lib/taskSnapshots';
+import { DirtyFields, pickFields, TASK_AUTOSAVE_TIMINGS } from '../../src/lib/taskDraft';
+import { continuesEditSession, EDIT_SESSION_MS, MAX_EDIT_SESSION_MS } from '../../src/app/lib/taskSnapshots';
 
 /** Manual clock: timers fire only when the test advances time. */
 class FakeClock implements AutosaveTimers {
@@ -59,12 +59,12 @@ type Card = { title: string; description: string; priority: string | null; comme
 
 /**
  * Wires a card draft the way the task view does: every edit marks its fields and
- * pokes the queue, a save sends the whole card.
+ * pokes the queue, a save sends the edited fields only.
  *
- * @param send - Fake server call, receives the card as sent
+ * @param send - Fake server call, receives the fields as sent
  * @returns Clock, queue, tracker and an `edit` helper
  */
-function setupCard(send: (card: Card) => Promise<void>) {
+function setupCard(send: (card: Partial<Card>) => Promise<void>) {
      const clock = new FakeClock();
      const dirty = new DirtyFields<Card>();
      let card: Card = { title: 'T', description: '', priority: null, comments: [] };
@@ -73,12 +73,12 @@ function setupCard(send: (card: Card) => Promise<void>) {
           ...TASK_AUTOSAVE_TIMINGS,
           save: async () => {
                if (!dirty.hasPending()) return;
-               dirty.beginSave();
+               const keys = dirty.beginSave();
                try {
-                    await send({ ...card });
-                    dirty.endSave(true);
+                    await send(pickFields(card, keys));
+                    dirty.endSave(keys, true);
                } catch (err) {
-                    dirty.endSave(false);
+                    dirty.endSave(keys, false);
                     throw err;
                }
           },
@@ -92,7 +92,7 @@ function setupCard(send: (card: Card) => Promise<void>) {
 }
 
 test('typing for 30 s with short gaps saves once, 3 s after the last key', async () => {
-     const sent: Card[] = [];
+     const sent: Partial<Card>[] = [];
      const { clock, edit } = setupCard(async (c) => void sent.push(c));
      for (let i = 0; i < 20; i++) {
           edit({ description: `text ${i}` });
@@ -108,7 +108,7 @@ test('typing for 30 s with short gaps saves once, 3 s after the last key', async
 });
 
 test('closing the card (flush) saves at once, without waiting for the pause', async () => {
-     const sent: Card[] = [];
+     const sent: Partial<Card>[] = [];
      const { clock, queue, edit, dirty } = setupCard(async (c) => void sent.push(c));
      edit({ description: 'half a sentence' });
      await clock.advance(500);
@@ -130,7 +130,7 @@ test('closing while the save fails reports it, and the text stays to be saved', 
 });
 
 test('text typed while a save is in flight stays unsaved and goes out with the next save', async () => {
-     const sent: Card[] = [];
+     const sent: Partial<Card>[] = [];
      let release: () => void = () => undefined;
      const { clock, edit, dirty } = setupCard((c) => {
           sent.push(c);
@@ -158,9 +158,9 @@ test('a refetched card does not overwrite fields edited meanwhile, but brings ev
      assert.deepEqual(dirty.overlay(fetched, local), { title: 'Renamed elsewhere', description: 'typed locally', priority: 'high', comments: ['new comment'] });
 
      // The same holds while those fields are being saved
-     dirty.beginSave();
+     const keys = dirty.beginSave();
      assert.equal(dirty.overlay(fetched, local).description, 'typed locally');
-     dirty.endSave(true);
+     dirty.endSave(keys, true);
      assert.deepEqual(dirty.overlay(fetched, local), fetched);
      assert.deepEqual(dirty.overlay(fetched, null), fetched);
 });
@@ -168,18 +168,45 @@ test('a refetched card does not overwrite fields edited meanwhile, but brings ev
 test('a failed save puts its fields back; reset forgets everything', () => {
      const dirty = new DirtyFields<Card>();
      dirty.mark({ title: 'A' });
-     dirty.beginSave();
+     const keys = dirty.beginSave();
      assert.equal(dirty.hasPending(), false);
-     dirty.endSave(false);
+     dirty.endSave(keys, false);
      assert.equal(dirty.hasPending(), true);
      dirty.reset();
      assert.equal(dirty.hasPending(), false);
 });
 
+test('a save carries only the edited fields, not values the view filled in on its own', async () => {
+     const sent: Partial<Card>[] = [];
+     const { clock, edit, setCard, getCard } = setupCard(async (c) => void sent.push(c));
+     // The view shows a default priority for a card that has none; the user only types
+     setCard({ ...getCard(), priority: 'default-filled-by-view' });
+     edit({ description: 'typed' });
+     await clock.advance(3000);
+     assert.deepEqual(sent, [{ description: 'typed' }]);
+     assert.deepEqual(pickFields({ title: 'A', description: 'B' }, ['description', 'missing']), { description: 'B' });
+});
+
+test('overlapping saves settle only their own fields', () => {
+     const dirty = new DirtyFields<Card>();
+     const local: Card = { title: 'local title', description: 'local text', priority: null, comments: [] };
+     const fetched: Card = { title: 'server title', description: 'server text', priority: null, comments: [] };
+     dirty.mark({ title: local.title });
+     const first = dirty.beginSave();
+     dirty.mark({ description: local.description });
+     const second = dirty.beginSave();
+     dirty.endSave(first, true);
+     assert.equal(dirty.overlay(fetched, local).description, 'local text', 'the second save is still running');
+     dirty.endSave(second, false);
+     assert.equal(dirty.hasPending(), true, 'its failure makes the description pending again');
+     assert.deepEqual(dirty.overlay(fetched, local), { ...fetched, description: 'local text' });
+});
+
 test('edit session: text saves of one author within the window share a history entry', () => {
      const now = new Date('2026-12-23T12:00:00Z');
      const ago = (ms: number) => new Date(now.getTime() - ms);
-     const base = { now, userId: 'u1', changedFields: ['description'], last: { changed_by: 'u1', changed_fields: ['description'] }, lastActivityAt: ago(4000) };
+     const entry = (changed_fields: string[], age = 60_000) => ({ changed_by: 'u1', changed_fields, created_at: ago(age) });
+     const base = { now, userId: 'u1', changedFields: ['description'], last: entry(['description']), lastActivityAt: ago(4000) };
 
      assert.equal(continuesEditSession(base), true);
      assert.equal(continuesEditSession({ ...base, changedFields: ['title', 'description'] }), true);
@@ -190,7 +217,10 @@ test('edit session: text saves of one author within the window share a history e
      assert.equal(continuesEditSession({ ...base, last: null }), false);
      assert.equal(continuesEditSession({ ...base, userId: 'u2' }), false, 'another author gets an own entry');
      assert.equal(continuesEditSession({ ...base, changedFields: ['description', 'priority'] }), false, 'a non-text change gets an own entry');
-     assert.equal(continuesEditSession({ ...base, last: { changed_by: 'u1', changed_fields: ['column_id'] } }), false);
-     assert.equal(continuesEditSession({ ...base, last: { changed_by: 'u1', changed_fields: ['restored'] } }), false);
+     assert.equal(continuesEditSession({ ...base, last: entry(['column_id']) }), false);
+     assert.equal(continuesEditSession({ ...base, last: entry(['restored']) }), false);
+     // The task row was just written (e.g. reordered), but the entry is old: not the same edit
+     assert.equal(continuesEditSession({ ...base, last: entry(['description'], MAX_EDIT_SESSION_MS + 1) }), false);
+     assert.equal(continuesEditSession({ ...base, last: entry(['description'], MAX_EDIT_SESSION_MS - 1) }), true);
      assert.equal(continuesEditSession({ ...base, changedFields: [] }), false);
 });

@@ -9,6 +9,8 @@ interface UseAutosaveProps {
      callback: () => Promise<void | boolean>;
      /** Whether there is something to save (and saving is allowed right now). */
      shouldSave: boolean;
+     /** Changes with every edit (e.g. the edited record): each change restarts the pause. */
+     revision: unknown;
 }
 
 /**
@@ -22,7 +24,7 @@ interface UseAutosaveProps {
  *          `failed` when the last save did not go through and `flush`, which resolves to
  *          whether everything is saved.
  */
-export const useAutosave = ({ callback, shouldSave }: UseAutosaveProps) => {
+export const useAutosave = ({ callback, shouldSave, revision }: UseAutosaveProps) => {
      const { t } = useTranslation();
      const [status, setStatus] = useState<AutosaveStatus>('idle');
      const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
@@ -30,6 +32,7 @@ export const useAutosave = ({ callback, shouldSave }: UseAutosaveProps) => {
      // The queue outlives renders: it always calls the newest callback
      const latest = useRef({ callback, shouldSave, t });
      latest.current = { callback, shouldSave, t };
+     const failureShown = useRef(false);
 
      useEffect(() => {
           const queue = new AutosaveQueue<object>({
@@ -42,7 +45,12 @@ export const useAutosave = ({ callback, shouldSave }: UseAutosaveProps) => {
                },
                onStatus: (next) => {
                     setStatus(next);
-                    if (next === 'error') toast.error(latest.current.t('task.autoSaveFailed'));
+                    // One toast per failure streak: retries keep failing quietly, the header shows the state
+                    if (next === 'error' && !failureShown.current) {
+                         failureShown.current = true;
+                         toast.error(latest.current.t('task.autoSaveFailed'));
+                    }
+                    if (next === 'saved') failureShown.current = false;
                },
           });
           queueRef.current = queue;
@@ -52,10 +60,10 @@ export const useAutosave = ({ callback, shouldSave }: UseAutosaveProps) => {
           };
      }, []);
 
-     // Every change gives a new callback: restart the pause
+     // Every edit restarts the pause
      useEffect(() => {
           if (shouldSave) queueRef.current?.update({});
-     }, [shouldSave, callback]);
+     }, [shouldSave, revision]);
 
      const flush = useCallback(async (): Promise<boolean> => {
           const queue = queueRef.current;

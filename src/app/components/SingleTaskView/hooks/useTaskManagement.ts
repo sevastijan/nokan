@@ -15,7 +15,7 @@ import {
 } from '@/app/store/apiSlice';
 import { TaskDetail, User, Attachment } from '@/app/types/globalTypes';
 import { pickUpdatable } from '@/app/utils/helpers';
-import { DirtyFields } from '@/lib/taskDraft';
+import { DirtyFields, pickFields } from '@/lib/taskDraft';
 import { triggerEmailNotification, notifyTaskStakeholders } from '@/app/lib/email/triggerNotification';
 
 export const useTaskManagement = ({
@@ -60,6 +60,8 @@ export const useTaskManagement = ({
       * @param fresh - Task as fetched
       */
      const applyFetchedTask = useCallback((fresh: TaskDetail) => {
+          // Another task replaces the edited one: its edits do not carry over
+          if (taskRef.current && taskRef.current.id !== fresh.id) dirty.current.reset();
           setTask((prev) => (prev && prev.id === fresh.id ? dirty.current.overlay(fresh, prev) : fresh));
           setHasUnsavedChanges(dirty.current.hasPending());
      }, []);
@@ -264,14 +266,16 @@ export const useTaskManagement = ({
           const prevDue = prevDueDate.current;
           const prevPriorityVal = prevPriority.current;
 
-          dirty.current.beginSave();
+          const saving = dirty.current.beginSave();
+          let sent = false;
           try {
                const result = await updateTaskMutation({
                     taskId: currentTaskId,
                     data: payload,
                     userId: currentUser?.id,
                }).unwrap();
-               dirty.current.endSave(true);
+               sent = true;
+               dirty.current.endSave(saving, true);
 
                const boardName = boardData?.title;
 
@@ -382,8 +386,8 @@ export const useTaskManagement = ({
                onTaskUpdate?.(result);
                return true;
           } catch (err) {
-               // No-op when the save itself went through and a later step failed
-               dirty.current.endSave(false);
+               // A failure of a later step (notifications) does not make the saved fields dirty again
+               if (!sent) dirty.current.endSave(saving, false);
                console.error('Failed to update task:', err);
                setError('Failed to update task');
                return false;
@@ -516,16 +520,19 @@ export const useTaskManagement = ({
           if (!currentTaskId || !current) return false;
           if (!dirty.current.hasPending()) return true;
 
-          const payload: Partial<TaskDetail> = pickUpdatable(current);
+          // Only the edited fields go out: values the view filled in on its own (e.g. a default status) are not changes
+          const saving = dirty.current.beginSave();
+          const payload: Partial<TaskDetail> = pickFields(pickUpdatable(current), saving);
 
-          dirty.current.beginSave();
           try {
-               await updateTaskMutation({
-                    taskId: currentTaskId,
-                    data: payload,
-                    userId: currentUser?.id,
-               }).unwrap();
-               dirty.current.endSave(true);
+               if (Object.keys(payload).length > 0) {
+                    await updateTaskMutation({
+                         taskId: currentTaskId,
+                         data: payload,
+                         userId: currentUser?.id,
+                    }).unwrap();
+               }
+               dirty.current.endSave(saving, true);
 
                prevUserId.current = current.user_id;
                prevColumnId.current = current.column_id;
@@ -537,13 +544,11 @@ export const useTaskManagement = ({
 
                return true;
           } catch (err) {
-               dirty.current.endSave(false);
+               dirty.current.endSave(saving, false);
                console.error('Autosave failed:', err);
                return false;
           }
-          // `task` is a dependency so that every edit yields a new callback, which restarts the autosave pause
-          // eslint-disable-next-line react-hooks/exhaustive-deps
-     }, [currentTaskId, task, updateTaskMutation, currentUser?.id]);
+     }, [currentTaskId, updateTaskMutation, currentUser?.id]);
 
      return {
           task,

@@ -46,7 +46,7 @@ export async function recordTaskEdit(
           const last = await db.task_snapshots.findFirst({
                where: { task_id: entry.taskId },
                orderBy: { version: 'desc' },
-               select: { id: true, changed_by: true, changed_fields: true },
+               select: { id: true, changed_by: true, changed_fields: true, created_at: true },
           });
           if (last && continuesEditSession({ last, lastActivityAt: entry.lastActivityAt, now: new Date(), userId: entry.changedBy, changedFields: entry.changedFields })) {
                const added = entry.changedFields.filter((f) => !last.changed_fields.includes(f));

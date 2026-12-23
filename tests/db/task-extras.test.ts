@@ -252,3 +252,24 @@ test('history: a non-text change, another author or a restore each start a new e
           slack.restore();
      }
 });
+
+test('history: an old entry is not revived by a write that leaves no history (reorder) before the next edit', async () => {
+     const owner = await createUser({ name: 'Olga' });
+     const board = await createBoard(owner);
+     await getDb().slack_integrations.create({ data: { board_id: board.id, active: true, access_token: 'xoxb-test', channel_id: 'C1' } });
+     const task = await createTask(board.id, board.columnIds[0], { title: 'Plan', description: 'v1' });
+     const slack = recordSlack();
+     try {
+          await call('updateTask', { taskId: task, data: { description: 'v2' } }, owner);
+          await getDb().task_snapshots.updateMany({ where: { task_id: task }, data: { created_at: new Date(Date.now() - 2 * 24 * 3600 * 1000) } });
+          // Dragging the card touches the task row (updated_at) without a history entry
+          await call('reorderTasks', { boardId: board.id, tasks: [{ id: task, sort_order: 3 }] }, owner);
+          await call('updateTask', { taskId: task, data: { description: 'v3' } }, owner);
+          const history = await call<any[]>('getTaskSnapshots', task, owner);
+          assert.deepEqual(history.map((h) => h.snapshot.description), ['v2', 'v1']);
+          await slack.settle();
+          assert.equal(slack.bodies.length, 2);
+     } finally {
+          slack.restore();
+     }
+});

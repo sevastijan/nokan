@@ -145,6 +145,7 @@ const SingleTaskView = ({
 
      const { isAutoSaving, lastSavedAt, failed: autoSaveFailed, flush: flushAutosave } = useAutosave({
           callback: autoSaveTask,
+          revision: task,
           shouldSave: hasUnsavedChanges && !isNewTask && !showRecurringModal,
      });
 

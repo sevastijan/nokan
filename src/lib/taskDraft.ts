@@ -18,13 +18,13 @@ export const TASK_AUTOSAVE_TIMINGS = { debounceMs: 3000, maxWaitMs: 30_000 } as 
  * @example
  * const dirty = new DirtyFields<TaskDetail>();
  * dirty.mark({ description: 'new text' });
- * dirty.beginSave();
- * try { await save(task); dirty.endSave(true); } catch { dirty.endSave(false); }
+ * const keys = dirty.beginSave();
+ * try { await save(pickFields(task, keys)); dirty.endSave(keys, true); } catch { dirty.endSave(keys, false); }
  * setTask((local) => dirty.overlay(fetched, local)); // edits made meanwhile survive
  */
 export class DirtyFields<T extends object> {
      private pending = new Set<keyof T>();
-     private inFlight = new Set<keyof T>();
+     private inFlight = new Map<keyof T, number>();
 
      /**
       * Marks fields as edited.
@@ -35,20 +35,32 @@ export class DirtyFields<T extends object> {
           for (const key of Object.keys(changes) as Array<keyof T>) this.pending.add(key);
      }
 
-     /** Call right before sending a save: the edits so far are now on their way. */
-     beginSave(): void {
-          for (const key of this.pending) this.inFlight.add(key);
+     /**
+      * Call right before sending a save: the edits so far are now on their way.
+      *
+      * @returns The fields this save carries; send only these and pass them to {@link endSave}
+      */
+     beginSave(): Array<keyof T> {
+          const keys = [...this.pending];
+          for (const key of keys) this.inFlight.set(key, (this.inFlight.get(key) ?? 0) + 1);
           this.pending.clear();
+          return keys;
      }
 
      /**
-      * Call when the save started with {@link beginSave} ends.
+      * Call when a save started with {@link beginSave} ends. Saves may overlap:
+      * each one settles only its own fields.
       *
+      * @param keys - What that {@link beginSave} returned
       * @param ok - Whether the server accepted it; a failed save makes its fields pending again
       */
-     endSave(ok: boolean): void {
-          if (!ok) for (const key of this.inFlight) this.pending.add(key);
-          this.inFlight.clear();
+     endSave(keys: Array<keyof T>, ok: boolean): void {
+          for (const key of keys) {
+               const left = (this.inFlight.get(key) ?? 1) - 1;
+               if (left > 0) this.inFlight.set(key, left);
+               else this.inFlight.delete(key);
+               if (!ok) this.pending.add(key);
+          }
      }
 
      /**
@@ -75,9 +87,25 @@ export class DirtyFields<T extends object> {
      overlay(fetched: T, local: T | null | undefined): T {
           if (!local) return fetched;
           const merged = { ...fetched };
-          for (const key of [...this.pending, ...this.inFlight]) {
+          for (const key of [...this.pending, ...this.inFlight.keys()]) {
                if (key in local) merged[key] = local[key];
           }
           return merged;
      }
+}
+
+/**
+ * Picks the given fields of a record, skipping the ones it does not have.
+ *
+ * @param record - Source record
+ * @param keys - Fields to keep
+ * @returns Record with those fields only
+ * @example pickFields({ title: 'A', description: 'B' }, ['description']) // { description: 'B' }
+ */
+export function pickFields<T extends object>(record: T, keys: ReadonlyArray<PropertyKey>): Partial<T> {
+     const picked: Partial<T> = {};
+     for (const key of keys) {
+          if (key in record) picked[key as keyof T] = record[key as keyof T];
+     }
+     return picked;
 }
