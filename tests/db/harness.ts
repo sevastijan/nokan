@@ -25,9 +25,10 @@ export { getDb };
 let prepared = false;
 
 /**
- * Drops and recreates the test database and applies all migrations.
+ * Drops and recreates the test database and applies all migrations. Exported
+ * for suites that seed once and keep the data for all their tests.
  */
-async function prepareDatabase(): Promise<void> {
+export async function prepareDatabase(): Promise<void> {
      if (prepared) return;
      const url = new URL(TEST_URL);
      const dbName = url.pathname.slice(1);

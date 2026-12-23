@@ -6,7 +6,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useTestDatabase, call, createUser, getDb } from './harness';
+import { useTestDatabase, call, createUser, createBoard, getDb } from './harness';
 import { TEST_URL } from './env';
 import { RealtimeHub, DbChangeListener, routeDbChange, type DbChange, type RealtimeEvent } from '@/server/realtime/hub';
 
@@ -66,7 +66,8 @@ test('triggers + LISTEN: notifications go to their user, chat changes to channel
      });
      await listener.start();
      try {
-          await call('addNotification', { user_id: b.id, type: 'x', message: 'ping' }, a);
+          const board = await createBoard(a, { members: [b] });
+          await call('addNotification', { user_id: b.id, type: 'x', board_id: board.id, message: 'ping' }, a);
           await waitFor(() => got.get(b.id)!.some((e) => e.type === 'notification'));
           assert.equal(got.get(a.id)!.length, 0);
 

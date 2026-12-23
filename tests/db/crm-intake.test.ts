@@ -95,6 +95,10 @@ test('API tokens: creator and managers manage; secret shown once, stored hashed;
      const row = await getDb().board_api_tokens.findUnique({ where: { id: created.body.data.id } });
      assert.equal(row?.token_hash, hashToken(created.body.data.token));
 
+     // A project manager manages tokens of the boards they belong to, not of every board
+     assert.equal((await as(pm, () => tokens.GET(new NextRequest(url), p))).status, 403);
+     assert.equal((await as(pm, () => tokens.POST(new NextRequest(url, { method: 'POST', body: '{}' }), p))).status, 403);
+     await getDb().team_members.create({ data: { team_id: board.teamId, user_id: pm.id } });
      const list = await as(pm, () => tokens.GET(new NextRequest(url), p));
      assert.equal(list.body.data.length, 1);
      assert.equal(list.body.data[0].token_hash, undefined);

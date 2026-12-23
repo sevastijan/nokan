@@ -13,10 +13,12 @@ import { pickSnapshotFields, diffFields } from '@/app/lib/taskSnapshots';
 import { recordTaskEdit } from '@/server/services/taskSnapshots';
 import { notifySlackSafely } from '@/app/lib/slack/sendSlackNotification';
 import type { Db } from '@/server/db/client';
+import type { CurrentUser } from '@/server/auth/current-user';
 import type { Prisma } from '@/generated/prisma/client';
 import { formatTaskKey, parseTaskKey } from '@/lib/task-key';
 import { completionForMove } from '@/server/tasks/completion';
 import { rejectTask, type RejectTaskResult } from '@/server/tasks/rejection';
+import { assertTaskReferences, changedReferences } from '@/server/tasks/references';
 
 
 /** Task columns the client may write. Anything else in a payload is ignored. */
@@ -225,9 +227,11 @@ export const taskProcedures = {
      addTask: procedure<Partial<TaskDetail> & { column_id: string }, Task>(async ({ db, user }, payload) => {
           const column = await db.columns.findUnique({ where: { id: payload.column_id }, select: { board_id: true } });
           if (!column) throw notFound('Column not found');
-          const boardId = (payload.board_id as string | undefined) ?? column.board_id;
+          const boardId = column.board_id;
           if (!boardId) throw badRequest('Missing board_id');
           await assertBoardAccess(db, user, boardId);
+          if (payload.board_id && payload.board_id !== boardId) throw badRequest('Column is not on the task board');
+          await assertTaskReferences(db, boardId, payload as Record<string, unknown>);
           const data = { ...toTaskData(payload as Record<string, unknown>), board_id: boardId, column_id: payload.column_id, completed: false, sort_order: 0 };
           const row = await db.tasks.create({ data: data as Prisma.tasksUncheckedCreateInput, include: BOARD_KEY });
           const task = toTask(row, {
@@ -243,6 +247,7 @@ export const taskProcedures = {
 
      addStarterTask: procedure<{ templateTaskId: string; boardId: string; columnId: string; order: number }, Task>(async ({ db, user }, { templateTaskId, boardId, columnId, order }) => {
           await assertBoardAccess(db, user, boardId);
+          await assertTaskReferences(db, boardId, { column_id: columnId });
           const tpl = await db.template_tasks.findUnique({ where: { id: templateTaskId } });
           if (!tpl) throw notFound('Template task not found');
           const row = await db.tasks.create({
@@ -434,13 +439,21 @@ export const taskProcedures = {
      /** Updates a task, records a history snapshot of changed fields and notifies Slack. */
      updateTask: procedure<{ taskId: string; data: Partial<TaskDetail>; userId?: string }, Task>(async ({ db, user }, { taskId, data }) => {
           const boardId = await assertTaskAccess(db, user, taskId);
-          // Moving a task to another board needs access to that board too
-          if (data.board_id && data.board_id !== boardId) await assertBoardAccess(db, user, data.board_id);
           const before = await db.tasks.findUnique({ where: { id: taskId } });
+          if (!before) throw notFound('Task not found');
+          // Moving a task to another board needs access to that board too, and a column on it
+          const targetBoard = data.board_id && data.board_id !== boardId ? data.board_id : boardId;
+          if (targetBoard !== boardId) {
+               await assertBoardAccess(db, user, targetBoard);
+               if (!data.column_id) throw badRequest('Moving a task to another board needs a column on it');
+               await assertTaskReferences(db, targetBoard, { ...changedReferences(data as Record<string, unknown>, before), column_id: data.column_id });
+          } else {
+               await assertTaskReferences(db, boardId, changedReferences(data as Record<string, unknown>, before));
+          }
           const taskData = toTaskData(data as Record<string, unknown>) as Prisma.tasksUncheckedUpdateInput;
           // A column change carries the completed flag with it, unless this save toggles the flag itself
-          const togglesCompleted = data.completed !== undefined && data.completed !== before?.completed;
-          if (before?.column_id && data.column_id && !togglesCompleted) {
+          const togglesCompleted = data.completed !== undefined && data.completed !== before.completed;
+          if (before.column_id && data.column_id && !togglesCompleted) {
                const completed = await completionForMove(db, before, before.column_id, data.column_id);
                if (completed !== undefined) taskData.completed = completed;
           }
@@ -488,6 +501,7 @@ export const taskProcedures = {
                     const ok = await db.columns.count({ where: { id: { in: columnIds }, board_id: boardId } });
                     if (ok !== columnIds.length) throw badRequest('Column belongs to another board');
                }
+               if (statusChange) await assertTaskReferences(db, boardId, { status_id: statusChange.statusId });
                // Tasks that change column take the completed flag of where they land
                const movedIds = tasks.flatMap((t) => (t.column_id ? [t.id] : []));
                const current = movedIds.length ? await db.tasks.findMany({ where: { id: { in: movedIds }, board_id: boardId }, select: { id: true, column_id: true, type: true, completed: true } }) : [];
@@ -578,6 +592,7 @@ export const taskProcedures = {
      addSubtask: procedure<{ storyId: string; title: string; boardId: string; columnId: string; userId?: string }, Task>(async ({ db, user }, { storyId, title, boardId, columnId }) => {
           const storyBoard = await assertTaskAccess(db, user, storyId);
           if (storyBoard !== boardId) throw badRequest('Story belongs to another board');
+          await assertTaskReferences(db, boardId, { column_id: columnId });
           const last = await db.tasks.findFirst({ where: { parent_id: storyId }, orderBy: { sort_order: 'desc' }, select: { sort_order: true } });
           const row = await db.tasks.create({
                data: { title, description: '', board_id: boardId, column_id: columnId, parent_id: storyId, type: 'task', completed: false, sort_order: (last?.sort_order ?? -1) + 1 },
@@ -589,7 +604,7 @@ export const taskProcedures = {
      }),
 
      updateSubtaskCompletion: procedure<{ subtaskId: string; completed: boolean; storyId: string; userId?: string }, null>(async ({ db, user }, { subtaskId, completed, storyId }) => {
-          await assertTaskAccess(db, user, subtaskId);
+          await assertSubtaskOf(db, user, subtaskId, storyId);
           const sub = await db.tasks.update({ where: { id: subtaskId }, data: { completed }, select: { title: true } });
           const parent = await db.tasks.findUnique({ where: { id: storyId }, select: { board_id: true, title: true } });
           if (parent) {
@@ -600,7 +615,7 @@ export const taskProcedures = {
      }),
 
      removeSubtask: procedure<{ subtaskId: string; storyId: string; userId?: string }, null>(async ({ db, user }, { subtaskId, storyId }) => {
-          await assertTaskAccess(db, user, subtaskId);
+          await assertSubtaskOf(db, user, subtaskId, storyId);
           const sub = await db.tasks.findUnique({ where: { id: subtaskId }, select: { title: true } });
           const parent = await db.tasks.findUnique({ where: { id: storyId }, select: { board_id: true, title: true } });
           await db.tasks.delete({ where: { id: subtaskId } });
@@ -630,6 +645,22 @@ export const taskProcedures = {
           return toTask(row, { type: row.type as Task['type'], parent_id: row.parent_id });
      }),
 };
+
+/**
+ * Throws unless the caller can open the subtask and `storyId` is its parent.
+ * The story receives the Slack message of the change, so it must not be an
+ * id picked by the client.
+ *
+ * @param db - Prisma client.
+ * @param user - Caller.
+ * @param subtaskId - The subtask.
+ * @param storyId - The story the client names as its parent.
+ */
+async function assertSubtaskOf(db: Db, user: CurrentUser, subtaskId: string, storyId: string): Promise<void> {
+     await assertTaskAccess(db, user, subtaskId);
+     const sub = await db.tasks.findUnique({ where: { id: subtaskId }, select: { parent_id: true } });
+     if (!sub?.parent_id || sub.parent_id !== storyId) throw badRequest('Subtask belongs to another story');
+}
 
 /**
  * Serialized date fields of a task row.

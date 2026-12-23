@@ -106,3 +106,19 @@ export function assertSelf(user: CurrentUser, userId: string): void {
 export function assertManager(user: CurrentUser): void {
      if (!isManager(user)) throw forbidden();
 }
+
+/**
+ * Throws unless `recipientId` can open the board. Used before telling somebody
+ * about a task: a notice about a board they cannot open is spam at best.
+ *
+ * @param db - Prisma client.
+ * @param recipientId - The person to be notified.
+ * @param boardId - The board the notice is about.
+ */
+export async function assertRecipientOnBoard(db: Db, recipientId: string, boardId: string): Promise<void> {
+     const recipient = await db.users.findUnique({ where: { id: recipientId }, select: { role: true } }).catch(() => null);
+     if (!recipient) throw notFound('Recipient not found');
+     if (recipient.role === 'OWNER') return;
+     const ids = await accessibleBoardIds(db, recipientId);
+     if (!ids.has(boardId)) throw forbidden('The recipient cannot open this board');
+}

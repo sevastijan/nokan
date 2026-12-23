@@ -81,7 +81,7 @@ test('notifications: add for another user, list newest first, mark read, delete;
      const task = await createTask(board.id, board.columnIds[0]);
      const n1 = await call<any>('addNotification', { user_id: me.id, type: 'assigned', task_id: task, board_id: board.id, message: 'first' }, boss);
      await getDb().notifications.update({ where: { id: n1.id }, data: { created_at: new Date('2020-01-01') } });
-     const n2 = await call<any>('addNotification', { user_id: me.id, type: 'comment', message: 'second' }, boss);
+     const n2 = await call<any>('addNotification', { user_id: me.id, type: 'comment', board_id: board.id, message: 'second' }, boss);
      assert.equal(n1.read, false);
      assert.equal(n1.task_id, task);
 

@@ -1,40 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getToken } from 'next-auth/jwt';
-import { getDb } from '@/server/db/client';
+import { withUser } from '@/server/http/route';
+import { assertRecipientOnBoard, assertTaskAccess } from '@/server/auth/access';
+import { badRequest } from '@/server/rpc/errors';
 import { sendTaskEmail, type TaskEmailRequest } from '@/server/services/taskEmail';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * POST: sends a task notification e-mail.
+ * The caller must be able to open the task and the recipient its board.
  * Respects the recipient's preferences and skips self-notifications.
  *
  * @param request - Body: {@link TaskEmailRequest}
  * @returns `{ success }`, `{ success, skipped, reason }` or an error
  */
 export async function POST(request: NextRequest) {
-     try {
-          const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
-          if (!token?.email) {
-               return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-          }
+     return withUser('notifications/email', async ({ db, user }) => {
+          const body = (await request.json().catch(() => ({}))) as Partial<TaskEmailRequest>;
+          if (!body.type || !body.taskId || !body.taskTitle || !body.boardId || !body.recipientId) throw badRequest('Missing required fields');
+          if ([body.taskId, body.boardId, body.recipientId].some((v) => typeof v !== 'string')) throw badRequest('Invalid fields');
 
-          const body: TaskEmailRequest = await request.json();
-          if (!body.type || !body.taskId || !body.taskTitle || !body.boardId || !body.recipientId) {
-               return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
-          }
+          const boardId = await assertTaskAccess(db, user, body.taskId);
+          if (boardId !== body.boardId) throw badRequest('Task is on another board');
+          await assertRecipientOnBoard(db, body.recipientId, boardId);
 
-          const result = await sendTaskEmail(getDb(), body, token.email);
+          const result = await sendTaskEmail(db, body as TaskEmailRequest, user.email);
           switch (result.status) {
                case 'sent':
-                    return NextResponse.json({ success: true });
+                    return { success: true };
                case 'skipped':
-                    return NextResponse.json({ success: true, skipped: true, reason: result.reason });
+                    return { success: true, skipped: true, reason: result.reason };
                case 'recipient_not_found':
                     return NextResponse.json({ error: 'Recipient not found' }, { status: 404 });
                default:
                     return NextResponse.json({ error: result.error }, { status: 500 });
           }
-     } catch (error) {
-          console.error('Email notification error:', error);
-          return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-     }
+     });
 }

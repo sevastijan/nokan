@@ -12,7 +12,7 @@ import { procedure } from '../procedure';
 import { USER_CARD, collaboratorsOf } from '../mappers';
 import { badRequest, forbidden, notFound } from '../errors';
 import { serialize, dateOnly } from '@/server/db/serialize';
-import { assertSelf, assertTaskAccess, assertBoardAccess } from '@/server/auth/access';
+import { assertSelf, assertTaskAccess, assertBoardAccess, assertRecipientOnBoard } from '@/server/auth/access';
 import { isManager } from '@/server/auth/current-user';
 import { pickSnapshotFields, SNAPSHOTABLE_FIELDS } from '@/app/lib/taskSnapshots';
 import { recordTaskSnapshot } from '@/server/services/taskSnapshots';
@@ -134,9 +134,19 @@ export const taskSnapshotProcedures = {
 export const notificationProcedures = {
      /** Creates a notification for a user (usually someone else) and pushes it to their devices. */
      addNotification: procedure<{ user_id: string; type: string; task_id?: string; board_id?: string; message: string }, NotificationDto>(async ({ db, user }, payload) => {
-          // Notifications about a task or board may only come from people who can see it
-          if (payload.task_id) await assertTaskAccess(db, user, payload.task_id);
-          else if (payload.board_id) await assertBoardAccess(db, user, payload.board_id);
+          // A notification is always about a task or a board, comes from somebody who can
+          // open it and goes to somebody who can open it too
+          let boardId: string;
+          if (payload.task_id) {
+               boardId = await assertTaskAccess(db, user, payload.task_id);
+               if (payload.board_id && payload.board_id !== boardId) throw badRequest('Task is on another board');
+          } else if (payload.board_id) {
+               boardId = payload.board_id;
+               await assertBoardAccess(db, user, boardId);
+          } else {
+               throw badRequest('task_id or board_id is required');
+          }
+          await assertRecipientOnBoard(db, payload.user_id, boardId);
           const row = await db.notifications.create({
                data: { user_id: payload.user_id, type: payload.type, task_id: payload.task_id ?? null, board_id: payload.board_id ?? null, message: payload.message, read: false },
           });

@@ -6,9 +6,6 @@
 
 import type { Db } from '@/server/db/client';
 
-/** Global roles allowed to manage any board's API tokens. */
-const MANAGEMENT_ROLES = ['OWNER', 'PROJECT_MANAGER'];
-
 export type TokenAccessResult =
 	| { ok: true; userId: string }
 	| { ok: false; status: 401 | 403 | 404; error: string };
@@ -16,9 +13,10 @@ export type TokenAccessResult =
 /**
  * Decides whether the signed-in user may manage a board's API tokens.
  *
- * The rule mirrors member management: the board creator always qualifies, and
- * so does anyone holding a global management role. Gating on the global role
- * alone locked creators with the default MEMBER role out of their own boards.
+ * The rule mirrors member management: the board creator and workspace owners
+ * always qualify; a project manager qualifies on the boards they belong to.
+ * A token reads and writes the whole board, so a role alone must not open a
+ * board its holder cannot open in the app.
  *
  * @param db - Prisma client
  * @param boardId - Board
@@ -32,9 +30,10 @@ export async function resolveTokenAccess(db: Db, boardId: string, sessionEmail: 
 	const board = await db.boards.findUnique({ where: { id: boardId }, select: { user_id: true } }).catch(() => null);
 	if (!board) return { ok: false, status: 404, error: 'Board not found' };
 
-	const isBoardOwner = board.user_id === user.id;
-	const hasManagementRole = MANAGEMENT_ROLES.includes(user.role ?? '');
-	if (!isBoardOwner && !hasManagementRole) return { ok: false, status: 403, error: 'Access denied' };
-
-	return { ok: true, userId: user.id };
+	if (board.user_id === user.id || user.role === 'OWNER') return { ok: true, userId: user.id };
+	if (user.role === 'PROJECT_MANAGER') {
+		const member = await db.team_members.count({ where: { user_id: user.id, teams: { board_id: boardId } } });
+		if (member > 0) return { ok: true, userId: user.id };
+	}
+	return { ok: false, status: 403, error: 'Access denied' };
 }
