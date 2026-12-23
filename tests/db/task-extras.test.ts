@@ -168,3 +168,108 @@ test('comments: add with replies, list with authors (API comments too), delete o
      assert.equal(await getDb().task_comments.count({ where: { task_id: task } }), 1);
      await expectStatus(call('getTaskComments', task, await createUser()), 404);
 });
+
+/**
+ * Replaces global fetch with a recorder of Slack calls for one test.
+ *
+ * @returns Recorded request bodies, `settle` (waits for fire-and-forget sends) and `restore`
+ */
+function recordSlack() {
+     const realFetch = globalThis.fetch;
+     const bodies: string[] = [];
+     globalThis.fetch = (async (_url: string, init: { body: string }) => {
+          bodies.push(String(init.body));
+          return { json: async () => ({ ok: true }) } as Response;
+     }) as unknown as typeof fetch;
+     return {
+          bodies,
+          settle: () => new Promise((resolve) => setTimeout(resolve, 150)),
+          restore: () => {
+               globalThis.fetch = realFetch;
+          },
+     };
+}
+
+test('history: autosaves of one typing session give one history entry and one Slack message', async () => {
+     const owner = await createUser({ name: 'Olga' });
+     const board = await createBoard(owner);
+     await getDb().slack_integrations.create({ data: { board_id: board.id, active: true, access_token: 'xoxb-test', channel_id: 'C1' } });
+     const task = await createTask(board.id, board.columnIds[0], { title: 'Plan', description: 'start' });
+     const slack = recordSlack();
+     try {
+          // What 30 s of typing with pauses sends: several saves of the growing text
+          for (const description of ['start a', 'start a b', 'start a b c', 'start a b c d']) {
+               await call('updateTask', { taskId: task, data: { description } }, owner);
+          }
+          await slack.settle();
+          let history = await call<any[]>('getTaskSnapshots', task, owner);
+          assert.equal(history.length, 1);
+          assert.equal(history[0].snapshot.description, 'start', 'the entry keeps the text from before the edit');
+          assert.deepEqual(history[0].changed_fields, ['description']);
+          assert.equal(slack.bodies.length, 1);
+          assert.ok(slack.bodies[0].includes('opis'));
+          assert.equal((await getDb().tasks.findUnique({ where: { id: task } }))?.description, 'start a b c d');
+
+          // The title edited in the same session joins the entry (and does not notify Slack, as before)
+          await call('updateTask', { taskId: task, data: { title: 'Plan 2' } }, owner);
+          history = await call<any[]>('getTaskSnapshots', task, owner);
+          assert.equal(history.length, 1);
+          assert.deepEqual([...history[0].changed_fields].sort(), ['description', 'title']);
+          assert.equal(history[0].snapshot.title, 'Plan');
+          await slack.settle();
+          assert.equal(slack.bodies.length, 1);
+     } finally {
+          slack.restore();
+     }
+});
+
+test('history: a non-text change, another author or a restore each start a new entry and notify again', async () => {
+     const owner = await createUser({ name: 'Olga' });
+     const mate = await createUser({ name: 'Marek' });
+     const board = await createBoard(owner, { members: [mate] });
+     await getDb().slack_integrations.create({ data: { board_id: board.id, active: true, access_token: 'xoxb-test', channel_id: 'C1' } });
+     const task = await createTask(board.id, board.columnIds[0], { title: 'Plan', description: 'v1' });
+     const slack = recordSlack();
+     try {
+          await call('updateTask', { taskId: task, data: { description: 'v2' } }, owner);
+          await call('updateTask', { taskId: task, data: { due_date: '2026-12-31' } }, owner);
+          // Typing after the date change is a new edit
+          await call('updateTask', { taskId: task, data: { description: 'v3' } }, owner);
+          await call('updateTask', { taskId: task, data: { description: 'v4' } }, owner);
+          await call('updateTask', { taskId: task, data: { description: 'v5' } }, mate);
+          let history = await call<any[]>('getTaskSnapshots', task, owner);
+          assert.deepEqual(history.map((h) => h.changed_fields), [['description'], ['description'], ['due_date'], ['description']]);
+          assert.deepEqual(history.map((h) => h.snapshot.description), ['v4', 'v2', 'v2', 'v1']);
+          assert.deepEqual(history.map((h) => h.changed_by_user.name), ['Marek', 'Olga', 'Olga', 'Olga']);
+          await slack.settle();
+          assert.equal(slack.bodies.length, 4);
+
+          await call('restoreTaskSnapshot', { taskId: task, snapshotId: history[3].id }, mate);
+          await call('updateTask', { taskId: task, data: { description: 'v6' } }, mate);
+          history = await call<any[]>('getTaskSnapshots', task, owner);
+          assert.deepEqual(history.slice(0, 2).map((h) => h.changed_fields), [['description'], ['restored']]);
+     } finally {
+          slack.restore();
+     }
+});
+
+test('history: an old entry is not revived by a write that leaves no history (reorder) before the next edit', async () => {
+     const owner = await createUser({ name: 'Olga' });
+     const board = await createBoard(owner);
+     await getDb().slack_integrations.create({ data: { board_id: board.id, active: true, access_token: 'xoxb-test', channel_id: 'C1' } });
+     const task = await createTask(board.id, board.columnIds[0], { title: 'Plan', description: 'v1' });
+     const slack = recordSlack();
+     try {
+          await call('updateTask', { taskId: task, data: { description: 'v2' } }, owner);
+          await getDb().task_snapshots.updateMany({ where: { task_id: task }, data: { created_at: new Date(Date.now() - 2 * 24 * 3600 * 1000) } });
+          // Dragging the card touches the task row (updated_at) without a history entry
+          await call('reorderTasks', { boardId: board.id, tasks: [{ id: task, sort_order: 3 }] }, owner);
+          await call('updateTask', { taskId: task, data: { description: 'v3' } }, owner);
+          const history = await call<any[]>('getTaskSnapshots', task, owner);
+          assert.deepEqual(history.map((h) => h.snapshot.description), ['v2', 'v1']);
+          await slack.settle();
+          assert.equal(slack.bodies.length, 2);
+     } finally {
+          slack.restore();
+     }
+});

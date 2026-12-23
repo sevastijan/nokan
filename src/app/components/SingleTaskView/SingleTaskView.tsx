@@ -143,9 +143,9 @@ const SingleTaskView = ({
           setSelectedAssignees: (assignees) => updateField('selectedAssignees', assignees),
      });
 
-     const { isAutoSaving, lastSavedAt, failed: autoSaveFailed } = useAutosave({
+     const { isAutoSaving, lastSavedAt, failed: autoSaveFailed, flush: flushAutosave } = useAutosave({
           callback: autoSaveTask,
-          delay: 1200,
+          revision: task,
           shouldSave: hasUnsavedChanges && !isNewTask && !showRecurringModal,
      });
 
@@ -186,14 +186,33 @@ const SingleTaskView = ({
      /** Closes the view; pending edits of an existing task are saved first (no confirm unless saving fails). */
      const requestClose = useCallback(async () => {
           if (hasUnsavedChanges && !isNewTask) {
-               const saved = await autoSaveTask();
+               const saved = await flushAutosave();
                if (!saved) {
                     setShowUnsavedConfirm(true);
                     return;
                }
           }
           animateOut();
-     }, [hasUnsavedChanges, isNewTask, animateOut, autoSaveTask]);
+     }, [hasUnsavedChanges, isNewTask, animateOut, flushAutosave]);
+
+     /** Saves at once when focus leaves the field being edited (moving inside one field, e.g. to its toolbar, does not count). */
+     const handleFieldBlur = useCallback(
+          (e: React.FocusEvent<HTMLElement>) => {
+               const field = (e.target as HTMLElement).closest('[data-autosave-field]') ?? e.target;
+               if (e.relatedTarget instanceof Node && field.contains(e.relatedTarget)) return;
+               void flushAutosave();
+          },
+          [flushAutosave],
+     );
+
+     // Switching to another tab or app (also the first step of closing the tab) saves what is pending
+     useEffect(() => {
+          const onVisibility = () => {
+               if (document.visibilityState === 'hidden') void flushAutosave();
+          };
+          document.addEventListener('visibilitychange', onVisibility);
+          return () => document.removeEventListener('visibilitychange', onVisibility);
+     }, [flushAutosave]);
 
      // Leaving a task page through the sidebar or the browser's back button skips requestClose,
      // so pending edits are saved when the page goes away
@@ -643,7 +662,7 @@ const SingleTaskView = ({
 
                          <div className="flex flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
                               {/* Left column: title, description, criteria, subtasks, attachments, activity */}
-                              <div className="thin-scrollbar flex min-w-0 flex-1 flex-col gap-6 px-4 py-5 text-fg md:overflow-y-auto md:px-8 md:py-6">
+                              <div onBlur={handleFieldBlur} className="thin-scrollbar flex min-w-0 flex-1 flex-col gap-6 px-4 py-5 text-fg md:overflow-y-auto md:px-8 md:py-6">
                                    <input
                                         ref={titleInputRef}
                                         type="text"
@@ -670,7 +689,7 @@ const SingleTaskView = ({
                                         />
                                    )}
 
-                                   <section className="flex flex-col gap-2">
+                                   <section className="flex flex-col gap-2" data-autosave-field>
                                         <h3 className="text-small font-medium text-fg-muted">{isBug ? 'Scenariusz' : t('task.description')}</h3>
                                         {isBug && <p className="text-caption text-fg-subtle">Im dokładniej opiszesz problem, tym szybciej go naprawimy. Opisz kroki, które prowadzą do błędu.</p>}
                                         <TaskDescription

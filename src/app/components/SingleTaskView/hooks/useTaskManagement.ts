@@ -15,6 +15,7 @@ import {
 } from '@/app/store/apiSlice';
 import { TaskDetail, User, Attachment } from '@/app/types/globalTypes';
 import { pickUpdatable } from '@/app/utils/helpers';
+import { DirtyFields, pickFields } from '@/lib/taskDraft';
 import { triggerEmailNotification, notifyTaskStakeholders } from '@/app/lib/email/triggerNotification';
 
 export const useTaskManagement = ({
@@ -46,6 +47,24 @@ export const useTaskManagement = ({
      const [error, setError] = useState<string | null>(null);
      const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
      const [pendingAttachments, setPendingAttachments] = useState<File[]>([]);
+
+     // Fields edited here that the server does not have yet: fresh data must not overwrite them
+     const dirty = useRef(new DirtyFields<TaskDetail>());
+     // Newest task state, readable by a save that starts before the next render
+     const taskRef = useRef<TaskDetail | null>(null);
+     taskRef.current = task;
+
+     /**
+      * Takes task data from the server without dropping local edits that are not saved yet.
+      *
+      * @param fresh - Task as fetched
+      */
+     const applyFetchedTask = useCallback((fresh: TaskDetail) => {
+          // Another task replaces the edited one: its edits do not carry over
+          if (taskRef.current && taskRef.current.id !== fresh.id) dirty.current.reset();
+          setTask((prev) => (prev && prev.id === fresh.id ? dirty.current.overlay(fresh, prev) : fresh));
+          setHasUnsavedChanges(dirty.current.hasPending());
+     }, []);
 
      const prevUserId = useRef<string | null | undefined>(null);
      const prevColumnId = useRef<string | null | undefined>(null);
@@ -106,8 +125,7 @@ export const useTaskManagement = ({
                     status_id: fetchedTask.status_id || statuses[0]?.id || null,
                };
 
-               setTask(taskWithStatuses);
-               setHasUnsavedChanges(false);
+               applyFetchedTask(taskWithStatuses);
                setError(null);
                prevUserId.current = fetchedTask.user_id;
                prevColumnId.current = fetchedTask.column_id;
@@ -138,7 +156,7 @@ export const useTaskManagement = ({
           } else if (!isNewTask && fetchError) {
                setError('Task not found');
           }
-     }, [isLoading, fetchedTask, fetchError, pendingAttachments, currentTaskId, uploadAttachmentMutation, isNewTask, statuses]);
+     }, [isLoading, fetchedTask, fetchError, pendingAttachments, currentTaskId, uploadAttachmentMutation, isNewTask, statuses, applyFetchedTask]);
 
      useEffect(() => {
           if (isNewTask && statuses.length > 0 && !task) {
@@ -202,11 +220,13 @@ export const useTaskManagement = ({
      }, [isNewTask, columnId]);
 
      const updateTask = useCallback((changes: Partial<TaskDetail>) => {
+          if (taskRef.current) taskRef.current = { ...taskRef.current, ...changes };
           setTask((prev) => {
                if (!prev) return prev;
                const updated = { ...prev, ...changes };
                return updated;
           });
+          dirty.current.mark(changes);
           setHasUnsavedChanges(true);
      }, []);
 
@@ -246,12 +266,16 @@ export const useTaskManagement = ({
           const prevDue = prevDueDate.current;
           const prevPriorityVal = prevPriority.current;
 
+          const saving = dirty.current.beginSave();
+          let sent = false;
           try {
                const result = await updateTaskMutation({
                     taskId: currentTaskId,
                     data: payload,
                     userId: currentUser?.id,
                }).unwrap();
+               sent = true;
+               dirty.current.endSave(saving, true);
 
                const boardName = boardData?.title;
 
@@ -358,10 +382,12 @@ export const useTaskManagement = ({
                prevColumnId.current = result.column_id;
                prevDueDate.current = result.due_date;
                prevPriority.current = result.priority;
-               setHasUnsavedChanges(false);
+               setHasUnsavedChanges(dirty.current.hasPending());
                onTaskUpdate?.(result);
                return true;
           } catch (err) {
+               // A failure of a later step (notifications) does not make the saved fields dirty again
+               if (!sent) dirty.current.endSave(saving, false);
                console.error('Failed to update task:', err);
                setError('Failed to update task');
                return false;
@@ -393,6 +419,7 @@ export const useTaskManagement = ({
           try {
                const result = await addTaskMutation(payload).unwrap();
                setCurrentTaskId(result.id);
+               dirty.current.reset();
                setHasUnsavedChanges(false);
                setTask((prev) => {
                     if (!prev) return prev;
@@ -476,44 +503,52 @@ export const useTaskManagement = ({
                try {
                     const { data } = await refetchTask();
                     if (data && statuses.length > 0) {
-                         setTask({
+                         applyFetchedTask({
                               ...data,
                               statuses,
                               status_id: data.status_id || statuses[0]?.id || null,
                          });
-                         setHasUnsavedChanges(false);
                     }
                } catch (err) {
                     console.error('Failed to refetch task:', err);
                }
           }
-     }, [currentTaskId, refetchTask, statuses]);
+     }, [currentTaskId, refetchTask, statuses, applyFetchedTask]);
 
      const autoSaveTask = useCallback(async (): Promise<boolean> => {
-          if (!currentTaskId || !task || !hasUnsavedChanges) return false;
+          const current = taskRef.current;
+          if (!currentTaskId || !current) return false;
+          if (!dirty.current.hasPending()) return true;
 
-          const payload: Partial<TaskDetail> = pickUpdatable(task);
+          // Only the edited fields go out: values the view filled in on its own (e.g. a default status) are not changes
+          const saving = dirty.current.beginSave();
+          const payload: Partial<TaskDetail> = pickFields(pickUpdatable(current), saving);
 
           try {
-               await updateTaskMutation({
-                    taskId: currentTaskId,
-                    data: payload,
-                    userId: currentUser?.id,
-               }).unwrap();
+               if (Object.keys(payload).length > 0) {
+                    await updateTaskMutation({
+                         taskId: currentTaskId,
+                         data: payload,
+                         userId: currentUser?.id,
+                    }).unwrap();
+               }
+               dirty.current.endSave(saving, true);
 
-               prevUserId.current = task.user_id;
-               prevColumnId.current = task.column_id;
-               prevDueDate.current = task.due_date;
-               prevPriority.current = task.priority;
+               prevUserId.current = current.user_id;
+               prevColumnId.current = current.column_id;
+               prevDueDate.current = current.due_date;
+               prevPriority.current = current.priority;
 
-               setHasUnsavedChanges(false);
+               // Edits made while the save was running stay unsaved
+               setHasUnsavedChanges(dirty.current.hasPending());
 
                return true;
           } catch (err) {
+               dirty.current.endSave(saving, false);
                console.error('Autosave failed:', err);
                return false;
           }
-     }, [currentTaskId, task, hasUnsavedChanges, updateTaskMutation, currentUser?.id]);
+     }, [currentTaskId, updateTaskMutation, currentUser?.id]);
 
      return {
           task,
