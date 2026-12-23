@@ -10,7 +10,7 @@ import { serialize, dateOnly } from '@/server/db/serialize';
 import { accessibleBoardIds, assertBoardAccess, assertSelf, assertTaskAccess, canSeeAllBoards } from '@/server/auth/access';
 import type { DashboardOverview, DashboardTask } from '@/app/store/endpoints/dashboardEndpoints';
 import { pickSnapshotFields, diffFields } from '@/app/lib/taskSnapshots';
-import { recordTaskSnapshot } from '@/server/services/taskSnapshots';
+import { recordTaskEdit } from '@/server/services/taskSnapshots';
 import { notifySlackSafely } from '@/app/lib/slack/sendSlackNotification';
 import type { Db } from '@/server/db/client';
 import type { Prisma } from '@/generated/prisma/client';
@@ -451,8 +451,9 @@ export const taskProcedures = {
                const beforeSnapshot = pickSnapshotFields(serialize('tasks', before));
                const changedFields = diffFields(beforeSnapshot, pickSnapshotFields(updated));
                if (changedFields.length > 0) {
-                    await recordTaskSnapshot(db, { taskId, changedBy: user.id, snapshot: beforeSnapshot, changedFields });
-                    const relevant = changedFields.find((f) => SLACK_FIELD_MAP[f]);
+                    // Autosaves of one typing session share a history entry and a Slack message
+                    const announced = await recordTaskEdit(db, { taskId, changedBy: user.id, snapshot: beforeSnapshot, changedFields, lastActivityAt: before.updated_at });
+                    const relevant = announced.find((f) => SLACK_FIELD_MAP[f]);
                     if (relevant) {
                          slack(db, { boardId: updated.board_id, taskId, taskTitle: updated.title, changeType: SLACK_FIELD_MAP[relevant], changedBy: user.id, details: slackDetails(relevant, updated) });
                     }
