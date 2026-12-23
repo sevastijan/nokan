@@ -376,6 +376,22 @@ test('getDashboardOverview: columns and top-level tasks of accessible boards onl
      assert.deepEqual(await call('getDashboardOverview', [hidden.id], me), { columns: [], tasks: [] });
 });
 
+test('getDashboardOverview: tasks carry the person set on the task and the people assigned in the task view', async () => {
+     const me = await createUser();
+     const martin = await createUser();
+     const board = await createBoard(me, { members: [martin], columns: ['Todo'] });
+     const given = await createTask(board.id, board.columnIds[0], { title: 'Given', user_id: me.id });
+     await getDb().task_collaborators.create({ data: { task_id: given, user_id: martin.id } });
+     await createTask(board.id, board.columnIds[0], { title: 'Plain' });
+
+     const overview = await call<any>('getDashboardOverview', [board.id], me);
+     const byTitle = Object.fromEntries(overview.tasks.map((t: any) => [t.title, t]));
+     assert.equal(byTitle.Given.user_id, me.id);
+     assert.deepEqual(byTitle.Given.collaborator_ids, [martin.id]);
+     assert.equal(byTitle.Plain.user_id, null);
+     assert.deepEqual(byTitle.Plain.collaborator_ids, []);
+});
+
 test('rejectTask: back to the given column, reopened, result withdrawn, reason kept as a rejection comment', async () => {
      const owner = await createUser({ name: 'Seb' });
      const stranger = await createUser();

@@ -370,7 +370,7 @@ export const taskProcedures = {
                db.columns.findMany({ where: { board_id: { in: ids } }, select: { id: true, board_id: true, title: true, order: true } }),
                db.tasks.findMany({
                     where: { board_id: { in: ids }, parent_id: null },
-                    select: { id: true, number: true, title: true, board_id: true, column_id: true, completed: true, updated_at: true, due_date: true, priority: true, user_id: true, agent_autonomy: true, agent_output_url: true, ...BOARD_KEY },
+                    select: { id: true, number: true, title: true, board_id: true, column_id: true, completed: true, updated_at: true, due_date: true, priority: true, user_id: true, agent_autonomy: true, agent_output_url: true, task_collaborators: { select: { user_id: true } }, ...BOARD_KEY },
                }),
           ]);
           return {
@@ -387,6 +387,7 @@ export const taskProcedures = {
                          due_date: t.due_date ? t.due_date.toISOString().slice(0, 10) : null,
                          priority: t.priority ?? null,
                          user_id: t.user_id ?? null,
+                         collaborator_ids: t.task_collaborators.flatMap((c) => (c.user_id ? [c.user_id] : [])),
                          agent_autonomy: t.agent_autonomy ?? null,
                          agent_output_url: t.agent_output_url ?? null,
                     }),
