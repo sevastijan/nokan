@@ -279,7 +279,7 @@ export default function DashboardPage() {
      const overviewColumns = useMemo(() => overview?.columns ?? [], [overview]);
      const overviewTasks = useMemo(() => overview?.tasks ?? [], [overview]);
      const boardTitles = useMemo(() => Object.fromEntries(myBoards.map((b) => [b.id, b.title])), [myBoards]);
-     const awaiting = useMemo(() => getAwaitingApproval(overviewColumns, overviewTasks), [overviewColumns, overviewTasks]);
+     const awaiting = useMemo(() => getAwaitingApproval(overviewColumns, overviewTasks, currentUser?.id), [overviewColumns, overviewTasks, currentUser?.id]);
      const projectProgress = useMemo(() => getProjectProgress(overviewColumns, overviewTasks), [overviewColumns, overviewTasks]);
      const recent = useMemo(() => getRecentActivity(overviewTasks, 8), [overviewTasks]);
      const todayTasks = useMemo(() => getTodayTasks(userTasks), [userTasks]);
@@ -461,7 +461,7 @@ export default function DashboardPage() {
 
                               <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
                                    <div className="flex min-w-0 flex-col gap-6">
-                                        <ApprovalList tasks={awaiting.slice(0, 8)} boardTitles={boardTitles} busyTaskId={busyTaskId} onApprove={handleApprove} onReject={handleReject} />
+                                        <ApprovalList tasks={awaiting} boardTitles={boardTitles} busyTaskId={busyTaskId} onApprove={handleApprove} onReject={handleReject} />
                                         <RejectTaskDialog
                                              taskTitle={rejecting ? rejecting.title || '' : null}
                                              backColumnTitle={rejectBackColumn?.title}

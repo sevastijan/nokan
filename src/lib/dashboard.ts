@@ -25,6 +25,8 @@ export interface OverviewTask {
      column_id: string | null;
      completed: boolean | null;
      updated_at?: string | null;
+     /** Id of the assigned person; empty when the task is unassigned. */
+     user_id?: string | null;
      agent_autonomy?: string | null;
      agent_output_url?: string | null;
 }
@@ -65,18 +67,22 @@ export function findColumn(columns: OverviewColumn[], boardId: string, role: Col
 }
 
 /**
- * Tasks waiting for a human decision: open tasks in a review column, or agent tasks with
- * `approval` autonomy that already have a result link.
+ * Tasks waiting for the given person's decision: open tasks in a review column, or agent tasks
+ * with `approval` autonomy that already have a result link. Tasks assigned to someone else are
+ * left out; unassigned tasks stay. Without a known user every assigned task is left out, so
+ * nobody sees another person's tasks while the session is still loading.
  *
  * @param columns - Columns of the user's boards.
  * @param tasks - Tasks of the user's boards.
+ * @param userId - Id of the signed-in user, when already known.
  * @returns Tasks to approve, most recently updated first.
  */
-export function getAwaitingApproval<T extends OverviewTask>(columns: OverviewColumn[], tasks: T[]): T[] {
+export function getAwaitingApproval<T extends OverviewTask>(columns: OverviewColumn[], tasks: T[], userId?: string | null): T[] {
      const roles = new Map(columns.map((c) => [c.id, getColumnRole(c.title)]));
      return tasks
           .filter((t) => {
                if (t.completed) return false;
+               if (t.user_id && t.user_id !== userId) return false;
                const role = t.column_id ? roles.get(t.column_id) : undefined;
                if (role === 'done') return false;
                return role === 'review' || (t.agent_autonomy === 'approval' && Boolean(t.agent_output_url));
