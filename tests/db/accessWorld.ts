@@ -64,9 +64,64 @@ export interface World {
      template: string;
      priority: string;
      crm: { company: string; contact: string; deal: string; activity: string };
-     outreach: { workspace: string; member: string };
+     /** Outreach and newsletter rows of the boss's space; the attackers are not in it. */
+     outreach: { workspace: string; member: string; mailbox: string; sequence: string; enrollment: string; suppression: string; list: string; subscriber: string; issue: string };
+     /** A second outreach space where both attackers are admins, with a newsletter list of its own. */
+     ownOutreach: { workspace: string; list: string };
      /** Ids and texts of the victim that must never reach an attacker. */
      secrets: string[];
+}
+
+/**
+ * Creates the victim's outreach space with one row of everything a procedure
+ * can be pointed at: member, mailbox, sequence with a step, enrolled contact,
+ * suppression, newsletter list, subscriber and issue.
+ *
+ * @param boss - Workspace owner
+ * @param contactId - CRM contact to enroll
+ * @returns Ids of the rows
+ */
+async function seedOutreach(boss: CurrentUser, contactId: string): Promise<World['outreach']> {
+     const db = getDb();
+     const mark = MARK.toLowerCase();
+     const workspace = await call<{ id: string }>('createOutreachWorkspace', { name: `${MARK} space` }, boss);
+     const [member] = await call<Array<{ id: string }>>('getOutreachMembers', workspace.id, boss);
+     const mailbox = await db.outreach_mailboxes.create({ data: { workspace_id: workspace.id, provider: 'gmail', email: `${mark}-mailbox@example.com`, credentials: 'v1:a:b:c' } });
+     const sequence = await call<{ id: string }>('createOutreachSequence', { workspaceId: workspace.id, name: `${MARK} sequence` }, boss);
+     await call('saveOutreachSteps', { sequenceId: sequence.id, steps: [{ subject: `${MARK} subject`, body: `${MARK} body` }] }, boss);
+     const enrollment = await db.outreach_enrollments.create({ data: { sequence_id: sequence.id, contact_id: contactId, enrolled_by: boss.id } });
+     await call('addOutreachSuppressions', { workspaceId: workspace.id, values: [`${mark}-blocked@example.com`] }, boss);
+     const suppression = await db.outreach_suppressions.findFirstOrThrow({ where: { workspace_id: workspace.id } });
+     const list = await call<{ id: string }>('createNewsletterList', { workspaceId: workspace.id, data: { name: `${MARK} list`, from_name: MARK, from_email: `${mark}-news@example.com`, reply_to: `${mark}-news@example.com` } }, boss);
+     await call('importNewsletterSubscribers', { listId: list.id, consentText: `${MARK} consent`, rows: [{ email: `${mark}-reader@example.com` }] }, boss);
+     const subscriber = await db.newsletter_subscribers.findFirstOrThrow({ where: { list_id: list.id } });
+     const issue = await call<{ id: string }>('createNewsletterIssue', { listId: list.id, subject: `${MARK} issue` }, boss);
+     return {
+          workspace: workspace.id,
+          member: member.id,
+          mailbox: mailbox.id,
+          sequence: sequence.id,
+          enrollment: enrollment.id,
+          suppression: suppression.id,
+          list: list.id,
+          subscriber: subscriber.id,
+          issue: issue.id,
+     };
+}
+
+/**
+ * Creates a second outreach space in which the attackers are admins, so that
+ * an attack can pair a space or list of their own with a row of the victim.
+ *
+ * @param boss - Workspace owner
+ * @param admins - Attackers
+ * @returns Ids of the space and its newsletter list
+ */
+async function seedOwnOutreach(boss: CurrentUser, admins: CurrentUser[]): Promise<World['ownOutreach']> {
+     const workspace = await call<{ id: string }>('createOutreachWorkspace', { name: 'Attackers space' }, boss);
+     for (const admin of admins) await call('addOutreachMember', { workspaceId: workspace.id, email: admin.email, role: 'admin' }, boss);
+     const list = await call<{ id: string }>('createNewsletterList', { workspaceId: workspace.id, data: { name: 'Attackers list', from_name: 'Attackers', from_email: 'attackers-news@example.com', reply_to: 'attackers-news@example.com' } }, boss);
+     return { workspace: workspace.id, list: list.id };
 }
 
 /**
@@ -155,8 +210,8 @@ export async function seedWorld(): Promise<World> {
      const deal = await db.crm_deals.create({ data: { title: `${MARK} deal`, company_id: company.id, contact_id: contact.id, created_by: boss.id } });
      const activity = await db.crm_activities.create({ data: { company_id: company.id, deal_id: deal.id, type: 'note', subject: `${MARK} activity`, created_by: boss.id } });
 
-     const workspace = await call<{ id: string }>('createOutreachWorkspace', { name: `${MARK} space` }, boss);
-     const [outreachMember] = await call<Array<{ id: string }>>('getOutreachMembers', workspace.id, boss);
+     const outreach = await seedOutreach(boss, contact.id);
+     const ownOutreach = await seedOwnOutreach(boss, [member.user, manager.user]);
 
      const world: World = {
           member,
@@ -187,7 +242,8 @@ export async function seedWorld(): Promise<World> {
           template: template.id,
           priority: priority.id,
           crm: { company: company.id, contact: contact.id, deal: deal.id, activity: activity.id },
-          outreach: { workspace: workspace.id, member: outreachMember.id },
+          outreach,
+          ownOutreach,
           secrets: [],
      };
      world.secrets = [

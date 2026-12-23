@@ -31,6 +31,53 @@ function idOf(value: unknown, what: string): string | null {
      return value;
 }
 
+/** Reference fields of a task, in the order they are reported. */
+const REFERENCE_KEYS = ['column_id', 'recurrence_column_id', 'status_id', 'parent_id'] as const;
+
+/** One of the reference fields of a task. */
+export type TaskReferenceKey = (typeof REFERENCE_KEYS)[number];
+
+const MESSAGES: Record<TaskReferenceKey, string> = {
+     column_id: 'Column is not on the task board',
+     recurrence_column_id: 'Column is not on the task board',
+     status_id: 'Status is not on the task board',
+     parent_id: 'Parent task is not on the task board',
+};
+
+/**
+ * Lists the given references that do not belong to the board. A missing row
+ * and a row of another board look the same.
+ *
+ * @param db - Prisma client
+ * @param boardId - Board of the task
+ * @param refs - References to check
+ * @returns Fields pointing outside the board
+ * @throws RpcError 400 when a value is not a UUID
+ */
+export async function referencesOffBoard(db: Db, boardId: string, refs: TaskReferences): Promise<TaskReferenceKey[]> {
+     const ids = {
+          column_id: idOf(refs.column_id, 'column'),
+          recurrence_column_id: idOf(refs.recurrence_column_id, 'recurrence column'),
+          status_id: idOf(refs.status_id, 'status'),
+          parent_id: idOf(refs.parent_id, 'parent task'),
+     };
+     const columnIds = [...new Set([ids.column_id, ids.recurrence_column_id].filter((id): id is string => !!id))];
+
+     const [columns, status, parent] = await Promise.all([
+          columnIds.length ? db.columns.findMany({ where: { id: { in: columnIds }, board_id: boardId }, select: { id: true } }) : [],
+          ids.status_id ? db.statuses.count({ where: { id: ids.status_id, board_id: boardId } }) : 1,
+          ids.parent_id ? db.tasks.count({ where: { id: ids.parent_id, board_id: boardId } }) : 1,
+     ]);
+     const onBoard = new Set(columns.map((c) => c.id));
+     const off: Record<TaskReferenceKey, boolean> = {
+          column_id: !!ids.column_id && !onBoard.has(ids.column_id),
+          recurrence_column_id: !!ids.recurrence_column_id && !onBoard.has(ids.recurrence_column_id),
+          status_id: !status,
+          parent_id: !parent,
+     };
+     return REFERENCE_KEYS.filter((key) => off[key]);
+}
+
 /**
  * Throws unless every given reference belongs to the board. The message is
  * the same for a missing row and a row of another board, so the call does not
@@ -42,18 +89,8 @@ function idOf(value: unknown, what: string): string | null {
  * @throws RpcError 400 for a reference outside the board
  */
 export async function assertTaskReferences(db: Db, boardId: string, refs: TaskReferences): Promise<void> {
-     const columnIds = [...new Set([idOf(refs.column_id, 'column'), idOf(refs.recurrence_column_id, 'recurrence column')].filter((id): id is string => !!id))];
-     const statusId = idOf(refs.status_id, 'status');
-     const parentId = idOf(refs.parent_id, 'parent task');
-
-     const [columns, status, parent] = await Promise.all([
-          columnIds.length ? db.columns.count({ where: { id: { in: columnIds }, board_id: boardId } }) : 0,
-          statusId ? db.statuses.count({ where: { id: statusId, board_id: boardId } }) : 1,
-          parentId ? db.tasks.count({ where: { id: parentId, board_id: boardId } }) : 1,
-     ]);
-     if (columns !== columnIds.length) throw badRequest('Column is not on the task board');
-     if (!status) throw badRequest('Status is not on the task board');
-     if (!parent) throw badRequest('Parent task is not on the task board');
+     const [first] = await referencesOffBoard(db, boardId, refs);
+     if (first) throw badRequest(MESSAGES[first]);
 }
 
 /**
@@ -66,7 +103,7 @@ export async function assertTaskReferences(db: Db, boardId: string, refs: TaskRe
  */
 export function changedReferences(next: TaskReferences, current: TaskReferences): TaskReferences {
      const out: TaskReferences = {};
-     for (const key of ['column_id', 'recurrence_column_id', 'status_id', 'parent_id'] as const) {
+     for (const key of REFERENCE_KEYS) {
           if (next[key] !== undefined && next[key] !== current[key]) out[key] = next[key];
      }
      return out;

@@ -18,7 +18,7 @@ import type { Prisma } from '@/generated/prisma/client';
 import { formatTaskKey, parseTaskKey } from '@/lib/task-key';
 import { completionForMove } from '@/server/tasks/completion';
 import { rejectTask, type RejectTaskResult } from '@/server/tasks/rejection';
-import { assertTaskReferences, changedReferences } from '@/server/tasks/references';
+import { assertTaskReferences, changedReferences, referencesOffBoard } from '@/server/tasks/references';
 
 
 /** Task columns the client may write. Anything else in a payload is ignored. */
@@ -443,14 +443,20 @@ export const taskProcedures = {
           if (!before) throw notFound('Task not found');
           // Moving a task to another board needs access to that board too, and a column on it
           const targetBoard = data.board_id && data.board_id !== boardId ? data.board_id : boardId;
+          const changed = changedReferences(data as Record<string, unknown>, before);
+          const taskData = toTaskData(data as Record<string, unknown>) as Prisma.tasksUncheckedUpdateInput;
           if (targetBoard !== boardId) {
                await assertBoardAccess(db, user, targetBoard);
                if (!data.column_id) throw badRequest('Moving a task to another board needs a column on it');
-               await assertTaskReferences(db, targetBoard, { ...changedReferences(data as Record<string, unknown>, before), column_id: data.column_id });
+               await assertTaskReferences(db, targetBoard, { ...changed, column_id: data.column_id });
+               // What the task keeps from the old board (status, parent, recurrence column) does not move with it
+               const kept = { status_id: before.status_id, parent_id: before.parent_id, recurrence_column_id: before.recurrence_column_id, ...changed };
+               for (const key of await referencesOffBoard(db, targetBoard, kept)) {
+                    if (key !== 'column_id') taskData[key] = null;
+               }
           } else {
-               await assertTaskReferences(db, boardId, changedReferences(data as Record<string, unknown>, before));
+               await assertTaskReferences(db, boardId, changed);
           }
-          const taskData = toTaskData(data as Record<string, unknown>) as Prisma.tasksUncheckedUpdateInput;
           // A column change carries the completed flag with it, unless this save toggles the flag itself
           const togglesCompleted = data.completed !== undefined && data.completed !== before.completed;
           if (before.column_id && data.column_id && !togglesCompleted) {

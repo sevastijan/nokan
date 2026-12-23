@@ -31,6 +31,8 @@ interface Entry {
      harmless?: Attack[];
      /** Why the procedure (or the part no attack covers) is open to every signed-in user. */
      open?: string;
+     /** Statuses that count as a refusal of the denied calls; 400, 403 and 404 when not set. */
+     expect?: number[];
      /** Set when a PROJECT_MANAGER is allowed what a MEMBER is refused: the attacks then run as a MEMBER only. */
      managerAllowed?: string;
 }
@@ -39,15 +41,16 @@ const REFUSALS = [400, 403, 404];
 const NO_ID = '00000000-0000-4000-8000-000000000000';
 
 /**
- * Entries of procedures behind one role check that runs before any argument is read.
+ * Entries of procedures that share a rule and a set of calls.
  *
  * @param names - Procedure names
  * @param rule - The rule
  * @param probes - Argument shapes to try
+ * @param expect - Statuses that count as a refusal
  * @returns Entries
  */
-function gated(names: string[], rule: string, probes: Attack[]): Record<string, Entry> {
-     return Object.fromEntries(names.map((name) => [name, { rule, denied: probes }]));
+function gated(names: string[], rule: string, probes: Attack[], expect?: number[]): Record<string, Entry> {
+     return Object.fromEntries(names.map((name) => [name, { rule, denied: probes, expect }]));
 }
 
 const crmProbes: Attack[] = [
@@ -59,16 +62,67 @@ const crmProbes: Attack[] = [
 
 const invoicingProbes: Attack[] = [() => undefined, () => NO_ID, () => ({ id: NO_ID, data: {}, paid: true, document: 'xml', token: 'x' })];
 
-const outreachProbes: Attack[] = [
-     (w) => w.outreach.workspace,
-     (w) => w.outreach.member,
-     (w) => ({ workspaceId: w.outreach.workspace, id: w.outreach.member, sequenceId: w.outreach.member, mailboxId: w.outreach.member, listId: w.outreach.member, issueId: w.outreach.member, contactId: w.crm.contact, data: {} }),
-     (w) => ({ id: w.outreach.workspace, data: {} }),
-];
-
 const OUTREACH_OWNER_ONLY = ['createOutreachWorkspace', 'getOutreachGoogleClient', 'saveOutreachGoogleClient'];
-const OUTREACH_OPEN = ['getOutreachAccess', 'getOutreachWorkspaces'];
-const outreachNames = Object.keys(procedures).filter((n) => /Outreach|Newsletter/.test(n) && !OUTREACH_OPEN.includes(n));
+
+/**
+ * Outreach and newsletter: every call names a real row of the victim's space.
+ * The attackers are admins of a space of their own, so a refusal comes from
+ * the check of the row's space and not from a missing role. Where a call takes
+ * a space or list next to a row id, a second call pairs the attackers' own
+ * space or list with the victim's row.
+ */
+const OUTREACH_ATTACKS: Record<string, Attack[]> = {
+     updateOutreachWorkspace: [(w) => ({ id: w.outreach.workspace, data: { name: 'x' } })],
+     deleteOutreachWorkspace: [(w) => w.outreach.workspace],
+     getOutreachMembers: [(w) => w.outreach.workspace],
+     addOutreachMember: [(w, me) => ({ workspaceId: w.outreach.workspace, email: me.user.email, role: 'admin' })],
+     updateOutreachMemberRole: [(w) => ({ id: w.outreach.member, role: 'viewer' })],
+     removeOutreachMember: [(w) => w.outreach.member],
+     getOutreachAuditLog: [(w) => w.outreach.workspace],
+     getOutreachMailboxes: [(w) => w.outreach.workspace],
+     updateOutreachMailbox: [(w) => ({ id: w.outreach.mailbox, data: { daily_limit: 1 } })],
+     getOutreachMailboxAliases: [(w) => w.outreach.mailbox],
+     removeOutreachMailbox: [(w) => w.outreach.mailbox],
+     checkOutreachMailbox: [(w) => w.outreach.mailbox],
+     sendOutreachTestEmail: [(w) => w.outreach.mailbox],
+     getOutreachSequences: [(w) => w.outreach.workspace],
+     getOutreachSequence: [(w) => w.outreach.sequence],
+     createOutreachSequence: [(w) => ({ workspaceId: w.outreach.workspace, name: 'x' })],
+     updateOutreachSequence: [(w) => ({ id: w.outreach.sequence, data: { name: 'x' } })],
+     saveOutreachSteps: [(w) => ({ sequenceId: w.outreach.sequence, steps: [{ subject: 'x', body: 'x' }] })],
+     setOutreachSequenceStatus: [(w) => ({ id: w.outreach.sequence, status: 'active' })],
+     deleteOutreachSequence: [(w) => w.outreach.sequence],
+     previewOutreachStep: [(w) => ({ sequenceId: w.outreach.sequence, position: 0, contactId: w.crm.contact })],
+     getOutreachContactOptions: [(w) => ({ sequenceId: w.outreach.sequence })],
+     enrollOutreachContacts: [(w) => ({ sequenceId: w.outreach.sequence, contacts: [{ contactId: w.crm.contact }] })],
+     importOutreachRecipients: [(w) => ({ sequenceId: w.outreach.sequence, rows: [{ email: 'x@example.com' }] })],
+     getOutreachEnrollments: [(w) => w.outreach.sequence],
+     updateOutreachEnrollment: [(w) => ({ id: w.outreach.enrollment, data: { status: 'paused' } })],
+     removeOutreachEnrollment: [(w) => w.outreach.enrollment],
+     setOutreachContactConsent: [(w) => ({ workspaceId: w.outreach.workspace, contactId: w.crm.contact, status: 'granted' })],
+     getOutreachSuppressions: [(w) => w.outreach.workspace],
+     addOutreachSuppressions: [(w) => ({ workspaceId: w.outreach.workspace, values: ['x@example.com'] })],
+     removeOutreachSuppression: [(w) => ({ workspaceId: w.outreach.workspace, id: w.outreach.suppression }), (w) => ({ workspaceId: w.ownOutreach.workspace, id: w.outreach.suppression })],
+     getNewsletterSettings: [(w) => w.outreach.workspace],
+     saveNewsletterResendKey: [(w) => ({ workspaceId: w.outreach.workspace, apiKey: 're_attacker_key_0000000000' })],
+     saveNewsletterWebhookSecret: [(w) => ({ workspaceId: w.outreach.workspace, secret: 'whsec_attacker_0000000000' })],
+     getNewsletterLists: [(w) => w.outreach.workspace],
+     createNewsletterList: [(w) => ({ workspaceId: w.outreach.workspace, data: { name: 'x', from_name: 'x', from_email: 'x@example.com', reply_to: 'x@example.com' } })],
+     updateNewsletterList: [(w) => ({ id: w.outreach.list, data: { name: 'x' } })],
+     deleteNewsletterList: [(w) => w.outreach.list],
+     getNewsletterSubscribers: [(w) => ({ listId: w.outreach.list })],
+     importNewsletterSubscribers: [(w) => ({ listId: w.outreach.list, consentText: 'x', rows: [{ email: 'x@example.com' }] })],
+     unsubscribeNewsletterSubscriber: [(w) => ({ listId: w.outreach.list, id: w.outreach.subscriber }), (w) => ({ listId: w.ownOutreach.list, id: w.outreach.subscriber })],
+     deleteNewsletterSubscriber: [(w) => ({ listId: w.outreach.list, id: w.outreach.subscriber }), (w) => ({ listId: w.ownOutreach.list, id: w.outreach.subscriber })],
+     getNewsletterIssues: [(w) => w.outreach.list],
+     createNewsletterIssue: [(w) => ({ listId: w.outreach.list, subject: 'x' })],
+     ...Object.fromEntries(
+          ['getNewsletterIssue', 'updateNewsletterIssue', 'deleteNewsletterIssue', 'previewNewsletterIssue', 'sendNewsletterTest', 'sendNewsletterIssue'].map((name) => [
+               name,
+               [(w: World) => ({ listId: w.outreach.list, id: w.outreach.issue, data: { subject: 'x' } }), (w: World) => ({ listId: w.ownOutreach.list, id: w.outreach.issue, data: { subject: 'x' } })],
+          ]),
+     ),
+};
 
 const MATRIX: Record<string, Entry> = {
      // ---- Boards ---------------------------------------------------------
@@ -252,7 +306,7 @@ const MATRIX: Record<string, Entry> = {
      unpinMessage: { rule: 'channel member', denied: [(w) => ({ messageId: w.message, channelId: w.channel })] },
      getPinnedMessages: { rule: 'channel member', denied: [(w) => w.channel] },
 
-     // ---- CRM, invoices, outreach, newsletter: one role check up front ----
+     // ---- CRM and invoices: one role check before any argument is read ----
      ...gated(
           [
                'getCrmCompanies',
@@ -283,6 +337,7 @@ const MATRIX: Record<string, Entry> = {
           ],
           'workspace owner',
           crmProbes,
+          [403],
      ),
      getInvoicingAccess: { rule: 'signed in', harmless: [() => undefined] },
      ...gated(
@@ -309,18 +364,23 @@ const MATRIX: Record<string, Entry> = {
           ],
           'accounts on the invoicing allow-list',
           invoicingProbes,
+          [404],
      ),
      getOutreachAccess: { rule: 'signed in', harmless: [() => undefined] },
      getOutreachWorkspaces: { rule: 'spaces of the caller only', harmless: [() => undefined] },
-     ...gated(OUTREACH_OWNER_ONLY, 'workspace owner', [() => undefined, () => ({ name: 'x', clientId: 'x', clientSecret: 'x' })]),
-     ...gated(
-          outreachNames.filter((n) => !OUTREACH_OWNER_ONLY.includes(n)),
-          'member of the outreach space with the needed role',
-          outreachProbes,
-     ),
+     ...gated(OUTREACH_OWNER_ONLY, 'workspace owner', [() => undefined, () => ({ name: 'x', clientId: 'x', clientSecret: 'x' })], [403]),
+     // The space of the row decides: 404 for a non-member, 403 for a role that is too low
+     ...Object.fromEntries(Object.entries(OUTREACH_ATTACKS).map(([name, denied]) => [name, { rule: 'member of the outreach space of the row, with the needed role', denied, expect: [403, 404] }])),
 };
 
 let world: World;
+
+/**
+ * @returns What the victim's board shows: its tasks with their column, status and parent
+ */
+async function fingerprintOfVictim(): Promise<unknown> {
+     return getDb().tasks.findMany({ where: { OR: [{ board_id: world.board }, { column_id: { in: world.columns } }, { status_id: world.status }, { parent_id: world.story }] }, select: { id: true, board_id: true, column_id: true, status_id: true, parent_id: true }, orderBy: { id: 'asc' } });
+}
 
 before(async () => {
      await prepareDatabase();
@@ -379,7 +439,7 @@ for (const [name, entry] of Object.entries(MATRIX)) {
                     const now = await fingerprint();
                     assert.deepEqual(changedTables(state, now), [], `${label}: changed tables`);
                     state = now;
-                    assert.ok(REFUSALS.includes(status), `${label}: answered ${status} ${JSON.stringify(answer)?.slice(0, 200)}`);
+                    assert.ok((entry.expect ?? REFUSALS).includes(status), `${label}: answered ${status} ${JSON.stringify(answer)?.slice(0, 200)}`);
                     assert.deepEqual(leaks(world, args, answer), [], `${label}: the refusal names the victim's data`);
                }
                for (const [index, attack] of (entry.harmless ?? []).entries()) {
@@ -422,6 +482,52 @@ test('the checked references still work inside the caller\'s own boards', async 
      await call('updateTask', { taskId: starter.id, data: { board_id: second.id, column_id: second.columnIds[0] } }, me.user);
      const moved = await db.tasks.findUniqueOrThrow({ where: { id: starter.id }, select: { board_id: true, column_id: true } });
      assert.deepEqual(moved, { board_id: second.id, column_id: second.columnIds[0] });
+
+     // A move leaves behind what belongs to the old board, also when the client repeats the stored values
+     const references = { board_id: true, column_id: true, status_id: true, parent_id: true, recurrence_column_id: true } as const;
+     await db.tasks.update({ where: { id: created.id }, data: { recurrence_column_id: me.column } });
+     await call('updateTask', { taskId: created.id, data: { board_id: second.id, column_id: second.columnIds[0], status_id: me.status, parent_id: me.story } }, me.user);
+     assert.deepEqual(await db.tasks.findUniqueOrThrow({ where: { id: created.id }, select: references }), {
+          board_id: second.id,
+          column_id: second.columnIds[0],
+          status_id: null,
+          parent_id: null,
+          recurrence_column_id: null,
+     });
+     // A status named in the move has to be on the target board: one of the board the task leaves is refused
+     const secondStatus = await db.statuses.create({ data: { board_id: second.id, label: 'Second' } });
+     await assert.rejects(
+          call('updateTask', { taskId: created.id, data: { board_id: me.board, column_id: me.column, status_id: secondStatus.id } }, me.user),
+          (err) => err instanceof CallError && err.status === 400,
+     );
+     await call('updateTask', { taskId: created.id, data: { board_id: me.board, column_id: me.column, status_id: me.status } }, me.user);
+     assert.deepEqual(await db.tasks.findUniqueOrThrow({ where: { id: created.id }, select: references }), {
+          board_id: me.board,
+          column_id: me.column,
+          status_id: me.status,
+          parent_id: null,
+          recurrence_column_id: null,
+     });
+});
+
+test('restoring a snapshot keeps the task inside its board', async () => {
+     const db = getDb();
+     const me = world.member;
+     const before = await fingerprintOfVictim();
+     const version = async (snapshot: Record<string, string>, n: number) => (await db.task_snapshots.create({ data: { task_id: me.task, version: n, changed_by: me.user.id, snapshot, changed_fields: ['title'] } })).id;
+
+     // A snapshot that points at the victim's column, status and story restores the rest only
+     const foreign = await version({ title: 'restored title', column_id: world.columns[1], status_id: world.status, parent_id: world.story }, 50);
+     const own = await db.tasks.findUniqueOrThrow({ where: { id: me.task }, select: { column_id: true, status_id: true, parent_id: true } });
+     await call('restoreTaskSnapshot', { taskId: me.task, snapshotId: foreign }, me.user);
+     const select = { title: true, column_id: true, status_id: true, parent_id: true } as const;
+     assert.deepEqual(await db.tasks.findUniqueOrThrow({ where: { id: me.task }, select }), { title: 'restored title', ...own });
+     assert.deepEqual(await fingerprintOfVictim(), before, 'nothing of the victim moved');
+
+     // A snapshot of the task's own board restores its references too
+     const local = await version({ title: 'second restore', status_id: me.status, parent_id: me.story }, 60);
+     await call('restoreTaskSnapshot', { taskId: me.task, snapshotId: local }, me.user);
+     assert.deepEqual(await db.tasks.findUniqueOrThrow({ where: { id: me.task }, select }), { title: 'second restore', column_id: own.column_id, status_id: me.status, parent_id: me.story });
 
      // Notifications reach people on the board, with or without a task
      await call('addNotification', { user_id: me.friend.id, type: 'mention', task_id: me.task, board_id: me.board, message: 'hi' }, me.user);

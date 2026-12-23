@@ -18,6 +18,7 @@ import { pickSnapshotFields, SNAPSHOTABLE_FIELDS } from '@/app/lib/taskSnapshots
 import { recordTaskSnapshot } from '@/server/services/taskSnapshots';
 import { sendPushSafely } from '@/server/services/push';
 import { resolveTaskPath } from '@/server/services/taskLinks';
+import { changedReferences, referencesOffBoard } from '@/server/tasks/references';
 
 /** In-app notification row as the UI sees it. */
 export interface NotificationDto {
@@ -125,6 +126,8 @@ export const taskSnapshotProcedures = {
                if (!(field in stored)) continue;
                data[field] = SNAPSHOT_DATE_FIELDS.has(field) ? dateOnly(stored[field] as string | null) : stored[field];
           }
+          // A snapshot may point at a column, status or parent the task's board no longer has: those stay as they are
+          for (const key of await referencesOffBoard(db, current.board_id, changedReferences(data, current))) delete data[key];
           await db.tasks.update({ where: { id: taskId }, data });
           await recordTaskSnapshot(db, { taskId, changedBy: user.id, snapshot: pickSnapshotFields(serialize('tasks', current)), changedFields: ['restored'] });
           return { success: true };
