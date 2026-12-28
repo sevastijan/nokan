@@ -25,6 +25,10 @@ export interface OverviewTask {
      column_id: string | null;
      completed: boolean | null;
      updated_at?: string | null;
+     /** Person set on the task itself (agents assign here; the app stores the author here). */
+     user_id?: string | null;
+     /** Ids of the people assigned in the task view. */
+     collaborator_ids?: string[];
      agent_autonomy?: string | null;
      agent_output_url?: string | null;
 }
@@ -65,18 +69,36 @@ export function findColumn(columns: OverviewColumn[], boardId: string, role: Col
 }
 
 /**
- * Tasks waiting for a human decision: open tasks in a review column, or agent tasks with
- * `approval` autonomy that already have a result link.
+ * People a task is assigned to. The people assigned in the task view decide, as they are what the
+ * app shows as the assignment; a task without them falls back to the person set on the task itself.
+ *
+ * @param task - Task to read.
+ * @returns User ids; empty when nobody is assigned.
+ */
+export function getAssigneeIds(task: Pick<OverviewTask, 'user_id' | 'collaborator_ids'>): string[] {
+     if (task.collaborator_ids?.length) return task.collaborator_ids;
+     return task.user_id ? [task.user_id] : [];
+}
+
+/**
+ * Tasks waiting for the given person's decision: open tasks in a review column, or agent tasks
+ * with `approval` autonomy that already have a result link. A task with assigned people
+ * (see {@link getAssigneeIds}) is left out unless the user is one of them; unassigned tasks stay.
+ * Without a known user every assigned task is left out, so nobody sees another person's tasks
+ * while the session is still loading.
  *
  * @param columns - Columns of the user's boards.
  * @param tasks - Tasks of the user's boards.
+ * @param userId - Id of the signed-in user, when already known.
  * @returns Tasks to approve, most recently updated first.
  */
-export function getAwaitingApproval<T extends OverviewTask>(columns: OverviewColumn[], tasks: T[]): T[] {
+export function getAwaitingApproval<T extends OverviewTask>(columns: OverviewColumn[], tasks: T[], userId?: string | null): T[] {
      const roles = new Map(columns.map((c) => [c.id, getColumnRole(c.title)]));
      return tasks
           .filter((t) => {
                if (t.completed) return false;
+               const assignees = getAssigneeIds(t);
+               if (assignees.length > 0 && !(userId && assignees.includes(userId))) return false;
                const role = t.column_id ? roles.get(t.column_id) : undefined;
                if (role === 'done') return false;
                return role === 'review' || (t.agent_autonomy === 'approval' && Boolean(t.agent_output_url));

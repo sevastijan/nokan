@@ -8,7 +8,11 @@ import type { DashboardTask } from '@/app/store/endpoints/dashboardEndpoints';
 import { DashboardCard } from './DashboardCard';
 import { taskPath } from '@/lib/task-url';
 
+/** Number of rows the card shows; the heading counts every waiting task. */
+const VISIBLE_TASKS = 8;
+
 export interface ApprovalListProps {
+     /** Every task waiting for approval; the card lists the first {@link VISIBLE_TASKS}. */
      tasks: DashboardTask[];
      /** Board titles by board id. */
      boardTitles: Record<string, string>;
@@ -20,6 +24,7 @@ export interface ApprovalListProps {
 
 /**
  * "Czeka na Twoją akceptację": tasks in review columns and agent results to approve.
+ * The heading shows the full count, the list its first rows.
  *
  * @param props - {@link ApprovalListProps}.
  * @returns The approval card.
@@ -31,7 +36,7 @@ export function ApprovalList({ tasks, boardTitles, busyTaskId, onApprove, onReje
                     <EmptyState icon={<Check />} title="Nic nie czeka" description="Zadania z kolumn akceptacji i wyniki agentów pojawią się tutaj." className="py-8" />
                ) : (
                     <ul className="divide-y divide-border-subtle">
-                         {tasks.map((task) => {
+                         {tasks.slice(0, VISIBLE_TASKS).map((task) => {
                               const busy = busyTaskId === task.id;
                               return (
                                    <li key={task.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">

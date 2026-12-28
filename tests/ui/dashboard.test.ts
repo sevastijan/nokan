@@ -33,6 +33,54 @@ test('awaiting approval: review columns and agent results, newest first', () => 
      assert.deepEqual(getAwaitingApproval(columns, tasks).map((t) => t.id), ['2', '1', '5']);
 });
 
+const review = { title: 'T', board_id: 'b1', column_id: 'r', completed: false, updated_at: '2026-12-02T10:00:00Z' };
+const agentResult = { title: 'T', board_id: 'b1', column_id: 'p', completed: false, updated_at: '2026-12-02T10:00:00Z', agent_autonomy: 'approval', agent_output_url: 'https://pr' };
+
+test('awaiting approval: review-column tasks assigned to someone else are skipped', () => {
+     const assigned = [
+          { ...review, id: 'mine', user_id: 'me' },
+          { ...review, id: 'theirs', user_id: 'martin' },
+          { ...review, id: 'free', user_id: null },
+     ];
+     assert.deepEqual(getAwaitingApproval(columns, assigned, 'me').map((t) => t.id).sort(), ['free', 'mine']);
+     assert.deepEqual(getAwaitingApproval(columns, assigned, 'martin').map((t) => t.id).sort(), ['free', 'theirs']);
+});
+
+test('awaiting approval: agent results assigned to someone else are skipped', () => {
+     const assigned = [
+          { ...agentResult, id: 'mine', user_id: 'me' },
+          { ...agentResult, id: 'theirs', user_id: 'martin' },
+          { ...agentResult, id: 'free', user_id: null },
+     ];
+     assert.deepEqual(getAwaitingApproval(columns, assigned, 'me').map((t) => t.id).sort(), ['free', 'mine']);
+});
+
+test('awaiting approval: without a known user no assigned task is listed', () => {
+     const assigned = [
+          { ...review, id: 'mine', user_id: 'me' },
+          { ...agentResult, id: 'theirs', user_id: 'martin' },
+          { ...review, id: 'free', user_id: null },
+          { ...agentResult, id: 'unset' },
+     ];
+     for (const userId of [undefined, null, '']) {
+          assert.deepEqual(getAwaitingApproval(columns, assigned, userId).map((t) => t.id).sort(), ['free', 'unset']);
+     }
+});
+
+test('awaiting approval: people assigned in the task view decide over the person set on the task', () => {
+     const assigned = [
+          // Created by me in the app (author kept on the task), assigned to Martin in the task view.
+          { ...review, id: 'mine-given-away', user_id: 'me', collaborator_ids: ['martin'] },
+          { ...review, id: 'shared', user_id: 'martin', collaborator_ids: ['me', 'martin'] },
+          { ...review, id: 'only-view', user_id: null, collaborator_ids: ['martin'] },
+          { ...agentResult, id: 'agent-view', collaborator_ids: ['martin'] },
+          { ...review, id: 'free', user_id: null, collaborator_ids: [] },
+     ];
+     assert.deepEqual(getAwaitingApproval(columns, assigned, 'me').map((t) => t.id).sort(), ['free', 'shared']);
+     assert.deepEqual(getAwaitingApproval(columns, assigned, 'martin').map((t) => t.id).sort(), ['agent-view', 'free', 'mine-given-away', 'only-view', 'shared']);
+     assert.deepEqual(getAwaitingApproval(columns, assigned, undefined).map((t) => t.id), ['free']);
+});
+
 test('project progress counts completed and done-column tasks', () => {
      const progress = getProjectProgress(columns, tasks);
      assert.deepEqual(progress.get('b1'), { total: 4, done: 2 });
