@@ -29,7 +29,7 @@ export const calendarProcedures = {
           return cols.map((c) => ({ id: c.id, boardId: c.board_id, title: c.title, order: c.order, tasks: [] }) as unknown as Column);
      }),
 
-     /** Tasks on the given boards whose start..end range overlaps [start, end] (open-ended tasks count). */
+     /** Tasks on the given boards whose start..end range overlaps [start, end] or with a deadline inside it. */
      calendarGetTasksByBoardsAndDate: procedure<{ boardIds: string[]; start: string; end: string }, CalendarTask[]>(async ({ db, user }, { boardIds, start, end }) => {
           if (!boardIds.length) return [];
           const allowed = await accessibleBoardIds(db, user.id);
@@ -38,7 +38,7 @@ export const calendarProcedures = {
           const from = dateOnly(start)!;
           const to = dateOnly(end)!;
           const rows = await db.tasks.findMany({
-               where: { board_id: { in: ids }, start_date: { lte: to }, OR: [{ end_date: { gte: from } }, { end_date: null }] },
+               where: { board_id: { in: ids }, OR: [{ start_date: { lte: to }, end_date: { gte: from } }, { start_date: { gte: from, lte: to } }, { end_date: { gte: from, lte: to } }, { due_date: { gte: from, lte: to } }] },
                include: {
                     user: { select: { id: true, name: true, email: true, image: true } },
                     boards: { select: { id: true, title: true } },

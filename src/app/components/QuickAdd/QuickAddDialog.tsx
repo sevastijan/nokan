@@ -26,10 +26,12 @@ export interface QuickAddDialogProps {
      kind?: QuickAddKind;
      /** Text a task starts from, e.g. a chat message; what does not fit in the title goes to the description. */
      initialTitle?: string;
+     /** Deadline a task starts with (yyyy-mm-dd), e.g. the day clicked in the calendar. */
+     initialDay?: string;
 }
 
 /** Adds a task or a lead from anywhere with as few fields as possible. */
-export function QuickAddDialog({ open, onClose, kind, initialTitle }: QuickAddDialogProps) {
+export function QuickAddDialog({ open, onClose, kind, initialTitle, initialDay }: QuickAddDialogProps) {
      const { isOwner } = useNavAccess();
      const [chosen, setChosen] = useState<QuickAddKind>('task');
      const active = kind ?? (isOwner ? chosen : 'task');
@@ -48,7 +50,7 @@ export function QuickAddDialog({ open, onClose, kind, initialTitle }: QuickAddDi
                               ]}
                          />
                     )}
-                    {active === 'lead' ? <LeadFields onDone={onClose} /> : <TaskFields onDone={onClose} source={initialTitle} />}
+                    {active === 'lead' ? <LeadFields onDone={onClose} /> : <TaskFields onDone={onClose} source={initialTitle} day={initialDay} />}
                </div>
           </Dialog>
      );
@@ -57,8 +59,8 @@ export function QuickAddDialog({ open, onClose, kind, initialTitle }: QuickAddDi
 /** Longest title taken from a message. */
 const TITLE_LIMIT = 120;
 
-/** Title, board and an optional "do it today". */
-function TaskFields({ onDone, source = '' }: { onDone: () => void; source?: string }) {
+/** Title, board and a deadline: "do it today", or the given day. */
+function TaskFields({ onDone, source = '', day }: { onDone: () => void; source?: string; day?: string }) {
      const router = useRouter();
      const { currentUser } = useDisplayUser();
      const { data: boards = [] } = useGetMyBoardsQuery(currentUser?.id ?? '', { skip: !currentUser?.id });
@@ -68,6 +70,7 @@ function TaskFields({ onDone, source = '' }: { onDone: () => void; source?: stri
      const [title, setTitle] = useState(() => source.trim().split('\n')[0].slice(0, TITLE_LIMIT));
      const [boardId, setBoardId] = useState('');
      const [today, setToday] = useState(false);
+     const [deadline, setDeadline] = useState(day ?? '');
 
      useEffect(() => {
           if (boardId || boards.length === 0) return;
@@ -89,6 +92,7 @@ function TaskFields({ onDone, source = '' }: { onDone: () => void; source?: stri
                     column_id: column.id,
                     created_by: currentUser?.id,
                     ...(today && { due_date: dayKey(new Date()), user_id: currentUser?.id }),
+                    ...(day && deadline && { due_date: deadline }),
                }).unwrap();
                localStorage.setItem(LAST_BOARD_KEY, boardId);
                refetch();
@@ -113,10 +117,16 @@ function TaskFields({ onDone, source = '' }: { onDone: () => void; source?: stri
                          ))}
                     </Select>
                </Field>
-               <label className="flex min-h-control cursor-pointer items-center gap-2.5 text-fg">
-                    <input type="checkbox" checked={today} onChange={(e) => setToday(e.target.checked)} className="size-[18px] accent-fg" />
-                    Zrobię to dziś
-               </label>
+               {day ? (
+                    <Field label="Termin" htmlFor="quick-deadline">
+                         <Input id="quick-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+                    </Field>
+               ) : (
+                    <label className="flex min-h-control cursor-pointer items-center gap-2.5 text-fg">
+                         <input type="checkbox" checked={today} onChange={(e) => setToday(e.target.checked)} className="size-[18px] accent-fg" />
+                         Zrobię to dziś
+                    </label>
+               )}
                <Button type="submit" variant="primary" className="h-11 self-end px-5 max-md:w-full" disabled={!title.trim() || !column || isLoading}>
                     Dodaj zadanie
                </Button>

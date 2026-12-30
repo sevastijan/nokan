@@ -23,14 +23,16 @@ test('calendar: user boards, columns, tasks overlapping a range, team_boards mem
 
      await getDb().priorities.create({ data: { id: 'high', label: 'High', color: '#f00' } });
      await createTask(mine.id, mine.columnIds[0], { title: 'in', start_date: new Date('2026-12-01'), end_date: new Date('2026-12-10'), user_id: me.id, priority: 'high' });
-     await createTask(mine.id, mine.columnIds[0], { title: 'open', start_date: new Date('2026-11-01') });
+     await createTask(mine.id, mine.columnIds[0], { title: 'open', start_date: new Date('2026-12-30') });
+     await createTask(mine.id, mine.columnIds[0], { title: 'deadline', due_date: new Date('2026-12-15') });
+     await createTask(mine.id, mine.columnIds[0], { title: 'old', start_date: new Date('2026-11-01') });
      await createTask(mine.id, mine.columnIds[0], { title: 'before', start_date: new Date('2026-11-01'), end_date: new Date('2026-11-05') });
      await createTask(mine.id, mine.columnIds[0], { title: 'after', start_date: new Date('2027-01-05') });
      const hidden = await createBoard(boss);
      await createTask(hidden.id, hidden.columnIds[0], { title: 'secret', start_date: new Date('2026-12-02') });
 
      const tasks = await call<any[]>('calendarGetTasksByBoardsAndDate', { boardIds: [mine.id, shared.id, hidden.id], start: '2026-12-01', end: '2026-12-31' }, me);
-     assert.deepEqual(tasks.map((t) => t.title).sort(), ['in', 'open']);
+     assert.deepEqual(tasks.map((t) => t.title).sort(), ['deadline', 'in', 'open']);
      const t = tasks.find((x) => x.title === 'in');
      assert.equal(t.start_date, '2026-12-01');
      assert.equal(t.board_title, 'Mine');
