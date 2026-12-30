@@ -208,7 +208,7 @@ export default function Sidebar() {
                                    <NavItem href="/docs" label={t('nav.docs')} icon={BookOpen} active={isActive('/docs')} onClick={closeDrawer} />
                               </>
                          )}
-                         {outreachAccess?.allowed && <NavItem href="/outreach" label="Outreach" icon={Send} active={isActive('/outreach')} onClick={closeDrawer} />}
+                         {outreachAccess?.allowed && <NavItem href="/outreach" label="Mailing" icon={Send} active={isActive('/outreach')} onClick={closeDrawer} />}
                          {invoicingAccess?.allowed && <NavItem href="/invoices" label="Faktury" icon={FileText} active={isActive('/invoices')} onClick={closeDrawer} />}
                     </div>
 

@@ -56,7 +56,7 @@ export default function SuppressionsPanel({ workspaceId, role }: { workspaceId: 
      return (
           <div className="flex flex-col gap-4">
                <section className="rounded-lg border border-border bg-bg-raised p-4">
-                    <Field label="Dodaj adresy lub domeny" htmlFor="sup-add" help="Po jednym w linii albo po przecinku. Sama domena (np. firma.pl) blokuje wszystkie adresy w niej. Trwające sekwencje tych adresów zostaną zatrzymane.">
+                    <Field label="Dodaj adresy lub domeny" htmlFor="sup-add" help="Po jednym w linii albo po przecinku. Sama domena (np. firma.pl) blokuje wszystkie adresy w niej. Trwające kampanie tych adresów zostaną zatrzymane.">
                          <Textarea id="sup-add" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={'biuro@sala.pl\nkonkurencja.pl'} />
                     </Field>
                     <div className="mt-3 flex justify-end">

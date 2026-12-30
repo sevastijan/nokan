@@ -36,8 +36,8 @@ const CONSENT_LABELS: Record<OutreachConsent, string> = { none: 'brak', asked: '
 const SKIP_LABELS: Record<OutreachSkipReason, string> = {
      no_email: 'brak poprawnego e-maila',
      suppressed: 'na liście blokad lub odmówił',
-     already_enrolled: 'już w sekwencji',
-     no_consent: 'brak zgody (sekwencja ofertowa)',
+     already_enrolled: 'już w kampanii',
+     no_consent: 'brak zgody (kampania ofertowa)',
      not_found: 'nie ma takiego kontaktu',
 };
 
@@ -90,7 +90,7 @@ export default function RecipientsPanel({ workspaceId, sequence, editable }: { w
                          </div>
                     )}
                </div>
-               {sequence.kind === 'offer' && <p className="border-b border-border px-4 py-2 text-caption text-fg-muted">Sekwencja ofertowa: dodasz tylko kontakty ze zgodą na informację handlową (art. 398 PKE).</p>}
+               {sequence.kind === 'offer' && <p className="border-b border-border px-4 py-2 text-caption text-fg-muted">Kampania ofertowa: dodasz tylko kontakty ze zgodą na informację handlową (art. 398 PKE).</p>}
                {isLoading ? (
                     <div className="p-6"><Loader /></div>
                ) : rows.length === 0 ? (
@@ -120,7 +120,7 @@ export default function RecipientsPanel({ workspaceId, sequence, editable }: { w
                                                   <Button size="sm" variant="ghost" onClick={() => setEditing(r)}>Szczegóły</Button>
                                                   {r.status === 'active' && <IconButton size="sm" aria-label="Wstrzymaj" icon={<Pause />} onClick={() => run(() => update({ id: r.id, sequenceId: sequence.id, data: { status: 'paused' } }).unwrap(), 'Wstrzymano')} />}
                                                   {r.status === 'paused' && <IconButton size="sm" aria-label="Wznów" icon={<Play />} onClick={() => run(() => update({ id: r.id, sequenceId: sequence.id, data: { status: 'active' } }).unwrap(), 'Wznowiono')} />}
-                                                  {r.sent_count === 0 && <IconButton size="sm" aria-label="Usuń z sekwencji" icon={<Trash2 />} onClick={() => run(() => remove({ id: r.id, sequenceId: sequence.id }).unwrap(), 'Usunięto')} />}
+                                                  {r.sent_count === 0 && <IconButton size="sm" aria-label="Usuń z kampanii" icon={<Trash2 />} onClick={() => run(() => remove({ id: r.id, sequenceId: sequence.id }).unwrap(), 'Usunięto')} />}
                                              </div>
                                         )}
                                    </li>
@@ -150,7 +150,7 @@ function CrmPicker({ workspaceId, sequence, onClose }: { workspaceId: string; se
 
      /** @param o - Option. @returns Why it cannot be picked, or null. */
      const blocked = (o: (typeof options)[number]): string | null => {
-          if (o.enrolled) return 'już w sekwencji';
+          if (o.enrolled) return 'już w kampanii';
           if (!o.email) return 'brak e-maila';
           if (o.suppressed || o.consent_status === 'refused') return 'zablokowany';
           if (sequence.kind === 'offer' && o.consent_status !== 'granted') return 'brak zgody';
@@ -280,7 +280,7 @@ function RecipientDialog({ workspaceId, sequenceId, enrollment, onClose }: { wor
                     <Field label="Zmienne" htmlFor="rcp-vars" help="Jedna na linię: nazwa=wartość. W treści maila: {{nazwa}}.">
                          <Textarea id="rcp-vars" rows={5} value={vars} onChange={(e) => setVars(e.target.value)} />
                     </Field>
-                    <Field label="Zgoda na informację handlową" htmlFor="rcp-consent" help="Odmowa dopisuje adres do listy blokad tej przestrzeni i zatrzymuje jego sekwencje.">
+                    <Field label="Zgoda na informację handlową" htmlFor="rcp-consent" help="Odmowa dopisuje adres do listy blokad tej przestrzeni i zatrzymuje jego kampanie.">
                          <Select id="rcp-consent" value={consent} onChange={(e) => setConsent(e.target.value as OutreachConsent)}>
                               {(Object.keys(CONSENT_LABELS) as OutreachConsent[]).map((c) => <option key={c} value={c}>{CONSENT_LABELS[c]}</option>)}
                          </Select>
