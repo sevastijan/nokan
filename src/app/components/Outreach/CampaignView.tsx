@@ -96,6 +96,7 @@ function useCampaignHeader(workspace: OutreachWorkspace | undefined, seq: Outrea
      usePageHeader(
           {
                title: seq?.name ?? 'Kampania',
+               compactOnMobile: true,
                crumbs: [{ label: 'Mailing', href: '/outreach' }, ...(workspace ? [{ label: workspace.name, href: listHref }] : [])],
                titleAddon: seq && <Badge tone={SEQUENCE_STATUS[seq.status].tone}>{SEQUENCE_STATUS[seq.status].label}</Badge>,
                actions: menu.length > 0 && <ActionMenu trigger={<IconButton aria-label="Więcej: archiwizuj, usuń" icon={<MoreHorizontal />} />} items={menu} />,

@@ -129,13 +129,13 @@ export function StepsSection({ seq, workspaceId, editable }: { seq: OutreachSequ
 
      return (
           <Panel title="Maile" actions={editable && <Button size="sm" onClick={submit} disabled={isLoading}>Zapisz maile</Button>}>
-               <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-                    <div className="flex flex-col gap-4">
+               <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+                    <div className="flex min-w-0 flex-col gap-4">
                          <p className="text-small text-fg-muted">
                               Zmienne: {VARIABLES.map((v) => <code key={v} className="mr-1 rounded bg-bg-active px-1">{`{{${v}}}`}</code>)} oraz własne pola odbiorcy, np. <code className="rounded bg-bg-active px-1">{'{{link}}'}</code>. Domyślna wartość: <code className="rounded bg-bg-active px-1">{'{{first_name|Państwu}}'}</code>.
                          </p>
                          {steps.map((step, i) => (
-                              <fieldset key={i} disabled={!editable} className="flex flex-col gap-3 rounded-md border border-border p-3">
+                              <fieldset key={i} disabled={!editable} className="flex min-w-0 flex-col gap-3 rounded-md border border-border p-3">
                                    <div className="flex flex-wrap items-center gap-3">
                                         <span className="text-small font-medium text-fg">Mail {i + 1}</span>
                                         {i > 0 && (
@@ -165,7 +165,7 @@ export function StepsSection({ seq, workspaceId, editable }: { seq: OutreachSequ
                               </Button>
                          )}
                     </div>
-                    <aside className="flex flex-col gap-2 rounded-md border border-border bg-bg-app p-3 lg:sticky lg:top-4 lg:self-start">
+                    <aside className="flex min-w-0 flex-col gap-2 rounded-md border border-border bg-bg-app p-3 lg:sticky lg:top-4 lg:self-start">
                          <span className="text-caption font-medium text-fg-muted">Podgląd maila {previewAt + 1} (przykładowy odbiorca)</span>
                          {!saved || !preview ? (
                               <p className="text-small text-fg-subtle">Zapisz maile, żeby zobaczyć podgląd.</p>
@@ -173,7 +173,7 @@ export function StepsSection({ seq, workspaceId, editable }: { seq: OutreachSequ
                               <>
                                    <p className="text-small text-fg-muted">Od: {preview.from ?? 'brak skrzynki w puli'}</p>
                                    <p className="text-body font-medium text-fg">{preview.subject}</p>
-                                   <pre className="whitespace-pre-wrap font-sans text-small text-fg">{preview.body}</pre>
+                                   <pre className="whitespace-pre-wrap break-words font-sans text-small text-fg">{preview.body}</pre>
                                    {preview.missing.length > 0 && <p className="text-small text-warning">Brak wartości: {preview.missing.join(', ')}</p>}
                               </>
                          )}
