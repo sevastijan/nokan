@@ -6,6 +6,7 @@
  * @module server/rpc/procedures/newsletter
  */
 
+import { CONSENT_SOURCE } from '@/server/newsletter/audience';
 import type { Prisma } from '@/generated/prisma/client';
 import type { NewsletterSettings, NewsletterImportResult, NewsletterImportRow, NewsletterList, NewsletterListInput, NewsletterSource, NewsletterSubscriber, NewsletterSubscriberPage, NewsletterSubscriberStatus } from '@/app/types/newsletterTypes';
 import { procedure } from '../procedure';
@@ -229,7 +230,10 @@ export const newsletterProcedures = {
           const list = await assertListRole(db, user, listId, 'admin');
           const row = await db.newsletter_subscribers.findFirst({ where: { id: requireId(id, 'subscriber id'), list_id: list.id } });
           if (!row) throw notFound('Subscriber not found');
-          await db.newsletter_subscribers.delete({ where: { id: row.id } });
+          // A contact who joined through a campaign consent would be added again by the next issue sent to
+          // consents, so the row stays as "unsubscribed" instead of disappearing
+          if (row.source === CONSENT_SOURCE) await db.newsletter_subscribers.update({ where: { id: row.id }, data: { status: 'unsubscribed', unsubscribed_at: row.unsubscribed_at ?? new Date(), updated_at: new Date() } });
+          else await db.newsletter_subscribers.delete({ where: { id: row.id } });
           await auditOutreach(db, list.workspace_id, user.id, 'newsletter.subscriber_deleted', { list_id: list.id });
           return { id: row.id };
      }),

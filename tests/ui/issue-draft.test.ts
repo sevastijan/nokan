@@ -9,7 +9,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TEMPLATE_CHOICES, draftProblems, fieldSummary, fromIssue, issuePrimaryAction, listOptionLabel, sendConfirmation, toInput, visibleFields, withTemplate, type IssueDraft } from '../../src/app/components/Newsletter/issueDraft';
+import { TEMPLATE_CHOICES, draftProblems, fieldSummary, fromIssue, issuePrimaryAction, listOptionLabel, toInput, visibleFields, withTemplate, type IssueDraft } from '../../src/app/components/Newsletter/issueDraft';
 
 const ISSUE = {
      subject: 'Klient otworzył ofertę trzy razy i milczy',
@@ -89,19 +89,18 @@ test('one line says what a field holds', () => {
      assert.equal(fieldSummary('rows', { ...none, rows: [{ title: 'Jeden', note: '', aside: '', alert: false }] }), '1 wiersz: Jeden');
 });
 
-test('the send confirmation names the number of people', () => {
-     assert.equal(sendConfirmation('Grudzień', 24, 'Newsletter FrostBase'), '"Grudzień" trafi do 24 osób z listy Newsletter FrostBase. Wysłanego wydania nie da się cofnąć ani zmienić.');
-     assert.match(sendConfirmation('Grudzień', 1, 'Pary'), /trafi do 1 osoby z listy Pary/);
+test('a list option names the number of people', () => {
      assert.equal(listOptionLabel({ name: 'Newsletter FrostBase', counts: { subscribed: 24 } }), 'Newsletter FrostBase, 24 osoby');
      assert.equal(listOptionLabel({ name: 'Pary', counts: { subscribed: 1 } }), 'Pary, 1 osoba');
      assert.equal(listOptionLabel({ name: 'Pary', counts: { subscribed: 12 } }), 'Pary, 12 osób');
      assert.equal(listOptionLabel({ name: 'Pary', counts: { subscribed: 5 } }), 'Pary, 5 osób');
 });
 
-test('the main button is "Wyślij" for a sender on a draft; a viewer gets none', () => {
-     assert.deepEqual(issuePrimaryAction('draft', true), { kind: 'send', label: 'Wyślij' });
+test('the main button plans a draft and takes a planned issue back; a viewer gets none', () => {
+     assert.deepEqual(issuePrimaryAction('draft', true), { kind: 'send', label: 'Zaplanuj wysyłkę' });
+     assert.deepEqual(issuePrimaryAction('scheduled', true), { kind: 'unschedule', label: 'Cofnij planowanie' });
      assert.deepEqual(issuePrimaryAction('failed', true), { kind: 'resume', label: 'Wznów wysyłkę' });
      assert.equal(issuePrimaryAction('sending', true), null);
      assert.equal(issuePrimaryAction('sent', true), null);
-     for (const status of ['draft', 'failed', 'sending', 'sent'] as const) assert.equal(issuePrimaryAction(status, false), null);
+     for (const status of ['draft', 'scheduled', 'failed', 'sending', 'sent'] as const) assert.equal(issuePrimaryAction(status, false), null);
 });

@@ -179,7 +179,7 @@ export function withTemplate(draft: IssueDraft, id: NewsletterTemplateId): Issue
  * @param many - Form for the rest.
  * @returns The count with the right Polish form.
  */
-function plural(n: number, one: string, few: string, many: string): string {
+export function plural(n: number, one: string, few: string, many: string): string {
      const form = n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
      return `${n} ${form}`;
 }
@@ -216,30 +216,21 @@ export function listOptionLabel(list: { name: string; counts: { subscribed: numb
      return `${list.name}, ${plural(list.counts.subscribed, 'osoba', 'osoby', 'osób')}`;
 }
 
-/**
- * @param subject - Subject of the issue.
- * @param recipients - People the issue would go to now.
- * @param listName - Their list.
- * @returns The question's body shown before sending.
- */
-export function sendConfirmation(subject: string, recipients: number, listName: string): string {
-     return `"${subject}" trafi do ${recipients} ${recipients === 1 ? 'osoby' : 'osób'} z listy ${listName}. Wysłanego wydania nie da się cofnąć ani zmienić.`;
-}
-
 /** The one main button of the issue view. */
 export interface IssuePrimaryAction {
-     kind: 'send' | 'resume';
+     kind: 'send' | 'unschedule' | 'resume';
      label: string;
 }
 
 /**
  * @param status - Status of the issue.
  * @param canSend - Whether the caller is a sender or admin of the space.
- * @returns The main button: sending a draft, resuming a failed issue, or none (also for anyone below sender).
+ * @returns The main button: planning or sending a draft, taking a planned issue back, resuming a failed one, or none (also for anyone below sender).
  */
 export function issuePrimaryAction(status: NewsletterIssueStatus, canSend: boolean): IssuePrimaryAction | null {
      if (!canSend) return null;
-     if (status === 'draft') return { kind: 'send', label: 'Wyślij' };
+     if (status === 'draft') return { kind: 'send', label: 'Zaplanuj wysyłkę' };
+     if (status === 'scheduled') return { kind: 'unschedule', label: 'Cofnij planowanie' };
      if (status === 'failed') return { kind: 'resume', label: 'Wznów wysyłkę' };
      return null;
 }

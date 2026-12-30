@@ -1198,7 +1198,7 @@ model newsletter_lists {
 }
 
 /// Subscriber of a list; status: pending | subscribed | unsubscribed | bounced | complained.
-/// source: form | import | manual. consent_text records what the person agreed to.
+/// source: form | import | manual | campaign_consent. consent_text records what the person agreed to.
 model newsletter_subscribers {
   id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   list_id               String                  @db.Uuid
@@ -1221,7 +1221,7 @@ model newsletter_subscribers {
   @@index([list_id, status], map: "idx_newsletter_subscribers_status")
 }
 
-/// One issue sent to a list; status: draft | sending | sent | failed. body is Markdown.
+/// One issue sent to a list; status: draft | scheduled | sending | sent | failed. body is Markdown.
 model newsletter_issues {
   id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   list_id               String                  @db.Uuid
@@ -1233,6 +1233,10 @@ model newsletter_issues {
   /// Fields of the layout: heading, image, rows, button, signature.
   content               Json?
   status                String                  @default("draft")
+  /// When a planned issue starts (or started) going out; null for an issue that was never planned or was taken back.
+  scheduled_at          DateTime?               @db.Timestamptz(6)
+  /// Who gets the issue: list | consents (contacts who agreed in a campaign of the space) | both.
+  audience              String                  @default("list")
   last_error            String?
   sent_at               DateTime?               @db.Timestamptz(6)
   created_by            String?                 @db.Uuid

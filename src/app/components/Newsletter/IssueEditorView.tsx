@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { BookOpen, Calendar, ExternalLink, Mail, Plus, Send, Trash2, type LucideIcon } from 'lucide-react';
 import { Button, Field, IconButton, Input, Select, Textarea } from '@/components/ui';
-import type { NewsletterTemplateId } from '@/app/types/newsletterTypes';
+import type { NewsletterAudience, NewsletterTemplateId } from '@/app/types/newsletterTypes';
 import { cn } from '@/lib/utils';
 import { FIELD_LABELS, MAX_ROWS, TEMPLATE_CHOICES, emptyRow, fieldSummary, visibleFields, type DraftContent, type DraftRow, type IssueDraft, type IssueFieldId } from './issueDraft';
 
@@ -24,6 +24,10 @@ export interface IssueEditorViewProps {
      lists: Array<{ id: string; label: string }>;
      /** List the issue is on. */
      listId: string;
+     /** Who the issue can go to, with the number of people in the label. */
+     audiences: Array<{ id: NewsletterAudience; label: string }>;
+     /** Who the issue goes to. */
+     audience: NewsletterAudience;
      /** Name of the list, whose logo and colours the mail takes. */
      brandName: string;
      /** Why the draft is not saved yet, each starting with the name of its field. */
@@ -41,6 +45,7 @@ export interface IssueEditorViewProps {
      uploading: boolean;
      onTemplate: (id: NewsletterTemplateId) => void;
      onList: (listId: string) => void;
+     onAudience: (audience: NewsletterAudience) => void;
      onChange: (change: Partial<Pick<IssueDraft, 'subject' | 'preheader' | 'body'>>) => void;
      onContent: (change: Partial<DraftContent>) => void;
      onOpenField: (field: IssueFieldId | null) => void;
@@ -91,10 +96,17 @@ export function IssueEditorView(props: IssueEditorViewProps) {
                </nav>
 
                <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:px-6 md:py-5 lg:overflow-y-auto">
-                    <Field label="Lista" htmlFor="nl-list" help="Tylko osoby, które potwierdziły zapis albo dały zgodę.">
+                    <Field label="Lista" htmlFor="nl-list">
                          <Select id="nl-list" value={props.listId} disabled={!editable || props.lists.length < 2} onChange={(e) => props.onList(e.target.value)}>
                               {props.lists.map((list) => (
                                    <option key={list.id} value={list.id}>{list.label}</option>
+                              ))}
+                         </Select>
+                    </Field>
+                    <Field label="Odbiorcy" htmlFor="nl-audience" help="Tylko osoby, które potwierdziły zapis albo dały zgodę. Kto jest na liście i dał zgodę w kampanii, dostanie jeden mail.">
+                         <Select id="nl-audience" value={props.audience} disabled={!editable} onChange={(e) => props.onAudience(e.target.value as NewsletterAudience)}>
+                              {props.audiences.map((option) => (
+                                   <option key={option.id} value={option.id}>{option.label}</option>
                               ))}
                          </Select>
                     </Field>

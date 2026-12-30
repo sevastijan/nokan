@@ -9,7 +9,7 @@
 export type NewsletterSubscriberStatus = 'pending' | 'subscribed' | 'unsubscribed' | 'bounced' | 'complained';
 
 /** How a subscriber got on the list. */
-export type NewsletterSource = 'form' | 'import' | 'manual';
+export type NewsletterSource = 'form' | 'import' | 'manual' | 'campaign_consent';
 
 /** A list with subscriber counts per status. */
 export interface NewsletterList {
@@ -78,8 +78,11 @@ export interface NewsletterSettings {
      webhook_url: string;
 }
 
-/** Issue status. */
-export type NewsletterIssueStatus = 'draft' | 'sending' | 'sent' | 'failed';
+/** Issue status; "scheduled" waits for its hour and can still be taken back. */
+export type NewsletterIssueStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'failed';
+
+/** Who an issue goes to: its list, contacts who agreed in a campaign of the space, or both. */
+export type NewsletterAudience = 'list' | 'consents' | 'both';
 
 /** Delivery status. */
 export type NewsletterDeliveryStatus = 'queued' | 'sent' | 'delivered' | 'bounced' | 'complained' | 'failed';
@@ -90,6 +93,8 @@ export interface NewsletterIssueSummary {
      subject: string;
      status: NewsletterIssueStatus;
      last_error: string | null;
+     /** When a planned issue starts going out; null unless it is planned. */
+     scheduled_at: string | null;
      sent_at: string | null;
      created_at: string;
      deliveries: Record<NewsletterDeliveryStatus, number>;
@@ -135,12 +140,14 @@ export interface NewsletterIssue extends NewsletterIssueSummary {
      template: NewsletterTemplateId | null;
      /** Fields of the layout; empty without a template. */
      content: NewsletterIssueContent;
+     audience: NewsletterAudience;
 }
 
 /** Editable fields of an issue. */
 export type NewsletterIssueInput = Partial<Pick<NewsletterIssue, 'subject' | 'preheader' | 'body' | 'template' | 'content'>> & {
      /** Moves the draft to another list of the same space. */
      list_id?: string;
+     audience?: NewsletterAudience;
 };
 
 /** What the editor holds before it is saved; the preview renders it over the saved issue. */
@@ -151,6 +158,8 @@ export interface NewsletterIssuePreview {
      subject: string;
      html: string;
      text: string;
-     /** Subscribed addresses the issue would go to now. */
+     /** Addresses the issue would go to now, with its audience. */
      recipients: number;
+     /** The same number for each audience the issue could have. */
+     audiences: Record<NewsletterAudience, number>;
 }

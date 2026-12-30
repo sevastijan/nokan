@@ -103,6 +103,16 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['NewsletterIssue', 'Newsle
                query: ({ listId, id }) => rpc('sendNewsletterIssue', { listId, id }),
                invalidatesTags: (_r, _e, { listId, id, workspaceId }) => [{ type: 'NewsletterIssue', id: listId }, { type: 'NewsletterIssue', id }, { type: 'OutreachAudit', id: workspaceId }],
           }),
+
+          scheduleNewsletterIssue: builder.mutation<{ scheduled_at: string; recipients: number }, { listId: string; id: string; at: string; workspaceId: string }>({
+               query: ({ listId, id, at }) => rpc('scheduleNewsletterIssue', { listId, id, at }),
+               invalidatesTags: (_r, _e, { listId, id, workspaceId }) => [{ type: 'NewsletterIssue', id: listId }, { type: 'NewsletterIssue', id }, { type: 'OutreachAudit', id: workspaceId }],
+          }),
+
+          cancelNewsletterSchedule: builder.mutation<{ id: string }, { listId: string; id: string; workspaceId: string }>({
+               query: ({ listId, id }) => rpc('cancelNewsletterSchedule', { listId, id }),
+               invalidatesTags: (_r, _e, { listId, id, workspaceId }) => [{ type: 'NewsletterIssue', id: listId }, { type: 'NewsletterIssue', id }, { type: 'OutreachAudit', id: workspaceId }],
+          }),
      }),
 });
 
@@ -118,6 +128,8 @@ export const {
      useDeleteNewsletterIssueMutation,
      useSendNewsletterTestMutation,
      useSendNewsletterIssueMutation,
+     useScheduleNewsletterIssueMutation,
+     useCancelNewsletterScheduleMutation,
      useGetNewsletterSettingsQuery,
      useSaveNewsletterResendKeyMutation,
      useGetNewsletterListsQuery,

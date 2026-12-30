@@ -26,7 +26,7 @@ async function tick(): Promise<void> {
           const result = await runOutreachTick(getDb());
           if (result.sent || result.failed || result.paused.length || result.inbox.replies || result.inbox.bounces) console.info('[outreach] tick', result);
           const newsletter = await runNewsletterTick(getDb());
-          if (newsletter.sent || newsletter.failed || newsletter.finished.length) console.info('[newsletter] tick', newsletter);
+          if (newsletter.sent || newsletter.failed || newsletter.finished.length || newsletter.started.length) console.info('[newsletter] tick', newsletter);
      } catch (err) {
           console.error('[outreach] tick failed', err);
      } finally {

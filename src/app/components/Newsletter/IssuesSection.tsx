@@ -9,10 +9,12 @@ import { useCreateNewsletterIssueMutation, useGetNewsletterIssuesQuery } from '@
 import type { NewsletterIssueStatus, NewsletterIssueSummary, NewsletterList } from '@/app/types/newsletterTypes';
 import Loader from '@/app/components/Loader';
 import { errorText, formatDateTime } from '@/app/components/Outreach/shared';
+import { formatWarsaw } from '@/lib/warsawTime';
 
 /** Polish labels and badge tones of issue statuses. */
 export const ISSUE_STATUS: Record<NewsletterIssueStatus, { label: string; tone: 'accent' | 'warning' | 'outline' | 'danger' }> = {
      draft: { label: 'szkic', tone: 'outline' },
+     scheduled: { label: 'zaplanowane', tone: 'warning' },
      sending: { label: 'wysyła się', tone: 'warning' },
      sent: { label: 'wysłane', tone: 'accent' },
      failed: { label: 'błąd', tone: 'danger' },
@@ -38,6 +40,16 @@ export function issueStats(issue: Pick<NewsletterIssueSummary, 'deliveries' | 'u
      ]
           .filter(Boolean)
           .join(' · ');
+}
+
+/**
+ * @param issue - Issue summary.
+ * @returns When it was sent, when it is planned for (Polish time) or when it was created.
+ */
+export function issueWhen(issue: Pick<NewsletterIssueSummary, 'sent_at' | 'scheduled_at' | 'created_at'>): string {
+     if (issue.sent_at) return `wysłane ${formatDateTime(issue.sent_at)}`;
+     if (issue.scheduled_at) return `wyjdzie ${formatWarsaw(new Date(issue.scheduled_at))} czasu polskiego`;
+     return `utworzone ${formatDateTime(issue.created_at)}`;
 }
 
 /**
@@ -100,7 +112,7 @@ function IssueList({ list, onOpen }: { list: NewsletterList; onOpen: (id: string
                                         <button type="button" onClick={() => onOpen(i.id)} className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-bg-hover">
                                              <div className="min-w-0 flex-1">
                                                   <p className="truncate text-body text-fg">{i.subject}</p>
-                                                  <p className="text-small text-fg-muted">{i.sent_at ? `wysłane ${formatDateTime(i.sent_at)}` : `utworzone ${formatDateTime(i.created_at)}`}{i.last_error ? ` · ${i.last_error}` : ''}</p>
+                                                  <p className="text-small text-fg-muted">{issueWhen(i)}{i.last_error ? ` · ${i.last_error}` : ''}</p>
                                              </div>
                                              {total > 0 && <span className="text-small tabular-nums text-fg-muted">{issueStats(i)}</span>}
                                              <Badge tone={ISSUE_STATUS[i.status].tone}>{ISSUE_STATUS[i.status].label}</Badge>
