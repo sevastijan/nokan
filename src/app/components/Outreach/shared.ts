@@ -16,8 +16,8 @@ export const ROLE_LABELS: Record<OutreachRole, string> = {
 /** One sentence per role, shown when choosing it. */
 export const ROLE_HELP: Record<OutreachRole, string> = {
      admin: 'Skrzynki, członkowie, ustawienia i wszystko co nadawca',
-     sender: 'Sekwencje, zapisywanie kontaktów, start i pauza wysyłki',
-     viewer: 'Tylko podgląd sekwencji i wyników',
+     sender: 'Kampanie, zapisywanie kontaktów, start i pauza wysyłki',
+     viewer: 'Tylko podgląd kampanii i wyników',
 };
 
 const RANK: Record<OutreachRole, number> = { viewer: 0, sender: 1, admin: 2 };
@@ -66,4 +66,10 @@ export const SEQUENCE_STATUS: Record<string, { label: string; tone: 'accent' | '
 export const SEQUENCE_KIND: Record<string, string> = {
      consent_request: 'Prośba o zgodę',
      offer: 'Oferta (tylko po zgodzie)',
+};
+
+/** Short labels of sequence kinds, for tables. */
+export const SEQUENCE_KIND_SHORT: Record<string, string> = {
+     consent_request: 'Prośba o zgodę',
+     offer: 'Oferta',
 };

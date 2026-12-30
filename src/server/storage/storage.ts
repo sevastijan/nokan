@@ -4,7 +4,8 @@
  * Files live on the local filesystem under STORAGE_DIR (a Docker volume in
  * production), laid out as `<bucket>/<path>`. Public buckets are served by
  * GET /api/files/<bucket>/<path>; private buckets only through routes that
- * check access first and then call `read`.
+ * check access first and then call `read`. Pictures of newsletter issues have
+ * their own public bucket: a mail client fetches them without a session.
  *
  * @module server/storage/storage
  */
@@ -13,7 +14,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
 /** Buckets whose files anyone with the URL may read (unguessable names). */
-export const PUBLIC_BUCKETS = ['avatars', 'task-images', 'wiki-images'] as const;
+export const PUBLIC_BUCKETS = ['avatars', 'task-images', 'wiki-images', 'newsletter-images'] as const;
 
 /** Buckets read only through access-checked routes. */
 export const PRIVATE_BUCKETS = ['attachments', 'chat-attachments'] as const;

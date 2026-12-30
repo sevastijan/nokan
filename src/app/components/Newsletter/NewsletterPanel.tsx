@@ -144,7 +144,7 @@ function SubscribersSection({ list, role }: { list: NewsletterList; role: Outrea
                                    <div className="min-w-0 flex-1">
                                         <p className="truncate text-body text-fg">{s.email}{s.name ? <span className="text-fg-muted"> · {s.name}</span> : null}</p>
                                         <p className="truncate text-caption text-fg-muted" title={s.consent_text ?? undefined}>
-                                             {s.source === 'form' ? 'formularz' : s.source === 'import' ? 'import' : 'ręcznie'} · {formatDateTime(s.created_at)}{s.consent_text ? ` · zgoda: ${s.consent_text}` : ''}
+                                             {s.source === 'form' ? 'formularz' : s.source === 'import' ? 'import' : s.source === 'campaign_consent' ? 'zgoda z kampanii' : 'ręcznie'} · {formatDateTime(s.created_at)}{s.consent_text ? ` · zgoda: ${s.consent_text}` : ''}
                                         </p>
                                    </div>
                                    <Badge tone={STATUS[s.status].tone}>{STATUS[s.status].label}</Badge>

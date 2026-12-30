@@ -6,7 +6,7 @@
 
 import { apiSlice } from './apiSlice';
 import { rpc } from './rpcBaseQuery';
-import type { NewsletterIssue, NewsletterIssueInput, NewsletterIssuePreview, NewsletterIssueSummary, NewsletterSettings, NewsletterImportResult, NewsletterImportRow, NewsletterList, NewsletterListInput, NewsletterSubscriberPage, NewsletterSubscriberStatus } from '@/app/types/newsletterTypes';
+import type { NewsletterIssue, NewsletterIssueDraft, NewsletterIssueInput, NewsletterIssuePreview, NewsletterIssueSummary, NewsletterSettings, NewsletterImportResult, NewsletterImportRow, NewsletterList, NewsletterListInput, NewsletterSubscriberPage, NewsletterSubscriberStatus } from '@/app/types/newsletterTypes';
 
 const api = apiSlice.enhanceEndpoints({ addTagTypes: ['NewsletterIssue', 'NewsletterSettings', 'NewsletterList', 'NewsletterSubscriber', 'OutreachAudit'] }).injectEndpoints({
      endpoints: (builder) => ({
@@ -75,8 +75,8 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['NewsletterIssue', 'Newsle
                providesTags: (_r, _e, { id }) => [{ type: 'NewsletterIssue', id }],
           }),
 
-          previewNewsletterIssue: builder.query<NewsletterIssuePreview, { listId: string; id: string; rev?: number }>({
-               query: ({ listId, id }) => rpc('previewNewsletterIssue', { listId, id }),
+          previewNewsletterIssue: builder.query<NewsletterIssuePreview, { listId: string; id: string; draft?: NewsletterIssueDraft }>({
+               query: (args) => rpc('previewNewsletterIssue', args),
                providesTags: (_r, _e, { id }) => [{ type: 'NewsletterIssue', id }],
           }),
 
@@ -103,6 +103,16 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['NewsletterIssue', 'Newsle
                query: ({ listId, id }) => rpc('sendNewsletterIssue', { listId, id }),
                invalidatesTags: (_r, _e, { listId, id, workspaceId }) => [{ type: 'NewsletterIssue', id: listId }, { type: 'NewsletterIssue', id }, { type: 'OutreachAudit', id: workspaceId }],
           }),
+
+          scheduleNewsletterIssue: builder.mutation<{ scheduled_at: string; recipients: number }, { listId: string; id: string; at: string; workspaceId: string }>({
+               query: ({ listId, id, at }) => rpc('scheduleNewsletterIssue', { listId, id, at }),
+               invalidatesTags: (_r, _e, { listId, id, workspaceId }) => [{ type: 'NewsletterIssue', id: listId }, { type: 'NewsletterIssue', id }, { type: 'OutreachAudit', id: workspaceId }],
+          }),
+
+          cancelNewsletterSchedule: builder.mutation<{ id: string }, { listId: string; id: string; workspaceId: string }>({
+               query: ({ listId, id }) => rpc('cancelNewsletterSchedule', { listId, id }),
+               invalidatesTags: (_r, _e, { listId, id, workspaceId }) => [{ type: 'NewsletterIssue', id: listId }, { type: 'NewsletterIssue', id }, { type: 'OutreachAudit', id: workspaceId }],
+          }),
      }),
 });
 
@@ -118,6 +128,8 @@ export const {
      useDeleteNewsletterIssueMutation,
      useSendNewsletterTestMutation,
      useSendNewsletterIssueMutation,
+     useScheduleNewsletterIssueMutation,
+     useCancelNewsletterScheduleMutation,
      useGetNewsletterSettingsQuery,
      useSaveNewsletterResendKeyMutation,
      useGetNewsletterListsQuery,

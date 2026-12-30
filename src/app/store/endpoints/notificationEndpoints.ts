@@ -7,6 +7,7 @@ interface Notification {
      type: string;
      task_id?: string;
      board_id?: string;
+     link?: string | null;
      message: string;
      read: boolean;
      created_at: string;

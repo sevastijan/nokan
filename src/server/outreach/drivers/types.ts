@@ -25,6 +25,8 @@ export interface IncomingEmail {
      fromEmail: string;
      subject: string;
      snippet: string;
+     /** Whole message as plain text (never HTML); missing when the provider gave no readable body. */
+     text?: string | null;
      rfcMessageId: string | null;
      inReplyTo: string | null;
      /** Raw values of headers that tell auto-replies apart. */

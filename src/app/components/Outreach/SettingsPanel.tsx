@@ -66,7 +66,7 @@ export default function SettingsPanel({ workspace }: { workspace: OutreachWorksp
                     onClose={() => setConfirmOpen(false)}
                     size="confirm"
                     title={`Usunąć przestrzeń ${workspace.name}?`}
-                    description="Znikną skrzynki, sekwencje, historia wysyłek i lista blokad tej przestrzeni. Kontakty w CRM zostają."
+                    description="Znikną skrzynki, kampanie, historia wysyłek i lista blokad tej przestrzeni. Kontakty w CRM zostają."
                     footer={
                          <>
                               <Button onClick={() => setConfirmOpen(false)}>Anuluj</Button>

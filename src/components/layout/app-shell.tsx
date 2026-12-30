@@ -27,6 +27,7 @@ function ShellHeader() {
                titleAddon={override?.titleAddon}
                actions={override?.actions}
                primaryAction={override?.primaryAction}
+               compactOnMobile={override?.compactOnMobile}
           />
      );
 }

@@ -20,6 +20,8 @@ export interface OutreachWorkspace {
      member_count: number;
      mailbox_count: number;
      sequence_count: number;
+     /** Conversations in the replies inbox that wait for a person. */
+     reply_count: number;
 }
 
 /** Member of a space. */
@@ -89,6 +91,73 @@ export type OutreachSequenceStatus = 'draft' | 'active' | 'paused' | 'archived';
 /** Enrollment status. */
 export type OutreachEnrollmentStatus = 'active' | 'replied' | 'bounced' | 'unsubscribed' | 'finished' | 'paused' | 'failed';
 
+/**
+ * State of a recipient in a campaign; every recipient is in exactly one:
+ * consent given, an answer waiting to be handled, blocked (refusal,
+ * unsubscribe, bounce, block list), mailed without an answer, or still queued.
+ */
+export type OutreachRecipientGroup = 'consent' | 'reply' | 'blocked' | 'sent' | 'queued';
+
+/** Numbers of a campaign as the list and the results tab show them. */
+export interface OutreachCampaignResults {
+     /** All recipients; always the sum of {@link groups}. */
+     total: number;
+     /** Recipients who got at least one e-mail. */
+     sent: number;
+     /** Recipients who answered at least once. */
+     replies: number;
+     /** Recipients still due an e-mail. */
+     waiting: number;
+     groups: Record<OutreachRecipientGroup, number>;
+     /** When the next e-mail goes (ISO); null unless the campaign is sending and somebody waits. */
+     next_send_at: string | null;
+     /** Day of the last planned e-mail (YYYY-MM-DD); null like {@link next_send_at}. */
+     last_date: string | null;
+}
+
+/** What happened to one recipient, for the "Co się wydarzyło" list. */
+export interface OutreachResultEvent {
+     enrollment_id: string;
+     company: string;
+     /**
+      * Answered with consent, answered, refused, unsubscribed, bounced, put on the
+      * block list by hand, sending failed, or never mailed for lack of an address
+      * or (in an offer campaign) of consent.
+      */
+     kind: 'consent' | 'reply' | 'refused' | 'unsubscribed' | 'bounced' | 'blocked' | 'failed' | 'no_email' | 'no_consent';
+     /** Start of the answer or of the bounce notice, or the sending error, if any. */
+     snippet: string | null;
+     /** When it happened (ISO). */
+     at: string;
+}
+
+/** A recipient waiting for the next e-mail. */
+export interface OutreachUpcomingMail {
+     enrollment_id: string;
+     company: string;
+     /** Planned time (ISO), or null when the recipient only waits for a free slot. */
+     at: string | null;
+}
+
+/** Everything the results tab of a campaign shows. */
+export interface OutreachSequenceResults {
+     results: OutreachCampaignResults;
+     /** Newest first. */
+     events: OutreachResultEvent[];
+     /** In sending order. */
+     upcoming: OutreachUpcomingMail[];
+     /** E-mails of the pool's mailboxes counted against today's limit, and that limit. */
+     today: { sent: number; limit: number };
+     /** Addresses the campaign sends from and their sending hours (of the first one). */
+     senders: { addresses: string[]; start_hour: number; end_hour: number } | null;
+}
+
+/** One matter that waits for a person, shown on the start page of a space. */
+export type OutreachAttentionItem =
+     | { kind: 'replies'; count: number }
+     | { kind: 'offer'; count: number; sequence_id: string | null }
+     | { kind: 'dkim'; domain: string };
+
 /** One e-mail of a sequence. */
 export interface OutreachStep {
      id?: string;
@@ -110,6 +179,8 @@ export interface OutreachSequenceSummary {
      step_count: number;
      mailbox_ids: string[];
      enrollments: Partial<Record<OutreachEnrollmentStatus, number>>;
+     /** Recipient states, counted by the same server function as the results tab. */
+     results: OutreachCampaignResults;
      created_at: string;
      updated_at: string;
 }
@@ -118,15 +189,59 @@ export interface OutreachSequenceSummary {
 export interface OutreachSequence extends OutreachSequenceSummary {
      min_gap_seconds: number;
      max_gap_seconds: number;
+     /** Whether nothing is sent on Polish public holidays. */
+     skip_holidays: boolean;
      steps: OutreachStep[];
+}
+
+/** One day of a campaign's sending forecast. */
+export interface OutreachSendPlanDay {
+     /** YYYY-MM-DD in the mailboxes' zone. */
+     date: string;
+     count: number;
+     /** A public holiday on a weekday: nothing goes out. */
+     holiday: boolean;
+}
+
+/** Forecast of a campaign's sending: e-mails per weekday, assuming nobody answers. */
+export interface OutreachSendPlan {
+     days: OutreachSendPlanDay[];
+     total: number;
+     /** When the first e-mail goes (ISO), or null when nothing is planned. */
+     firstSendAt: string | null;
+     /** Day of the last e-mail (YYYY-MM-DD), or null. */
+     lastDate: string | null;
+     /** False when part of the queue could not be planned. */
+     complete: boolean;
+}
+
+/** State of a campaign shown on its sending tab. */
+export interface OutreachSendReadiness {
+     /** All recipients, those waiting for e-mails and those who get none (refused, unsubscribed, bounced, on the block list). */
+     recipients: { total: number; queued: number; blocked: number };
+     /** Mailboxes in the campaign's pool and how many of them can send. */
+     mailboxes: { pool: number; active: number };
+     /** Sender domains of the pool and whether each has a DKIM key. */
+     domains: Array<{ domain: string; dkim: boolean }>;
+     /** When the campaign's test e-mail was last sent (ISO), or null. */
+     test_sent_at: string | null;
+     /** Whether the space has a legal footer and a privacy policy address. */
+     footer: { legal_footer: boolean; privacy_url: boolean };
+     /** Zone of the plan's dates. */
+     timezone: string;
+     plan: OutreachSendPlan;
 }
 
 /** Rendered e-mail for a preview. */
 export interface OutreachPreview {
      subject: string;
+     /** Body with the mailbox signature, as typed in the editor plus what the mailbox adds. */
+     message: string;
+     /** Whole e-mail text: {@link message} plus the legal footer, privacy note and unsubscribe line. */
      body: string;
      missing: string[];
      to: string | null;
+     /** Address the mail leaves from (the mailbox's "send as" alias when set), or null without a mailbox. */
      from: string | null;
 }
 
@@ -159,7 +274,7 @@ export interface OutreachEnrollment {
      mailbox_email: string | null;
      sent_count: number;
      created_at: string;
-     contact: { id: string; first_name: string; last_name: string; email: string | null; consent_status: OutreachConsent; company: { id: string; name: string } };
+     contact: { id: string; first_name: string; last_name: string; email: string | null; position: string | null; consent_status: OutreachConsent; company: { id: string; name: string } };
 }
 
 /** Why a contact was not added to a sequence. */
@@ -187,4 +302,68 @@ export interface OutreachSuppression {
      kind: 'email' | 'domain';
      reason: 'unsubscribed' | 'refused' | 'bounced' | 'manual';
      created_at: string;
+}
+
+/** What a person decided about a reply. */
+export type OutreachReplyOutcome = 'consent' | 'question' | 'refusal';
+
+/** One conversation in the replies inbox: a recipient of a campaign who answered. */
+export interface OutreachReplyItem {
+     /** Id of the conversation (the recipient's enrollment). */
+     id: string;
+     company: string;
+     /** First and last name of the contact; empty when unknown. */
+     contact: string;
+     email: string | null;
+     /** One line of the newest reply. */
+     snippet: string;
+     /** When the newest reply came (ISO). */
+     received_at: string;
+     /** When the conversation was handled (ISO); null while it waits. */
+     handled_at: string | null;
+     outcome: OutreachReplyOutcome | null;
+     sequence: { id: string; name: string };
+}
+
+/** Conversations of a space with the size of both lists. */
+export interface OutreachReplyList {
+     items: OutreachReplyItem[];
+     counts: { open: number; all: number };
+}
+
+/** One mail of a conversation. Its text comes from outside and is shown as text only. */
+export interface OutreachReplyMessage {
+     id: string;
+     direction: 'out' | 'in';
+     subject: string | null;
+     body: string;
+     at: string;
+     /** Number of the campaign mail (1 for the first); null for replies. */
+     step: number | null;
+}
+
+/** A conversation with everything the replies screen shows. */
+export interface OutreachReplyThread extends OutreachReplyItem {
+     messages: OutreachReplyMessage[];
+     /** The thread in Gmail, when the mailbox is a Gmail one. */
+     gmail_url: string | null;
+     company_id: string;
+     /** What the company does (CRM industry), when known. */
+     about: string | null;
+     consent: OutreachConsent;
+     /** Whether the address may not get mail from this space (refusal or block list). */
+     blocked: boolean;
+     /** Offer campaigns of the space a consenting company can be added to. */
+     offers: Array<{ id: string; name: string; status: OutreachSequenceStatus }>;
+}
+
+/** Result of handling a reply. */
+export interface OutreachHandleReplyResult {
+     id: string;
+     /** The outcome now stored. */
+     outcome: OutreachReplyOutcome;
+     /** True when the conversation was handled before this call; nothing changed then. */
+     already: boolean;
+     /** Offer campaign the company was added to. */
+     sequence_id: string | null;
 }

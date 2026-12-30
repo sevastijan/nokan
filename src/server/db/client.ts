@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@/generated/prisma/client';
+import { PrismaClient, type Prisma } from '@/generated/prisma/client';
 
 /**
  * The application's single Prisma client.
@@ -39,3 +39,6 @@ export async function closeDb(): Promise<void> {
 }
 
 export type Db = PrismaClient;
+
+/** The client or the client of an open transaction: enough for helpers that only read and write rows. */
+export type DbOrTx = PrismaClient | Prisma.TransactionClient;

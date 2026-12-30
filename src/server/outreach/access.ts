@@ -6,7 +6,7 @@
  * @module server/outreach/access
  */
 
-import type { Db } from '@/server/db/client';
+import type { Db, DbOrTx } from '@/server/db/client';
 import type { CurrentUser } from '@/server/auth/current-user';
 import { isOwner } from '@/server/auth/current-user';
 import { badRequest, forbidden, notFound } from '@/server/rpc/errors';
@@ -68,10 +68,10 @@ export async function outreachRoleOf(db: Db, user: CurrentUser, workspaceId: str
  * @returns The caller's role.
  */
 export async function assertOutreachRole(db: Db, user: CurrentUser, workspaceId: string, min: OutreachRole): Promise<OutreachRole> {
-     requireId(workspaceId, 'outreach space id');
+     requireId(workspaceId, 'mailing space id');
      const role = await outreachRoleOf(db, user, workspaceId);
-     if (!role) throw notFound('Outreach space not found');
-     if (RANK[role] < RANK[min]) throw forbidden('Your role in this outreach space does not allow this');
+     if (!role) throw notFound('Mailing space not found');
+     if (RANK[role] < RANK[min]) throw forbidden('Your role in this mailing space does not allow this');
      return role;
 }
 
@@ -90,12 +90,12 @@ export async function hasOutreachAccess(db: Db, user: CurrentUser): Promise<bool
 /**
  * Writes an audit entry for a change in a space.
  *
- * @param db - Prisma client.
+ * @param db - Prisma client or an open transaction.
  * @param workspaceId - Space.
  * @param userId - Who did it (null for the system, e.g. the scheduler).
  * @param action - Dotted action name, e.g. "member.added".
  * @param details - Extra data (never secrets).
  */
-export async function auditOutreach(db: Db, workspaceId: string, userId: string | null, action: string, details: Record<string, unknown> = {}): Promise<void> {
+export async function auditOutreach(db: DbOrTx, workspaceId: string, userId: string | null, action: string, details: Record<string, unknown> = {}): Promise<void> {
      await db.outreach_audit_log.create({ data: { workspace_id: workspaceId, user_id: userId, action, details: details as object } });
 }

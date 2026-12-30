@@ -18,6 +18,7 @@ import type { Db } from '@/server/db/client';
 import { auditOutreach } from './access';
 import { addWorkingDays, inSendingWindow, seededBetween } from './calendar';
 import { driverFor, MailboxAuthError } from './drivers';
+import { MAX_BODY_CHARS } from './drivers/gmailBody';
 import { syncInboxes, type InboxResult } from './inbox';
 import type { OutgoingEmail } from './mime';
 import { isSuppressed } from './suppression';
@@ -126,9 +127,9 @@ export async function planSends(db: Db, now: Date): Promise<PlanItem[]> {
 
           const used = new Set<string>();
           /** @returns Whether the mailbox may send for this sequence now. */
-          const usable = (mb: MailboxRow | undefined, seq: { min_gap_seconds: number; max_gap_seconds: number }): mb is MailboxRow => {
+          const usable = (mb: MailboxRow | undefined, seq: { min_gap_seconds: number; max_gap_seconds: number; skip_holidays: boolean }): mb is MailboxRow => {
                if (!mb || used.has(mb.id) || mb.status !== 'active') return false;
-               if (!inSendingWindow(now, mb)) return false;
+               if (!inSendingWindow(now, mb, seq.skip_holidays)) return false;
                if ((sentToday.get(mb.id) ?? 0) >= mb.daily_limit) return false;
                const last = lastSent.get(mb.id);
                if (last && now.getTime() - last.created_at.getTime() < seededBetween(last.id, seq.min_gap_seconds, seq.max_gap_seconds) * 1000) return false;
@@ -237,7 +238,7 @@ export async function sendPlanned(db: Db, item: PlanItem, now: Date): Promise<bo
           const sent = await driver.send(mail);
           const next = seq.outreach_steps[e.next_step + 1];
           await db.$transaction([
-               db.outreach_messages.create({ data: { enrollment_id: e.id, step_id: step.id, mailbox_id: mailbox.id, direction: 'out', kind: 'step', provider_message_id: sent.providerMessageId, thread_id: sent.threadId, rfc_message_id: sent.rfcMessageId, subject: mail.subject, snippet: body.text.slice(0, 200), created_at: now } }),
+               db.outreach_messages.create({ data: { enrollment_id: e.id, step_id: step.id, mailbox_id: mailbox.id, direction: 'out', kind: 'step', provider_message_id: sent.providerMessageId, thread_id: sent.threadId, rfc_message_id: sent.rfcMessageId, subject: mail.subject, snippet: body.text.slice(0, 200), body_text: body.text.slice(0, MAX_BODY_CHARS), created_at: now } }),
                db.outreach_enrollments.update({
                     where: { id: e.id },
                     data: {
@@ -245,7 +246,7 @@ export async function sendPlanned(db: Db, item: PlanItem, now: Date): Promise<bo
                          thread_id: e.thread_id ?? sent.threadId,
                          next_step: e.next_step + 1,
                          status: next ? 'active' : 'finished',
-                         next_send_at: next ? addWorkingDays(now, next.delay_days, mailbox.timezone) : null,
+                         next_send_at: next ? addWorkingDays(now, next.delay_days, mailbox.timezone, seq.skip_holidays) : null,
                          last_error: null,
                          updated_at: now,
                     },

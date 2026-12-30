@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { useTestDatabase, call, createUser, getDb } from './harness';
 import { setMailboxDriverFactory, type IncomingEmail } from '../../src/server/outreach/drivers';
 import { runOutreachTick } from '../../src/server/outreach/scheduler';
-import { syncInboxes } from '../../src/server/outreach/inbox';
+import { syncInboxes, isDataError } from '../../src/server/outreach/inbox';
 
 useTestDatabase();
 process.env.NEXTAUTH_SECRET ??= 'test-secret-for-outreach';
@@ -96,9 +96,9 @@ test('inbox: replies stop, auto-replies do not, bounces suppress', async () => {
 
      const activity = await db.crm_activities.findFirstOrThrow({ where: { contact_id: contacts[0].id } });
      assert.equal(activity.type, 'email');
-     assert.match(activity.subject!, /^Odpowiedź \(outreach\): Re: Pytanie/);
+     assert.match(activity.subject!, /^Odpowiedź \(mailing\): Re: Pytanie/);
      const note = await db.notifications.findFirstOrThrow({ where: { user_id: owner.id, type: 'outreach_reply' } });
-     assert.match(note.message!, /anna X odpisał\(a\) na sekwencję E3: Tak, prosimy o ofertę/);
+     assert.match(note.message!, /anna X odpisał\(a\) na kampanię E3: Tak, prosimy o ofertę/);
 
      const mailbox = await db.outreach_mailboxes.findUniqueOrThrow({ where: { id: mb.id } });
      assert.equal(mailbox.sync_cursor, '2');
@@ -109,4 +109,15 @@ test('inbox: replies stop, auto-replies do not, bounces suppress', async () => {
      await runOutreachTick(db, new Date(due.getTime() + 60_000));
      const followUps = await db.outreach_messages.findMany({ where: { direction: 'out', created_at: { gte: due } }, include: { outreach_enrollments: { include: { crm_contacts: true } } } });
      assert.deepEqual(followUps.map((m) => m.outreach_enrollments.crm_contacts.first_name), ['ola']);
+});
+
+test('inbox: only a message the database refuses is skipped; a passing failure is retried', () => {
+     const prismaError = (name: string, code?: string) => Object.assign(new Error('x'), { name, code });
+     assert.equal(isDataError(prismaError('PrismaClientKnownRequestError', 'P2000')), true);
+     assert.equal(isDataError(prismaError('PrismaClientValidationError')), true);
+     // Pool timeout, lost connection, unknown failure: the read is repeated, the reply is not lost
+     assert.equal(isDataError(prismaError('PrismaClientKnownRequestError', 'P2024')), false);
+     assert.equal(isDataError(prismaError('PrismaClientInitializationError', 'P1001')), false);
+     assert.equal(isDataError(new Error('socket hang up')), false);
+     assert.equal(isDataError('boom'), false);
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -27,6 +27,8 @@ export interface PageHeaderProps {
      actions?: ReactNode;
      /** The one primary action of the view. */
      primaryAction?: ReactNode;
+     /** On a phone show only the title, without the parent breadcrumbs (for bars that also hold a badge and actions). */
+     compactOnMobile?: boolean;
      /** Extra classes. */
      className?: string;
 }
@@ -35,7 +37,7 @@ export interface PageHeaderProps {
  * The 52px top bar shown on every screen: breadcrumb with title on the left, secondary actions
  * and one primary action on the right. Replaces "← Powrót" links and big in-content H1s.
  */
-export function PageHeader({ title, crumbs = [], titleAddon, actions, primaryAction, className }: PageHeaderProps) {
+export function PageHeader({ title, crumbs = [], titleAddon, actions, primaryAction, compactOnMobile = false, className }: PageHeaderProps) {
      return (
           <header
                className={cn(
@@ -45,7 +47,7 @@ export function PageHeader({ title, crumbs = [], titleAddon, actions, primaryAct
           >
                <nav aria-label="Ścieżka" className="flex min-w-0 items-center gap-1.5 text-small text-fg-subtle">
                     {crumbs.map((crumb, index) => (
-                         <Fragment key={index}>
+                         <span key={index} className={cn('min-w-0 items-center gap-1.5', compactOnMobile ? 'hidden sm:flex' : 'flex')}>
                               {crumb.href ? (
                                    <Link href={crumb.href} className="truncate rounded-sm hover:text-fg-muted focus-visible:outline-2 focus-visible:outline-accent">
                                         {crumb.label}
@@ -54,7 +56,7 @@ export function PageHeader({ title, crumbs = [], titleAddon, actions, primaryAct
                                    <span className="truncate">{crumb.label}</span>
                               )}
                               <ChevronRight aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />
-                         </Fragment>
+                         </span>
                     ))}
                     <h1 className="truncate text-heading text-fg" aria-current="page">
                          {title}

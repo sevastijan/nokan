@@ -33,7 +33,7 @@ const defaultFactory: MailboxDriverFactory = async (db, mailbox) => {
      if (!mailbox.credentials) throw new MailboxAuthError('Skrzynka nie ma zapisanego dostępu. Podłącz ją ponownie.');
      if (mailbox.provider === 'gmail') {
           const client = await getGoogleClient(db);
-          if (!client) throw new Error('Brak klienta Google OAuth w ustawieniach Outreach');
+          if (!client) throw new Error('Brak klienta Google OAuth w ustawieniach Mailingu');
           return new GmailApiDriver(client, decryptSecret(mailbox.credentials), mailbox.email);
      }
      throw new Error(`Provider ${mailbox.provider} is not supported yet`);

@@ -175,8 +175,8 @@ export const outreachMailboxProcedures = {
                await driver.send({
                     from: senderAddress(mailbox),
                     to: { email: user.email, name: user.name },
-                    subject: 'Test skrzynki w Nokan Outreach',
-                    text: `To jest test skrzynki ${senderAddress(mailbox).email} z Nokan Outreach.\nJeśli ten mail jest w Odebranych (nie w spamie), skrzynka jest gotowa.${mailbox.signature ? `\n\n${mailbox.signature}` : ''}`,
+                    subject: 'Test skrzynki w Nokan Mailing',
+                    text: `To jest test skrzynki ${senderAddress(mailbox).email} z Nokan Mailing.\nJeśli ten mail jest w Odebranych (nie w spamie), skrzynka jest gotowa.${mailbox.signature ? `\n\n${mailbox.signature}` : ''}`,
                });
           } catch (err) {
                if (err instanceof MailboxAuthError) {
