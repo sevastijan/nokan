@@ -79,7 +79,7 @@ async function setup(subscribers = 3) {
      const list = await call<any>('createNewsletterList', { workspaceId: ws.id, data: { name: 'Newsletter FrostBase', from_name: 'FrostBase', from_email: 'hej@frostbase.pl' } }, owner);
      const other = await call<any>('createNewsletterList', { workspaceId: ws.id, data: { name: 'Zgody z kampanii', from_name: 'FrostBase', from_email: 'hej@frostbase.pl' } }, owner);
      await call('saveNewsletterResendKey', { workspaceId: ws.id, apiKey: 're_test_1234567890abcdef' }, owner);
-     if (subscribers) await call('importNewsletterSubscribers', { listId: list.id, consentText: 'formularz', rows: Array.from({ length: subscribers }, (_, i) => ({ email: `p${i}@example.com` })) }, sender);
+     if (subscribers) await call('importNewsletterSubscribers', { listId: list.id, consentText: 'formularz na frostbase.pl', rows: Array.from({ length: subscribers }, (_, i) => ({ email: `p${i}@example.com` })) }, sender);
      const { id } = await call<any>('createNewsletterIssue', { listId: list.id, subject: 'Klient milczy' }, sender);
      return { owner, sender, viewer, ws, list, other, issueId: id };
 }
@@ -264,6 +264,7 @@ test('issue pictures: other files, big files, a missing description and people w
 
      await refused(null, { ...ok, file: new File([PNG], 'a.png', { type: 'image/png' }) }, 401);
      await refused(viewer, { ...ok, file: new File([PNG], 'a.png', { type: 'image/png' }) }, 403);
-     await refused(stranger, { ...ok, file: new File([PNG], 'a.png', { type: 'image/png' }) }, 403);
+     // Somebody outside the space does not learn that the list exists
+     await refused(stranger, { ...ok, file: new File([PNG], 'a.png', { type: 'image/png' }) }, 404);
      assert.equal(await getDb().newsletter_issues.count(), 1);
 });

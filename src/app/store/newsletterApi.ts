@@ -6,7 +6,7 @@
 
 import { apiSlice } from './apiSlice';
 import { rpc } from './rpcBaseQuery';
-import type { NewsletterIssue, NewsletterIssueInput, NewsletterIssuePreview, NewsletterIssueSummary, NewsletterSettings, NewsletterImportResult, NewsletterImportRow, NewsletterList, NewsletterListInput, NewsletterSubscriberPage, NewsletterSubscriberStatus } from '@/app/types/newsletterTypes';
+import type { NewsletterIssue, NewsletterIssueDraft, NewsletterIssueInput, NewsletterIssuePreview, NewsletterIssueSummary, NewsletterSettings, NewsletterImportResult, NewsletterImportRow, NewsletterList, NewsletterListInput, NewsletterSubscriberPage, NewsletterSubscriberStatus } from '@/app/types/newsletterTypes';
 
 const api = apiSlice.enhanceEndpoints({ addTagTypes: ['NewsletterIssue', 'NewsletterSettings', 'NewsletterList', 'NewsletterSubscriber', 'OutreachAudit'] }).injectEndpoints({
      endpoints: (builder) => ({
@@ -75,8 +75,8 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['NewsletterIssue', 'Newsle
                providesTags: (_r, _e, { id }) => [{ type: 'NewsletterIssue', id }],
           }),
 
-          previewNewsletterIssue: builder.query<NewsletterIssuePreview, { listId: string; id: string; rev?: number }>({
-               query: ({ listId, id }) => rpc('previewNewsletterIssue', { listId, id }),
+          previewNewsletterIssue: builder.query<NewsletterIssuePreview, { listId: string; id: string; draft?: NewsletterIssueDraft }>({
+               query: (args) => rpc('previewNewsletterIssue', args),
                providesTags: (_r, _e, { id }) => [{ type: 'NewsletterIssue', id }],
           }),
 
