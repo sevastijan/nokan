@@ -57,7 +57,7 @@ export interface DraftRow {
 export interface DraftContent {
      heading: string;
      kicker: string;
-     /** Set only by an upload, so the address is always one of ours. */
+     /** The editor sets it only from an upload; the server itself takes any https PNG or JPG address. */
      image: { url: string; alt: string } | null;
      rows: DraftRow[];
      closing: string;

@@ -138,8 +138,8 @@ test('a sent issue is read-only: no template change, no field edits, no test mai
      assert.ok(html.includes('Pełny podgląd'));
 });
 
+// The main "Wyślij" button lives in the top bar: issuePrimaryAction in issue-draft.test.ts covers it
 test('a person without the sender role sees no test button', () => {
      const html = render({ canSend: false, editable: false });
      assert.ok(!html.includes('Wyślij test do siebie'));
-     assert.ok(!/>Wyślij</.test(html));
 });
