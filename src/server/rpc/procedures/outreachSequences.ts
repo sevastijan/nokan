@@ -14,9 +14,13 @@ import type { CurrentUser } from '@/server/auth/current-user';
 import { assertOutreachRole, auditOutreach, requireId, type OutreachRole } from '@/server/outreach/access';
 import { composeBody, contactVariables, renderTemplate } from '@/server/outreach/template';
 import { unsubscribeUrlFor } from '@/server/outreach/unsubscribe';
+import { senderAddress } from '@/server/outreach/mailboxes';
+import { driverFor, MailboxAuthError } from '@/server/outreach/drivers';
 
 const KINDS: OutreachSequenceKind[] = ['consent_request', 'offer'];
 const MAX_STEPS = 7;
+const MAX_SUBJECT = 200;
+const MAX_BODY = 10000;
 
 /** Sample contact for previews without a chosen contact. */
 const SAMPLE_CONTACT = { first_name: 'Anna', last_name: 'Nowak', email: 'anna@przyklad.pl', position: 'Manager', company: { name: 'Sala Przykładowa' } };
@@ -75,7 +79,7 @@ export function validateSteps(steps: unknown): OutreachStep[] {
           if (!body) throw badRequest(`Mail ${position + 1}: podaj treść`);
           if (!Number.isInteger(delay) || delay < 0 || delay > 60) throw badRequest(`Mail ${position + 1}: opóźnienie 0-60 dni roboczych`);
           if (position > 0 && delay < 1) throw badRequest(`Mail ${position + 1}: przypomnienie najwcześniej po 1 dniu roboczym`);
-          return { position, delay_days: position === 0 ? 0 : delay, subject: subject.slice(0, 200), body: body.slice(0, 10000), mode };
+          return { position, delay_days: position === 0 ? 0 : delay, subject: subject.slice(0, MAX_SUBJECT), body: body.slice(0, MAX_BODY), mode };
      });
 }
 
@@ -102,6 +106,96 @@ function toSummary(
           created_at: seq.created_at.toISOString(),
           updated_at: seq.updated_at.toISOString(),
      };
+}
+
+/** Subject and body of a mail that is not saved yet. */
+interface StepDraftInput {
+     subject: string;
+     body: string;
+}
+
+/**
+ * Checks an unsaved mail sent for a preview.
+ *
+ * @param draft - Raw value from the editor.
+ * @returns Subject and body as given.
+ */
+function validateDraft(draft: unknown): StepDraftInput {
+     const d = (draft ?? {}) as Partial<StepDraftInput>;
+     if (typeof d.subject !== 'string' || typeof d.body !== 'string') throw badRequest('Podgląd potrzebuje tematu i treści');
+     if (d.subject.length > MAX_SUBJECT || /[\r\n]/.test(d.subject)) throw badRequest(`Temat w jednej linii, najwyżej ${MAX_SUBJECT} znaków`);
+     if (d.body.length > MAX_BODY) throw badRequest(`Treść najwyżej ${MAX_BODY} znaków`);
+     return { subject: d.subject, body: d.body };
+}
+
+/**
+ * Mailbox a preview and a test mail use: the oldest active one of the pool,
+ * else the oldest one, so both always agree.
+ *
+ * @param db - Prisma client.
+ * @param sequenceId - Campaign.
+ * @returns The mailbox row, or null for an empty pool.
+ */
+async function campaignMailbox(db: Db, sequenceId: string) {
+     const pool = await db.outreach_sequence_mailboxes.findMany({ where: { sequence_id: sequenceId }, include: { outreach_mailboxes: true }, orderBy: { outreach_mailboxes: { created_at: 'asc' } } });
+     const mailboxes = pool.map((p) => p.outreach_mailboxes);
+     return mailboxes.find((m) => m.status === 'active') ?? mailboxes[0] ?? null;
+}
+
+/**
+ * Renders one mail of a campaign for a recipient, or for the sample contact.
+ *
+ * @param db - Prisma client.
+ * @param seq - Campaign row.
+ * @param input - Mail text, the recipient and values that override its own.
+ * @param input.enrolledOnly - Refuse a contact that is not a recipient of this campaign.
+ * @returns Rendered subject and body, the fields left empty, both addresses and the mailbox.
+ */
+async function renderStep(
+     db: Db,
+     seq: { id: string; workspace_id: string },
+     input: { text: StepDraftInput; contactId?: string | null; variables?: Record<string, string>; enrolledOnly?: boolean },
+) {
+     const ws = await db.outreach_workspaces.findUniqueOrThrow({ where: { id: seq.workspace_id } });
+     const mailbox = await campaignMailbox(db, seq.id);
+
+     let contact: Parameters<typeof contactVariables>[0] = SAMPLE_CONTACT;
+     let extra: Record<string, unknown> = input.variables ?? {};
+     if (input.contactId) {
+          const row = await db.crm_contacts.findUnique({ where: { id: requireId(input.contactId, 'contact id') }, include: { crm_companies: { select: { name: true } } } });
+          if (!row) throw notFound('Contact not found');
+          contact = { ...row, company: row.crm_companies };
+          const enrollment = await db.outreach_enrollments.findUnique({ where: { sequence_id_contact_id: { sequence_id: seq.id, contact_id: row.id } } });
+          if (!enrollment && input.enrolledOnly) throw notFound('Recipient not found');
+          if (enrollment) extra = { ...(enrollment.variables as Record<string, unknown>), ...extra };
+     }
+     const vars = contactVariables(contact, extra);
+     const subject = renderTemplate(input.text.subject, vars);
+     const body = renderTemplate(input.text.body, vars);
+     const from = mailbox ? senderAddress(mailbox) : null;
+     return {
+          mailbox,
+          from,
+          subject: subject.text,
+          message: composeBody(body.text, { signature: mailbox?.signature }),
+          body: composeBody(body.text, { signature: mailbox?.signature, legalFooter: ws.legal_footer, privacyUrl: ws.privacy_url, unsubscribeUrl: unsubscribeUrlFor('preview') }),
+          missing: [...new Set([...subject.missing, ...body.missing])],
+          to: contact.email,
+     };
+}
+
+/**
+ * Loads a saved mail of a campaign.
+ *
+ * @param db - Prisma client.
+ * @param sequenceId - Campaign.
+ * @param position - Place of the mail, 0 for the first.
+ * @returns The step row.
+ */
+async function loadStep(db: Db, sequenceId: string, position: unknown) {
+     const step = await db.outreach_steps.findUnique({ where: { sequence_id_position: { sequence_id: sequenceId, position: Number(position) || 0 } } });
+     if (!step) throw notFound('Step not found');
+     return step;
 }
 
 const SUMMARY_INCLUDE = { sequence_mailboxes: { select: { mailbox_id: true } }, _count: { select: { outreach_steps: true } } } as const;
@@ -222,37 +316,47 @@ export const outreachSequenceProcedures = {
      }),
 
      /**
-      * Renders one step as the contact would get it, with signature, footer and
-      * unsubscribe link (viewers and up). Without a contact uses a sample one.
+      * Renders one mail as the recipient would get it (viewers and up): the saved
+      * one, or an unsaved `draft` from the editor. Without a contact uses a sample
+      * one; a draft is rendered only for a recipient of this campaign. `from` is
+      * the address the mail really leaves from.
       */
-     previewOutreachStep: procedure<{ sequenceId: string; position: number; contactId?: string | null; variables?: Record<string, string> }, OutreachPreview>(
-          async ({ db, user }, { sequenceId, position, contactId, variables }) => {
+     previewOutreachStep: procedure<{ sequenceId: string; position: number; contactId?: string | null; variables?: Record<string, string>; draft?: { subject: string; body: string } | null }, OutreachPreview>(
+          async ({ db, user }, { sequenceId, position, contactId, variables, draft }) => {
                const seq = await loadSequence(db, user, sequenceId, 'viewer');
-               const step = await db.outreach_steps.findUnique({ where: { sequence_id_position: { sequence_id: seq.id, position: Number(position) || 0 } } });
-               if (!step) throw notFound('Step not found');
-               const ws = await db.outreach_workspaces.findUniqueOrThrow({ where: { id: seq.workspace_id } });
-               const firstMailbox = await db.outreach_sequence_mailboxes.findFirst({ where: { sequence_id: seq.id }, include: { outreach_mailboxes: true } });
-               const mailbox = firstMailbox?.outreach_mailboxes ?? null;
-
-               let contact: Parameters<typeof contactVariables>[0] = SAMPLE_CONTACT;
-               let extra: Record<string, unknown> = variables ?? {};
-               if (contactId) {
-                    const row = await db.crm_contacts.findUnique({ where: { id: requireId(contactId, 'contact id') }, include: { crm_companies: { select: { name: true } } } });
-                    if (!row) throw notFound('Contact not found');
-                    contact = { ...row, company: row.crm_companies };
-                    const enrollment = await db.outreach_enrollments.findUnique({ where: { sequence_id_contact_id: { sequence_id: seq.id, contact_id: row.id } } });
-                    if (enrollment) extra = { ...(enrollment.variables as Record<string, unknown>), ...extra };
-               }
-               const vars = contactVariables(contact, extra);
-               const subject = renderTemplate(step.subject, vars);
-               const body = renderTemplate(step.body, vars);
+               const text = draft ? validateDraft(draft) : await loadStep(db, seq.id, position);
+               // A draft is the caller's own template, so it may only be filled with recipients of this campaign
+               const mail = await renderStep(db, seq, { text, contactId, variables, enrolledOnly: !!draft });
                return {
-                    subject: subject.text,
-                    body: composeBody(body.text, { signature: mailbox?.signature, legalFooter: ws.legal_footer, privacyUrl: ws.privacy_url, unsubscribeUrl: unsubscribeUrlFor('preview') }),
-                    missing: [...new Set([...subject.missing, ...body.missing])],
-                    to: contact.email,
-                    from: mailbox ? (mailbox.display_name ? `${mailbox.display_name} <${mailbox.email}>` : mailbox.email) : null,
+                    subject: mail.subject,
+                    message: mail.message,
+                    body: mail.body,
+                    missing: mail.missing,
+                    to: mail.to,
+                    from: mail.from ? (mail.from.name ? `${mail.from.name} <${mail.from.email}>` : mail.from.email) : null,
                };
           },
      ),
+
+     /**
+      * Sends one saved mail of a campaign to the caller's own address, from the
+      * campaign's mailbox, with "[Test]" in the subject (senders). The address
+      * comes from the session only. Writes no message and touches no recipient.
+      */
+     sendOutreachStepTest: procedure<{ sequenceId: string; position: number; contactId?: string | null }, { to: string }>(async ({ db, user }, { sequenceId, position, contactId }) => {
+          const seq = await loadSequence(db, user, sequenceId, 'sender');
+          const step = await loadStep(db, seq.id, position);
+          const mail = await renderStep(db, seq, { text: step, contactId, enrolledOnly: true });
+          if (!mail.mailbox || !mail.from) throw badRequest('Wybierz skrzynkę w zakładce Wysyłka');
+          if (mail.mailbox.status !== 'active') throw badRequest('Żadna skrzynka z puli nie jest aktywna');
+          try {
+               const driver = await driverFor(db, mail.mailbox);
+               await driver.send({ from: mail.from, to: { email: user.email, name: user.name }, subject: `[Test] ${mail.subject}`, text: mail.body });
+          } catch (err) {
+               if (err instanceof MailboxAuthError) await db.outreach_mailboxes.update({ where: { id: mail.mailbox.id }, data: { status: 'disconnected', status_reason: err.message } });
+               throw badRequest(err instanceof Error ? err.message : 'Nie udało się wysłać');
+          }
+          await auditOutreach(db, seq.workspace_id, user.id, 'sequence.test_sent', { sequence_id: seq.id, position: step.position, to: user.email });
+          return { to: user.email };
+     }),
 };

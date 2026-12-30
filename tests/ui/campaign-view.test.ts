@@ -58,7 +58,7 @@ function renderDetail(over: Partial<RecipientDetailViewProps> = {}): string {
                recipient: ANNOTATED[0],
                fields: recipientFormFields(FIELDS, ANNOTATED[0]),
                editable: true,
-               preview: { subject: 'Wycena multisplita', body: 'Dzień dobry Panie Marku,\nile zajmuje wycena?', missing: [], to: 'biuro@termo.example', from: null },
+               preview: { subject: 'Wycena multisplita', message: 'Dzień dobry Panie Marku,\nile zajmuje wycena?', body: 'Dzień dobry Panie Marku,\nile zajmuje wycena?', missing: [], to: 'biuro@termo.example', from: null },
                hasMail: true,
                position: 1,
                total: 2,
