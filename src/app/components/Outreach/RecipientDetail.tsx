@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, Dialog, Field, IconButton, Input, Select } from '@/components/ui';
 import { usePreviewOutreachStepQuery, useRemoveOutreachEnrollmentMutation, useSetOutreachContactConsentMutation, useUpdateOutreachEnrollmentMutation } from '@/app/store/outreachApi';
@@ -42,6 +42,8 @@ export interface RecipientDetailViewProps {
      onConsentChange: (status: OutreachConsent) => void;
      /** Removes the recipient; absent when a mail already went out. */
      onRemove?: () => void;
+     /** Pauses or resumes the mails to this recipient; absent when the recipient gets no more mails anyway. */
+     onTogglePause?: () => void;
 }
 
 /**
@@ -50,7 +52,7 @@ export interface RecipientDetailViewProps {
  *
  * @param props - See {@link RecipientDetailViewProps}.
  */
-export function RecipientDetailView({ recipient, fields, editable, preview, previewFailed = false, hasMail, position, total, onPrev, onNext, onClose, onFieldCommit, onConsentChange, onRemove }: RecipientDetailViewProps): ReactNode {
+export function RecipientDetailView({ recipient, fields, editable, preview, previewFailed = false, hasMail, position, total, onPrev, onNext, onClose, onFieldCommit, onConsentChange, onRemove, onTogglePause }: RecipientDetailViewProps): ReactNode {
      const { row } = recipient;
      const person = [personName(row), row.contact.email].filter(Boolean).join(', ');
      return (
@@ -106,8 +108,15 @@ export function RecipientDetailView({ recipient, fields, editable, preview, prev
                          )}
                     </div>
                </div>
-               {editable && onRemove && (
-                    <Button size="sm" variant="danger" leadingIcon={<Trash2 />} onClick={onRemove} className="self-start">Usuń z kampanii</Button>
+               {editable && (onTogglePause || onRemove) && (
+                    <div className="flex flex-wrap gap-2">
+                         {onTogglePause && (
+                              <Button size="sm" leadingIcon={row.status === 'paused' ? <Play /> : <Pause />} onClick={onTogglePause}>
+                                   {row.status === 'paused' ? 'Wznów wysyłkę do tej firmy' : 'Wstrzymaj wysyłkę do tej firmy'}
+                              </Button>
+                         )}
+                         {onRemove && <Button size="sm" variant="danger" leadingIcon={<Trash2 />} onClick={onRemove}>Usuń z kampanii</Button>}
+                    </div>
                )}
           </div>
      );
@@ -180,6 +189,7 @@ export default function RecipientDetail({ workspaceId, sequence, recipient, fiel
                     onClose={onClose}
                     onFieldCommit={commitField}
                     onConsentChange={(status) => (status === 'refused' ? setConfirmRefusal(true) : void saveConsent(status))}
+                    onTogglePause={row.status === 'active' || row.status === 'paused' ? () => void run(() => update({ id: row.id, sequenceId: sequence.id, data: { status: row.status === 'paused' ? 'active' : 'paused' } }).unwrap()) : undefined}
                     onRemove={row.sent_count === 0 ? async () => (await run(() => remove({ id: row.id, sequenceId: sequence.id }).unwrap())) && onClose() : undefined}
                />
                <Dialog

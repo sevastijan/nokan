@@ -12,7 +12,7 @@ import WorkspaceView from '@/app/components/Outreach/WorkspaceView';
 export default function OutreachWorkspacePage({ params }: { params: Promise<{ workspaceId: string }> }) {
      const { workspaceId } = use(params);
      return (
-          <OutreachLayout>
+          <OutreachLayout width="full">
                <WorkspaceView workspaceId={workspaceId} />
           </OutreachLayout>
      );
