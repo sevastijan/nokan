@@ -1,9 +1,10 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import BoardDocsLayout from '@/app/components/Docs/BoardDocsLayout';
+import { DocsWorkspace } from '@/app/components/Docs/DocsWorkspace';
 
+/** Documents of one project. */
 export default function BoardDocsPage() {
-  const { id } = useParams<{ id: string }>();
-  return <BoardDocsLayout boardId={id} />;
+     const { id } = useParams<{ id: string }>();
+     return <DocsWorkspace boardId={id} />;
 }

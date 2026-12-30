@@ -27,10 +27,10 @@ export function getRouteHeader(pathname: string, t: TFunction): RouteHeader {
 
      // Board pages and short task links (`/t/NG-12`) render their own bar
      if (pathname.startsWith('/board/') || pathname.startsWith('/t/')) return { title: '', hidden: true };
+     if (pathname.startsWith('/docs')) return { title: '', hidden: true };
      // Screens with their own list and header fill the window
      if (FULL_WINDOW.includes(pathname)) return { title: '', hidden: true };
      if (pathname.startsWith('/boards')) return { title: t('nav.boards') };
-     if (pathname.startsWith('/docs')) return { title: t('nav.docs') };
      if (pathname.startsWith('/profile')) return { title: t('nav.profile') };
      if (pathname.startsWith('/settings')) return { title: t('nav.settings') };
      if (/^\/outreach\/[^/]+\/sequences\//.test(pathname)) return { title: 'Kampania', crumbs: [{ label: 'Mailing', href: '/outreach' }] };

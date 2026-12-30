@@ -4,7 +4,7 @@ import { useEffect, useMemo, useCallback, useRef } from 'react';
 import { useCreateBlockNote, SuggestionMenuController, getDefaultReactSlashMenuItems } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/mantine';
 import { BlockNoteEditor, filterSuggestionItems } from '@blocknote/core';
-import '@blocknote/core/fonts/inter.css';
+import { useTheme } from 'next-themes';
 import { CommentControls, type CommentAnchor } from './CommentControls';
 import '@blocknote/mantine/style.css';
 
@@ -51,6 +51,7 @@ interface CodeBlockInfo {
 }
 
 const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommentRequest, commentLabel = 'Komentuj', resolveLink, onSaveImmediate, onBeforeNavigate, onCreateSubpage, docsBasePath = '/docs' }: BlockNoteWrapperProps) => {
+  const { resolvedTheme } = useTheme();
   const parsedContent = useMemo(() => {
     if (!initialContent) return undefined;
     try { return JSON.parse(JSON.stringify(initialContent)); } catch { return undefined; }
@@ -213,7 +214,7 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommen
 
   return (
     <div className="docs-editor">
-      <BlockNoteView editor={editor} theme="dark" slashMenu={false} editable={!readOnly} formattingToolbar={!onCommentRequest} sideMenu={!onCommentRequest}>
+      <BlockNoteView editor={editor} theme={resolvedTheme === 'dark' ? 'dark' : 'light'} slashMenu={false} editable={!readOnly} formattingToolbar={!onCommentRequest} sideMenu={!onCommentRequest}>
         {onCommentRequest && <CommentControls onCommentRequest={onCommentRequest} label={commentLabel} />}
         {!readOnly && (
           <SuggestionMenuController
@@ -240,9 +241,9 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommen
         .docs-editor [data-content-type="table"] {
           background-color: transparent;
         }
-        .docs-editor .bn-container { font-family: inherit !important; }
+        .docs-editor .bn-container, .docs-editor .bn-editor { font-family: inherit !important; }
 
-        /* ── Override BlockNote color CSS variables for dark theme ── */
+        /* ── Highlight colours of the dark theme; the light one keeps BlockNote's ── */
         .docs-editor .bn-container[data-color-scheme=dark] {
           --bn-colors-highlights-gray-text: #94a3b8;
           --bn-colors-highlights-brown-text: #c4a882;
@@ -275,13 +276,13 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommen
         .docs-editor [data-background-color="pink"], .docs-editor .bn-block:has(>.bn-block-content[data-background-color="pink"]) { background-color: rgba(244,114,182,0.12) !important; }
         /* Remove double background on parent .bn-block — only keep it on .bn-block-content */
         .docs-editor .bn-block:has(>.bn-block-content[data-background-color]) { background-color: transparent !important; }
-        .docs-editor .bn-editor { padding: 0 !important; padding-inline: 0 !important; color: #ffffff; }
+        .docs-editor .bn-editor { padding: 0 !important; padding-inline: 0 !important; color: var(--fg); }
         .docs-editor .bn-block-outer:first-child { margin-top: 0 !important; padding-top: 0 !important; }
         .docs-editor .bn-block-outer { margin-left: 0 !important; padding-left: 0 !important; }
 
         /* ── Code blocks ── */
         .docs-editor .bn-block-content[data-content-type="codeBlock"] {
-          background: #141820 !important;
+          background: var(--bg-hover) !important;
           border: none !important;
           border-radius: 0.75rem !important;
           overflow: visible !important;
@@ -294,7 +295,7 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommen
           font-size: 0.8125rem !important;
           font-family: 'JetBrains Mono', 'Fira Code', 'Source Code Pro', monospace !important;
           line-height: 1.7 !important;
-          color: #e2e8f0 !important;
+          color: var(--fg) !important;
         }
         /* Hide BlockNote's native select if present */
         .docs-editor .bn-block-content[data-content-type="codeBlock"] > div > select {
@@ -314,7 +315,7 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommen
         .code-lang-sel {
           background: transparent;
           border: none;
-          color: #475569;
+          color: var(--fg-muted);
           font-size: 0.7rem;
           padding: 0.15rem 0.25rem;
           cursor: pointer;
@@ -328,55 +329,55 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommen
         }
         .code-lang-sel:hover,
         .code-lang-sel:focus {
-          color: #00a68b;
+          color: var(--accent-text);
         }
         .code-lang-sel option {
-          background: #0f172a;
-          color: #e2e8f0;
+          background: var(--bg-surface);
+          color: var(--fg);
           font-family: inherit;
           padding: 0.25rem;
         }
         .code-lang-chevron {
-          color: #334155;
+          color: var(--border-control);
           font-size: 0.65rem;
           margin-left: -2px;
           pointer-events: none;
           transition: color 0.15s;
         }
         .code-lang-sel:hover + .code-lang-chevron {
-          color: #00a68b;
+          color: var(--accent-text);
         }
 
         /* Syntax highlighting */
-        .docs-editor .hljs-keyword { color: #c084fc !important; }
-        .docs-editor .hljs-string { color: #2ad4ab !important; }
-        .docs-editor .hljs-number, .docs-editor .hljs-literal { color: #f59e0b !important; }
-        .docs-editor .hljs-comment { color: #475569 !important; font-style: italic !important; }
-        .docs-editor .hljs-function, .docs-editor .hljs-title { color: #60a5fa !important; }
-        .docs-editor .hljs-built_in, .docs-editor .hljs-type { color: #f472b6 !important; }
-        .docs-editor .hljs-variable, .docs-editor .hljs-params { color: #fb923c !important; }
-        .docs-editor .hljs-operator, .docs-editor .hljs-punctuation { color: #94a3b8 !important; }
-        .docs-editor .hljs-attr { color: #2ad4ab !important; }
-        .docs-editor .hljs-tag { color: #c084fc !important; }
-        .docs-editor .hljs-name { color: #f472b6 !important; }
-        .docs-editor .hljs-property { color: #60a5fa !important; }
+        [data-theme="dark"] .docs-editor .hljs-keyword { color: #c084fc !important; }
+        [data-theme="dark"] .docs-editor .hljs-string { color: #2ad4ab !important; }
+        [data-theme="dark"] .docs-editor .hljs-number, [data-theme="dark"] .docs-editor .hljs-literal { color: #f59e0b !important; }
+        [data-theme="dark"] .docs-editor .hljs-comment { color: #94a3b8 !important; font-style: italic !important; }
+        [data-theme="dark"] .docs-editor .hljs-function, [data-theme="dark"] .docs-editor .hljs-title { color: #60a5fa !important; }
+        [data-theme="dark"] .docs-editor .hljs-built_in, [data-theme="dark"] .docs-editor .hljs-type { color: #f472b6 !important; }
+        [data-theme="dark"] .docs-editor .hljs-variable, [data-theme="dark"] .docs-editor .hljs-params { color: #fb923c !important; }
+        [data-theme="dark"] .docs-editor .hljs-operator, [data-theme="dark"] .docs-editor .hljs-punctuation { color: #94a3b8 !important; }
+        [data-theme="dark"] .docs-editor .hljs-attr { color: #2ad4ab !important; }
+        [data-theme="dark"] .docs-editor .hljs-tag { color: #c084fc !important; }
+        [data-theme="dark"] .docs-editor .hljs-name { color: #f472b6 !important; }
+        [data-theme="dark"] .docs-editor .hljs-property { color: #60a5fa !important; }
 
         /* Inline code */
         .docs-editor .bn-inline-content code {
-          background: rgba(0,166,139,0.1) !important;
-          color: #2ad4ab !important;
+          background: var(--bg-hover) !important;
+          color: var(--fg) !important;
           padding: 0.125rem 0.5rem !important;
           border-radius: 0.375rem !important;
           font-size: 0.85em !important;
           font-family: 'JetBrains Mono','Fira Code',monospace !important;
-          border: 1px solid rgba(0,166,139,0.15) !important;
+          border: none !important;
         }
 
         /* ── Page link tiles (paragraphs starting with 📄) ── */
         .docs-editor .bn-block-content[data-content-type="paragraph"]:has(.bn-inline-content > a[href^="/docs/"]),
         .docs-editor .bn-block-content[data-content-type="paragraph"]:has(.bn-inline-content > a[href*="/docs/"]) {
-          background: #111520 !important;
-          border: 1px solid #1e293b !important;
+          background: var(--bg-hover) !important;
+          border: 1px solid var(--border) !important;
           border-radius: 0.5rem !important;
           padding: 0.625rem 0.875rem !important;
           transition: all 0.15s !important;
@@ -388,14 +389,14 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommen
         }
         .docs-editor .bn-block-content[data-content-type="paragraph"]:has(.bn-inline-content > a[href^="/docs/"]):hover,
         .docs-editor .bn-block-content[data-content-type="paragraph"]:has(.bn-inline-content > a[href*="/docs/"]):hover {
-          background: #1a2030 !important;
-          border-color: #00a68b !important;
+          background: var(--bg-active) !important;
+          border-color: var(--accent-text) !important;
         }
         .docs-editor .bn-block-content[data-content-type="paragraph"]:has(.bn-inline-content > a[href^="/docs/"]) a,
         .docs-editor .bn-block-content[data-content-type="paragraph"]:has(.bn-inline-content > a[href^="/docs/"]) .bn-inline-content,
         .docs-editor .bn-block-content[data-content-type="paragraph"]:has(.bn-inline-content > a[href*="/docs/"]) a,
         .docs-editor .bn-block-content[data-content-type="paragraph"]:has(.bn-inline-content > a[href*="/docs/"]) .bn-inline-content {
-          color: #e2e8f0 !important;
+          color: var(--fg) !important;
           text-decoration: none !important;
           font-weight: 500 !important;
           transition: color 0.15s !important;
@@ -403,19 +404,19 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommen
         }
         .docs-editor .bn-block-content[data-content-type="paragraph"]:has(.bn-inline-content > a[href^="/docs/"]):hover a,
         .docs-editor .bn-block-content[data-content-type="paragraph"]:has(.bn-inline-content > a[href*="/docs/"]):hover a {
-          color: #00a68b !important;
+          color: var(--accent-text) !important;
         }
         .docs-editor .bn-block-content[data-content-type="paragraph"]:has(.bn-inline-content > a[href^="/docs/"])::after,
         .docs-editor .bn-block-content[data-content-type="paragraph"]:has(.bn-inline-content > a[href*="/docs/"])::after {
           content: '→' !important;
-          color: #475569 !important;
+          color: var(--fg-muted) !important;
           font-size: 0.875rem !important;
           margin-left: auto !important;
           padding-left: 0.5rem !important;
         }
         .docs-editor .bn-block-content[data-content-type="paragraph"]:has(.bn-inline-content > a[href^="/docs/"]):hover::after,
         .docs-editor .bn-block-content[data-content-type="paragraph"]:has(.bn-inline-content > a[href*="/docs/"]):hover::after {
-          color: #00a68b !important;
+          color: var(--accent-text) !important;
         }
 
         /* ── Headings ── */
@@ -430,21 +431,21 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommen
         .docs-editor [data-content-type="heading"][data-level="2"] .bn-inline-content { font-size: 1.25rem !important; }
         .docs-editor [data-content-type="heading"][data-level="3"] .bn-inline-content { font-size: 1.0625rem !important; }
         .docs-editor [data-content-type="paragraph"] .bn-inline-content {
-          font-size: 0.9375rem !important; color: #ffffff; line-height: 1.65 !important;
+          font-size: 1.0625rem !important; color: var(--fg); line-height: 1.6 !important;
         }
 
         /* ── Links ── */
-        .docs-editor a { color: #2ad4ab !important; text-decoration: underline !important; }
+        .docs-editor a { color: var(--accent-text) !important; text-decoration: underline !important; }
 
         /* ── Blockquote ── */
         /* ── Quote ── */
         .docs-editor [data-content-type="quote"] {
-          background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(42,212,171,0.04)) !important;
+          background: transparent !important;
           border: none !important;
-          border-left: 3px solid #6366f1 !important;
-          border-radius: 0 0.75rem 0.75rem 0 !important;
-          padding: 1rem 1.25rem !important;
-          color: #c7d2fe !important;
+          border-left: 3px solid var(--fg) !important;
+          border-radius: 0 !important;
+          padding: 0.25rem 1.25rem !important;
+          color: var(--fg) !important;
           font-style: normal !important;
           position: relative !important;
         }
@@ -460,28 +461,28 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommen
         .docs-editor [data-content-type="bulletListItem"] .bn-inline-content,
         .docs-editor [data-content-type="numberedListItem"] .bn-inline-content,
         .docs-editor [data-content-type="checkListItem"] .bn-inline-content {
-          font-size: 0.9375rem !important; color: #ffffff;
+          font-size: 1.0625rem !important; color: var(--fg); line-height: 1.6 !important;
         }
-        .docs-editor .bn-block-content[data-content-type="bulletListItem"]::before { color: #00a68b !important; }
-        .docs-editor .bn-block-content[data-content-type="numberedListItem"]::before { color: #00a68b !important; }
+        .docs-editor .bn-block-content[data-content-type="bulletListItem"]::before { color: var(--accent-text) !important; }
+        .docs-editor .bn-block-content[data-content-type="numberedListItem"]::before { color: var(--accent-text) !important; }
         .docs-editor [data-content-type="checkListItem"] input[type="checkbox"] {
           appearance: none !important; -webkit-appearance: none !important;
           width: 18px !important; height: 18px !important;
-          border: 2px solid #334155 !important; border-radius: 4px !important;
+          border: 2px solid var(--border-control) !important; border-radius: 4px !important;
           background: transparent !important; cursor: pointer !important;
           position: relative !important; flex-shrink: 0 !important;
         }
-        .docs-editor [data-content-type="checkListItem"] input[type="checkbox"]:hover { border-color: #00a68b !important; }
+        .docs-editor [data-content-type="checkListItem"] input[type="checkbox"]:hover { border-color: var(--accent-text) !important; }
         .docs-editor [data-content-type="checkListItem"] input[type="checkbox"]:checked {
-          background: #00a68b !important; border-color: #00a68b !important;
+          background: var(--accent-text) !important; border-color: var(--accent-text) !important;
         }
         .docs-editor [data-content-type="checkListItem"] input[type="checkbox"]:checked::after {
           content: '' !important; position: absolute !important; left: 5px !important; top: 1px !important;
           width: 5px !important; height: 10px !important;
-          border: solid white !important; border-width: 0 2px 2px 0 !important; transform: rotate(45deg) !important;
+          border: solid var(--bg-surface) !important; border-width: 0 2px 2px 0 !important; transform: rotate(45deg) !important;
         }
         .docs-editor [data-content-type="checkListItem"]:has(input:checked) .bn-inline-content {
-          text-decoration: line-through !important; color: #64748b !important;
+          text-decoration: line-through !important; color: var(--fg-muted) !important;
         }
         .docs-editor [data-content-type="checkListItem"] .bn-block-content {
           display: flex !important; align-items: center !important; gap: 0.5rem !important;
@@ -490,55 +491,55 @@ const BlockNoteWrapper = ({ initialContent, onChange, readOnly = false, onCommen
         /* ── Tables ── */
         .docs-editor table { border-collapse: collapse !important; }
         .docs-editor th, .docs-editor td {
-          border: 1px solid #334155 !important; padding: 0.5rem 0.75rem !important;
-          font-size: 0.875rem !important; color: #ffffff !important;
+          border: 1px solid var(--border) !important; padding: 0.5rem 0.75rem !important;
+          font-size: 0.875rem !important; color: var(--fg) !important;
         }
-        .docs-editor th { background: #1e293b !important; font-weight: 600 !important; }
+        .docs-editor th { background: var(--bg-hover) !important; font-weight: 600 !important; }
         .docs-editor td { background: transparent !important; }
 
         /* ── Menus ── */
         .docs-editor .bn-slash-menu, .docs-editor .bn-suggestion-menu,
         .docs-editor [class*="suggestionMenu"], .docs-editor .mantine-Menu-dropdown,
         .docs-editor [role="menu"], .docs-editor [role="listbox"] {
-          background: #0f172a !important; border: 1px solid #1e293b !important;
-          border-radius: 0.75rem !important; box-shadow: 0 20px 40px rgba(0,0,0,0.5) !important;
+          background: var(--bg-surface) !important; border: 1px solid var(--border) !important;
+          border-radius: 0.75rem !important; box-shadow: 0 12px 32px rgba(0,0,0,0.18) !important;
         }
         .docs-editor [role="option"], .docs-editor .mantine-Menu-item {
-          color: #ffffff !important; background: transparent !important;
+          color: var(--fg) !important; background: transparent !important;
         }
         .docs-editor [role="option"]:hover, .docs-editor [role="option"][data-hovered="true"],
-        .docs-editor .mantine-Menu-item:hover { background: #1e293b !important; }
+        .docs-editor .mantine-Menu-item:hover { background: var(--bg-hover) !important; }
 
         /* ── Toolbar ── */
         .docs-editor [class*="Toolbar"] {
-          background: #0f172a !important; border: 1px solid #1e293b !important; border-radius: 0.5rem !important;
+          background: var(--bg-surface) !important; border: 1px solid var(--border) !important; border-radius: 0.5rem !important;
         }
-        .docs-editor [class*="Toolbar"] button { color: #94a3b8 !important; background: transparent !important; }
-        .docs-editor [class*="Toolbar"] button:hover { background: #1e293b !important; color: #f1f5f9 !important; }
-        .docs-editor [class*="Toolbar"] button[data-active="true"] { color: #2ad4ab !important; }
+        .docs-editor [class*="Toolbar"] button { color: var(--fg-muted) !important; background: transparent !important; }
+        .docs-editor [class*="Toolbar"] button:hover { background: var(--bg-hover) !important; color: var(--fg) !important; }
+        .docs-editor [class*="Toolbar"] button[data-active="true"] { color: var(--accent-text) !important; }
 
         /* ── Side menu ── */
         .docs-editor .bn-side-menu, .docs-editor [class*="sideMenu"] { background: transparent !important; }
-        .docs-editor .bn-side-menu button { color: #475569 !important; }
-        .docs-editor .bn-side-menu button:hover { color: #94a3b8 !important; background: #1e293b !important; }
-        .docs-editor [class*="dragHandleMenu"] { background: #0f172a !important; border: 1px solid #1e293b !important; }
+        .docs-editor .bn-side-menu button { color: var(--fg-muted) !important; }
+        .docs-editor .bn-side-menu button:hover { color: var(--fg) !important; background: var(--border) !important; }
+        .docs-editor [class*="dragHandleMenu"] { background: var(--bg-surface) !important; border: 1px solid var(--border) !important; }
 
         /* ── Placeholder ── */
         .docs-editor .bn-block-content::before, .docs-editor .bn-inline-content::before,
-        .docs-editor [class*="isEmpty"]::before { color: #475569 !important; font-style: normal !important; }
+        .docs-editor [class*="isEmpty"]::before { color: var(--fg-muted) !important; font-style: normal !important; }
 
         /* ── Images ── */
         .docs-editor [data-content-type="image"] img { border-radius: 0.5rem !important; }
 
         /* ── Panels ── */
         .docs-editor [class*="linkToolbar"], .docs-editor [class*="filePanel"] {
-          background: #0f172a !important; border: 1px solid #1e293b !important;
+          background: var(--bg-surface) !important; border: 1px solid var(--border) !important;
         }
         .docs-editor [class*="linkToolbar"] input, .docs-editor [class*="filePanel"] input {
-          background: #1e293b !important; border: 1px solid #334155 !important; color: #ffffff !important;
+          background: var(--border) !important; border: 1px solid var(--border-control) !important; color: var(--fg) !important;
         }
         .docs-editor .mantine-Popover-dropdown, .docs-editor .mantine-Tooltip-tooltip {
-          background: #0f172a !important; border: 1px solid #1e293b !important; color: #ffffff !important;
+          background: var(--bg-surface) !important; border: 1px solid var(--border) !important; color: var(--fg) !important;
         }
       `}</style>
     </div>

@@ -20,14 +20,14 @@ const SaveStatus = ({ status }: SaveStatusProps) => {
      if (status === 'idle') return null;
 
      const view = {
-          dirty: { icon: null, text: t('docs.unsaved', 'Niezapisane zmiany'), tone: 'text-fg-subtle' },
-          saving: { icon: <Loader2 size={11} className="animate-spin" />, text: t('docs.saving', 'Zapisywanie…'), tone: 'text-fg-subtle' },
-          saved: { icon: <Check size={11} />, text: t('docs.autoSaved', 'Zapisano'), tone: 'text-fg-subtle' },
-          error: { icon: <AlertTriangle size={11} />, text: t('docs.saveError', 'Nie zapisano, ponawiam…'), tone: 'text-red-500' },
+          dirty: { icon: null, text: t('docs.unsaved', 'Niezapisane zmiany'), tone: 'text-fg-muted' },
+          saving: { icon: <Loader2 size={11} className="animate-spin" />, text: t('docs.saving', 'Zapisywanie…'), tone: 'text-fg-muted' },
+          saved: { icon: <Check size={11} />, text: t('docs.autoSaved', 'Zapisano'), tone: 'text-fg-muted' },
+          error: { icon: <AlertTriangle size={11} />, text: t('docs.saveError', 'Nie zapisano, ponawiam…'), tone: 'text-danger' },
      }[status];
 
      return (
-          <span role="status" aria-live="polite" className={`ml-auto flex items-center gap-1 text-xs ${view.tone}`}>
+          <span role="status" aria-live="polite" className={`flex items-center gap-1 ${view.tone}`}>
                {view.icon}
                {view.text}
           </span>

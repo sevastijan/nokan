@@ -3,8 +3,8 @@
 import { Suspense, useCallback, useId, useRef, useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight } from 'lucide-react';
-import { useCreateWikiCommentMutation, useUpdateWikiPageMutation, useCreateWikiPageMutation, useCreateWikiBoardPageMutation, useGetWikiPagesQuery } from '@/app/store/apiSlice';
+import { useCreateWikiCommentMutation, useUpdateWikiPageMutation } from '@/app/store/apiSlice';
+import { NEW_DOC_TITLE, useCreateDoc } from '@/app/hooks/useCreateDoc';
 import { useOutsideClick } from '@/app/hooks/useOutsideClick';
 import type { WikiPage } from '@/app/types/wikiTypes';
 import dynamic from 'next/dynamic';
@@ -16,6 +16,8 @@ import InlineCommentBox from './InlineCommentBox';
 import type { CommentAnchor } from './CommentControls';
 import { usePageComments } from '@/app/hooks/usePageComments';
 import ShareMenu from './ShareMenu';
+import { docHeadings, docPath } from '@/lib/docs-tree';
+import { formatRelativeDate } from '@/lib/format-date';
 
 const EMOJI_OPTIONS = [
   '📄', '📝', '📋', '📌', '📎', '📂', '📁', '🗂️',
@@ -31,23 +33,26 @@ const EMOJI_OPTIONS = [
 const BlockNoteEditor = dynamic(() => import('./BlockNoteWrapper'), {
   ssr: false,
   loading: () => (
-    <div className="p-8 text-fg-subtle">Ladowanie edytora...</div>
+    <div className="p-8 text-fg-subtle">Wczytuję dokument</div>
   ),
 });
 
 interface PageEditorProps {
   page: WikiPage;
   userId?: string;
-  boardId?: string;
+  /** Name of the project, shown above the title. */
+  projectTitle: string;
+  /** Pages above this one, from the top. */
+  ancestors: WikiPage[];
 }
 
-const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
+/** An open document: title, text saved while typing, table of contents and comments. */
+const PageEditor = ({ page, userId, projectTitle, ancestors }: PageEditorProps) => {
   const { t } = useTranslation();
   const [updatePage] = useUpdateWikiPageMutation();
-  const [createPage] = useCreateWikiPageMutation();
-  const [createBoardPage] = useCreateWikiBoardPageMutation();
+  const { create } = useCreateDoc();
   const [title, setTitle] = useState(page.title);
-  const titleRef = useRef<HTMLInputElement>(null);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
   const editorAreaRef = useRef<HTMLDivElement>(null);
   const scope = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -87,45 +92,17 @@ const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
   const [emojiOpen, setEmojiOpen] = useState(false);
   const isNewPage = page.title === 'Nowa strona' || page.title === 'New page';
 
-  const { data: allPages = [] } = useGetWikiPagesQuery();
+  const boardId = page.board_id ?? null;
   const docsBasePath = boardId ? `/board/${boardId}/docs` : '/docs';
-
-  const breadcrumbs = useMemo(() => {
-    const crumbs: { id: string; title: string; icon?: string | null }[] = [];
-    let current = page;
-    while (current.parent_id) {
-      const parent = allPages.find((p) => p.id === current.parent_id);
-      if (!parent) break;
-      crumbs.unshift({ id: parent.id, title: parent.title, icon: parent.icon });
-      current = parent as typeof page;
-    }
-    return crumbs;
-  }, [page, allPages]);
+  const [content, setContent] = useState<unknown>(page.content);
+  const headings = useMemo(() => docHeadings(content), [content]);
 
   useOutsideClick(emojiPickerRef, () => setEmojiOpen(false));
 
   const handleCreateSubpage = useCallback(async () => {
-    try {
-      let result;
-      if (boardId) {
-        result = await createBoardPage({
-          title: 'Nowa strona',
-          parent_id: page.id,
-          created_by: userId,
-          board_id: boardId,
-        }).unwrap();
-      } else {
-        result = await createPage({
-          title: 'Nowa strona',
-          parent_id: page.id,
-          created_by: userId,
-        }).unwrap();
-      }
-      return { id: result.id, title: result.title };
-    } catch {
-      return null;
-    }
-  }, [createPage, createBoardPage, page.id, userId, boardId]);
+    const created = await create({ title: NEW_DOC_TITLE, boardId, parentId: page.id });
+    return created && { id: created.id, title: created.title };
+  }, [create, boardId, page.id]);
 
   const handleEmojiSelect = useCallback((emoji: string) => {
     setEmojiOpen(false);
@@ -146,7 +123,13 @@ const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
     }
   }, [page.id, isNewPage]);
 
-  const handleContentChange = useCallback((content: unknown) => saveLater({ content }), [saveLater]);
+  const handleContentChange = useCallback(
+    (next: unknown) => {
+      setContent(next);
+      saveLater({ content: next });
+    },
+    [saveLater],
+  );
 
   const handleTitleChange = useCallback(
     (newTitle: string) => {
@@ -157,109 +140,103 @@ const PageEditor = ({ page, userId, boardId }: PageEditorProps) => {
   );
 
   return (
-    <div className="max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
-      {/* Page icon + title */}
-      <div className="mb-6 pb-5 border-b border-border-subtle">
-        <div className="flex items-center gap-3">
-          <div className="relative shrink-0" ref={emojiPickerRef}>
-            <button
-              onClick={() => setEmojiOpen(!emojiOpen)}
-              className="text-3xl hover:bg-bg-hover rounded-lg p-1.5 transition-colors cursor-pointer"
-            >
-              {page.icon || '📄'}
-            </button>
-            {emojiOpen && (
-              <div className="absolute top-full left-0 mt-1 z-50 bg-bg-raised border border-border rounded-xl shadow-2xl p-3 w-[280px]">
-                <div className="grid grid-cols-8 gap-1">
-                  {EMOJI_OPTIONS.map((emoji) => (
-                    <button
-                      key={emoji}
-                      onClick={() => handleEmojiSelect(emoji)}
-                      className="w-8 h-8 flex items-center justify-center text-lg hover:bg-bg-hover rounded-lg transition-colors cursor-pointer"
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
+    <div className="@container min-h-0 flex-1 overflow-y-auto">
+      <div className="flex flex-col gap-10 px-5 pt-2 pb-16 md:px-10 md:pt-8 @[1000px]:flex-row @[1000px]:justify-between">
+        <article className="w-full max-w-[720px] min-w-0">
+          <div className="flex min-h-9 flex-wrap items-center gap-x-1.5 text-fg-muted">
+            <span className="mr-auto flex min-w-0 flex-wrap items-center gap-x-1.5">
+              {[{ href: docsBasePath, title: projectTitle }, ...ancestors.map((a) => ({ href: docPath(a), title: a.title }))].map((crumb) => (
+                <span key={crumb.href} className="flex items-center gap-1.5">
+                  <Link href={crumb.href} className="hover:text-fg hover:underline">{crumb.title}</Link>
+                  <span aria-hidden>/</span>
+                </span>
+              ))}
+              {page.updated_at && autosave.status === 'idle' && <span>zmieniony {formatRelativeDate(page.updated_at)}</span>}
+              <SaveStatus status={autosave.status} />
+            </span>
+            <ShareMenu key={page.id} pageId={page.id} shareToken={page.share_token} />
+          </div>
+          <div className="mt-2 mb-6 flex items-start gap-2">
+            {page.icon && (
+              <div className="relative shrink-0" ref={emojiPickerRef}>
+                <button type="button" aria-label="Zmień ikonę dokumentu" aria-expanded={emojiOpen} onClick={() => setEmojiOpen(!emojiOpen)} className="cursor-pointer rounded-md p-1 text-[28px] leading-[34px] hover:bg-bg-hover">
+                  {page.icon}
+                </button>
+                {emojiOpen && (
+                  <div className="absolute top-full left-0 z-50 mt-1 grid w-[280px] grid-cols-8 gap-1 rounded-xl border border-border bg-bg-surface p-3 shadow-overlay">
+                    {EMOJI_OPTIONS.map((emoji) => (
+                      <button key={emoji} type="button" onClick={() => handleEmojiSelect(emoji)} className="flex size-8 cursor-pointer items-center justify-center rounded-md text-lg hover:bg-bg-hover">
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
+            <textarea
+              ref={titleRef}
+              rows={1}
+              aria-label="Tytuł dokumentu"
+              value={title}
+              onChange={(e) => handleTitleChange(e.target.value.replace(/\n/g, ' '))}
+              onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+              onBlur={() => {
+                if (!title.trim()) {
+                  const defaultTitle = t('docs.untitled');
+                  setTitle(defaultTitle);
+                  autosave.update({ title: defaultTitle });
+                }
+              }}
+              className="field-sizing-content w-full min-w-0 resize-none bg-transparent text-[28px]! leading-[34px] font-[650] tracking-[-0.025em] text-fg outline-none placeholder:text-fg-muted md:text-[34px]! md:leading-[40px]"
+              placeholder={t('docs.untitled')}
+            />
           </div>
-          <input
-            ref={titleRef}
-            type="text"
-            value={title}
-            onChange={(e) => handleTitleChange(e.target.value)}
-            onBlur={() => {
-              if (!title.trim()) {
-                const defaultTitle = t('docs.untitled');
-                setTitle(defaultTitle);
-                autosave.update({ title: defaultTitle });
-              }
-            }}
-            className="flex-1 text-xl sm:text-2xl font-bold text-fg bg-transparent border-none outline-none placeholder:text-fg-subtle font-[inherit]"
-            placeholder={t('docs.untitled')}
-          />
-          <ShareMenu key={page.id} pageId={page.id} shareToken={page.share_token} />
-        </div>
-
-        {/* Breadcrumbs + save state */}
-        <div className="flex items-center gap-1 mt-2 flex-wrap">
-          <Link href={docsBasePath} className="text-xs text-fg-subtle hover:text-fg-muted transition-colors">
-            Dokumenty
-          </Link>
-          {breadcrumbs.map((crumb) => (
-            <span key={crumb.id} className="flex items-center gap-1">
-              <ChevronRight size={10} className="text-fg-subtle" />
-              <Link
-                href={`${docsBasePath}/${crumb.id}`}
-                className="text-xs text-fg-subtle hover:text-fg-muted transition-colors"
-              >
-                {crumb.icon && <span className="mr-0.5">{crumb.icon}</span>}
-                {crumb.title}
-              </Link>
-            </span>
-          ))}
-          <ChevronRight size={10} className="text-fg-subtle" />
-          <span className="text-xs text-fg-muted">
-            {page.icon && <span className="mr-0.5">{page.icon}</span>}
-            {page.title}
-          </span>
-          <SaveStatus status={autosave.status} />
-        </div>
-      </div>
 
       {/* BlockNote Editor */}
-      <div ref={editorAreaRef} data-cscope={scope} className="relative pr-8">
-      <CommentMarkers containerRef={editorAreaRef} threads={threads} scope={scope} onOpen={setActiveThreadId} />
-      {draftAnchor && (
-        <InlineCommentBox anchor={draftAnchor} containerRef={editorAreaRef} onSubmit={submitPinned} onClose={() => setDraftAnchor(null)} />
-      )}
-      <BlockNoteEditor
-        key={page.id}
-        initialContent={page.content}
-        onChange={handleContentChange}
-        onSaveImmediate={async (content: unknown) => {
-          autosave.update({ content });
-          await autosave.flush();
-        }}
-        onBeforeNavigate={autosave.flush}
-        onCommentRequest={setDraftAnchor}
-        commentLabel={t('docs.comments.send', 'Komentuj')}
-        onCreateSubpage={handleCreateSubpage}
-        docsBasePath={docsBasePath}
-      />
+          <div ref={editorAreaRef} data-cscope={scope} className="relative pr-8">
+          <CommentMarkers containerRef={editorAreaRef} threads={threads} scope={scope} onOpen={setActiveThreadId} />
+          {draftAnchor && (
+            <InlineCommentBox anchor={draftAnchor} containerRef={editorAreaRef} onSubmit={submitPinned} onClose={() => setDraftAnchor(null)} />
+          )}
+          <BlockNoteEditor
+            key={page.id}
+            initialContent={page.content}
+            onChange={handleContentChange}
+            onSaveImmediate={async (content: unknown) => {
+              autosave.update({ content });
+              await autosave.flush();
+            }}
+            onBeforeNavigate={autosave.flush}
+            onCommentRequest={setDraftAnchor}
+            commentLabel={t('docs.comments.send', 'Komentuj')}
+            onCreateSubpage={handleCreateSubpage}
+            docsBasePath={docsBasePath}
+          />
+          </div>
+        </article>
+        <aside aria-label="Spis treści i komentarze" className="flex w-full max-w-[720px] flex-col gap-8 @[1000px]:w-[280px] @[1000px]:shrink-0">
+          {headings.length > 1 && (
+            <nav aria-label="W dokumencie" className="hidden flex-col gap-1 @[1000px]:flex">
+              <h2 className="pb-1 text-heading text-fg">W dokumencie</h2>
+              {headings.map((heading) => (
+                <button key={heading.id} type="button" onClick={() => showInText(heading.id)} className="cursor-pointer truncate py-0.5 text-left text-fg-muted hover:text-fg" style={{ paddingLeft: Math.max(0, heading.level - 2) * 12 }}>
+                  {heading.text}
+                </button>
+              ))}
+            </nav>
+          )}
+          <Suspense fallback={null}>
+            <PageComments
+              pageId={page.id}
+              userId={userId}
+              threads={threads}
+              activeThreadId={activeThreadId}
+              onShowInText={showInText}
+              blockExists={blockExists}
+            />
+          </Suspense>
+        </aside>
       </div>
-
-      <Suspense fallback={null}>
-        <PageComments
-          pageId={page.id}
-          userId={userId}
-          threads={threads}
-          activeThreadId={activeThreadId}
-          onShowInText={showInText}
-          blockExists={blockExists}
-        />
-      </Suspense>
     </div>
   );
 };

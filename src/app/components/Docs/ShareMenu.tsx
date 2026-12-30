@@ -68,7 +68,7 @@ function CopyButton({ value, label, copiedLabel }: { value: string; label: strin
                          /* clipboard blocked: the value stays selectable in its field */
                     }
                }}
-               className="flex shrink-0 items-center gap-1 rounded-md bg-accent px-2 py-1 text-xs font-medium text-white"
+               className="flex shrink-0 items-center gap-1 rounded-md bg-fg px-2 py-1 text-xs font-medium text-bg-surface"
           >
                {copied ? <Check size={12} /> : <Copy size={12} />}
                {copied ? copiedLabel : label}
@@ -172,7 +172,7 @@ const ShareMenu = ({ pageId, shareToken }: ShareMenuProps) => {
                <button
                     type="button"
                     onClick={() => setOpen((v) => !v)}
-                    className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition-colors hover:bg-bg-hover ${token ? 'text-accent-text' : 'text-fg-muted'}`}
+                    className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 font-medium transition-colors hover:bg-bg-hover max-md:min-h-11 ${token ? 'text-accent-text' : 'text-fg'}`}
                     aria-expanded={open}
                >
                     {token ? <Globe size={13} /> : <Link2 size={13} />}
@@ -241,7 +241,7 @@ const ShareMenu = ({ pageId, shareToken }: ShareMenuProps) => {
                                                   <button type="button" className="text-fg-subtle hover:text-fg" onClick={() => setEditingPassword(true)}>
                                                        {t('docs.share.passwordChange', 'Zmień')}
                                                   </button>
-                                                  <button type="button" className="text-red-500 hover:text-red-400" disabled={busy} onClick={() => void apply({ password: null })}>
+                                                  <button type="button" className="text-danger hover:underline" disabled={busy} onClick={() => void apply({ password: null })}>
                                                        {t('docs.share.passwordRemove', 'Usuń')}
                                                   </button>
                                              </div>
@@ -350,7 +350,7 @@ const ShareMenu = ({ pageId, shareToken }: ShareMenuProps) => {
                                    </div>
                               </>
                          )}
-                         {error && <p className="text-xs text-red-500">{error}</p>}
+                         {error && <p className="text-xs text-danger">{error}</p>}
                     </div>
                )}
           </div>

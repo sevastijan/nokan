@@ -46,6 +46,9 @@ test('board wiki: separate from workspace wiki, needs board access', async () =>
      assert.deepEqual((await call<any[]>('getWikiBoardPages', board.id, owner)).map((x) => x.title), ['Board page']);
      assert.deepEqual((await call<any[]>('getWikiPages', undefined, owner)).map((x) => x.title), ['Global']);
 
+     // All wikis at once: a stranger sees neither the board's pages nor the workspace ones
+     assert.deepEqual((await call<any[]>('getAllWikiPages', undefined, stranger)).map((x) => x.title), []);
+     assert.ok((await call<any[]>('getAllWikiPages', undefined, owner)).some((x) => x.title === 'Board page'));
      await expectStatus(call('getWikiBoardPages', board.id, stranger), 404);
      await expectStatus(call('getWikiPageById', p.id, stranger), 404);
      await expectStatus(call('updateWikiPage', { id: p.id, data: { title: 'x' } }, stranger), 404);
