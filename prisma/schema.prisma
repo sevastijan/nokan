@@ -1487,6 +1487,10 @@ model lead_scenarios {
   mail_image_url String?
   /// Small print under the card, Markdown
   mail_footer    String?
+  /// Ready HTML design with {{fields}}; replaces the card layout, mail_body stays the text version
+  mail_html      String?
+  /// Where openings are reported, e.g. a path on the sender's domain that leads to /l/o; ours when empty
+  mail_open_url  String?
   /// Resend API key, encrypted
   mail_key       String?
   /// Why the mail provider refuses to work, null when it does
@@ -1518,6 +1522,8 @@ model lead_messages {
   recipient      String?
   subject        String?
   body           String?
+  /// Filled-in HTML when the scenario has its own design
+  body_html String?
   provider_id    String?
   /// Why it failed or was skipped
   reason         String?

@@ -46,6 +46,8 @@ export interface LeadScenarioInput {
      /** Small print under the card, Markdown. */
      mail_footer: string | null;
      mail_body: string;
+     /** Ready HTML design; when set it replaces the card layout and mail_body is the text version. */
+     mail_html: string | null;
      sms_delay_min: number;
      sms_sender: string | null;
      sms_body: string;

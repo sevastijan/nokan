@@ -213,6 +213,20 @@ test('a temporary mail error is retried under the same key, then reported', asyn
      assert.equal(alerts.length, 1);
 });
 
+test('a ready HTML design goes out as it is and stays the same on a repeated attempt', async () => {
+     await scenario({ mail_html: '<html><body>Projekt {{imie}}{{#nowy}} Zadzwonię.{{/nowy}}</body></html>', mail_open_url: 'https://frostbase.pl/mail/o' });
+     const id = await lead();
+     replies['POST /emails'] = { status: 500, body: { message: 'oops' } };
+     await tick(later(2));
+     await getDb().crm_deals.update({ where: { id }, data: { stage: 'proposal' } });
+     delete replies['POST /emails'];
+     await tick(later(6));
+     const [first, second] = mails().map((c) => JSON.stringify(c.body));
+     assert.match(first, /Projekt Jan Zadzwonię\./);
+     assert.match(first, /https:\/\/frostbase\.pl\/mail\/o\//);
+     assert.equal(second, first);
+});
+
 test('an SMS without an answer is looked up before it is repeated', async () => {
      await scenario();
      const id = await lead();

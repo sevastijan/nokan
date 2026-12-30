@@ -253,8 +253,8 @@ function Connection({ scenario, channel }: { scenario: LeadScenario; channel: Le
 
 /** Columns of the form, without the connections and results. */
 function toForm(s: LeadScenario): LeadScenarioInput {
-     const { name, source_prefix, mail_delay_min, mail_from_name, mail_from, mail_reply_to, mail_subject, mail_heading, mail_image_url, mail_footer, mail_body, sms_delay_min, sms_sender, sms_body, sms_from_hour, sms_to_hour } = s;
-     return { name, source_prefix, mail_delay_min, mail_from_name, mail_from, mail_reply_to, mail_subject, mail_heading, mail_image_url, mail_footer, mail_body, sms_delay_min, sms_sender, sms_body, sms_from_hour, sms_to_hour };
+     const { name, source_prefix, mail_delay_min, mail_from_name, mail_from, mail_reply_to, mail_subject, mail_heading, mail_image_url, mail_footer, mail_body, mail_html, sms_delay_min, sms_sender, sms_body, sms_from_hour, sms_to_hour } = s;
+     return { name, source_prefix, mail_delay_min, mail_from_name, mail_from, mail_reply_to, mail_subject, mail_heading, mail_image_url, mail_footer, mail_body, mail_html, sms_delay_min, sms_sender, sms_body, sms_from_hour, sms_to_hour };
 }
 
 /** Texts, senders and times of a scenario. */
@@ -295,6 +295,9 @@ function TextsForm({ scenario }: { scenario: LeadScenario }) {
                </Field>
                <Field label="Stopka maila" htmlFor="scenario-mail_footer">
                     <textarea {...text('mail_footer')} rows={4} className={TEXTAREA} />
+               </Field>
+               <Field label="Gotowy HTML maila" htmlFor="scenario-mail_html" help="Gdy go wkleisz, mail wygląda dokładnie tak jak ten projekt, a treść wyżej zostaje wersją tekstową. Puste pole oznacza zwykły układ.">
+                    <textarea {...text('mail_html')} rows={6} spellCheck={false} className={`${TEXTAREA} font-mono`} />
                </Field>
                <Field label="Treść SMS-a" htmlFor="scenario-sms_body" help={`Wyjdzie bez polskich znaków. Najdłuższa wersja: ${sms.length} znaków, liczona jako ${smsParts(sms)} SMS.`}>
                     <textarea {...text('sms_body')} rows={5} className={TEXTAREA} />

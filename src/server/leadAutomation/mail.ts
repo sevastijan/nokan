@@ -11,6 +11,7 @@ import { resolveTheme } from '@/server/newsletter/mails';
 import { markdownToHtml, markdownToText } from '@/server/newsletter/markdown';
 import { buttonHtml, cardDocument, listHtml } from '@/server/newsletter/templates';
 import { esc } from '@/server/outreach/publicPage';
+import { renderLeadTemplate, type LeadTemplateData } from '@/lib/leadMessages';
 import { readSignedId, signId } from '@/server/outreach/signedId';
 
 const OPEN = 'lead-mail-open';
@@ -36,10 +37,11 @@ export interface LeadMailLook {
 
 /**
  * @param messageId - Message.
+ * @param base - Address on the sender's domain that leads to /l/o; ours when empty.
  * @returns Address of the pixel that reports its opening.
  */
-export function openPixelUrl(messageId: string): string {
-     return `${getAppUrl()}/l/o/${signId(OPEN, messageId)}`;
+export function openPixelUrl(messageId: string, base?: string | null): string {
+     return `${base || `${getAppUrl()}/l/o`}/${signId(OPEN, messageId)}`;
 }
 
 /**
@@ -84,14 +86,38 @@ function bodyHtml(markdown: string, accent: string): string {
 }
 
 /**
+ * Fills a ready HTML design. Values come from an ad form, so they are escaped.
+ *
+ * @param template - HTML with {{fields}} and {{#sections}}, or null.
+ * @param data - Values.
+ * @returns HTML for one lead, or null without a design.
+ */
+export function fillLeadHtml(template: string | null, data: LeadTemplateData): string | null {
+     return template ? renderLeadTemplate(template, { ...data, imie: esc(data.imie), firma: esc(data.firma) }) : null;
+}
+
+/**
+ * @param html - Whole HTML document.
+ * @param pixel - Pixel image, or ''.
+ * @returns The document with the pixel at the end of its body.
+ */
+function withPixel(html: string, pixel: string): string {
+     const end = html.toLowerCase().lastIndexOf('</body>');
+     return end < 0 ? html + pixel : html.slice(0, end) + pixel + html.slice(end);
+}
+
+/**
  * @param markdown - Body with the fields already filled in.
  * @param look - Look of the scenario's mail.
  * @param pixelUrl - Address that reports the opening; left out in a test mail.
+ * @param ownHtml - Filled-in ready design, used instead of the card layout.
  * @returns HTML and text parts.
  */
-export function renderLeadMail(markdown: string, look: LeadMailLook, pixelUrl?: string): { html: string; text: string } {
+export function renderLeadMail(markdown: string, look: LeadMailLook, pixelUrl?: string, ownHtml?: string | null): { html: string; text: string } {
      const theme = resolveTheme({ logoUrl: look.mail_logo_url, color: look.mail_color, background: PAGE });
      const pixel = pixelUrl ? `<img src="${esc(pixelUrl)}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0">` : '';
+     const text = [look.mail_heading ?? '', markdownToText(markdown), look.mail_footer ? markdownToText(look.mail_footer) : ''].filter(Boolean).join('\n\n');
+     if (ownHtml) return { html: withPixel(ownHtml, pixel), text };
      const html = cardDocument(
           { header: look.mail_heading ? 'ink' : 'plain', image: true },
           {
@@ -103,6 +129,5 @@ export function renderLeadMail(markdown: string, look: LeadMailLook, pixelUrl?: 
                footer: () => (look.mail_footer ? markdownToHtml(look.mail_footer) : ''),
           },
      );
-     const text = [look.mail_heading ?? '', markdownToText(markdown), look.mail_footer ? markdownToText(look.mail_footer) : ''].filter(Boolean).join('\n\n');
      return { html, text };
 }
