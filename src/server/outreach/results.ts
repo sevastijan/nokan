@@ -12,7 +12,7 @@ import type { TxtResolver } from './dns';
 import { senderAddress } from './mailboxes';
 import { sendForecast, senderDomains, type ReadinessSequence } from './readiness';
 import { RECIPIENT_GROUPS, awaitsMail, recipientGroup } from './recipientState';
-import { suppressedAmong } from './suppression';
+import { normaliseEmail, suppressedAmong } from './suppression';
 
 /** Columns of a campaign the results need. */
 export interface ResultsSequence extends ReadinessSequence {
@@ -102,23 +102,69 @@ export async function campaignResults(db: Db, sequences: ResultsSequence[], now:
      return { results, recipients, forecasts };
 }
 
+/** Newest incoming messages of a recipient and the block-list entry of its address. */
+interface EventSources {
+     reply?: { snippet: string | null; created_at: Date };
+     bounce?: { snippet: string | null; created_at: Date };
+     suppression?: { reason: string; created_at: Date };
+}
+
 /**
- * What happened to a recipient that left the queue for a reason other than
- * "mailed, no answer".
+ * @param r - Recipient.
+ * @returns Whether "Co się wydarzyło" has a row for it: it answered, is blocked, or its sending failed.
+ */
+function hasEvent(r: Recipient): boolean {
+     return r.group === 'consent' || r.group === 'reply' || r.group === 'blocked' || r.status === 'failed';
+}
+
+/**
+ * What happened to a recipient, with the real reason: a failed sending shows
+ * its error, an address on the block list shows why it is there, and a
+ * recipient that was never mailed shows what is missing.
  *
- * @param r - Recipient in the consent, reply or blocked group.
- * @param last - Its newest incoming messages by kind.
+ * @param r - Recipient for which {@link hasEvent} holds.
+ * @param kind - Campaign kind.
+ * @param src - Its newest incoming messages and block-list entry.
  * @returns The event.
  */
-function toEvent(r: Recipient, last: { reply?: { snippet: string | null; created_at: Date }; bounce?: { snippet: string | null; created_at: Date } }): OutreachResultEvent {
+function toEvent(r: Recipient, kind: string, src: EventSources): OutreachResultEvent {
      const base = { enrollment_id: r.id, company: r.crm_contacts.crm_companies.name };
      const at = (date: Date | null | undefined) => (date ?? r.updated_at).toISOString();
-     if (r.group === 'consent') return { ...base, kind: 'consent', snippet: last.reply?.snippet ?? null, at: at(r.crm_contacts.consent_at ?? last.reply?.created_at) };
-     if (r.group === 'reply') return { ...base, kind: 'reply', snippet: last.reply?.snippet ?? null, at: at(last.reply?.created_at) };
-     if (r.status === 'bounced') return { ...base, kind: 'bounced', snippet: last.bounce?.snippet || r.last_error, at: at(last.bounce?.created_at) };
-     if (r.facts.consent === 'refused') return { ...base, kind: 'refused', snippet: last.reply?.snippet ?? null, at: at(r.crm_contacts.consent_at) };
-     if (r.status === 'unsubscribed') return { ...base, kind: 'unsubscribed', snippet: null, at: at(null) };
+     if (r.status === 'failed') return { ...base, kind: 'failed', snippet: r.last_error, at: at(null) };
+     if (r.group === 'consent') return { ...base, kind: 'consent', snippet: src.reply?.snippet ?? null, at: at(r.crm_contacts.consent_at ?? src.reply?.created_at) };
+     if (r.group === 'reply') return { ...base, kind: 'reply', snippet: src.reply?.snippet ?? null, at: at(src.reply?.created_at) };
+     if (r.status === 'bounced') return { ...base, kind: 'bounced', snippet: src.bounce?.snippet || r.last_error, at: at(src.bounce?.created_at) };
+     if (r.facts.consent === 'refused') return { ...base, kind: 'refused', snippet: src.reply?.snippet ?? null, at: at(r.crm_contacts.consent_at) };
+     if (r.status === 'unsubscribed') return { ...base, kind: 'unsubscribed', snippet: null, at: at(src.suppression?.reason === 'unsubscribed' ? src.suppression.created_at : null) };
+     if (r.facts.suppressed) {
+          const reason = src.suppression?.reason;
+          const known = reason === 'unsubscribed' || reason === 'bounced' || reason === 'refused' ? reason : 'blocked';
+          return { ...base, kind: known, snippet: null, at: at(src.suppression?.created_at) };
+     }
+     if (!r.facts.email) return { ...base, kind: 'no_email', snippet: null, at: at(null) };
+     if (kind === 'offer' && r.facts.consent !== 'granted') return { ...base, kind: 'no_consent', snippet: null, at: at(null) };
      return { ...base, kind: 'blocked', snippet: null, at: at(null) };
+}
+
+/**
+ * Block-list entries of recipients' addresses (by address first, then by
+ * domain; the space's own list and the global one).
+ *
+ * @param db - Prisma client.
+ * @param workspaceId - Space.
+ * @param recipients - Recipients whose address is on the list.
+ * @returns Entry per enrollment id.
+ */
+async function suppressionsOf(db: Db, workspaceId: string, recipients: Recipient[]): Promise<Map<string, { reason: string; created_at: Date }>> {
+     const addresses = recipients.map((r) => ({ id: r.id, ...normaliseEmail(r.facts.email ?? '') }));
+     if (addresses.length === 0) return new Map();
+     const rows = await db.outreach_suppressions.findMany({ where: { value: { in: [...new Set(addresses.flatMap((a) => [a.email, a.domain]).filter(Boolean))] }, OR: [{ workspace_id: workspaceId }, { workspace_id: null }] }, orderBy: { created_at: 'asc' }, select: { value: true, kind: true, reason: true, created_at: true } });
+     const out = new Map<string, { reason: string; created_at: Date }>();
+     for (const a of addresses) {
+          const entry = rows.find((s) => s.kind === 'email' && s.value === a.email) ?? rows.find((s) => s.kind === 'domain' && s.value === a.domain);
+          if (entry) out.set(a.id, entry);
+     }
+     return out;
 }
 
 /**
@@ -131,16 +177,17 @@ function toEvent(r: Recipient, last: { reply?: { snippet: string | null; created
  */
 export async function sequenceResults(db: Db, seq: ResultsSequence, now: Date = new Date()): Promise<OutreachSequenceResults> {
      const { results, recipients, forecasts } = await campaignResults(db, [seq], now);
-     const happened = recipients.filter((r) => r.group === 'consent' || r.group === 'reply' || r.group === 'blocked');
+     const happened = recipients.filter(hasEvent);
      const incoming = await db.outreach_messages.findMany({ where: { enrollment_id: { in: happened.map((r) => r.id) }, direction: 'in', kind: { in: ['reply', 'bounce'] } }, orderBy: { created_at: 'desc' }, select: { enrollment_id: true, kind: true, snippet: true, created_at: true } });
-     const last = new Map<string, Parameters<typeof toEvent>[1]>();
+     const sources = new Map<string, EventSources>();
      for (const m of incoming) {
-          const entry = last.get(m.enrollment_id) ?? {};
+          const entry = sources.get(m.enrollment_id) ?? {};
           if (m.kind === 'reply') entry.reply ??= m;
           else entry.bounce ??= m;
-          last.set(m.enrollment_id, entry);
+          sources.set(m.enrollment_id, entry);
      }
-     const events = happened.map((r) => toEvent(r, last.get(r.id) ?? {})).sort((a, b) => b.at.localeCompare(a.at)).slice(0, MAX_EVENTS);
+     for (const [id, suppression] of await suppressionsOf(db, seq.workspace_id, happened.filter((r) => r.facts.suppressed))) sources.set(id, { ...sources.get(id), suppression });
+     const events = happened.map((r) => toEvent(r, seq.kind, sources.get(r.id) ?? {})).sort((a, b) => b.at.localeCompare(a.at)).slice(0, MAX_EVENTS);
 
      const numbers = results.get(seq.id)!;
      const forecast = forecasts.get(seq.id);

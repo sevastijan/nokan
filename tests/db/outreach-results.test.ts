@@ -156,7 +156,7 @@ test('results: "Co się wydarzyło" lists what happened, newest first, and "Nast
      const f = await mixedCampaign();
      const tab = await sequenceResults(f.db, await f.db.outreach_sequences.findUniqueOrThrow({ where: { id: f.id } }), NOW);
 
-     assert.deepEqual(tab.events.map((e) => [e.company, e.kind]).sort(), [['Białka Air', 'consent'], ['Eko Chłód', 'bounced'], ['Klima Południe', 'reply'], ['Klimatop Oświęcim', 'blocked']]);
+     assert.deepEqual(tab.events.map((e) => [e.company, e.kind]).sort(), [['Białka Air', 'consent'], ['Eko Chłód', 'bounced'], ['Klima Południe', 'reply'], ['Klimatop Oświęcim', 'unsubscribed']]);
      assert.deepEqual([...tab.events].sort((a, b) => b.at.localeCompare(a.at)), tab.events);
      assert.equal(tab.events.find((e) => e.kind === 'reply')?.snippet, 'A ile to kosztuje?');
      assert.equal(tab.events.find((e) => e.kind === 'reply')?.at, '2026-12-30T07:12:00.000Z');
@@ -167,6 +167,32 @@ test('results: "Co się wydarzyło" lists what happened, newest first, and "Nast
      assert.deepEqual(tab.upcoming.map((u) => [u.company, u.at]), [['Termo-Instal Bochnia', '2026-12-30T08:00:00.000Z']]);
      assert.deepEqual(tab.today, { sent: 5, limit: 20 });
      assert.deepEqual(tab.senders, { addresses: ['kontakt@frostbase.example'], start_hour: 8, end_hour: 16 });
+});
+
+test('results: a failed sending shows its error, and a recipient that was never mailed shows why', async () => {
+     const f = await mixedCampaign();
+     // Failed before the first mail, failed after a mail, an address blocked by hand, and a contact that lost its address
+     await f.db.outreach_enrollments.update({ where: { id: f.enrollment('Termo-Instal Bochnia').id }, data: { status: 'failed', last_error: 'Skrzynka pierwszego maila została odpięta', next_send_at: null } });
+     await f.db.outreach_enrollments.update({ where: { id: f.enrollment('Frigo Beskid').id }, data: { status: 'failed', last_error: 'Kontakt nie ma adresu e-mail' } });
+     await addSuppression(f.db, { workspaceId: f.ws.id, value: 'biuro@firma1.example', reason: 'manual' });
+     const offer = await call<any>('createOutreachSequence', { workspaceId: f.ws.id, name: 'Oferta', kind: 'offer' }, f.sender);
+     await call('enrollOutreachContacts', { sequenceId: offer.id, contacts: [{ contactId: f.enrollment('Białka Air').contact_id }] }, f.sender);
+     const noAddress = await f.db.crm_contacts.create({ data: { company_id: f.enrollment('Białka Air').crm_contacts.company_id, first_name: 'Jan', last_name: 'Bez Adresu', consent_status: 'granted' } });
+     await f.db.outreach_enrollments.create({ data: { sequence_id: offer.id, contact_id: noAddress.id } });
+     await f.db.crm_contacts.update({ where: { id: f.enrollment('Białka Air').contact_id }, data: { consent_status: 'asked' } });
+
+     const tab = await call<OutreachSequenceResults>('getOutreachSequenceResults', f.id, f.viewer);
+     const event = (company: string) => tab.events.find((e) => e.company === company);
+     assert.deepEqual([event('Termo-Instal Bochnia')?.kind, event('Termo-Instal Bochnia')?.snippet], ['failed', 'Skrzynka pierwszego maila została odpięta']);
+     // A failure after a mail keeps the recipient in "mailed, no answer" and still shows the error
+     assert.deepEqual([event('Frigo Beskid')?.kind, event('Frigo Beskid')?.snippet], ['failed', 'Kontakt nie ma adresu e-mail']);
+     assert.equal(event('Klima Południe')?.kind, 'blocked');
+     assert.equal(sum(tab.results), tab.results.total);
+     assert.equal(tab.results.groups.sent, 1);
+
+     const offerTab = await call<OutreachSequenceResults>('getOutreachSequenceResults', offer.id, f.viewer);
+     assert.deepEqual(offerTab.events.map((e) => e.kind).sort(), ['no_consent', 'no_email']);
+     assert.equal(sum(offerTab.results), 2);
 });
 
 test('results: a draft has everybody queued and no forecast', async () => {

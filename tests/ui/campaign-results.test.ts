@@ -104,6 +104,21 @@ test('results tab: without events and upcoming mails the lists say so', () => {
      assert.doesNotMatch(html, /Koniec w/);
 });
 
+test('results tab: a failed sending shows its error, a recipient without an address says so', () => {
+     const html = renderResults('active', {
+          ...RESULTS,
+          events: [
+               { enrollment_id: 'f1', company: 'Frigo Beskid', kind: 'failed', snippet: 'Skrzynka pierwszego maila została odpięta', at: '2026-12-30T08:00:00.000Z' },
+               { enrollment_id: 'f2', company: 'Polar Klimatyzacja', kind: 'no_email', snippet: null, at: '2026-12-30T07:00:00.000Z' },
+               { enrollment_id: 'f3', company: 'Wentylux', kind: 'unsubscribed', snippet: null, at: '2026-12-30T06:00:00.000Z' },
+          ],
+     });
+     assert.match(html, /Frigo Beskid[\s\S]*wysyłka nie powiodła się: Skrzynka pierwszego maila została odpięta[\s\S]*błąd wysyłki/);
+     assert.match(html, /Polar Klimatyzacja[\s\S]*kontakt nie ma adresu e-mail[\s\S]*bez maila/);
+     assert.match(html, /Wentylux[\s\S]*wypis z listy[\s\S]*wypisany/);
+     assert.doesNotMatch(html, /na liście blokad/);
+});
+
 test('bar: segments cover the mailed share and skip empty groups and the queue', () => {
      const segments = barSegments(numbers());
      assert.deepEqual(segments.map((s) => [s.group, s.count]), [['consent', 2], ['reply', 3], ['blocked', 4], ['sent', 34]]);

@@ -117,9 +117,13 @@ export interface OutreachCampaignResults {
 export interface OutreachResultEvent {
      enrollment_id: string;
      company: string;
-     /** Answered with consent, answered, refused, unsubscribed, bounced, or blocked for another reason. */
-     kind: 'consent' | 'reply' | 'refused' | 'unsubscribed' | 'bounced' | 'blocked';
-     /** Start of the answer or of the bounce notice, if any. */
+     /**
+      * Answered with consent, answered, refused, unsubscribed, bounced, put on the
+      * block list by hand, sending failed, or never mailed for lack of an address
+      * or (in an offer campaign) of consent.
+      */
+     kind: 'consent' | 'reply' | 'refused' | 'unsubscribed' | 'bounced' | 'blocked' | 'failed' | 'no_email' | 'no_consent';
+     /** Start of the answer or of the bounce notice, or the sending error, if any. */
      snippet: string | null;
      /** When it happened (ISO). */
      at: string;

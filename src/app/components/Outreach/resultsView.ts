@@ -64,6 +64,9 @@ export const EVENT_VIEW: Record<OutreachResultEvent['kind'], { event: string; st
      unsubscribed: { event: 'wypis z listy', state: 'wypisany', tone: 'neutral' },
      bounced: { event: 'mail nie doszedł', state: 'odbicie', tone: 'danger' },
      blocked: { event: 'na liście blokad', state: 'zablokowany', tone: 'neutral' },
+     failed: { event: 'wysyłka nie powiodła się', state: 'błąd wysyłki', tone: 'danger' },
+     no_email: { event: 'kontakt nie ma adresu e-mail', state: 'bez maila', tone: 'neutral' },
+     no_consent: { event: 'brak zgody na ofertę', state: 'bez maila', tone: 'neutral' },
 };
 
 /**
