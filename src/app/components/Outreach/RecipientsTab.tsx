@@ -10,7 +10,7 @@ import ActionMenu from './ActionMenu';
 import RecipientDetail from './RecipientDetail';
 import RecipientsTable from './RecipientsTable';
 import { CrmPicker, PasteImport } from './RecipientDialogs';
-import { annotateRecipients, campaignFields, filterCounts, filterRecipients, pageOf, PAGE_SIZE, type RecipientFilter } from './recipientFields';
+import { fieldLabel, annotateRecipients, campaignFields, filterCounts, filterRecipients, pageOf, PAGE_SIZE, type RecipientFilter } from './recipientFields';
 
 /** Filters in display order. */
 const FILTERS: Array<{ value: RecipientFilter; label: string }> = [
@@ -64,7 +64,7 @@ export default function RecipientsTab({ workspaceId, sequence, editable }: { wor
                               onChange={(value) => { setFilter(value); setPage(0); }}
                               options={FILTERS.map((f) => ({
                                    value: f.value,
-                                   label: <>{f.label}<span className={f.value === 'missing' && counts.missing > 0 ? 'tabular-nums text-warning' : 'tabular-nums text-fg-muted'}>{counts[f.value]}</span></>,
+                                   label: <>{f.label}<span className={f.value === 'missing' && counts.missing > 0 ? 'tabular-nums text-warning' : 'tabular-nums opacity-75'}>{counts[f.value]}</span></>,
                               }))}
                          />
                          <span className="flex-1" />
@@ -86,7 +86,7 @@ export default function RecipientsTab({ workspaceId, sequence, editable }: { wor
                          ) : visible.length === 0 ? (
                               <EmptyState icon={<Search />} title="Nikogo nie znaleziono" description="Zmień filtr albo szukaną frazę." className="py-10" />
                          ) : (
-                              <RecipientsTable rows={current.items} field={fields[0]} selectedId={selectedId} onSelect={(r) => setSelectedId(r.row.id)} />
+                              <RecipientsTable rows={current.items} field={fields.find((f) => fieldLabel(f.name) !== fieldLabel('company'))} selectedId={selectedId} onSelect={(r) => setSelectedId(r.row.id)} />
                          )}
                     </div>
                     {visible.length > 0 && (

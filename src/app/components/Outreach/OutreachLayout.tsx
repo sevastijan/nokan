@@ -10,7 +10,7 @@ import Loader from '@/app/components/Loader';
  * back to the dashboard; the server refuses their calls anyway.
  *
  * @param props.children - Page content.
- * @param props.width - `contained` centres the content; `full` leaves the layout to the page (campaign view).
+ * @param props.width - `contained` limits the line length; `full` leaves the layout to the page (campaign view).
  */
 export default function OutreachLayout({ children, width = 'contained' }: { children: ReactNode; width?: 'contained' | 'full' }) {
      const router = useRouter();
@@ -26,7 +26,7 @@ export default function OutreachLayout({ children, width = 'contained' }: { chil
      if (width === 'full') return <div className="flex min-h-0 flex-1 flex-col bg-bg-app">{children}</div>;
      return (
           <div className="bg-bg-app">
-               <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">{children}</div>
+               <div className="max-w-6xl px-4 pt-2 pb-8 md:px-6">{children}</div>
           </div>
      );
 }
