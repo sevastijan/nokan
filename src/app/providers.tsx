@@ -8,13 +8,13 @@ import { ThemeProvider } from 'next-themes';
 import './i18n/config';
 
 /**
- * Root client providers: theme (data-theme on <html>, dark by default), auth session and Redux store.
+ * Root client providers: theme (data-theme on <html>, following the system until the user picks one), auth session and Redux store.
  *
  * @param props.children - Application tree.
  */
 export function Providers({ children }: { children: ReactNode }) {
      return (
-          <ThemeProvider attribute="data-theme" defaultTheme="dark" themes={['dark', 'light']} enableSystem={false} disableTransitionOnChange>
+          <ThemeProvider attribute="data-theme" defaultTheme="system" themes={['dark', 'light']} enableSystem disableTransitionOnChange>
                <SessionProvider refetchOnWindowFocus={false}>
                     <Provider store={store}>{children}</Provider>
                </SessionProvider>

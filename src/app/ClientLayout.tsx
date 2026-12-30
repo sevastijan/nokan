@@ -8,7 +8,6 @@ import Loader from './components/Loader';
 import PWASplashScreen from './components/PWASplashScreen';
 import { PWASplashProvider } from './context/PWASplashContext';
 import { ChatProvider } from './context/ChatContext';
-import MiniChatContainer from './components/Chat/MiniChatContainer';
 import { useServiceWorker } from './hooks/useServiceWorker';
 import { usePWAStandalone } from './hooks/usePWAStandalone';
 import { useCurrentUser } from './hooks/useCurrentUser';
@@ -54,7 +53,6 @@ const ClientLayout = ({ children }: ClientLayoutProps) => {
 			<ChatProvider>
 				<PWASplashScreen />
 				<AppShell authenticated={loggedIn}>{children}</AppShell>
-				{loggedIn && <MiniChatContainer />}
 			</ChatProvider>
 		</PWASplashProvider>
 	);

@@ -54,7 +54,7 @@ export default function MailboxesPanel({ workspaceId, role }: { workspaceId: str
                <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-body text-fg-muted">Kampania rozkłada wysyłkę na skrzynki z puli. Przypomnienie wychodzi zawsze z tej samej skrzynki co pierwszy mail.</p>
                     {admin && (
-                         <a href={connectUrl} className="inline-flex h-control items-center gap-2 rounded-md bg-accent px-3 text-body font-medium text-accent-fg hover:bg-accent-hover">
+                         <a href={connectUrl} className="inline-flex h-control items-center gap-2 rounded-md bg-fg px-3 text-body font-medium text-bg-surface hover:opacity-90">
                               <Plus className="size-4" /> Podłącz skrzynkę Gmail
                          </a>
                     )}

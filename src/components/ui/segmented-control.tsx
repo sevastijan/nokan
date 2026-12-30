@@ -30,7 +30,7 @@ export interface SegmentedControlProps<T extends string> {
 }
 
 /**
- * Segmented control for view switches and filter scopes. One selected style only.
+ * Row of chips for view switches and filter scopes; the selected one is filled with ink.
  *
  * @example
  * <SegmentedControl aria-label="Widok" value={view} onChange={setView}
@@ -38,7 +38,7 @@ export interface SegmentedControlProps<T extends string> {
  */
 export function SegmentedControl<T extends string>({ options, value, onChange, className, ...props }: SegmentedControlProps<T>) {
      return (
-          <div role="group" aria-label={props['aria-label']} className={cn('inline-flex gap-0.5 rounded-md border border-border bg-bg-app p-0.5', className)}>
+          <div role="group" aria-label={props['aria-label']} className={cn('inline-flex gap-1.5', className)}>
                {options.map((option) => {
                     const selected = option.value === value;
                     return (
@@ -48,9 +48,9 @@ export function SegmentedControl<T extends string>({ options, value, onChange, c
                               aria-pressed={selected}
                               onClick={() => onChange(option.value)}
                               className={cn(
-                                   'inline-flex h-[26px] items-center gap-1.5 rounded-sm px-2.5 text-small font-medium transition-colors',
+                                   'inline-flex h-control-sm items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-small font-medium transition-colors',
                                    'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent [&_svg]:size-4',
-                                   selected ? 'bg-bg-active text-fg' : 'text-fg-muted hover:text-fg',
+                                   selected ? 'bg-fg text-bg-app' : 'bg-bg-chrome-hover text-fg hover:bg-bg-active',
                               )}
                          >
                               {option.icon}

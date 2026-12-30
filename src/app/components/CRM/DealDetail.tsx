@@ -112,7 +112,7 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
     try {
       await deleteDeal(dealId).unwrap();
       toast.success(t('crm.deleted'));
-      router.push('/crm/pipeline');
+      router.push('/crm?view=stages');
     } catch (err) {
       console.error('Delete deal error:', err);
       toast.error(t('errors.generic'));
@@ -161,7 +161,7 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
     <>
       {/* Back button */}
       <button
-        onClick={() => router.push('/crm/pipeline')}
+        onClick={() => router.push('/crm?view=stages')}
         className="flex items-center gap-2 text-sm text-fg-muted hover:text-fg transition-colors mb-6"
       >
         <ArrowLeft size={16} />
@@ -479,7 +479,7 @@ const DealDetail = ({ dealId }: DealDetailProps) => {
                     type="button"
                     onClick={handleAddPartner}
                     disabled={!selectedPartnerCompanyId || addingPartner}
-                    className="px-4 py-2 bg-accent text-accent-fg rounded-lg hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="px-4 py-2 bg-fg text-bg-surface rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     {addingPartner ? t('common.saving') : t('common.save')}
                   </button>

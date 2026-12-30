@@ -45,7 +45,7 @@ const AuthButton = () => {
 				<motion.button
 					whileTap={{ scale: 0.98 }}
 					onClick={() => router.push('/dashboard')}
-					className="w-full bg-accent hover:bg-accent-hover text-accent-fg h-11 rounded-xl text-sm font-medium transition-colors cursor-pointer"
+					className="w-full bg-fg hover:opacity-90 text-bg-surface h-11 rounded-xl text-sm font-medium transition-colors cursor-pointer"
 				>
 					{t('auth.goToDashboard')}
 				</motion.button>

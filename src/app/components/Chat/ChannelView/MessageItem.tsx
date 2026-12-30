@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { MessageSquare, Trash2, Pencil, SmilePlus, Pin } from 'lucide-react';
+import { ListPlus, MessageSquare, Trash2, Pencil, SmilePlus, Pin } from 'lucide-react';
 import Avatar from '@/app/components/Avatar/Avatar';
 import { ChatMessage } from '@/app/store/endpoints/chatEndpoints';
 import { useChat } from '@/app/context/ChatContext';
@@ -11,7 +11,10 @@ import ReactionBar from './ReactionBar';
 import EmojiPicker from './EmojiPicker';
 import AttachmentPreview from './AttachmentPreview';
 import LinkifyText from '../LinkifyText';
+import { QuickAddDialog } from '@/app/components/QuickAdd/QuickAddDialog';
+import { countNoun } from '@/lib/plural';
 
+/** Props of {@link MessageItem}. */
 interface MessageItemProps {
 	message: ChatMessage;
 	currentUserId: string;
@@ -22,12 +25,14 @@ interface MessageItemProps {
 	onReactionUpdate?: () => void;
 }
 
+/** One message with its reactions, replies and actions shown on hover or tap. */
 const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent = false, isAdmin = false, onMessageUpdate, onReactionUpdate }: MessageItemProps) => {
 	const { openThread, selectedChannelId } = useChat();
 	const [isHovered, setIsHovered] = useState(false);
 	const [isEditing, setIsEditing] = useState(false);
 	const [editContent, setEditContent] = useState(message.content);
 	const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+	const [makingTask, setMakingTask] = useState(false);
 
 	const [editMessage] = useEditMessageMutation();
 	const [deleteMessage] = useDeleteMessageMutation();
@@ -109,8 +114,8 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 		<div
 			className={`group relative flex items-start gap-3 px-3 rounded-lg transition-colors ${
 				isGrouped ? 'pl-[56px] py-0.5' : 'py-2'
-			} ${isHovered ? 'bg-bg-raised/20' : 'hover:bg-bg-hover/10'} ${
-				message.is_pinned ? 'border-l-2 border-amber-500/30' : ''
+			} ${isHovered ? 'bg-bg-hover/50' : ''} ${
+				message.is_pinned ? 'bg-bg-hover/60' : ''
 			}`}
 			onMouseEnter={() => setIsHovered(true)}
 			onMouseLeave={() => { setIsHovered(false); setShowEmojiPicker(false); }}
@@ -124,7 +129,7 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 			<div className="flex-1 min-w-0">
 				{!isGrouped && (
 					<div className="flex items-baseline gap-2 mb-0.5">
-						<span className="text-sm font-semibold text-fg">{displayName}</span>
+						<span className="text-body font-[650] text-fg">{displayName}</span>
 						<span className="text-caption text-fg-subtle">{formatMessageTime(message.created_at)}</span>
 					</div>
 				)}
@@ -135,7 +140,7 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 							value={editContent}
 							onChange={(e) => setEditContent(e.target.value)}
 							onKeyDown={handleEditKeyDown}
-							className="w-full px-3 py-2 bg-bg-raised border border-accent/30 rounded-lg text-sm text-fg resize-none focus:outline-none focus:ring-1 focus:ring-accent/50"
+							className="w-full px-3 py-2 bg-bg-raised border border-border-control rounded-lg text-[16px] text-fg resize-none"
 							rows={2}
 							autoFocus
 						/>
@@ -146,7 +151,7 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 					</div>
 				) : (
 					<>
-						<p className="text-sm text-fg-muted whitespace-pre-wrap break-words">
+						<p className="text-[16px] leading-6 text-fg whitespace-pre-wrap break-words">
 							<LinkifyText text={message.content} />
 							{message.is_edited && (
 								<span className="text-caption text-fg-subtle ml-1">(edytowano)</span>
@@ -171,10 +176,10 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 						{!isThreadParent && !message.parent_id && (message.reply_count ?? 0) > 0 && (
 							<button
 								onClick={() => openThread(message.id)}
-								className="flex items-center gap-1 mt-1.5 px-2 py-1 rounded-md text-xs text-accent-text hover:bg-accent/10 transition cursor-pointer"
+								className="flex items-center gap-1 mt-1.5 px-2 py-1 rounded-md text-small font-medium text-fg underline underline-offset-[3px] hover:bg-bg-hover transition cursor-pointer"
 							>
 								<MessageSquare className="w-3 h-3" />
-								{message.reply_count} {message.reply_count === 1 ? 'odpowiedź' : 'odpowiedzi'}
+								{countNoun(message.reply_count ?? 0, 'odpowiedź', 'odpowiedzi', 'odpowiedzi')}
 							</button>
 						)}
 					</>
@@ -183,23 +188,33 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 
 			{/* Action toolbar */}
 			{isHovered && !isEditing && (
-				<div className="absolute right-2 -top-3 flex items-center gap-0.5 bg-bg-raised border border-border/50 rounded-lg p-0.5 shadow-lg z-10">
+				<div className="absolute right-2 -top-3 flex items-center gap-0.5 bg-bg-raised border border-border rounded-full p-0.5 shadow-card z-10">
 					{!isThreadParent && !message.parent_id && (
 						<button
 							onClick={() => openThread(message.id)}
-							className="p-1.5 rounded text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition cursor-pointer"
+							className="grid size-8 max-md:size-11 place-items-center rounded-full text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition cursor-pointer"
 							title="Odpowiedz w wątku"
+							aria-label="Odpowiedz w wątku"
 						>
-							<MessageSquare className="w-3.5 h-3.5" />
+							<MessageSquare className="size-4" />
 						</button>
 					)}
+					<button
+						onClick={() => setMakingTask(true)}
+						className="grid size-8 max-md:size-11 place-items-center rounded-full text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition cursor-pointer"
+						title="Zrób z tego zadanie"
+						aria-label="Zrób z tego zadanie"
+					>
+						<ListPlus className="size-4" />
+					</button>
 					<div className="relative">
 						<button
 							onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-							className="p-1.5 rounded text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition cursor-pointer"
+							className="grid size-8 max-md:size-11 place-items-center rounded-full text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition cursor-pointer"
 							title="Reakcja"
+							aria-label="Reakcja"
 						>
-							<SmilePlus className="w-3.5 h-3.5" />
+							<SmilePlus className="size-4" />
 						</button>
 						{showEmojiPicker && (
 							<EmojiPicker onSelect={handleReaction} onClose={() => setShowEmojiPicker(false)} />
@@ -208,36 +223,40 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 					{(isOwn || isAdmin) && (
 						<button
 							onClick={handleTogglePin}
-							className={`p-1.5 rounded transition cursor-pointer ${
+							className={`grid size-8 max-md:size-11 place-items-center rounded-full transition cursor-pointer ${
 								message.is_pinned
-									? 'text-warning hover:text-warning hover:bg-amber-500/10'
+									? 'text-fg bg-bg-hover'
 									: 'text-fg-muted hover:text-fg hover:bg-bg-hover/50'
 							}`}
 							title={message.is_pinned ? 'Odepnij' : 'Przypnij'}
+							aria-label={message.is_pinned ? 'Odepnij' : 'Przypnij'}
 						>
-							<Pin className="w-3.5 h-3.5" />
+							<Pin className="size-4" />
 						</button>
 					)}
 					{isOwn && (
 						<>
 							<button
 								onClick={() => { setIsEditing(true); setEditContent(message.content); }}
-								className="p-1.5 rounded text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition cursor-pointer"
+								className="grid size-8 max-md:size-11 place-items-center rounded-full text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition cursor-pointer"
 								title="Edytuj"
+								aria-label="Edytuj"
 							>
-								<Pencil className="w-3.5 h-3.5" />
+								<Pencil className="size-4" />
 							</button>
 							<button
 								onClick={handleDelete}
-								className="p-1.5 rounded text-fg-muted hover:text-danger hover:bg-red-500/10 transition cursor-pointer"
+								className="grid size-8 max-md:size-11 place-items-center rounded-full text-fg-muted hover:text-danger hover:bg-danger-soft transition cursor-pointer"
 								title="Usuń"
+								aria-label="Usuń"
 							>
-								<Trash2 className="w-3.5 h-3.5" />
+								<Trash2 className="size-4" />
 							</button>
 						</>
 					)}
 				</div>
 			)}
+			{makingTask && <QuickAddDialog open kind="task" initialTitle={message.content} onClose={() => setMakingTask(false)} />}
 		</div>
 	);
 };

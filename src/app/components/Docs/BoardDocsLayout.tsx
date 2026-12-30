@@ -3,16 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useTranslation } from 'react-i18next';
-import { DM_Sans } from 'next/font/google';
+
 import { ArrowLeft } from 'lucide-react';
 import { useGetCurrentUserQuery } from '@/app/store/apiSlice';
 import PageTree from './PageTree';
-
-const dmSans = DM_Sans({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600', '700'],
-  display: 'swap',
-});
 
 interface BoardDocsLayoutProps {
   boardId: string;
@@ -28,7 +22,7 @@ const BoardDocsLayout = ({ boardId, activePageId, children }: BoardDocsLayoutPro
   const hasActivePage = !!activePageId;
 
   return (
-    <div className={`min-h-screen bg-bg-app flex ${dmSans.className}`}>
+    <div className={`bg-bg-app flex`}>
       {/* Desktop: sidebar always visible */}
       <div className="hidden md:flex flex-col w-64 shrink-0 border-r border-border-subtle/80 bg-bg-app overflow-y-auto h-screen sticky top-0">
         <div className="px-3 pt-3 pb-1">
@@ -59,7 +53,7 @@ const BoardDocsLayout = ({ boardId, activePageId, children }: BoardDocsLayoutPro
             <div className="bg-bg-app">{children}</div>
           </>
         ) : (
-          <div className="bg-bg-app min-h-[calc(100vh-2.75rem)]">
+          <div className="bg-bg-app min-h-dvh">
             <div className="px-3 pt-3 pb-1">
               <button
                 onClick={() => router.push(`/board/${boardId}`)}

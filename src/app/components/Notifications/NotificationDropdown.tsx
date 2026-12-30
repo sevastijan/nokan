@@ -59,11 +59,11 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
 
      return (
           <Menu as="div" className="relative">
-               <MenuButton className="relative p-2.5 rounded-xl text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition-all cursor-pointer">
-                    <Bell className="w-4 h-4" />
+               <MenuButton aria-label={unreadCount > 0 ? `${t('notifications.title')}, ${unreadCount}` : t('notifications.title')} className="relative grid size-10 cursor-pointer place-items-center rounded-lg text-fg-muted transition-colors hover:bg-bg-chrome-hover hover:text-fg">
+                    <Bell className="size-[18px]" strokeWidth={1.8} />
                     {unreadCount > 0 && (
-                         <span className="absolute -top-1 -right-1 bg-rose-500/90 text-fg text-xs rounded-full w-5 h-5 flex items-center justify-center text-caption font-bold shadow-lg">
-                              {unreadCount}
+                         <span aria-hidden className="absolute top-0.5 right-0 min-w-4 rounded-full bg-fg px-1 text-center text-caption font-[650] text-bg-surface tabular-nums">
+                              {unreadCount > 99 ? '99+' : unreadCount}
                          </span>
                     )}
                </MenuButton>
@@ -77,7 +77,7 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                     leaveFrom="opacity-100 scale-100 translate-y-0"
                     leaveTo="opacity-0 scale-95 translate-y-1"
                >
-                    <MenuItems className="absolute right-0 md:left-0 md:right-auto z-30 mt-3 w-96 max-w-[calc(100vw-2rem)] bg-bg-app border border-border/80 rounded-xl shadow-2xl overflow-hidden">
+                    <MenuItems anchor={{ to: 'top start', gap: 8, padding: 12 }} className="z-50 w-96 max-w-[calc(100vw-24px)] overflow-hidden rounded-lg bg-bg-surface shadow-overlay focus:outline-none">
                          {/* Header */}
                          <div className="flex items-center justify-between px-4 py-3 border-b border-border/60">
                               <span className="font-semibold text-fg text-sm">{t('notifications.title')}</span>
@@ -85,7 +85,7 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                                    {unreadCount > 0 && (
                                         <button
                                              onClick={onMarkAllRead}
-                                             className="text-xs text-accent-text hover:text-accent-text flex items-center gap-1 cursor-pointer transition-colors"
+                                             className="text-xs text-fg-muted hover:text-fg flex items-center gap-1 cursor-pointer transition-colors"
                                              title={t('notifications.markAll')}
                                         >
                                              <CheckCheck className="w-3.5 h-3.5" />
@@ -95,7 +95,7 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                                    <span className="w-px h-3.5 bg-bg-active" />
                                    <button
                                         onClick={() => setShowRead(!showRead)}
-                                        className="text-xs text-accent-text hover:text-accent-text cursor-pointer transition-colors"
+                                        className="text-xs text-fg-muted hover:text-fg cursor-pointer transition-colors"
                                    >
                                         {showRead ? t('notifications.hideRead') : t('notifications.showAll')}
                                    </button>
@@ -120,7 +120,7 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                                                        exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }}
                                                        transition={{ type: 'spring', stiffness: 400, damping: 30, delay: i * 0.04 }}
                                                        className={`group flex gap-3 px-4 py-3 ${
-                                                            n.read ? 'opacity-60' : 'bg-bg-raised/40'
+                                                            n.read ? 'opacity-70' : ''
                                                        } data-[focus]:bg-bg-hover/60 hover:bg-bg-hover/60 cursor-pointer transition-colors`}
                                                        onClick={() => {
                                                             const path = appPath(n.link);
@@ -165,7 +165,7 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                                                                            e.stopPropagation();
                                                                            if (n.id) onMarkRead(n.id);
                                                                       }}
-                                                                      className="p-1 rounded-md text-accent-text hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                                                                      className="p-1 rounded-md text-accent-text hover:bg-bg-active transition-colors cursor-pointer"
                                                                  >
                                                                       <Check className="w-3.5 h-3.5" />
                                                                  </button>
@@ -176,7 +176,7 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                                                                       e.stopPropagation();
                                                                       if (n.id) onDelete(n.id);
                                                                  }}
-                                                                 className="p-1 rounded-md text-danger hover:bg-red-500/10 transition-colors cursor-pointer"
+                                                                 className="p-1 rounded-md text-danger hover:bg-bg-active transition-colors cursor-pointer"
                                                             >
                                                                  <Trash2 className="w-3.5 h-3.5" />
                                                             </button>

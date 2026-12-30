@@ -2,7 +2,7 @@ import type { HTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Keyboard shortcut hint rendered in Geist Mono (for example inside a search input).
+ * Keyboard shortcut hint (for example inside a search input).
  *
  * @example
  * <Kbd>⌘K</Kbd>
@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 export function Kbd({ className, ...props }: HTMLAttributes<HTMLElement>) {
      return (
           <kbd
-               className={cn('rounded-sm border border-border px-1.5 font-mono text-caption font-medium text-fg-subtle', className)}
+               className={cn('rounded-sm border border-border px-1.5 text-caption font-medium text-fg-subtle', className)}
                {...props}
           />
      );

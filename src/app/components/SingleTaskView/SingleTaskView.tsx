@@ -600,7 +600,7 @@ const SingleTaskView = ({
                {isVisible && (
                <motion.div
                     ref={overlayRef}
-                    className={isPage ? 'flex h-[calc(100dvh-2.75rem)] flex-col md:h-dvh' : 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-0 md:p-6'}
+                    className={isPage ? 'flex h-dvh flex-col' : 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-0 md:p-6'}
                     onClick={(e) => {
                          if (!isPage && e.target === overlayRef.current && !openedSubtaskId) {
                               requestClose();

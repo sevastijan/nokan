@@ -14,12 +14,12 @@ export interface RejectTaskDialogProps {
      /** True while the rejection is saved. */
      busy?: boolean;
      onCancel: () => void;
-     /** Called with the reason (may be empty). */
+     /** Called with the reason . */
      onConfirm: (reason: string) => void;
 }
 
 /**
- * Asks for an optional reason before a task is rejected; the reason becomes a comment the
+ * Asks for the reason before a task is rejected; the reason becomes a comment the
  * agent reads before it picks the task up again.
  *
  * @param props - {@link RejectTaskDialogProps}.
@@ -45,13 +45,13 @@ export function RejectTaskDialog({ taskTitle, backColumnTitle, busy, onCancel, o
                          <Button variant="ghost" disabled={busy} onClick={onCancel}>
                               Anuluj
                          </Button>
-                         <Button variant="primary" disabled={busy} onClick={() => onConfirm(reason.trim())}>
+                         <Button variant="primary" disabled={busy || !reason.trim()} onClick={() => onConfirm(reason.trim())}>
                               Odrzuć
                          </Button>
                     </>
                }
           >
-               <Field label="Powód (opcjonalnie)" htmlFor="reject-reason" help="Trafi jako komentarz do zadania. Agent przeczyta go przed poprawką.">
+               <Field label="Powód" htmlFor="reject-reason" help="Trafi jako komentarz do zadania. Agent przeczyta go przed poprawką.">
                     <Textarea
                          id="reject-reason"
                          rows={4}

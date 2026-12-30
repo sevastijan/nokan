@@ -50,7 +50,7 @@ const CompanyList = () => {
           </div>
           <button
             onClick={() => setFormOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-accent text-accent-fg text-sm font-medium rounded-lg hover:bg-accent-hover transition-colors shrink-0"
+            className="flex items-center gap-2 px-4 py-2 bg-fg text-bg-surface text-sm font-medium rounded-lg hover:opacity-90 transition-colors shrink-0"
           >
             <Plus size={16} />
             <span className="hidden sm:inline">{t('crm.newCompany')}</span>

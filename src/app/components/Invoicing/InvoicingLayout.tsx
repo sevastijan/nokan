@@ -23,7 +23,7 @@ export default function InvoicingLayout({ children }: { children: ReactNode }) {
      if (isLoading) return <Loader />;
      if (!allowed) return null;
      return (
-          <div className="min-h-screen bg-bg-app">
+          <div className="bg-bg-app">
                <div className="mx-auto flex max-w-4xl flex-col gap-8 px-4 py-6 sm:px-6">{children}</div>
           </div>
      );

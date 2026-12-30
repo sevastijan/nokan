@@ -39,7 +39,7 @@ export default function OfflinePage() {
 
                     <button
                          onClick={() => window.location.reload()}
-                         className="mt-4 rounded-lg bg-accent px-6 py-2.5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover"
+                         className="mt-4 rounded-lg bg-fg px-6 py-2.5 text-sm font-medium text-bg-surface transition-colors hover:opacity-90"
                     >
                          {t('offline.tryAgain')}
                     </button>

@@ -536,7 +536,7 @@ export default function Page() {
                <div className="min-h-screen flex items-center justify-center bg-bg-app text-fg">
                     <div className="text-center">
                          <h2 className="text-2xl font-bold text-danger mb-4">{t('board.noBoardId')}</h2>
-                         <button onClick={() => router.push('/dashboard')} className="px-6 py-3 bg-accent hover:bg-accent-hover text-accent-fg font-medium rounded-xl transition">
+                         <button onClick={() => router.push('/dashboard')} className="px-6 py-3 bg-fg hover:opacity-90 text-bg-surface font-medium rounded-xl transition">
                               {t('board.backToDashboard')}
                          </button>
                     </div>
@@ -550,7 +550,7 @@ export default function Page() {
                     <div className="text-center">
                          <h2 className="text-2xl font-bold text-danger mb-2">{t('board.accessDenied', 'Brak dostępu')}</h2>
                          <p className="text-fg-muted mb-6">{t('board.accessDeniedDesc', 'Nie masz uprawnień do tej tablicy.')}</p>
-                         <button onClick={() => router.push('/dashboard')} className="px-6 py-3 bg-accent hover:bg-accent-hover text-accent-fg font-medium rounded-xl transition">
+                         <button onClick={() => router.push('/dashboard')} className="px-6 py-3 bg-fg hover:opacity-90 text-bg-surface font-medium rounded-xl transition">
                               {t('board.backToDashboard')}
                          </button>
                     </div>

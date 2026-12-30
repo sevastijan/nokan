@@ -150,7 +150,7 @@ export default async function AuthorizePage({ searchParams }: AuthorizePageProps
                          name="decision"
                          value="approve"
                          disabled={(tickets && boards.length === 0) || (leads && !canGrantLeads)}
-                         className="w-full h-12 rounded-xl bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                         className="w-full h-12 rounded-xl bg-fg hover:opacity-90 text-bg-surface text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                          Zezwól
                     </button>

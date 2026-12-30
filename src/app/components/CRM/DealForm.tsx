@@ -446,7 +446,7 @@ const DealForm = ({ isOpen, onClose, deal, defaultCompanyId }: DealFormProps) =>
                   <button
                     type="submit"
                     disabled={!title.trim() || !companyId || isSubmitting}
-                    className="px-4 py-2 bg-accent text-accent-fg rounded-lg hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="px-4 py-2 bg-fg text-bg-surface rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     {isSubmitting ? t('common.saving') : t('common.save')}
                   </button>

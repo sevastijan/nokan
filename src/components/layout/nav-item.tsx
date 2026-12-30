@@ -1,11 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import type { ComponentType, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-
-/** Lucide-compatible icon component. */
-export type NavIcon = ComponentType<{ className?: string; strokeWidth?: number }>;
 
 /**
  * Props of {@link NavItem}.
@@ -15,17 +12,17 @@ export interface NavItemProps {
      href?: string;
      /** Visible label. */
      label: ReactNode;
-     /** 16px Lucide icon. */
-     icon?: NavIcon;
-     /** Custom leading element instead of an icon (project avatar, user avatar). */
+     /** Tooltip, for the narrow menu that shows icons only. */
+     name?: string;
+     /** Icon or avatar. */
      leading?: ReactNode;
-     /** Marks the current page: `bg-active`, icon in `accent-text`, `aria-current="page"`. */
+     /** Marks the current page: `aria-current="page"`. */
      active?: boolean;
-     /** Plain count in `fg-subtle` on the right. Zero renders nothing. */
+     /** Count on the right. Zero renders nothing. */
      count?: number;
-     /** What the count means, for screen readers; a labelled count asks for attention and is drawn in `accent-text`. */
+     /** What the count means, for screen readers. */
      countLabel?: string;
-     /** Bold label and an accent dot for unread content. */
+     /** Mint dot for unread content. */
      unread?: boolean;
      /** Trailing element (chevron, drag handle). */
      trailing?: ReactNode;
@@ -36,67 +33,42 @@ export interface NavItemProps {
 }
 
 /**
- * Sidebar row from the design system (`nk-nav__item`): 30px, icon 16px, `fg-muted` to `fg` on hover.
+ * Row of the menu. Below 1200px only the icon is shown, with the label as its name and tooltip.
  */
-export function NavItem({ href, label, icon: Icon, leading, active = false, count, countLabel, unread = false, trailing, onClick, className }: NavItemProps) {
+export function NavItem({ href, label, name, leading, active = false, count, countLabel, unread = false, trailing, onClick, className }: NavItemProps) {
      const classes = cn(
-          'group/nav flex h-[30px] w-full min-w-0 items-center gap-2.5 rounded-md px-2 text-body font-medium transition-colors',
-          'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
-          active ? 'bg-bg-active text-fg' : 'text-fg-muted hover:bg-bg-hover hover:text-fg',
-          unread && !active && 'text-fg',
+          'group/nav relative flex h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-body transition-colors max-[1199px]:justify-center max-[1199px]:px-0',
+          'focus-visible:outline-2 focus-visible:-outline-offset-2',
+          active ? 'bg-bg-chrome-hover font-[650] text-fg' : 'font-medium text-fg-muted hover:bg-bg-chrome-hover hover:text-fg',
           className,
      );
 
      const content = (
           <>
-               {leading ??
-                    (Icon && (
-                         <Icon
-                              className={cn('size-4 shrink-0', active ? 'text-accent-text' : 'text-fg-subtle group-hover/nav:text-fg-muted')}
-                              strokeWidth={1.75}
-                         />
-                    ))}
-               <span className={cn('min-w-0 flex-1 truncate text-left', unread && 'font-semibold')}>{label}</span>
-               {unread && <span aria-label="nieprzeczytane" className="size-2 shrink-0 rounded-full bg-accent" />}
-               {!!count && <span aria-label={countLabel} className={cn('text-caption tabular-nums', countLabel ? 'text-accent-text' : 'text-fg-subtle')}>{count}</span>}
+               {leading}
+               <span className="min-w-0 flex-1 truncate text-left max-[1199px]:sr-only">{label}</span>
+               {unread && <span aria-label="nieprzeczytane" className="size-2 shrink-0 rounded-full bg-accent max-[1199px]:absolute max-[1199px]:top-1.5 max-[1199px]:right-1.5" />}
+               {!!count && (
+                    <span aria-label={countLabel} className="tabular-nums max-[1199px]:sr-only">
+                         {count}
+                    </span>
+               )}
                {trailing}
           </>
      );
 
      if (href) {
           return (
-               <Link href={href} onClick={onClick} aria-current={active ? 'page' : undefined} className={classes}>
+               <Link href={href} onClick={onClick} title={name} aria-current={active ? 'page' : undefined} className={classes}>
                     {content}
                </Link>
           );
      }
 
      return (
-          <button type="button" onClick={onClick} aria-current={active ? 'page' : undefined} className={classes}>
+          <button type="button" onClick={onClick} title={name} aria-current={active ? 'page' : undefined} className={classes}>
                {content}
           </button>
-     );
-}
-
-/**
- * Props of {@link NavGroupLabel}.
- */
-export interface NavGroupLabelProps {
-     /** Group name (rendered uppercase as `overline`). */
-     children: ReactNode;
-     /** Optional action on the right, e.g. a small "add" icon button. */
-     action?: ReactNode;
-}
-
-/**
- * Sidebar group label (`nk-nav__group`): 12px uppercase `fg-subtle`, the only uppercase text in the product.
- */
-export function NavGroupLabel({ children, action }: NavGroupLabelProps) {
-     return (
-          <div className="flex items-center justify-between px-2 pt-4 pb-1">
-               <span className="text-caption font-medium tracking-[0.04em] text-fg-subtle uppercase">{children}</span>
-               {action}
-          </div>
      );
 }
 

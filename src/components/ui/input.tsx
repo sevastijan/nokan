@@ -3,8 +3,8 @@ import { cn } from '@/lib/utils';
 
 /** Shared classes of text controls (inputs, selects, textareas) in their resting/focus/error states. */
 export const controlClasses = cn(
-     'flex w-full items-center gap-2 rounded-md border border-border-control bg-bg-raised px-2.5 text-body text-fg',
-     'transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-3 focus-within:ring-accent-soft',
+     'flex w-full items-center gap-2 rounded-[18px] border border-border-control bg-bg-raised px-3.5 text-body text-fg',
+     'transition-[border-color,box-shadow] focus-within:border-fg focus-within:ring-1 focus-within:ring-fg',
      'has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-45',
 );
 
@@ -76,8 +76,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
                rows={rows}
                aria-invalid={invalid || undefined}
                className={cn(
-                    'w-full rounded-md border border-border-control bg-bg-raised px-2.5 py-1.5 text-body text-fg outline-none placeholder:text-fg-subtle',
-                    'transition-[border-color,box-shadow] focus:border-accent focus:ring-3 focus:ring-accent-soft disabled:cursor-not-allowed disabled:opacity-45',
+                    'w-full rounded-lg border border-border-control bg-bg-raised px-3.5 py-2.5 text-body text-fg outline-none placeholder:text-fg-subtle',
+                    'transition-[border-color,box-shadow] focus:border-fg focus:ring-1 focus:ring-fg disabled:cursor-not-allowed disabled:opacity-45',
                     invalid && 'border-danger focus:border-danger',
                     className,
                )}

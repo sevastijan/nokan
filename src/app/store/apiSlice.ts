@@ -205,6 +205,8 @@ export const {
      useGetCrmActivitiesQuery,
      useCreateCrmActivityMutation,
      useDeleteCrmActivityMutation,
+     useLogCrmContactMutation,
+     useUndoCrmContactMutation,
      useLinkCrmDealToBoardMutation,
      useSetCrmDealContactsMutation,
      useGetCrmExchangeRatesQuery,

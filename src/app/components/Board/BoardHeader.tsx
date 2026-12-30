@@ -140,7 +140,7 @@ const BoardHeader = ({
      const menuItemClass = (active: boolean) => `flex w-full items-center gap-2 px-3 py-1.5 text-left text-body [&_svg]:size-4 ${active ? 'bg-bg-hover text-fg' : 'text-fg'}`;
 
      return (
-          <div className="sticky top-11 z-20 md:top-0">
+          <div className="sticky top-0 z-20">
                <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
                <PageHeader
                     className="static"

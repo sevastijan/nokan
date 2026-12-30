@@ -1,118 +1,77 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
-import { Send, Paperclip } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ArrowUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import FileUploadPreview from './FileUploadPreview';
 
+/** Tallest the field grows before it starts to scroll. */
+const MAX_HEIGHT = 160;
+
+/** Props of {@link MessageInput}. */
 interface MessageInputProps {
-	onSend: (content: string, files?: File[]) => void;
-	channelId: string;
-	currentUserId: string;
-	placeholder?: string;
-	onTyping?: () => void;
+     /** Sends the text; a rejected promise puts it back into the field. */
+     onSend: (content: string) => void | Promise<void>;
+     placeholder?: string;
+     onTyping?: () => void;
 }
 
+/** Field that grows with the text; Enter sends, Shift+Enter starts a new line. */
 const MessageInput = ({ onSend, placeholder, onTyping }: MessageInputProps) => {
-	const { t } = useTranslation();
-	const resolvedPlaceholder = placeholder ?? t('chat.writeMessage');
-	const [content, setContent] = useState('');
-	const [stagedFiles, setStagedFiles] = useState<File[]>([]);
-	const textareaRef = useRef<HTMLTextAreaElement>(null);
-	const fileInputRef = useRef<HTMLInputElement>(null);
+     const { t } = useTranslation();
+     const label = placeholder ?? t('chat.writeMessage');
+     const [content, setContent] = useState('');
+     const fieldRef = useRef<HTMLTextAreaElement>(null);
 
-	const adjustHeight = () => {
-		const el = textareaRef.current;
-		if (el) {
-			el.style.height = 'auto';
-			el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
-		}
-	};
+     const fit = () => {
+          const el = fieldRef.current;
+          if (!el) return;
+          el.style.height = 'auto';
+          el.style.height = `${Math.min(el.scrollHeight, MAX_HEIGHT)}px`;
+     };
 
-	const handleSend = useCallback(() => {
-		const trimmed = content.trim();
-		if (!trimmed && stagedFiles.length === 0) return;
+     const send = async () => {
+          const text = content.trim();
+          if (!text) return;
+          setContent('');
+          if (fieldRef.current) fieldRef.current.style.height = 'auto';
+          try {
+               await onSend(text);
+          } catch {
+               setContent((current) => current || text);
+          }
+     };
 
-		onSend(trimmed, stagedFiles.length > 0 ? stagedFiles : undefined);
-		setContent('');
-		setStagedFiles([]);
-
-		if (textareaRef.current) {
-			textareaRef.current.style.height = 'auto';
-		}
-	}, [content, stagedFiles, onSend]);
-
-	const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-		if (e.key === 'Enter' && !e.shiftKey) {
-			e.preventDefault();
-			handleSend();
-		}
-	};
-
-	const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-		const files = Array.from(e.target.files || []);
-		const validFiles = files.filter((f) => f.size <= 10 * 1024 * 1024);
-		setStagedFiles((prev) => [...prev, ...validFiles]);
-		if (fileInputRef.current) fileInputRef.current.value = '';
-	};
-
-	const removeFile = (index: number) => {
-		setStagedFiles((prev) => prev.filter((_, i) => i !== index));
-	};
-
-	const hasContent = content.trim().length > 0 || stagedFiles.length > 0;
-
-	return (
-		<div className="shrink-0 bg-bg-app/50 border-t border-border-subtle/60">
-			{stagedFiles.length > 0 && (
-				<div className="px-5 pt-3">
-					<FileUploadPreview files={stagedFiles} onRemove={removeFile} />
-				</div>
-			)}
-
-			<div className="flex items-end gap-1.5 px-4 py-3">
-				<button
-					onClick={() => fileInputRef.current?.click()}
-					className="mb-0.5 p-2 rounded-lg text-fg-subtle hover:text-fg-muted hover:bg-bg-hover/50 transition cursor-pointer shrink-0"
-					title={t('chat.attachFile')}
-				>
-					<Paperclip className="w-[18px] h-[18px]" />
-				</button>
-				<input
-					ref={fileInputRef}
-					type="file"
-					multiple
-					className="hidden"
-					onChange={handleFileSelect}
-				/>
-
-				<div className="flex-1 relative">
-					<textarea
-						ref={textareaRef}
-						value={content}
-						onChange={(e) => { setContent(e.target.value); adjustHeight(); onTyping?.(); }}
-						onKeyDown={handleKeyDown}
-						placeholder={resolvedPlaceholder}
-						rows={1}
-						className="w-full px-4 py-2.5 bg-bg-raised/60 border border-border/40 rounded-xl text-sm text-fg placeholder:text-fg-subtle resize-none focus:outline-none focus:border-accent/40 focus:bg-bg-hover/80 transition-colors"
-					/>
-				</div>
-
-				<button
-					onClick={handleSend}
-					disabled={!hasContent}
-					className={`mb-0.5 p-2 rounded-lg shrink-0 transition-all cursor-pointer ${
-						hasContent
-							? 'bg-accent text-accent-fg hover:bg-accent-hover shadow-lg shadow-accent/20'
-							: 'text-fg-subtle cursor-not-allowed'
-					}`}
-					title={t('chat.send')}
-				>
-					<Send className="w-[18px] h-[18px]" />
-				</button>
-			</div>
-		</div>
-	);
+     return (
+          <form
+               onSubmit={(event) => {
+                    event.preventDefault();
+                    void send();
+               }}
+               className="flex shrink-0 items-end gap-2.5 px-4 pt-2 pb-[calc(12px+env(safe-area-inset-bottom))] md:px-8 md:pb-6"
+          >
+               <textarea
+                    ref={fieldRef}
+                    value={content}
+                    onChange={(event) => {
+                         setContent(event.target.value);
+                         fit();
+                         onTyping?.();
+                    }}
+                    onKeyDown={(event) => {
+                         if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+                         event.preventDefault();
+                         void send();
+                    }}
+                    aria-label={label}
+                    placeholder={label}
+                    rows={1}
+                    className="min-h-12 min-w-0 flex-1 resize-none rounded-3xl border border-border-control bg-bg-surface px-5 py-[11px] text-[16px] leading-6 text-fg placeholder:text-fg-muted focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-fg"
+               />
+               <button type="submit" disabled={!content.trim()} aria-label={t('chat.send')} className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-fg text-bg-surface transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45">
+                    <ArrowUp aria-hidden className="size-5" />
+               </button>
+          </form>
+     );
 };
 
 export default MessageInput;

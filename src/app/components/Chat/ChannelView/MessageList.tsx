@@ -30,7 +30,7 @@ const MessageList = ({ messages, currentUserId, isThread = false, isAdmin = fals
 	let lastDate = '';
 
 	return (
-		<div className="space-y-0.5">
+		<div className="flex flex-col gap-0.5">
 			{messages.map((msg, idx) => {
 				const msgDate = new Date(msg.created_at).toDateString();
 				const showDateSeparator = !isThread && msgDate !== lastDate;
@@ -48,11 +48,11 @@ const MessageList = ({ messages, currentUserId, isThread = false, isAdmin = fals
 					<div key={msg.id}>
 						{showDateSeparator && (
 							<div className="flex items-center gap-3 py-3">
-								<div className="flex-1 h-px bg-bg-raised" />
+								<div className="flex-1 h-px bg-border" />
 								<span className="text-caption font-medium text-fg-subtle shrink-0">
 									{formatDateSeparator(msg.created_at)}
 								</span>
-								<div className="flex-1 h-px bg-bg-raised" />
+								<div className="flex-1 h-px bg-border" />
 							</div>
 						)}
 						<MessageItem

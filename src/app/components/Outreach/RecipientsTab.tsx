@@ -54,8 +54,8 @@ export default function RecipientsTab({ workspaceId, sequence, editable }: { wor
      if (isLoading) return <div className="p-6"><Loader /></div>;
 
      return (
-          // On desktop the tab fills the window under the 52px top bar and the 44px tab bar; the list and the panel scroll on their own
-          <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-96px)] lg:flex-none lg:flex-row lg:overflow-hidden">
+          // On desktop the tab fills the window under the top bar and the 44px tab bar; the list and the panel scroll on their own
+          <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-var(--topbar-h)-44px)] lg:flex-none lg:flex-row lg:overflow-hidden">
                <div className="flex min-w-0 flex-1 flex-col lg:overflow-y-auto">
                     <div className="flex flex-wrap items-center gap-3 px-4 py-3 md:px-6">
                          <SegmentedControl
@@ -98,7 +98,7 @@ export default function RecipientsTab({ workspaceId, sequence, editable }: { wor
                     )}
                </div>
                {selected ? (
-                    <aside aria-label="Wybrany odbiorca" className="fixed inset-x-0 bottom-0 top-11 z-40 overflow-y-auto bg-bg-surface md:top-0 lg:static lg:z-auto lg:w-[380px] lg:shrink-0 lg:border-l lg:border-border-subtle">
+                    <aside aria-label="Wybrany odbiorca" className="fixed inset-0 z-40 overflow-y-auto bg-bg-surface md:top-0 lg:static lg:z-auto lg:w-[380px] lg:shrink-0 lg:border-l lg:border-border-subtle">
                          <RecipientDetail
                               workspaceId={workspaceId}
                               sequence={sequence}

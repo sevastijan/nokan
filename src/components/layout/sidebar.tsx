@@ -1,43 +1,41 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Dialog as HeadlessDialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react';
+import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import { signOut, useSession } from 'next-auth/react';
+import { useTheme } from 'next-themes';
 import { useTranslation } from 'react-i18next';
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { BookOpen, Briefcase, FileText, Building2, Calendar, ChevronDown, Download, GitBranch, GripVertical, Hash, LayoutDashboard, LogOut, Menu, Plus, Send, Settings, X } from 'lucide-react';
+import { GripVertical, Plus } from 'lucide-react';
 import {
      useDeleteNotificationMutation,
-     useGetBoardAvatarsQuery,
      useGetFavoriteBoardsQuery,
      useGetMyBoardsQuery,
      useGetNotificationsQuery,
      useGetUserChannelsQuery,
-     useGetUserRoleQuery,
      useMarkNotificationReadMutation,
      useReorderFavoriteBoardsMutation,
 } from '@/app/store/apiSlice';
+import { useGetOutreachWorkspacesQuery } from '@/app/store/outreachApi';
 import { useDisplayUser } from '@/app/hooks/useDisplayUser';
-import { useChat } from '@/app/context/ChatContext';
-import { getUserDisplayAvatar, getUserDisplayName } from '@/app/components/Chat/utils';
-import OnlineIndicator from '@/app/components/Chat/OnlineIndicator';
-import CreateChannelModal from '@/app/components/Chat/ChannelList/CreateChannelModal';
-import NotificationDropdown from '@/app/components/Notifications/NotificationDropdown';
-import LanguageSwitcher from '@/app/components/LanguageSwitcher';
-import { Avatar, IconButton, ThemeToggle } from '@/components/ui';
-import { NavGroupLabel, NavItem, ProjectAvatar } from './nav-item';
-import { taskPath } from '@/lib/task-url';
-import { MAC_APP_DOWNLOAD_PAGE, showsMacAppShortcut } from '@/lib/mac-app';
 import { useMacApp } from '@/app/hooks/useMacApp';
-import { useGetOutreachAccessQuery, useGetOutreachWorkspacesQuery } from '@/app/store/outreachApi';
-import { plural } from '@/app/components/Outreach/sendChecklist';
-import { useGetInvoicingAccessQuery } from '@/app/store/invoicingApi';
+import { useNavAccess } from '@/app/hooks/useNavAccess';
+import { useTodayQueue } from '@/app/hooks/useTodayQueue';
+import NotificationDropdown from '@/app/components/Notifications/NotificationDropdown';
+import { QuickAddDialog } from '@/app/components/QuickAdd/QuickAddDialog';
+import { Avatar } from '@/components/ui';
+import { MAC_APP_DOWNLOAD_PAGE, showsMacAppShortcut } from '@/lib/mac-app';
+import { getNavEntries, isNavActive, isUnder, type NavId } from '@/lib/navigation';
+import { taskPath } from '@/lib/task-url';
+import { cn } from '@/lib/utils';
+import { NavIcon } from './nav-icons';
+import { NavItem } from './nav-item';
 
-/** A pinned board shown in the "Projekty" group. */
+/** A pinned board shown under "Projekty". */
 interface SidebarBoard {
      id: string;
      title: string;
@@ -48,28 +46,22 @@ interface SidebarBoard {
  *
  * @param props.board - Board to show.
  * @param props.active - Whether the board is the current page.
- * @param props.avatarUrl - Board logo.
- * @param props.onNavigate - Called after navigation (closes the mobile drawer).
  */
-function SortableBoardItem({ board, active, avatarUrl, onNavigate }: { board: SidebarBoard; active: boolean; avatarUrl?: string | null; onNavigate: () => void }) {
+function SortableBoardItem({ board, active }: { board: SidebarBoard; active: boolean }) {
      const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: board.id });
-
      return (
-          <div
-               ref={setNodeRef}
-               style={{ transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.5 : 1, zIndex: isDragging ? 10 : undefined }}
-          >
+          <div ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.5 : 1, zIndex: isDragging ? 10 : undefined }}>
                <NavItem
                     href={`/board/${board.id}`}
                     label={board.title}
                     active={active}
-                    leading={<ProjectAvatar title={board.title} src={avatarUrl} />}
-                    onClick={(event) => (isDragging ? event.preventDefault() : onNavigate())}
+                    className="h-8"
+                    onClick={(event) => isDragging && event.preventDefault()}
                     trailing={
                          <span
                               ref={setActivatorNodeRef}
                               aria-label="Przeciągnij, aby zmienić kolejność"
-                              className="shrink-0 cursor-grab touch-none text-fg-subtle opacity-0 transition-opacity group-hover/nav:opacity-100 active:cursor-grabbing"
+                              className="shrink-0 cursor-grab touch-none text-fg-subtle opacity-0 transition-opacity group-hover/nav:opacity-100 focus-visible:opacity-100 active:cursor-grabbing"
                               {...attributes}
                               {...listeners}
                               onClick={(event) => event.preventDefault()}
@@ -83,309 +75,262 @@ function SortableBoardItem({ board, active, avatarUrl, onNavigate }: { board: Si
 }
 
 /**
- * App sidebar (240px) from the design system. Replaces the old Navbar: main navigation, CRM,
- * pinned projects, channels and direct messages, and the profile row with settings at the bottom.
- * On mobile it collapses to a top bar with a drawer.
+ * Pinned boards with drag and drop ordering.
+ *
+ * @param props.userId - Signed-in user.
+ * @param props.pathname - Current path.
+ */
+function PinnedBoards({ userId, pathname }: { userId?: string; pathname: string }) {
+     const { t } = useTranslation();
+     // Pinned boards keep a local order while dragging so the list does not jump back.
+     const { data: fromApi = [] } = useGetFavoriteBoardsQuery(userId ?? '', { skip: !userId });
+     const [reorder] = useReorderFavoriteBoardsMutation();
+     const isDraggingRef = useRef(false);
+     const apiIds = useMemo(() => fromApi.map((b) => b.id + b.title).join(','), [fromApi]);
+     const [boards, setBoards] = useState(fromApi);
+     const localIdsRef = useRef('');
+     if (apiIds !== localIdsRef.current && !isDraggingRef.current) {
+          localIdsRef.current = apiIds;
+          setBoards(fromApi);
+     }
+     const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+
+     const handleDragEnd = useCallback(
+          ({ active, over }: DragEndEvent) => {
+               isDraggingRef.current = false;
+               if (!over || active.id === over.id || !userId) return;
+               const from = boards.findIndex((b) => b.id === active.id);
+               const to = boards.findIndex((b) => b.id === over.id);
+               if (from === -1 || to === -1) return;
+               const next = arrayMove(boards, from, to);
+               setBoards(next);
+               reorder({ userId, boardIds: next.map((b) => b.id) });
+          },
+          [boards, userId, reorder],
+     );
+
+     if (boards.length === 0) return null;
+     return (
+          <div className="max-[1199px]:hidden">
+               <h2 className="px-2.5 pt-[22px] pb-1.5 text-small text-fg-muted">{t('nav.projects')}</h2>
+               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={() => (isDraggingRef.current = true)} onDragEnd={handleDragEnd}>
+                    <SortableContext items={boards.map((b) => b.id)} strategy={verticalListSortingStrategy}>
+                         <div className="flex flex-col gap-0.5">
+                              {boards.map((board) => (
+                                   <SortableBoardItem key={board.id} board={board} active={isUnder(pathname, `/board/${board.id}`)} />
+                              ))}
+                         </div>
+                    </SortableContext>
+               </DndContext>
+          </div>
+     );
+}
+
+/** Row of the account menu. */
+const MENU_ROW = 'flex h-10 w-full cursor-pointer items-center rounded-md px-3 text-left text-body text-fg data-focus:bg-bg-hover';
+
+/** Account menu: profile, settings, theme, language, Mac app and signing out. */
+function AccountMenu() {
+     const { t, i18n } = useTranslation();
+     const { displayAvatar, displayName } = useDisplayUser();
+     const { isOwner } = useNavAccess();
+     const { theme, setTheme } = useTheme();
+     const macApp = useMacApp();
+     const polish = i18n.language?.startsWith('pl');
+     const themes = [
+          { id: 'system', label: 'Jak w systemie' },
+          { id: 'light', label: 'Jasny' },
+          { id: 'dark', label: 'Ciemny' },
+     ];
+
+     return (
+          <Menu>
+               <MenuButton className="flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-left font-medium text-fg-muted hover:bg-bg-chrome-hover hover:text-fg max-[1199px]:justify-center max-[1199px]:px-0">
+                    <Avatar name={displayName} src={displayAvatar} size="md" className="ring-0" />
+                    <span className="min-w-0 truncate max-[1199px]:sr-only">{displayName}</span>
+               </MenuButton>
+               <MenuItems anchor={{ to: 'top start', gap: 8, padding: 12 }} className="z-50 w-60 rounded-lg bg-bg-surface p-1.5 shadow-overlay focus:outline-none">
+                    <MenuItem>
+                         <Link href="/profile" className={MENU_ROW}>
+                              {t('nav.profile')}
+                         </Link>
+                    </MenuItem>
+                    {isOwner && (
+                         <MenuItem>
+                              <Link href="/settings" className={MENU_ROW}>
+                                   {t('nav.settings')}
+                              </Link>
+                         </MenuItem>
+                    )}
+                    {showsMacAppShortcut({ ...macApp, hasSettings: isOwner }) && (
+                         <MenuItem>
+                              <Link href={MAC_APP_DOWNLOAD_PAGE} className={MENU_ROW}>
+                                   {t('macApp.download')}
+                              </Link>
+                         </MenuItem>
+                    )}
+                    <MenuItem>
+                         <button type="button" className={MENU_ROW} onClick={() => i18n.changeLanguage(polish ? 'en' : 'pl')}>
+                              {polish ? 'English' : 'Polski'}
+                         </button>
+                    </MenuItem>
+                    <div className="my-1.5 border-t border-border-subtle" />
+                    <div className="px-3 pt-1 pb-1.5 text-small text-fg-muted">Wygląd</div>
+                    {themes.map((item) => (
+                         <MenuItem key={item.id}>
+                              <button type="button" aria-pressed={theme === item.id} className={cn(MENU_ROW, 'h-9 justify-between', theme === item.id && 'font-[650]')} onClick={() => setTheme(item.id)}>
+                                   {item.label}
+                                   {theme === item.id && <span aria-hidden className="size-2 rounded-full bg-fg" />}
+                              </button>
+                         </MenuItem>
+                    ))}
+                    <div className="my-1.5 border-t border-border-subtle" />
+                    <MenuItem>
+                         <button type="button" className={MENU_ROW} onClick={() => signOut({ callbackUrl: '/', redirect: true })}>
+                              {t('nav.signOut')}
+                         </button>
+                    </MenuItem>
+               </MenuItems>
+          </Menu>
+     );
+}
+
+/** Bell with the list of notifications, connected to the store. */
+export function NotificationBell() {
+     const router = useRouter();
+     const { currentUser } = useDisplayUser();
+     const userId = currentUser?.id;
+     const { data: notifications = [], refetch } = useGetNotificationsQuery(userId ?? '', { skip: !userId });
+     const { data: boards } = useGetMyBoardsQuery(userId ?? '', { skip: !userId });
+     const [markRead] = useMarkNotificationReadMutation();
+     const [remove] = useDeleteNotificationMutation();
+
+     return (
+          <NotificationDropdown
+               notifications={notifications}
+               boards={boards}
+               onMarkRead={async (id) => {
+                    await markRead({ id });
+                    refetch();
+               }}
+               onMarkAllRead={async () => {
+                    for (const n of notifications.filter((item) => !item.read)) await markRead({ id: n.id });
+                    refetch();
+               }}
+               onDelete={async (id) => {
+                    await remove({ id });
+                    refetch();
+               }}
+               onNavigate={(boardId, taskId) => router.push(taskPath(boardId, taskId))}
+               onOpenLink={(path) => router.push(path)}
+          />
+     );
+}
+
+/** Tabs of the phone bar; the rest is reached from "Szukaj". */
+const PHONE_TABS: ReadonlyArray<NavId> = ['dashboard', 'leads', 'boards'];
+
+/**
+ * Navigation of Nokan: a menu on the left (icons only below 1200px) and a floating bar at the
+ * bottom of phones, within reach of the thumb.
  */
 export default function Sidebar() {
      const { t } = useTranslation();
      const { data: session } = useSession();
-     const router = useRouter();
      const pathname = usePathname();
+     const { currentUser } = useDisplayUser();
+     const access = useNavAccess();
+     const { counts } = useTodayQueue();
+     const [adding, setAdding] = useState(false);
 
-     const { displayAvatar, displayName, currentUser } = useDisplayUser();
-     const userEmail = session?.user?.email ?? '';
-     const { selectChannel, openMiniChat, onlineUserIds } = useChat();
-
-     const { data: userRole } = useGetUserRoleQuery(userEmail, { skip: !userEmail });
-     const { data: notifications = [], refetch: refetchNotifications } = useGetNotificationsQuery(currentUser?.id ?? '', { skip: !currentUser?.id });
-     const [markNotificationRead] = useMarkNotificationReadMutation();
-     const [deleteNotification] = useDeleteNotificationMutation();
-     const { data: boards } = useGetMyBoardsQuery(currentUser?.id ?? '', { skip: !currentUser?.id });
      const { data: channels = [] } = useGetUserChannelsQuery(currentUser?.id ?? '', { skip: !currentUser?.id, pollingInterval: 10000 });
-
-     // Pinned boards keep a local order while dragging so the list does not jump back.
-     const { data: favBoardsFromApi = [] } = useGetFavoriteBoardsQuery(currentUser?.id ?? '', { skip: !currentUser?.id });
-     const [reorderFavorites] = useReorderFavoriteBoardsMutation();
-     const isDraggingRef = useRef(false);
-     const favIds = useMemo(() => favBoardsFromApi.map((b) => b.id).join(','), [favBoardsFromApi]);
-     const [favoriteBoards, setFavoriteBoards] = useState(favBoardsFromApi);
-     const localFavIdsRef = useRef('');
-     if (favIds !== localFavIdsRef.current && !isDraggingRef.current) {
-          localFavIdsRef.current = favIds;
-          setFavoriteBoards(favBoardsFromApi);
-     }
-     const favBoardIds = useMemo(() => favoriteBoards.map((b) => b.id), [favoriteBoards]);
-     const { data: boardAvatars = {} } = useGetBoardAvatarsQuery(favBoardIds, { skip: favBoardIds.length === 0 });
-     const dndSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
-
-     const handleFavoriteDragEnd = useCallback(
-          (event: DragEndEvent) => {
-               isDraggingRef.current = false;
-               const { active, over } = event;
-               if (!over || active.id === over.id || !currentUser?.id) return;
-               const oldIndex = favoriteBoards.findIndex((b) => b.id === active.id);
-               const newIndex = favoriteBoards.findIndex((b) => b.id === over.id);
-               if (oldIndex === -1 || newIndex === -1) return;
-               const newOrder = arrayMove(favoriteBoards, oldIndex, newIndex);
-               setFavoriteBoards(newOrder);
-               reorderFavorites({ userId: currentUser.id, boardIds: newOrder.map((b) => b.id) });
-          },
-          [favoriteBoards, currentUser?.id, reorderFavorites],
-     );
-
-     const { data: outreachAccess } = useGetOutreachAccessQuery(undefined, { skip: !session?.user });
+     const unreadChannels = channels.filter((ch) => (ch.unread_count || 0) > 0).length;
      // Replies waiting in all mailing spaces of the user, refreshed as often as the mailboxes are read
-     const { data: outreachSpaces = [] } = useGetOutreachWorkspacesQuery(undefined, { skip: !outreachAccess?.allowed, pollingInterval: 5 * 60 * 1000 });
-     const waitingReplies = outreachSpaces.reduce((sum, space) => sum + (space.reply_count ?? 0), 0);
-     const { data: invoicingAccess } = useGetInvoicingAccessQuery(undefined, { skip: !session?.user });
-     const [drawerOpen, setDrawerOpen] = useState(false);
-     const [crmExpanded, setCrmExpanded] = useState(false);
-     const [createModalMode, setCreateModalMode] = useState<'dm' | 'group' | null>(null);
-     const macApp = useMacApp();
-
-     useEffect(() => {
-          if (pathname.startsWith('/crm')) setCrmExpanded(true);
-     }, [pathname]);
+     const { data: spaces = [] } = useGetOutreachWorkspacesQuery(undefined, { skip: !access.mailing, pollingInterval: 5 * 60 * 1000 });
+     const replies = spaces.reduce((sum, space) => sum + (space.reply_count ?? 0), 0);
 
      if (!session?.user) return null;
 
-     const isOwner = userRole === 'OWNER';
-     const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
-     const isSettingsActive = isActive('/settings');
-     const showMacAppShortcut = showsMacAppShortcut({ ...macApp, hasSettings: isOwner });
-     const closeDrawer = () => setDrawerOpen(false);
-
-     const groupChannels = channels.filter((ch) => ch.type === 'group');
-     const dmChannels = channels.filter((ch) => ch.type === 'dm');
-
-     const refreshAfter = (action: () => Promise<unknown>) => async () => {
-          await action();
-          refetchNotifications();
-     };
-     const notificationDropdown = (
-          <NotificationDropdown
-               notifications={notifications}
-               boards={boards}
-               onMarkRead={(id) => refreshAfter(() => markNotificationRead({ id }))()}
-               onMarkAllRead={refreshAfter(async () => {
-                    for (const n of notifications.filter((item) => !item.read)) await markNotificationRead({ id: n.id });
-               })}
-               onDelete={(id) => refreshAfter(() => deleteNotification({ id }))()}
-               onNavigate={(boardId, taskId) => {
-                    router.push(taskPath(boardId, taskId));
-                    closeDrawer();
-               }}
-               onOpenLink={(path) => {
-                    router.push(path);
-                    closeDrawer();
-               }}
-          />
-     );
-
-     const content = (
-          <div className="flex h-full flex-col">
-               <div className="flex h-topbar shrink-0 items-center justify-between px-4">
-                    <Link href="/dashboard" onClick={closeDrawer} aria-label="Nokan, Pulpit" className="rounded-md focus-visible:outline-2 focus-visible:outline-accent">
-                         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo */}
-                         <img src="/logo.svg" alt="" className="size-7" />
-                    </Link>
-                    <div className="hidden md:block">{notificationDropdown}</div>
-               </div>
-
-               <nav aria-label="Nawigacja główna" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2">
-                    <div className="flex flex-col gap-px">
-                         <NavItem href="/dashboard" label={t('nav.dashboard')} icon={LayoutDashboard} active={isActive('/dashboard')} onClick={closeDrawer} />
-                         <NavItem href="/calendar" label={t('nav.calendar')} icon={Calendar} active={isActive('/calendar')} onClick={closeDrawer} />
-                         {isOwner && (
-                              <>
-                                   <NavItem
-                                        label="CRM"
-                                        icon={Briefcase}
-                                        active={!crmExpanded && pathname.startsWith('/crm')}
-                                        onClick={() => setCrmExpanded((value) => !value)}
-                                        trailing={<ChevronDown className={`size-4 text-fg-subtle transition-transform ${crmExpanded ? 'rotate-180' : ''}`} strokeWidth={1.75} />}
-                                   />
-                                   {crmExpanded && (
-                                        <div className="ml-4 flex flex-col gap-px">
-                                             <NavItem href="/crm/dashboard" label={t('crm.dashboard')} icon={LayoutDashboard} active={isActive('/crm/dashboard')} onClick={closeDrawer} />
-                                             <NavItem href="/crm/pipeline" label="Pipeline" icon={GitBranch} active={isActive('/crm/pipeline')} onClick={closeDrawer} />
-                                             <NavItem href="/crm/companies" label={t('crm.companies')} icon={Building2} active={isActive('/crm/companies')} onClick={closeDrawer} />
-                                        </div>
-                                   )}
-                                   <NavItem href="/docs" label={t('nav.docs')} icon={BookOpen} active={isActive('/docs')} onClick={closeDrawer} />
-                              </>
-                         )}
-                         {outreachAccess?.allowed && <NavItem href="/outreach" label="Mailing" icon={Send} active={isActive('/outreach')} count={waitingReplies} countLabel={`${waitingReplies} ${plural(waitingReplies, 'odpowiedź', 'odpowiedzi', 'odpowiedzi')} do obsłużenia`} onClick={closeDrawer} />}
-                         {invoicingAccess?.allowed && <NavItem href="/invoices" label="Faktury" icon={FileText} active={isActive('/invoices')} onClick={closeDrawer} />}
-                    </div>
-
-                    {favoriteBoards.length > 0 && (
-                         <>
-                              <NavGroupLabel>{t('nav.projects')}</NavGroupLabel>
-                              <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragStart={() => (isDraggingRef.current = true)} onDragEnd={handleFavoriteDragEnd}>
-                                   <SortableContext items={favBoardIds} strategy={verticalListSortingStrategy}>
-                                        <div className="flex flex-col gap-px">
-                                             {favoriteBoards.map((board) => (
-                                                  <SortableBoardItem
-                                                       key={board.id}
-                                                       board={board}
-                                                       active={pathname === `/board/${board.id}`}
-                                                       avatarUrl={boardAvatars[board.id] || null}
-                                                       onNavigate={closeDrawer}
-                                                  />
-                                             ))}
-                                        </div>
-                                   </SortableContext>
-                              </DndContext>
-                         </>
-                    )}
-
-                    <NavGroupLabel action={<IconButton aria-label={t('nav.newChannel')} size="sm" className="size-5" icon={<Plus />} onClick={() => setCreateModalMode('group')} />}>
-                         {t('nav.channels')}
-                    </NavGroupLabel>
-                    {groupChannels.length === 0 ? (
-                         <p className="px-2 text-caption text-fg-subtle">{t('nav.noChannels')}</p>
-                    ) : (
-                         <div className="flex flex-col gap-px">
-                              {groupChannels.map((ch) => (
-                                   <NavItem
-                                        key={ch.id}
-                                        label={ch.name || t('common.noName')}
-                                        icon={Hash}
-                                        unread={(ch.unread_count || 0) > 0}
-                                        onClick={(event) => {
-                                             event.preventDefault();
-                                             selectChannel(ch.id);
-                                             router.push(`/chat?channel=${ch.id}`);
-                                             closeDrawer();
-                                        }}
-                                   />
-                              ))}
-                         </div>
-                    )}
-
-                    <NavGroupLabel action={<IconButton aria-label={t('nav.newMessage')} size="sm" className="size-5" icon={<Plus />} onClick={() => setCreateModalMode('dm')} />}>
-                         {t('nav.messages')}
-                    </NavGroupLabel>
-                    {dmChannels.length === 0 ? (
-                         <p className="px-2 text-caption text-fg-subtle">{t('nav.noMessages')}</p>
-                    ) : (
-                         <div className="flex flex-col gap-px">
-                              {dmChannels.map((ch) => {
-                                   const other = ch.members?.find((m) => m.user_id !== currentUser?.id);
-                                   const name = getUserDisplayName(other?.user);
-                                   const isOnline = other?.user_id ? onlineUserIds.includes(other.user_id) : false;
-                                   return (
-                                        <NavItem
-                                             key={ch.id}
-                                             label={name}
-                                             unread={(ch.unread_count || 0) > 0}
-                                             leading={
-                                                  <span className="relative shrink-0">
-                                                       <Avatar name={name} src={getUserDisplayAvatar(other?.user)} size="sm" className="ring-0" />
-                                                       <OnlineIndicator isOnline={isOnline} className="absolute -right-0.5 -bottom-0.5" />
-                                                  </span>
-                                             }
-                                             onClick={(event) => {
-                                                  event.preventDefault();
-                                                  openMiniChat(ch.id);
-                                                  closeDrawer();
-                                             }}
-                                        />
-                                   );
-                              })}
-                         </div>
-                    )}
-               </nav>
-
-               <div className="shrink-0 border-t border-border-subtle p-2">
-                    <div className="flex items-center gap-1">
-                         <NavItem
-                              href="/profile"
-                              label={displayName}
-                              active={isActive('/profile')}
-                              onClick={closeDrawer}
-                              leading={<Avatar name={displayName} src={displayAvatar} size="md" className="ring-0" />}
-                              className="h-9 flex-1"
-                         />
-                         {isOwner && (
-                              <Link
-                                   href="/settings"
-                                   onClick={closeDrawer}
-                                   aria-label={t('nav.settings')}
-                                   title={t('nav.settings')}
-                                   aria-current={isSettingsActive ? 'page' : undefined}
-                                   className={`inline-flex size-control-sm shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
-                                        isSettingsActive ? 'bg-bg-active text-accent-text' : 'text-fg-muted hover:bg-bg-hover hover:text-fg'
-                                   }`}
-                              >
-                                   <Settings className="size-4" strokeWidth={1.75} />
-                              </Link>
-                         )}
-                    </div>
-                    <div className="mt-1 flex items-center gap-1 px-1">
-                         <LanguageSwitcher />
-                         <div className="flex-1" />
-                         {showMacAppShortcut && (
-                              <Link
-                                   href={MAC_APP_DOWNLOAD_PAGE}
-                                   onClick={closeDrawer}
-                                   aria-label={t('macApp.download')}
-                                   title={t('macApp.download')}
-                                   className="inline-flex size-control-sm shrink-0 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-bg-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
-                              >
-                                   <Download className="size-4" strokeWidth={1.75} />
-                              </Link>
-                         )}
-                         <ThemeToggle />
-                         <IconButton aria-label={t('nav.signOut')} size="sm" icon={<LogOut />} className="hover:text-danger" onClick={() => signOut({ callbackUrl: '/', redirect: true })} />
-                    </div>
-               </div>
-          </div>
-     );
+     const entries = getNavEntries(access);
+     const badge: Partial<Record<NavId, number>> = { dashboard: counts.all, leads: counts.lead, chat: unreadChannels, mailing: replies };
 
      return (
           <>
-               {/* Mobile top bar */}
-               <div className="fixed inset-x-0 top-0 z-50 flex h-11 items-center justify-between border-b border-border-subtle bg-bg-surface px-4 md:hidden">
-                    <Link href="/dashboard" aria-label="Nokan, Pulpit">
-                         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo */}
-                         <img src="/logo.svg" alt="" className="size-6" />
-                    </Link>
-                    <div className="flex items-center gap-1">
-                         {notificationDropdown}
-                         <IconButton aria-label={t('nav.openSidebar')} icon={<Menu />} onClick={() => setDrawerOpen(true)} />
+               <aside className="fixed inset-y-0 left-0 z-30 hidden w-sidebar flex-col px-3 pt-4 pb-3 md:flex">
+                    <div className="mb-3.5 flex h-10 items-center justify-between pr-0 pl-2 max-[1199px]:justify-center max-[1199px]:pl-0">
+                         <Link href="/dashboard" aria-label="Nokan, Dziś" className="rounded-md">
+                              {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo */}
+                              <img src="/logo.svg" alt="" className="size-7" />
+                         </Link>
+                         <button type="button" onClick={() => setAdding(true)} aria-label={t('nav.add')} title={t('nav.add')} className="grid size-8 cursor-pointer place-items-center rounded-full text-fg-muted hover:bg-bg-chrome-hover hover:text-fg max-[1199px]:hidden">
+                              <Plus className="size-[18px]" strokeWidth={1.8} />
+                         </button>
                     </div>
+                    <nav aria-label={t('nav.main')} className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">
+                         <div className="flex flex-col gap-0.5">
+                              {entries.map((entry) => (
+                                   <NavItem
+                                        key={entry.id}
+                                        href={entry.href}
+                                        label={t(`nav.${entry.id}`)}
+                                        name={t(`nav.${entry.id}`)}
+                                        leading={<NavIcon name={entry.id} className="shrink-0" />}
+                                        active={isNavActive(entry, pathname)}
+                                        count={badge[entry.id]}
+                                        countLabel={badge[entry.id] ? `${badge[entry.id]} czeka` : undefined}
+                                   />
+                              ))}
+                              <NavItem href="/search" label={t('nav.search')} name={t('nav.search')} leading={<NavIcon name="search" className="shrink-0" />} active={isUnder(pathname, '/search')} />
+                         </div>
+                         <PinnedBoards userId={currentUser?.id} pathname={pathname} />
+                    </nav>
+                    <div className="flex items-center gap-1 pt-2 max-[1199px]:flex-col">
+                         <AccountMenu />
+                         <NotificationBell />
+                    </div>
+               </aside>
+
+               <div className="nk-tabbar pointer-events-none fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom)*0.6)] z-30 flex items-center gap-2.5 md:hidden">
+                    <nav aria-label={t('nav.main')} className="pointer-events-auto grid h-[62px] flex-1 auto-cols-fr grid-flow-col rounded-full border border-border bg-bg-surface px-1.5 shadow-drag">
+                         {entries
+                              .filter((entry) => PHONE_TABS.includes(entry.id))
+                              .map((entry) => (
+                                   <PhoneTab key={entry.id} href={entry.href} icon={entry.id} label={t(`nav.${entry.id}`)} active={isNavActive(entry, pathname)} count={badge[entry.id]} />
+                              ))}
+                         <PhoneTab href="/search" icon="search" label={t('nav.search')} active={!entries.some((entry) => PHONE_TABS.includes(entry.id) && isNavActive(entry, pathname))} count={unreadChannels || undefined} />
+                    </nav>
+                    <button type="button" onClick={() => setAdding(true)} aria-label={t('nav.add')} className="pointer-events-auto grid size-[62px] shrink-0 cursor-pointer place-items-center rounded-full bg-fg text-bg-surface shadow-drag">
+                         <Plus className="size-6" strokeWidth={2} />
+                    </button>
                </div>
 
-               {/* Desktop sidebar */}
-               <aside className="fixed top-0 left-0 z-30 hidden h-full w-sidebar flex-col border-r border-border-subtle bg-bg-surface md:flex">{content}</aside>
-
-               {/* Mobile drawer */}
-               <Transition show={drawerOpen} as={Fragment}>
-                    <HeadlessDialog as="div" className="relative z-50 md:hidden" onClose={setDrawerOpen}>
-                         <TransitionChild as={Fragment} enter="ease-out duration-200" enterFrom="opacity-0" enterTo="opacity-100" leave="ease-in duration-150" leaveFrom="opacity-100" leaveTo="opacity-0">
-                              <div className="fixed inset-0 bg-overlay" />
-                         </TransitionChild>
-                         <TransitionChild
-                              as={Fragment}
-                              enter="transform transition ease-out duration-200"
-                              enterFrom="-translate-x-full"
-                              enterTo="translate-x-0"
-                              leave="transform transition ease-in duration-150"
-                              leaveFrom="translate-x-0"
-                              leaveTo="-translate-x-full"
-                         >
-                              <DialogPanel className="fixed inset-y-0 left-0 w-72 border-r border-border-subtle bg-bg-surface shadow-overlay focus:outline-none">
-                                   <IconButton aria-label={t('nav.closeSidebar')} icon={<X />} onClick={closeDrawer} className="absolute top-2.5 right-2 z-10" />
-                                   {content}
-                              </DialogPanel>
-                         </TransitionChild>
-                    </HeadlessDialog>
-               </Transition>
-
-               {createModalMode && <CreateChannelModal initialMode={createModalMode} onClose={() => setCreateModalMode(null)} />}
+               <QuickAddDialog open={adding} onClose={() => setAdding(false)} />
           </>
+     );
+}
+
+/**
+ * Tab of the phone bar.
+ *
+ * @param props.href - Target.
+ * @param props.icon - Icon name.
+ * @param props.label - Label under the icon.
+ * @param props.active - Whether it is the current tab.
+ * @param props.count - Number of waiting things.
+ */
+function PhoneTab({ href, icon, label, active, count }: { href: string; icon: NavId | 'search'; label: string; active: boolean; count?: number }) {
+     return (
+          <Link href={href} aria-current={active ? 'page' : undefined} className={cn('relative flex flex-col items-center justify-center gap-0.5 text-[12px] leading-4', active ? 'font-[650] text-fg' : 'font-medium text-fg-muted')}>
+               <span className="relative">
+                    <NavIcon name={icon} width={22} height={22} />
+                    {!!count && (
+                         <span className="absolute -top-1.5 left-3.5 min-w-[18px] rounded-full bg-accent px-1 text-center text-[11px] leading-[18px] font-[650] text-accent-fg tabular-nums">
+                              {count > 99 ? '99+' : count}
+                              <span className="sr-only"> czeka</span>
+                         </span>
+                    )}
+               </span>
+               {label}
+          </Link>
      );
 }

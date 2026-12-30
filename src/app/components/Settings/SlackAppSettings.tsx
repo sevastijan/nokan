@@ -99,7 +99,7 @@ export default function SlackAppSettings() {
                <button
                     onClick={handleSave}
                     disabled={saving}
-                    className="mt-5 px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="mt-5 px-4 py-2 rounded-lg bg-fg hover:opacity-90 text-bg-surface text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                >
                     {saving ? t('common.saving') : t('slack.saveCredentials')}
                </button>

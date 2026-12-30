@@ -37,7 +37,7 @@
           "day_many": "dni"
      },
      "nav": {
-          "dashboard": "Pulpit",
+          "dashboard": "Dziś",
           "calendar": "Kalendarz",
           "submissions": "Zgłoszenia",
           "users": "Użytkownicy",
@@ -53,7 +53,16 @@
           "noMessages": "Brak wiadomości",
           "settings": "Ustawienia",
           "docs": "Dokumenty",
-          "projects": "Projekty"
+          "projects": "Projekty",
+          "leads": "Leady",
+          "boards": "Tablice",
+          "chat": "Czat",
+          "mailing": "Mailing",
+          "invoices": "Faktury",
+          "search": "Szukaj",
+          "add": "Dodaj",
+          "account": "Konto",
+          "main": "Nawigacja główna"
      },
      "roles": {
           "OWNER": "Owner",

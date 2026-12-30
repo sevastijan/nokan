@@ -34,22 +34,22 @@ export interface PageHeaderProps {
 }
 
 /**
- * The 52px top bar shown on every screen: breadcrumb with title on the left, secondary actions
+ * The top bar of every screen without its own header: breadcrumb with title on the left, secondary actions
  * and one primary action on the right. Replaces "← Powrót" links and big in-content H1s.
  */
 export function PageHeader({ title, crumbs = [], titleAddon, actions, primaryAction, compactOnMobile = false, className }: PageHeaderProps) {
      return (
           <header
                className={cn(
-                    'sticky top-0 z-20 flex h-topbar shrink-0 items-center gap-3 border-b border-border-subtle bg-bg-surface px-4 md:px-6',
+                    'sticky top-0 z-20 flex h-[calc(var(--topbar-h)+env(safe-area-inset-top))] shrink-0 items-center gap-3 bg-bg-app px-4 pt-[env(safe-area-inset-top)] md:px-6',
                     className,
                )}
           >
-               <nav aria-label="Ścieżka" className="flex min-w-0 items-center gap-1.5 text-small text-fg-subtle">
+               <nav aria-label="Ścieżka" className="flex min-w-0 items-center gap-1.5 text-body text-fg-muted">
                     {crumbs.map((crumb, index) => (
                          <span key={index} className={cn('min-w-0 items-center gap-1.5', compactOnMobile ? 'hidden sm:flex' : 'flex')}>
                               {crumb.href ? (
-                                   <Link href={crumb.href} className="truncate rounded-sm hover:text-fg-muted focus-visible:outline-2 focus-visible:outline-accent">
+                                   <Link href={crumb.href} className="truncate rounded-sm hover:text-fg">
                                         {crumb.label}
                                    </Link>
                               ) : (
@@ -58,7 +58,7 @@ export function PageHeader({ title, crumbs = [], titleAddon, actions, primaryAct
                               <ChevronRight aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />
                          </span>
                     ))}
-                    <h1 className="truncate text-heading text-fg" aria-current="page">
+                    <h1 className={cn('truncate text-fg', crumbs.length ? 'text-heading' : 'text-title')} aria-current="page">
                          {title}
                     </h1>
                </nav>
@@ -86,5 +86,5 @@ export interface PageContainerProps {
  * Content area under the {@link PageHeader} with the design-system width rules and page padding.
  */
 export function PageContainer({ children, width = 'contained', className }: PageContainerProps) {
-     return <div className={cn('w-full px-4 py-6 md:px-6', width === 'contained' && 'mx-auto max-w-content', className)}>{children}</div>;
+     return <div className={cn('w-full px-4 pt-2 pb-8 md:px-6', width === 'contained' && 'mx-auto max-w-content', className)}>{children}</div>;
 }

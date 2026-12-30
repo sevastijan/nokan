@@ -36,7 +36,7 @@
           "day_other": "days"
      },
      "nav": {
-          "dashboard": "Dashboard",
+          "dashboard": "Today",
           "calendar": "Calendar",
           "submissions": "Submissions",
           "users": "Users",
@@ -52,7 +52,16 @@
           "noMessages": "No messages",
           "settings": "Settings",
           "docs": "Documents",
-          "projects": "Projects"
+          "projects": "Projects",
+          "leads": "Leads",
+          "boards": "Boards",
+          "chat": "Chat",
+          "mailing": "Mailing",
+          "invoices": "Invoices",
+          "search": "Search",
+          "add": "Add",
+          "account": "Account",
+          "main": "Main navigation"
      },
      "roles": {
           "OWNER": "Owner",
