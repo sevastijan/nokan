@@ -61,6 +61,26 @@ test('leads: a private person without company still gets saved; mail failures do
      assert.deepEqual(mails, [owner.email]);
 });
 
+test('leads: one e-mail each - FrostBase to its inbox, the rest to owners who want them', async () => {
+     const db = getDb();
+     const owner = await createUser({ role: 'OWNER' });
+     const second = await createUser({ role: 'OWNER' });
+     await db.notification_preferences.create({ data: { user_id: second.id, email_new_lead: false } });
+     const mails: string[] = [];
+     const mailer: LeadMailer = async (to) => void mails.push(to);
+     const send = (source?: string) => createLead(db, { title: 'Lead', first_name: 'Jan', last_name: 'Nowak', source }, mailer);
+
+     for (const source of ['Reklama na Facebooku - FrostBase - demo 01.2027', 'frostbase.pl/spotkanie', 'frostbase.pl - umów prezentację']) await send(source);
+     assert.deepEqual(mails, Array(3).fill('kontakt@frostbase.pl'));
+
+     mails.length = 0;
+     await send('Formularz nokode.eu');
+     await send();
+     assert.deepEqual(mails, [owner.email, owner.email]);
+     // The switch concerns e-mails only: both owners still see every lead in the app
+     assert.equal(await db.notifications.count({ where: { user_id: second.id } }), 5);
+});
+
 test('exchange rates: cached for 24 h, refreshed after', async () => {
      let calls = 0;
      const fetchRate = async (c: string) => {

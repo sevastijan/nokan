@@ -619,6 +619,7 @@
           "emailCollaboratorRemoved": "Usunięcie współpracownika",
           "emailMentions": "Wzmianki",
           "emailNewSubmission": "Nowe zgłoszenia",
+          "emailNewLead": "Nowe leady w CRM",
           "preferencesSaveFailed": "Nie udało się zapisać preferencji",
           "pushEnableFailed": "Nie udało się włączyć powiadomień push. Sprawdź uprawnienia przeglądarki.",
           "pushDisableFailed": "Nie udało się wyłączyć powiadomień push",

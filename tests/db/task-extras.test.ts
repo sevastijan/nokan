@@ -112,6 +112,7 @@ test('preferences: defaults created on first read (all on), update keeps unknown
      const prefs = await call<any>('getNotificationPreferences', me.id, me);
      assert.equal(prefs.user_id, me.id);
      assert.equal(prefs.email_mention, true);
+     assert.equal(prefs.email_new_lead, true);
      assert.equal(prefs.push_enabled, true);
      assert.equal(await getDb().notification_preferences.count(), 1);
 

@@ -159,6 +159,7 @@ test('missing or wrong address: marked as failed, owners told, the SMS does not 
      assert.deepEqual([(await messagesOf(id)).mail.status, (await messagesOf(id)).mail.reason], ['failed', 'Brak adresu e-mail']);
      assert.equal(alerts.length, 1);
      assert.match(alerts[0].body, /Jan Nowak\. Brak adresu e-mail/);
+     assert.match(alerts[0].source ?? '', /FrostBase/);
      await tick(later(10));
      assert.equal(texts()[0].body.text, 'Czesc. Zaloz konto. Zadzwonie.');
 

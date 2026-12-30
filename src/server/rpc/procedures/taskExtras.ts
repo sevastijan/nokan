@@ -45,6 +45,7 @@ const PREFERENCE_FIELDS = [
      'email_collaborator_removed',
      'email_mention',
      'email_new_submission',
+     'email_new_lead',
      'push_enabled',
      'push_chat_enabled',
 ] as const;
