@@ -67,3 +67,9 @@ export const SEQUENCE_KIND: Record<string, string> = {
      consent_request: 'Prośba o zgodę',
      offer: 'Oferta (tylko po zgodzie)',
 };
+
+/** Short labels of sequence kinds, for tables. */
+export const SEQUENCE_KIND_SHORT: Record<string, string> = {
+     consent_request: 'Prośba o zgodę',
+     offer: 'Oferta',
+};

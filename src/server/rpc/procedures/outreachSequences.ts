@@ -6,7 +6,7 @@
  * @module server/rpc/procedures/outreachSequences
  */
 
-import type { OutreachEnrollmentStatus, OutreachPreview, OutreachSequence, OutreachSequenceKind, OutreachSequenceStatus, OutreachSequenceSummary, OutreachStep } from '@/app/types/outreachTypes';
+import type { OutreachCampaignResults, OutreachEnrollmentStatus, OutreachPreview, OutreachSequence, OutreachSequenceKind, OutreachSequenceStatus, OutreachSequenceSummary, OutreachStep } from '@/app/types/outreachTypes';
 import { procedure } from '../procedure';
 import { badRequest, notFound } from '../errors';
 import type { Db } from '@/server/db/client';
@@ -16,6 +16,7 @@ import { composeBody, contactVariables, renderTemplate } from '@/server/outreach
 import { unsubscribeUrlFor } from '@/server/outreach/unsubscribe';
 import { senderAddress } from '@/server/outreach/mailboxes';
 import { driverFor, MailboxAuthError } from '@/server/outreach/drivers';
+import { campaignResults } from '@/server/outreach/results';
 
 const KINDS: OutreachSequenceKind[] = ['consent_request', 'offer'];
 const MAX_STEPS = 7;
@@ -87,11 +88,13 @@ export function validateSteps(steps: unknown): OutreachStep[] {
  * Sequence rows to the summary shape.
  *
  * @param seq - Row with pool and step count.
+ * @param results - Recipient states of the campaign.
  * @param counts - Enrollment counts.
  * @returns Summary.
  */
 function toSummary(
      seq: { id: string; workspace_id: string; name: string; kind: string; status: string; created_at: Date; updated_at: Date; sequence_mailboxes: Array<{ mailbox_id: string }>; _count: { outreach_steps: number } },
+     results: OutreachCampaignResults,
      counts: Partial<Record<OutreachEnrollmentStatus, number>> = {},
 ): OutreachSequenceSummary {
      return {
@@ -103,6 +106,7 @@ function toSummary(
           step_count: seq._count.outreach_steps,
           mailbox_ids: seq.sequence_mailboxes.map((m) => m.mailbox_id),
           enrollments: counts,
+          results,
           created_at: seq.created_at.toISOString(),
           updated_at: seq.updated_at.toISOString(),
      };
@@ -206,7 +210,8 @@ export const outreachSequenceProcedures = {
           await assertOutreachRole(db, user, workspaceId, 'viewer');
           const rows = await db.outreach_sequences.findMany({ where: { workspace_id: workspaceId }, orderBy: { created_at: 'desc' }, include: SUMMARY_INCLUDE });
           const counts = await enrollmentCounts(db, rows.map((r) => r.id));
-          return rows.map((r) => toSummary(r, counts.get(r.id)));
+          const { results } = await campaignResults(db, rows);
+          return rows.map((r) => toSummary(r, results.get(r.id)!, counts.get(r.id)));
      }),
 
      /** One sequence with its steps (viewers and up). */
@@ -214,8 +219,9 @@ export const outreachSequenceProcedures = {
           const seq = await loadSequence(db, user, id, 'viewer');
           const full = await db.outreach_sequences.findUniqueOrThrow({ where: { id: seq.id }, include: { ...SUMMARY_INCLUDE, outreach_steps: { orderBy: { position: 'asc' } } } });
           const counts = await enrollmentCounts(db, [seq.id]);
+          const { results } = await campaignResults(db, [full]);
           return {
-               ...toSummary(full, counts.get(seq.id)),
+               ...toSummary(full, results.get(seq.id)!, counts.get(seq.id)),
                min_gap_seconds: full.min_gap_seconds,
                max_gap_seconds: full.max_gap_seconds,
                skip_holidays: full.skip_holidays,

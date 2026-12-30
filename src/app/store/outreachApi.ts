@@ -7,7 +7,7 @@
 
 import { apiSlice } from './apiSlice';
 import { rpc } from './rpcBaseQuery';
-import type { OutreachAuditEntry, OutreachConsent, OutreachContactOption, OutreachEnrollment, OutreachEnrollResult, OutreachGoogleClientInfo, OutreachImportRow, OutreachMailbox, OutreachMember, OutreachPreview, OutreachRole, OutreachSendAs, OutreachSendReadiness, OutreachSequence, OutreachSequenceKind, OutreachSequenceStatus, OutreachSequenceSummary, OutreachStep, OutreachSuppression, OutreachWorkspace } from '@/app/types/outreachTypes';
+import type { OutreachAttentionItem, OutreachAuditEntry, OutreachConsent, OutreachContactOption, OutreachEnrollment, OutreachEnrollResult, OutreachGoogleClientInfo, OutreachImportRow, OutreachMailbox, OutreachMember, OutreachPreview, OutreachRole, OutreachSendAs, OutreachSendReadiness, OutreachSequence, OutreachSequenceKind, OutreachSequenceResults, OutreachSequenceStatus, OutreachSequenceSummary, OutreachStep, OutreachSuppression, OutreachWorkspace } from '@/app/types/outreachTypes';
 
 const api = apiSlice.enhanceEndpoints({ addTagTypes: ['OutreachAccess', 'OutreachWorkspace', 'OutreachMember', 'OutreachAudit', 'OutreachMailbox', 'OutreachGoogle', 'OutreachSequence', 'OutreachEnrollment', 'OutreachSuppression'] }).injectEndpoints({
      endpoints: (builder) => ({
@@ -103,6 +103,16 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['OutreachAccess', 'Outreac
           getOutreachSequences: builder.query<OutreachSequenceSummary[], string>({
                query: (workspaceId) => rpc('getOutreachSequences', workspaceId),
                providesTags: (_r, _e, workspaceId) => [{ type: 'OutreachSequence', id: `ws-${workspaceId}` }],
+          }),
+
+          getOutreachAttention: builder.query<OutreachAttentionItem[], string>({
+               query: (workspaceId) => rpc('getOutreachAttention', workspaceId),
+               providesTags: (_r, _e, workspaceId) => [{ type: 'OutreachSequence', id: `ws-${workspaceId}` }, { type: 'OutreachMailbox', id: workspaceId }],
+          }),
+
+          getOutreachSequenceResults: builder.query<OutreachSequenceResults, string>({
+               query: (sequenceId) => rpc('getOutreachSequenceResults', sequenceId),
+               providesTags: (_r, _e, sequenceId) => [{ type: 'OutreachSequence', id: sequenceId }, { type: 'OutreachEnrollment', id: sequenceId }],
           }),
 
           getOutreachSequence: builder.query<OutreachSequence, string>({
@@ -225,6 +235,8 @@ export const {
      useCheckOutreachMailboxMutation,
      useSendOutreachTestEmailMutation,
      useGetOutreachSequencesQuery,
+     useGetOutreachAttentionQuery,
+     useGetOutreachSequenceResultsQuery,
      useGetOutreachSequenceQuery,
      useCreateOutreachSequenceMutation,
      useUpdateOutreachSequenceMutation,
