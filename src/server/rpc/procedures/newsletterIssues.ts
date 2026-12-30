@@ -6,13 +6,13 @@
  */
 
 import type { Prisma } from '@/generated/prisma/client';
-import type { NewsletterDeliveryStatus, NewsletterIssue, NewsletterIssueInput, NewsletterIssuePreview, NewsletterIssueStatus, NewsletterIssueSummary, NewsletterTemplateId } from '@/app/types/newsletterTypes';
+import type { NewsletterDeliveryStatus, NewsletterIssue, NewsletterIssueDraft, NewsletterIssueInput, NewsletterIssuePreview, NewsletterIssueStatus, NewsletterIssueSummary, NewsletterTemplateId } from '@/app/types/newsletterTypes';
 import type { Db } from '@/server/db/client';
 import { procedure } from '../procedure';
 import { badRequest, notFound } from '../errors';
 import { auditOutreach, requireId } from '@/server/outreach/access';
 import { assertListRole, optionalText } from '@/server/newsletter/lists';
-import { queueIssue, renderIssue, runNewsletterTick, unsubscribeHeaders } from '@/server/newsletter/issues';
+import { queueIssue, renderIssue, runNewsletterTick, unsubscribeHeaders, type IssueContent } from '@/server/newsletter/issues';
 import { newsletterUnsubscribeUrl } from '@/server/newsletter/links';
 import { themeOfList } from '@/server/newsletter/mails';
 import { findIssueTemplate, readIssueContent } from '@/server/newsletter/templates';
@@ -99,6 +99,50 @@ async function recipientCount(db: Db, list: ListRow): Promise<number> {
      return subs.length - blocked.size;
 }
 
+/** Checked fields of an issue, as they are stored. */
+interface IssueFields {
+     subject?: string;
+     preheader?: string | null;
+     body?: string;
+     template?: NewsletterTemplateId | null;
+     content?: Prisma.InputJsonObject;
+}
+
+/**
+ * Checks the editable fields of an issue; one rule set for saving and for the
+ * preview of what is typed.
+ *
+ * @param input - Fields sent by the editor; a field left out is not touched.
+ * @param strict - Saving: an empty subject or a template field with a problem
+ * is refused. Preview: the subject may be empty and such a field is left out,
+ * as it would be left out of a mail.
+ * @returns The fields that were sent, checked.
+ * @throws RpcError 400 for a body over the limit, an unknown template and, when strict, the cases above.
+ */
+function readIssueFields(input: NewsletterIssueDraft, strict: boolean): IssueFields {
+     const out: IssueFields = {};
+     if (input.subject !== undefined) {
+          const subject = optionalText(input.subject, 200);
+          if (!subject && strict) throw badRequest('Podaj temat wydania');
+          out.subject = subject ?? '';
+     }
+     if (input.preheader !== undefined) out.preheader = optionalText(input.preheader, 200);
+     if (input.body !== undefined) {
+          if (typeof input.body !== 'string' || input.body.length > MAX_BODY) throw badRequest('Treść jest za długa');
+          out.body = input.body;
+     }
+     if (input.template !== undefined) {
+          if (input.template !== null && !findIssueTemplate(input.template)) throw badRequest('Nieznany szablon wydania');
+          out.template = input.template;
+     }
+     if (input.content !== undefined) {
+          const { content, problems } = readIssueContent(input.content);
+          if (strict && problems.length) throw badRequest(problems[0]);
+          out.content = content as Prisma.InputJsonObject;
+     }
+     return out;
+}
+
 export const newsletterIssueProcedures = {
      /** Issues of a list, newest first, with delivery counts (senders). */
      getNewsletterIssues: procedure<string, NewsletterIssueSummary[]>(async ({ db, user }, listId) => {
@@ -128,28 +172,15 @@ export const newsletterIssueProcedures = {
 
      /** Saves a draft (senders). */
      updateNewsletterIssue: procedure<{ listId: string; id: string; data: NewsletterIssueInput }, { id: string }>(async ({ db, user }, { listId, id, data }) => {
-          const { issue } = await loadIssue(db, user, listId, id);
+          const { list, issue } = await loadIssue(db, user, listId, id);
           if (issue.status !== 'draft') throw badRequest('Wysłanego wydania nie można zmieniać');
           const input = data ?? {};
-          const update: Prisma.newsletter_issuesUpdateInput = { updated_at: new Date() };
-          if (input.subject !== undefined) {
-               const subject = optionalText(input.subject, 200);
-               if (!subject) throw badRequest('Podaj temat wydania');
-               update.subject = subject;
-          }
-          if (input.preheader !== undefined) update.preheader = optionalText(input.preheader, 200);
-          if (input.body !== undefined) {
-               if (typeof input.body !== 'string' || input.body.length > MAX_BODY) throw badRequest('Treść jest za długa');
-               update.body = input.body;
-          }
-          if (input.template !== undefined) {
-               if (input.template !== null && !findIssueTemplate(input.template)) throw badRequest('Nieznany szablon wydania');
-               update.template = input.template;
-          }
-          if (input.content !== undefined) {
-               const { content, problems } = readIssueContent(input.content);
-               if (problems.length) throw badRequest(problems[0]);
-               update.content = content as Prisma.InputJsonObject;
+          const update: Prisma.newsletter_issuesUpdateInput = { updated_at: new Date(), ...readIssueFields(input, true) };
+          if (input.list_id !== undefined && input.list_id !== list.id) {
+               const target = await db.newsletter_lists.findUnique({ where: { id: requireId(input.list_id, 'list id') }, select: { id: true, workspace_id: true } });
+               // The caller is a sender of this space; a list of another space is refused whatever their role there
+               if (!target || target.workspace_id !== list.workspace_id) throw badRequest('Wydanie można przenieść tylko na listę tej samej przestrzeni');
+               update.newsletter_lists = { connect: { id: target.id } };
           }
           await db.newsletter_issues.update({ where: { id: issue.id }, data: update });
           return { id: issue.id };
@@ -163,10 +194,15 @@ export const newsletterIssueProcedures = {
           return { id: issue.id };
      }),
 
-     /** Renders the issue as a recipient will see it (senders). */
-     previewNewsletterIssue: procedure<{ listId: string; id: string }, NewsletterIssuePreview>(async ({ db, user }, { listId, id }) => {
+     /**
+      * Renders the issue as a recipient will see it (senders), with the same
+      * function as the test mail and the real mails. A draft may come with what
+      * the editor holds and has not saved yet; a sent issue shows what was sent.
+      */
+     previewNewsletterIssue: procedure<{ listId: string; id: string; draft?: NewsletterIssueDraft }, NewsletterIssuePreview>(async ({ db, user }, { listId, id, draft }) => {
           const { list, issue } = await loadIssue(db, user, listId, id);
-          const mail = renderIssue(issue, await brandOf(db, list), newsletterUnsubscribeUrl('preview'));
+          const shown: IssueContent = issue.status === 'draft' && draft ? { ...issue, ...readIssueFields(draft, false) } : issue;
+          const mail = renderIssue(shown, await brandOf(db, list), newsletterUnsubscribeUrl('preview'));
           return { ...mail, recipients: await recipientCount(db, list) };
      }),
 

@@ -138,7 +138,13 @@ export interface NewsletterIssue extends NewsletterIssueSummary {
 }
 
 /** Editable fields of an issue. */
-export type NewsletterIssueInput = Partial<Pick<NewsletterIssue, 'subject' | 'preheader' | 'body' | 'template' | 'content'>>;
+export type NewsletterIssueInput = Partial<Pick<NewsletterIssue, 'subject' | 'preheader' | 'body' | 'template' | 'content'>> & {
+     /** Moves the draft to another list of the same space. */
+     list_id?: string;
+};
+
+/** What the editor holds before it is saved; the preview renders it over the saved issue. */
+export type NewsletterIssueDraft = Partial<Pick<NewsletterIssue, 'subject' | 'preheader' | 'body' | 'template' | 'content'>>;
 
 /** Rendered preview of an issue. */
 export interface NewsletterIssuePreview {
