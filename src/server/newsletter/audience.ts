@@ -4,7 +4,8 @@
  * issue as a subscriber of the list (source "campaign_consent", with the date
  * of the consent), so the unsubscribe link and the numbers work as for anyone
  * else. Rows that already exist are never touched: whoever left the list, or
- * bounced, is not brought back. The suppression list always wins.
+ * bounced, is not brought back. A row added this way gets mail only while the
+ * consent stands. The suppression list always wins.
  *
  * @module server/newsletter/audience
  */
@@ -16,6 +17,9 @@ import { isEmail } from './lists';
 
 /** Audiences an issue can have. */
 export const AUDIENCES: readonly NewsletterAudience[] = ['list', 'consents', 'both'];
+
+/** Source of a subscriber who joined the list through a campaign consent. */
+export const CONSENT_SOURCE = 'campaign_consent';
 
 /** Rows per INSERT statement. */
 const CHUNK = 1000;
@@ -68,17 +72,22 @@ export type AudienceEmails = Record<NewsletterAudience, string[]>;
  *
  * @param db - Prisma client or an open transaction.
  * @param list - List of the issue and its space.
- * @returns Addresses per audience, without suppressed ones and without
- * contacts whose row on the list says they may not get mail.
+ * @returns Addresses per audience, without suppressed ones, without contacts
+ * whose row on the list says they may not get mail, and without rows that
+ * came from a consent that no longer stands.
  */
 export async function audienceEmails(db: DbOrTx, list: { id: string; workspace_id: string }): Promise<AudienceEmails> {
      const [subscribers, contacts] = await Promise.all([
-          db.newsletter_subscribers.findMany({ where: { list_id: list.id }, select: { email: true, status: true } }),
+          db.newsletter_subscribers.findMany({ where: { list_id: list.id }, select: { email: true, status: true, source: true } }),
           consentContacts(db, list.workspace_id),
      ]);
      const statusOf = new Map(subscribers.map((s) => [s.email, s.status]));
-     const blocked = await suppressedAmong(db, list.workspace_id, [...statusOf.keys(), ...contacts.map((c) => c.email)]);
-     const onList = subscribers.filter((s) => s.status === 'subscribed' && !blocked.has(s.email)).map((s) => s.email);
+     const consenting = new Set(contacts.map((c) => c.email));
+     const blocked = await suppressedAmong(db, list.workspace_id, [...statusOf.keys(), ...consenting]);
+     // A row that came from a campaign consent is only as good as that consent: once the consent is gone
+     // (set back to "none" or "asked", or the contact left the campaigns of the space) the address gets
+     // nothing, whatever the audience, and gets mail again if the consent returns
+     const onList = subscribers.filter((s) => s.status === 'subscribed' && !blocked.has(s.email) && (s.source !== CONSENT_SOURCE || consenting.has(s.email))).map((s) => s.email);
      // A contact with a row on the list follows that row: only "subscribed" gets mail
      const agreed = contacts.filter((c) => !blocked.has(c.email) && (statusOf.get(c.email) ?? 'subscribed') === 'subscribed').map((c) => c.email);
      return { list: onList, consents: agreed, both: [...new Set([...onList, ...agreed])] };
@@ -108,7 +117,7 @@ export async function addConsentContacts(db: DbOrTx, list: { id: string; workspa
                     email: c.email,
                     name: c.name,
                     status: 'subscribed',
-                    source: 'campaign_consent',
+                    source: CONSENT_SOURCE,
                     consent_text: `Zgoda z kampanii${c.consentSource ? `: ${c.consentSource}` : ''}`.slice(0, 500),
                     consent_at: c.consentAt ?? now,
                     confirmed_at: now,

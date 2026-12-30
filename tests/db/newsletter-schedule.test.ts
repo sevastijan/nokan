@@ -274,3 +274,87 @@ test('campaign consents: a consent taken back or an address blocked before the h
      assert.match(issue.last_error!, /Brak/);
      assert.equal(await db.newsletter_subscribers.count({ where: { list_id: list.id, status: 'subscribed' } }), 0);
 });
+
+test('campaign consents: a contact added to the list gets nothing once the consent is gone, and is back when it returns', async () => {
+     const { owner, sender, ws, list, issueId } = await setup(1, 'Zgoda znika');
+     const db = getDb();
+     const { contacts } = await campaignContacts(ws, list, sender, owner);
+     await call('updateNewsletterIssue', { listId: list.id, id: issueId, data: { audience: 'consents' } }, sender);
+     await call('sendNewsletterIssue', { listId: list.id, id: issueId }, sender);
+     assert.deepEqual(mailed(), ['p0@example.com', 'zgoda@klima.pl']);
+
+     // The consent goes back to "none" (no refusal, so nothing lands on the suppression list)
+     await call('setOutreachContactConsent', { workspaceId: ws.id, contactId: contacts.agreed.id, status: 'none' }, sender);
+     /** Sends a new issue to an audience. @returns Addresses it went to. */
+     const sendTo = async (audience: string): Promise<string[]> => {
+          calls = [];
+          const { id } = await call<any>('createNewsletterIssue', { listId: list.id, subject: `Do: ${audience}` }, sender);
+          await call('updateNewsletterIssue', { listId: list.id, id, data: { body: 'Treść', audience } }, sender);
+          const { recipients } = await call<any>('previewNewsletterIssue', { listId: list.id, id }, sender);
+          await call('sendNewsletterIssue', { listId: list.id, id }, sender);
+          // The number shown before sending is the number of mails that go out
+          assert.equal(recipients, mailed().length);
+          return mailed();
+     };
+     // p0 signed up to the list herself, so she stays; the contact whose only ground was the consent does not
+     assert.deepEqual(await sendTo('list'), ['p0@example.com']);
+     assert.deepEqual(await sendTo('both'), ['p0@example.com']);
+     assert.deepEqual(await sendTo('consents'), ['p0@example.com']);
+     assert.equal(await db.newsletter_deliveries.count({ where: { email: 'zgoda@klima.pl' } }), 1);
+
+     // "Asked" is not a consent either
+     await call('setOutreachContactConsent', { workspaceId: ws.id, contactId: contacts.agreed.id, status: 'asked' }, sender);
+     assert.deepEqual(await sendTo('list'), ['p0@example.com']);
+
+     // The consent is given again: the same row gets mail again
+     await call('setOutreachContactConsent', { workspaceId: ws.id, contactId: contacts.agreed.id, status: 'granted' }, sender);
+     assert.deepEqual(await sendTo('list'), ['p0@example.com', 'zgoda@klima.pl']);
+     assert.equal(await db.newsletter_subscribers.count({ where: { list_id: list.id, email: 'zgoda@klima.pl' } }), 1);
+});
+
+test('campaign consents: a contact removed from the list by hand does not come back with the next issue', async () => {
+     const { owner, sender, ws, list, issueId } = await setup(1, 'Usunięty');
+     const db = getDb();
+     await campaignContacts(ws, list, sender, owner);
+     await call('updateNewsletterIssue', { listId: list.id, id: issueId, data: { audience: 'consents' } }, sender);
+     await call('sendNewsletterIssue', { listId: list.id, id: issueId }, sender);
+     const row = await db.newsletter_subscribers.findFirstOrThrow({ where: { list_id: list.id, email: 'zgoda@klima.pl' } });
+     await call('deleteNewsletterSubscriber', { listId: list.id, id: row.id }, owner);
+     // The row stays as "unsubscribed", so the next issue cannot add the contact again
+     assert.equal((await db.newsletter_subscribers.findUniqueOrThrow({ where: { id: row.id } })).status, 'unsubscribed');
+     // A subscriber from a form or an import is still deleted
+     await call('importNewsletterSubscribers', { listId: list.id, consentText: 'formularz na frostbase.pl', rows: [{ email: 'inna@example.com' }] }, sender);
+     const imported = await db.newsletter_subscribers.findFirstOrThrow({ where: { list_id: list.id, email: 'inna@example.com' } });
+     await call('deleteNewsletterSubscriber', { listId: list.id, id: imported.id }, owner);
+     assert.equal(await db.newsletter_subscribers.count({ where: { id: imported.id } }), 0);
+
+     calls = [];
+     const { id } = await call<any>('createNewsletterIssue', { listId: list.id, subject: 'Kolejne' }, sender);
+     await call('updateNewsletterIssue', { listId: list.id, id, data: { body: 'Treść', audience: 'both' } }, sender);
+     await call('sendNewsletterIssue', { listId: list.id, id }, sender);
+     assert.deepEqual(mailed(), ['p0@example.com']);
+});
+
+test('planned issue: one issue that cannot start does not stop the others', async () => {
+     const { sender, list, issueId } = await setup(2, 'Dwa wydania');
+     const db = getDb();
+     const second = await call<any>('createNewsletterIssue', { listId: list.id, subject: 'Drugie' }, sender);
+     await call('updateNewsletterIssue', { listId: list.id, id: second.id, data: { body: 'Treść' } }, sender);
+     await call('scheduleNewsletterIssue', { listId: list.id, id: issueId, at: `${YEAR}-01-12T09:00` }, sender);
+     await call('scheduleNewsletterIssue', { listId: list.id, id: second.id, at: `${YEAR}-01-12T09:05` }, sender);
+     // The first issue breaks when it is queued: its audience is one the code does not expect to fail on
+     await db.$executeRawUnsafe(`CREATE FUNCTION ng116_fail() RETURNS trigger AS $$ BEGIN IF NEW.issue_id = '${issueId}' THEN RAISE EXCEPTION 'boom'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`);
+     await db.$executeRawUnsafe('CREATE TRIGGER ng116_fail BEFORE INSERT ON newsletter_deliveries FOR EACH ROW EXECUTE FUNCTION ng116_fail()');
+     try {
+          const tick = await runNewsletterTick(db, { now: new Date(`${YEAR}-01-12T08:06:00Z`) });
+          assert.deepEqual(tick.started, [second.id]);
+          assert.equal(mailed().length, 2);
+          // The broken one is still planned and is tried again by the next tick
+          assert.equal((await db.newsletter_issues.findUniqueOrThrow({ where: { id: issueId } })).status, 'scheduled');
+     } finally {
+          await db.$executeRawUnsafe('DROP TRIGGER ng116_fail ON newsletter_deliveries');
+          await db.$executeRawUnsafe('DROP FUNCTION ng116_fail()');
+     }
+     await runNewsletterTick(db, { now: new Date(`${YEAR}-01-12T08:07:00Z`) });
+     assert.equal(mailed().length, 4);
+});

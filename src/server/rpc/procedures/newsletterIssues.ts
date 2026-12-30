@@ -204,7 +204,13 @@ export const newsletterIssueProcedures = {
                if (!target || target.workspace_id !== list.workspace_id) throw badRequest('Wydanie można przenieść tylko na listę tej samej przestrzeni');
                update.newsletter_lists = { connect: { id: target.id } };
           }
-          await db.newsletter_issues.update({ where: { id: issue.id }, data: update });
+          // Saved only while it is still a draft: a save cannot slip in after another sender planned or sent it
+          const saved = await db.$transaction(async (tx) => {
+               const { count } = await tx.newsletter_issues.updateMany({ where: { id: issue.id, status: 'draft' }, data: { updated_at: new Date() } });
+               if (count) await tx.newsletter_issues.update({ where: { id: issue.id }, data: update });
+               return count > 0;
+          });
+          if (!saved) throw badRequest('Wydanie zostało właśnie zaplanowane albo wysłane, nie można go zmienić');
           return { id: issue.id };
      }),
 
@@ -213,7 +219,8 @@ export const newsletterIssueProcedures = {
           const { issue } = await loadIssue(db, user, listId, id);
           if (issue.status === 'scheduled') throw badRequest('Wydanie jest zaplanowane. Cofnij planowanie, żeby je usunąć');
           if (issue.status !== 'draft') throw badRequest('Wysłanego wydania nie można usunąć');
-          await db.newsletter_issues.delete({ where: { id: issue.id } });
+          const { count } = await db.newsletter_issues.deleteMany({ where: { id: issue.id, status: 'draft' } });
+          if (!count) throw badRequest('Wydanie zostało właśnie zaplanowane albo wysłane, nie można go usunąć');
           return { id: issue.id };
      }),
 

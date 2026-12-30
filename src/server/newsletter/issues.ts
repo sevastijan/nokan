@@ -69,6 +69,9 @@ export interface QueuedIssue {
      audience: string;
 }
 
+/** Longest a planned issue may take to queue its deliveries (a big list), like the outreach planner. */
+const START_TIMEOUT_MS = 30_000;
+
 /** Shown on an issue that had nobody to go to when it started. */
 export const NO_RECIPIENTS = 'Brak osób, do których można wysłać';
 
@@ -88,12 +91,9 @@ export async function queueIssue(db: DbOrTx, issue: QueuedIssue, workspaceId: st
      const list = { id: issue.list_id, workspace_id: workspaceId };
      const audience: NewsletterAudience = readAudience(issue.audience) ?? 'list';
      if (audience !== 'list') await addConsentContacts(db, list, now);
-     const emails = (await audienceEmails(db, list))[audience];
-     const rows: Array<{ issue_id: string; subscriber_id: string; email: string; updated_at: Date }> = [];
-     for (let i = 0; i < emails.length; i += 1000) {
-          const subscribers = await db.newsletter_subscribers.findMany({ where: { list_id: list.id, status: 'subscribed', email: { in: emails.slice(i, i + 1000) } }, select: { id: true, email: true } });
-          rows.push(...subscribers.map((s) => ({ issue_id: issue.id, subscriber_id: s.id, email: s.email, updated_at: new Date(0) })));
-     }
+     const allowed = new Set((await audienceEmails(db, list))[audience]);
+     const subscribers = await db.newsletter_subscribers.findMany({ where: { list_id: list.id, status: 'subscribed' }, select: { id: true, email: true } });
+     const rows = subscribers.filter((s) => allowed.has(s.email)).map((s) => ({ issue_id: issue.id, subscriber_id: s.id, email: s.email, updated_at: new Date(0) }));
      let created = 0;
      for (let i = 0; i < rows.length; i += 1000) created += (await db.newsletter_deliveries.createMany({ data: rows.slice(i, i + 1000), skipDuplicates: true })).count;
      return created;
@@ -104,7 +104,8 @@ export async function queueIssue(db: DbOrTx, issue: QueuedIssue, workspaceId: st
  * UPDATE inside a transaction, so of two ticks running together only one
  * queues it; the other waits for the row and then finds it taken. Who gets
  * the issue is worked out now, not when it was planned. An issue with nobody
- * to go to fails with a reason instead of counting as sent.
+ * to go to fails with a reason instead of counting as sent. An issue that
+ * throws stays planned for the next tick and does not stop the others.
  *
  * @param db - Prisma client.
  * @param now - Clock.
@@ -114,19 +115,28 @@ export async function startScheduledIssues(db: Db, now: Date): Promise<string[]>
      const due = await db.newsletter_issues.findMany({ where: { status: 'scheduled', scheduled_at: { lte: now } }, select: { id: true }, orderBy: { scheduled_at: 'asc' } });
      const started: string[] = [];
      for (const { id } of due) {
-          const claimed = await db.$transaction(async (tx) => {
-               const rows = await tx.$queryRaw<Array<{ id: string; list_id: string; audience: string; workspace_id: string }>>`
-                    UPDATE newsletter_issues i SET status = 'sending', last_error = NULL, updated_at = ${now}
-                    FROM newsletter_lists l
-                    WHERE i.id = ${id}::uuid AND l.id = i.list_id AND i.status = 'scheduled' AND i.scheduled_at <= ${now}
-                    RETURNING i.id, i.list_id, i.audience, l.workspace_id`;
-               const issue = rows[0];
-               if (!issue) return false;
-               await queueIssue(tx, issue, issue.workspace_id, now);
-               if (!(await tx.newsletter_deliveries.count({ where: { issue_id: issue.id, status: 'queued' } }))) await tx.newsletter_issues.update({ where: { id: issue.id }, data: { status: 'failed', last_error: NO_RECIPIENTS } });
-               return true;
-          });
-          if (claimed) started.push(id);
+          try {
+               const claimed = await db.$transaction(
+                    async (tx) => {
+                         const rows = await tx.$queryRaw<Array<{ id: string; list_id: string; audience: string; workspace_id: string }>>`
+                              UPDATE newsletter_issues i SET status = 'sending', last_error = NULL, updated_at = ${now}
+                              FROM newsletter_lists l
+                              WHERE i.id = ${id}::uuid AND l.id = i.list_id AND i.status = 'scheduled' AND i.scheduled_at <= ${now}
+                              RETURNING i.id, i.list_id, i.audience, l.workspace_id`;
+                         const issue = rows[0];
+                         if (!issue) return false;
+                         await queueIssue(tx, issue, issue.workspace_id, now);
+                         if (!(await tx.newsletter_deliveries.count({ where: { issue_id: issue.id, status: 'queued' } }))) await tx.newsletter_issues.update({ where: { id: issue.id }, data: { status: 'failed', last_error: NO_RECIPIENTS } });
+                         return true;
+                    },
+                    { timeout: START_TIMEOUT_MS },
+               );
+               if (claimed) started.push(id);
+          } catch (err) {
+               // The transaction rolled back, so the issue is still planned and the next tick tries again;
+               // the other issues and the queued mails of this tick go on
+               console.error('[newsletter] planned issue did not start', id, err);
+          }
      }
      return started;
 }
