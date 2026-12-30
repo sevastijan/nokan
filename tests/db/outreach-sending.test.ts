@@ -1,7 +1,7 @@
 /**
  * Sending tab on the database (NG-111): the skip_holidays column and its switch,
  * the scheduler on a public holiday, what is ready before the start (DKIM is a
- * warning, no active mailbox blocks) and the test mail of a campaign.
+ * warning, no active mailbox blocks) and the test mail ticking the checklist.
  *
  * @module tests/db/outreach-sending
  */
@@ -169,34 +169,16 @@ test('readiness: blocked recipients are counted and left out of the plan; the pl
      assert.deepEqual(open.days, [{ date: '2026-12-31', count: 20, holiday: false }, { date: '2027-01-01', count: 3, holiday: false }]);
 });
 
-test('test mail: goes to the caller only, as the first recipient would get it, and is remembered', async () => {
-     const { db, sender, viewer, id, contacts } = await setup(2);
+test('readiness: a test mail sent from the mails tab ticks the checklist', async () => {
+     const { db, sender, id } = await setup(2);
      const sent = fakeDriver();
-     await expectStatus(call('sendOutreachSequenceTest', id, viewer), 403);
-     assert.deepEqual(await call('sendOutreachSequenceTest', id, sender), { sentTo: sender.email });
-
+     const seq = await db.outreach_sequences.findUniqueOrThrow({ where: { id } });
+     assert.equal((await sendReadiness(db, seq, DEC_30_8, WITH_DKIM)).test_sent_at, null);
+     assert.deepEqual(await call('sendOutreachStepTest', { sequenceId: id, position: 0 }, sender), { to: sender.email });
      assert.equal(sent.length, 1);
      assert.equal(sent[0].to.email, sender.email);
-     assert.equal(sent[0].subject, '[Test] Wycena dla Termo-Instal');
-     assert.match(sent[0].text, /^Dzień dobry,\nile zajmuje Państwu wycena\?\n\nSeb, FrostBase\n\n--\nINTR Sp\. z o\.o\./);
-     assert.match(sent[0].text, /Nie chcesz więcej wiadomości\?/);
-     // nothing is recorded as sent to a recipient and nobody moves in the campaign
-     assert.equal(await db.outreach_messages.count(), 0);
-     const enrollments = await db.outreach_enrollments.findMany({ where: { sequence_id: id } });
-     assert.deepEqual(enrollments.map((e) => [e.next_step, e.status]), contacts.map(() => [0, 'active']));
-     assert.equal((await db.outreach_sequences.findUniqueOrThrow({ where: { id } })).status, 'draft');
-
-     const seq = await db.outreach_sequences.findUniqueOrThrow({ where: { id } });
      assert.ok((await sendReadiness(db, seq, DEC_30_8, WITH_DKIM)).test_sent_at);
-});
-
-test('test mail: needs a mail and an active mailbox', async () => {
-     const { db, sender, mailbox, id } = await setup(0);
-     fakeDriver();
-     await db.outreach_mailboxes.update({ where: { id: mailbox.id }, data: { status: 'paused' } });
-     await expectStatus(call('sendOutreachSequenceTest', id, sender), 400);
-     const empty = await call<any>('createOutreachSequence', { workspaceId: (await db.outreach_sequences.findUniqueOrThrow({ where: { id } })).workspace_id, name: 'Pusta' }, sender);
-     await expectStatus(call('sendOutreachSequenceTest', empty.id, sender), 400);
+     assert.equal((await db.outreach_sequences.findUniqueOrThrow({ where: { id } })).status, 'draft');
 });
 
 test('readiness: the daily limit is rolling, yesterday\'s mails do not use up today', async () => {

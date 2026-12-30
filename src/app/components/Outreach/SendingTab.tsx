@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge, Button, Dialog, Field, Input, Select } from '@/components/ui';
-import { useGetOutreachMailboxesQuery, useSendOutreachSequenceTestMutation, useUpdateOutreachMailboxMutation, useUpdateOutreachSequenceMutation } from '@/app/store/outreachApi';
+import { useGetOutreachMailboxesQuery, useSendOutreachStepTestMutation, useUpdateOutreachMailboxMutation, useUpdateOutreachSequenceMutation } from '@/app/store/outreachApi';
 import type { OutreachMailbox, OutreachSendReadiness, OutreachSequence, OutreachSequenceKind } from '@/app/types/outreachTypes';
 import Loader from '@/app/components/Loader';
 import { ChecklistCard, SendingCard, SendPlanCard } from './SendingCards';
@@ -28,13 +28,13 @@ type SettingsPatch = { name?: string; kind?: OutreachSequenceKind; min_gap_secon
  * @param props.onRetry - Loads the readiness again.
  */
 export default function SendingTab({ seq, workspaceId, editable, admin, items, readiness, failed, onRetry }: { seq: OutreachSequence; workspaceId: string; editable: boolean; admin: boolean; items: ChecklistItem[] | undefined; readiness: OutreachSendReadiness | undefined; failed: boolean; onRetry: () => void }) {
-     const [sendTest, { isLoading: testing }] = useSendOutreachSequenceTestMutation();
+     const [sendTest, { isLoading: testing }] = useSendOutreachStepTestMutation();
      const [dkimDomain, setDkimDomain] = useState<string | null>(null);
 
      const onSendTest = async () => {
           try {
-               const { sentTo } = await sendTest({ sequenceId: seq.id, workspaceId }).unwrap();
-               toast.success(`Test wysłany na ${sentTo}`);
+               const { to } = await sendTest({ sequenceId: seq.id, position: 0 }).unwrap();
+               toast.success(`Test wysłany na ${to}`);
           } catch (err) {
                toast.error(errorText(err, 'Nie udało się wysłać testu'));
           }

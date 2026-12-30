@@ -16,7 +16,7 @@ import { senderAddress } from './mailboxes';
 import { planSendDays } from './sendPlan';
 import { suppressedAmong } from './suppression';
 
-/** Audit action written when a campaign's test e-mail is sent. */
+/** Audit action written when a mail of a campaign is sent to the caller as a test (`sendOutreachStepTest`). */
 export const TEST_SENT_ACTION = 'sequence.test_sent';
 
 /** Zone used when the campaign has no mailbox yet. */

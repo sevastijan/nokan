@@ -125,11 +125,6 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['OutreachAccess', 'Outreac
                providesTags: (_r, _e, { sequenceId, workspaceId }) => [{ type: 'OutreachSequence', id: sequenceId }, { type: 'OutreachEnrollment', id: sequenceId }, { type: 'OutreachMailbox', id: workspaceId }, { type: 'OutreachWorkspace', id: 'LIST' }, { type: 'OutreachSuppression', id: workspaceId }],
           }),
 
-          sendOutreachSequenceTest: builder.mutation<{ sentTo: string }, { sequenceId: string; workspaceId: string }>({
-               query: ({ sequenceId }) => rpc('sendOutreachSequenceTest', sequenceId),
-               invalidatesTags: (_r, _e, { sequenceId, workspaceId }) => [{ type: 'OutreachSequence', id: sequenceId }, { type: 'OutreachAudit', id: workspaceId }],
-          }),
-
           saveOutreachSteps: builder.mutation<{ count: number }, { sequenceId: string; workspaceId: string; steps: OutreachStep[] }>({
                query: ({ sequenceId, steps }) => rpc('saveOutreachSteps', { sequenceId, steps }),
                invalidatesTags: (_r, _e, { sequenceId, workspaceId }) => [{ type: 'OutreachSequence', id: sequenceId }, { type: 'OutreachSequence', id: `ws-${workspaceId}` }],
@@ -145,9 +140,15 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['OutreachAccess', 'Outreac
                invalidatesTags: (_r, _e, { workspaceId }) => [{ type: 'OutreachSequence', id: `ws-${workspaceId}` }, { type: 'OutreachWorkspace', id: 'LIST' }],
           }),
 
-          previewOutreachStep: builder.query<OutreachPreview, { sequenceId: string; position: number; contactId?: string | null; variables?: Record<string, string> }>({
+          previewOutreachStep: builder.query<OutreachPreview, { sequenceId: string; position: number; contactId?: string | null; variables?: Record<string, string>; draft?: { subject: string; body: string } | null }>({
                query: (args) => rpc('previewOutreachStep', args),
                providesTags: (_r, _e, { sequenceId }) => [{ type: 'OutreachSequence', id: sequenceId }],
+          }),
+
+          sendOutreachStepTest: builder.mutation<{ to: string }, { sequenceId: string; position: number; contactId?: string | null }>({
+               query: (args) => rpc('sendOutreachStepTest', args),
+               // The sending tab's checklist shows whether a test went out
+               invalidatesTags: (_r, _e, { sequenceId }) => [{ type: 'OutreachSequence', id: sequenceId }],
           }),
 
           getOutreachContactOptions: builder.query<OutreachContactOption[], { sequenceId: string; query?: string }>({
@@ -228,11 +229,11 @@ export const {
      useCreateOutreachSequenceMutation,
      useUpdateOutreachSequenceMutation,
      useGetOutreachSendReadinessQuery,
-     useSendOutreachSequenceTestMutation,
      useSaveOutreachStepsMutation,
      useSetOutreachSequenceStatusMutation,
      useDeleteOutreachSequenceMutation,
      usePreviewOutreachStepQuery,
+     useSendOutreachStepTestMutation,
      useGetOutreachContactOptionsQuery,
      useGetOutreachEnrollmentsQuery,
      useEnrollOutreachContactsMutation,

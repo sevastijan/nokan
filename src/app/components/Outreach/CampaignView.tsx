@@ -14,11 +14,13 @@ import ActionMenu, { type ActionMenuItem } from './ActionMenu';
 import CampaignTabsNav, { type CampaignTabBadge } from './CampaignTabsNav';
 import RecipientsTab from './RecipientsTab';
 import ResultsTab from './ResultsTab';
+import MailsTab from './MailsTab';
 import SendingTab from './SendingTab';
-import { StepsSection } from './SequenceEditor';
 import { campaignTabHref, parseCampaignTab, primaryAction, runPrimaryAction, type CampaignTab } from './campaignTabs';
 import { annotateRecipients, filterCounts } from './recipientFields';
+import { saveStateLabel, type MailsSaveState } from './mailsAutosave';
 import { blockers, buildChecklist, canStart, checklistSummary, openCount, startConfirmation, type ChecklistItem } from './sendChecklist';
+import { useMailsDraft } from './useMailsDraft';
 import { SEQUENCE_STATUS, can, errorText } from './shared';
 
 /**
@@ -38,8 +40,9 @@ export default function CampaignView({ workspaceId, sequenceId }: { workspaceId:
      const { data: readiness, isError: readinessFailed, isFetching: readinessFetching, refetch: refetchReadiness } = useGetOutreachSendReadinessQuery({ sequenceId, workspaceId });
      const canSend = can(workspace?.my_role, 'sender');
      const [confirmOpen, setConfirmOpen] = useState(false);
+     const mails = useMailsDraft(seq, recipients, workspaceId);
 
-     const start = useCampaignHeader(workspace, seq, tab, canSend, () => setConfirmOpen(true));
+     const start = useCampaignHeader(workspace, seq, tab, canSend, mails.state, () => setConfirmOpen(true));
 
      // The question shows the plan as of the click, not as of the page load
      useEffect(() => {
@@ -48,13 +51,15 @@ export default function CampaignView({ workspaceId, sequenceId }: { workspaceId:
 
      if (!seq) return <Loader />;
      const editable = canSend && seq.status !== 'archived';
+     // Mails save themselves while they are typed, so a campaign that is sending is paused first
+     const mailsEditable = editable && seq.status !== 'active';
      const missing = filterCounts(annotateRecipients(seq.steps, recipients)).missing;
      const checklist = readiness ? buildChecklist({ workspaceId, sequenceId, steps: seq.steps.length, missing, admin: can(workspace?.my_role, 'admin'), readiness }) : undefined;
      // A draft shows everything left to check; a started campaign only what stops it from sending
      const sendingWarning = checklist ? (seq.status === 'draft' ? (openCount(checklist) > 0 ? checklistSummary(checklist) : undefined) : blockers(checklist)[0]) : seq.mailbox_ids.length === 0 ? 'Brak skrzynki w puli' : undefined;
      const badges: Partial<Record<CampaignTab, CampaignTabBadge>> = {
           odbiorcy: { count: recipients.length, warning: missing > 0 ? `${missing} do uzupełnienia` : undefined },
-          maile: { count: seq.steps.length },
+          maile: { count: mails.drafts.length || seq.steps.length },
           wysylka: { warning: sendingWarning },
           wyniki: { note: seq.status === 'draft' ? 'po starcie' : undefined },
      };
@@ -63,7 +68,9 @@ export default function CampaignView({ workspaceId, sequenceId }: { workspaceId:
           <div className="flex min-h-0 flex-1 flex-col">
                <CampaignTabsNav workspaceId={workspaceId} sequenceId={sequenceId} active={tab} badges={badges} />
                {tab === 'odbiorcy' && <RecipientsTab workspaceId={workspaceId} sequence={seq} editable={editable} />}
-               {tab === 'maile' && <PageContainer><StepsSection seq={seq} workspaceId={workspaceId} editable={editable} /></PageContainer>}
+               {tab === 'maile' && (
+                    <MailsTab sequence={seq} recipients={recipients} mails={mails} editable={mailsEditable} canSend={canSend} lockedReason={editable && !mailsEditable ? 'Kampania teraz wysyła. Wstrzymaj ją, żeby zmienić maile.' : null} />
+               )}
                {tab === 'wysylka' && <PageContainer><SendingTab seq={seq} workspaceId={workspaceId} editable={editable} admin={can(workspace?.my_role, 'admin')} items={checklist} readiness={readiness} failed={readinessFailed} onRetry={() => void refetchReadiness()} /></PageContainer>}
                {tab === 'wyniki' && <PageContainer><ResultsTab sequence={seq} editable={editable} /></PageContainer>}
                <StartDialog open={confirmOpen} readiness={readiness} checklist={checklist} loading={readinessFetching} onClose={() => setConfirmOpen(false)} onConfirm={() => (setConfirmOpen(false), start())} />
@@ -135,10 +142,11 @@ function StartDialog({ open, readiness, checklist, loading, onClose, onConfirm }
  * @param seq - Campaign, once loaded.
  * @param tab - Open tab.
  * @param canSend - Whether the caller is a sender or admin.
+ * @param saveState - What happened to the mails being edited, shown next to the menu.
  * @param confirmStart - Opens the question asked before a draft starts.
  * @returns Starts the campaign; called once the question is confirmed.
  */
-function useCampaignHeader(workspace: OutreachWorkspace | undefined, seq: OutreachSequence | undefined, tab: CampaignTab, canSend: boolean, confirmStart: () => void): () => void {
+function useCampaignHeader(workspace: OutreachWorkspace | undefined, seq: OutreachSequence | undefined, tab: CampaignTab, canSend: boolean, saveState: MailsSaveState, confirmStart: () => void): () => void {
      const router = useRouter();
      const [setStatus, { isLoading }] = useSetOutreachSequenceStatusMutation();
      const [remove] = useDeleteOutreachSequenceMutation();
@@ -175,7 +183,16 @@ function useCampaignHeader(workspace: OutreachWorkspace | undefined, seq: Outrea
                compactOnMobile: true,
                crumbs: [{ label: 'Mailing', href: '/outreach' }, ...(workspace ? [{ label: workspace.name, href: listHref }] : [])],
                titleAddon: seq && <Badge tone={SEQUENCE_STATUS[seq.status].tone}>{SEQUENCE_STATUS[seq.status].label}</Badge>,
-               actions: menu.length > 0 && <ActionMenu trigger={<IconButton aria-label="Więcej: archiwizuj, usuń" icon={<MoreHorizontal />} />} items={menu} />,
+               actions: (
+                    <>
+                         {saveState !== 'idle' && (
+                              <span role="status" className={saveState === 'error' || saveState === 'invalid' ? 'text-caption text-danger' : 'text-caption text-fg-subtle'}>
+                                   {saveStateLabel(saveState)}
+                              </span>
+                         )}
+                         {menu.length > 0 && <ActionMenu trigger={<IconButton aria-label="Więcej: archiwizuj, usuń" icon={<MoreHorizontal />} />} items={menu} />}
+                    </>
+               ),
                primaryAction:
                     seq && workspace && action ? (
                          action.kind === 'goto' ? (
@@ -190,7 +207,7 @@ function useCampaignHeader(workspace: OutreachWorkspace | undefined, seq: Outrea
                          )
                     ) : undefined,
           },
-          [seq?.id, seq?.name, seq?.status, workspace?.id, workspace?.name, tab, canSend, isLoading],
+          [seq?.id, seq?.name, seq?.status, workspace?.id, workspace?.name, tab, canSend, isLoading, saveState],
      );
 
      return () => changeStatus('active', 'Wysyłka uruchomiona');
