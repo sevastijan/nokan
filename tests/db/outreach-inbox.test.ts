@@ -96,9 +96,9 @@ test('inbox: replies stop, auto-replies do not, bounces suppress', async () => {
 
      const activity = await db.crm_activities.findFirstOrThrow({ where: { contact_id: contacts[0].id } });
      assert.equal(activity.type, 'email');
-     assert.match(activity.subject!, /^Odpowiedź \(outreach\): Re: Pytanie/);
+     assert.match(activity.subject!, /^Odpowiedź \(mailing\): Re: Pytanie/);
      const note = await db.notifications.findFirstOrThrow({ where: { user_id: owner.id, type: 'outreach_reply' } });
-     assert.match(note.message!, /anna X odpisał\(a\) na sekwencję E3: Tak, prosimy o ofertę/);
+     assert.match(note.message!, /anna X odpisał\(a\) na kampanię E3: Tak, prosimy o ofertę/);
 
      const mailbox = await db.outreach_mailboxes.findUniqueOrThrow({ where: { id: mb.id } });
      assert.equal(mailbox.sync_cursor, '2');

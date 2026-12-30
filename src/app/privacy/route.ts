@@ -24,10 +24,10 @@ const BODY = `
 <li>Dane techniczne potrzebne do działania i bezpieczeństwa usługi (logi, adres IP).</li>
 </ul>
 
-<h2>Moduł Outreach i dane z Google</h2>
-<p>Uprawniony użytkownik może podłączyć do modułu Outreach skrzynkę Gmail. Nokan prosi wtedy o zakresy <code>gmail.send</code>, <code>gmail.readonly</code>, <code>openid</code> i <code>email</code> i używa ich wyłącznie do tego, aby:</p>
+<h2>Moduł Mailing i dane z Google</h2>
+<p>Uprawniony użytkownik może podłączyć do modułu Mailing skrzynkę Gmail. Nokan prosi wtedy o zakresy <code>gmail.send</code>, <code>gmail.readonly</code>, <code>openid</code> i <code>email</code> i używa ich wyłącznie do tego, aby:</p>
 <ul>
-<li>wysyłać z tej skrzynki wiadomości z sekwencji, które użytkownik sam przygotował i uruchomił;</li>
+<li>wysyłać z tej skrzynki wiadomości z kampanii, które użytkownik sam przygotował i uruchomił;</li>
 <li>wykrywać odpowiedzi, automatyczne odpowiedzi i odbicia w wątkach tych wiadomości, aby zatrzymać kolejne maile do osoby, która odpisała lub której adres nie działa;</li>
 <li>potwierdzić adres podłączonej skrzynki.</li>
 </ul>
@@ -35,7 +35,7 @@ const BODY = `
 <p>Wykorzystanie i przekazywanie informacji otrzymanych z interfejsów API Google jest zgodne z <a href="https://developers.google.com/terms/api-services-user-data-policy">Zasadami dotyczącymi danych użytkownika w usługach interfejsu API Google</a>, w tym z wymogami ograniczonego użytkowania (Limited Use).</p>
 <p>Dostęp można w każdej chwili odebrać, odpinając skrzynkę w Nokanie albo na stronie <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Po odpięciu usuwamy zapisany token.</p>
 
-<h2>Odbiorcy wiadomości Outreach</h2>
+<h2>Odbiorcy wiadomości z modułu Mailing</h2>
 <p>Dane osób, do których wysyłane są wiadomości (imię, nazwisko, adres e-mail, firma), pochodzą z CRM użytkownika. Każda wiadomość zawiera link do wypisu. Wypisany adres trafia na listę blokad i nie dostaje więcej wiadomości.</p>
 
 <h2>Podstawa, okres przechowywania, prawa</h2>

@@ -68,10 +68,10 @@ export async function outreachRoleOf(db: Db, user: CurrentUser, workspaceId: str
  * @returns The caller's role.
  */
 export async function assertOutreachRole(db: Db, user: CurrentUser, workspaceId: string, min: OutreachRole): Promise<OutreachRole> {
-     requireId(workspaceId, 'outreach space id');
+     requireId(workspaceId, 'mailing space id');
      const role = await outreachRoleOf(db, user, workspaceId);
-     if (!role) throw notFound('Outreach space not found');
-     if (RANK[role] < RANK[min]) throw forbidden('Your role in this outreach space does not allow this');
+     if (!role) throw notFound('Mailing space not found');
+     if (RANK[role] < RANK[min]) throw forbidden('Your role in this mailing space does not allow this');
      return role;
 }
 

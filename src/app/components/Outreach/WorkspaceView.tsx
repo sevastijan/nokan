@@ -28,7 +28,7 @@ interface TabDef {
 
 /** Tabs of a space, in display order. Later modules add theirs here. */
 const TABS: TabDef[] = [
-     { id: 'sequences', label: 'Sekwencje', min: 'viewer', render: (ws) => <SequencesPanel workspaceId={ws.id} role={ws.my_role} /> },
+     { id: 'sequences', label: 'Kampanie', min: 'viewer', render: (ws) => <SequencesPanel workspaceId={ws.id} role={ws.my_role} /> },
      { id: 'mailboxes', label: 'Skrzynki', min: 'viewer', render: (ws) => <MailboxesPanel workspaceId={ws.id} role={ws.my_role} /> },
      { id: 'newsletter', label: 'Newsletter', min: 'viewer', render: (ws) => <NewsletterPanel workspaceId={ws.id} role={ws.my_role} /> },
      { id: 'suppressions', label: 'Lista blokad', min: 'sender', render: (ws) => <SuppressionsPanel workspaceId={ws.id} role={ws.my_role} /> },

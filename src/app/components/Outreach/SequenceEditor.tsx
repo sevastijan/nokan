@@ -60,7 +60,7 @@ export default function SequenceEditor({ workspaceId, sequenceId, recipients }: 
      return (
           <div className="flex flex-col gap-6">
                <Link href={`/outreach/${workspaceId}?tab=sequences`} className="inline-flex items-center gap-1 text-small text-fg-muted hover:text-fg">
-                    <ChevronLeft className="size-4" /> Sekwencje
+                    <ChevronLeft className="size-4" /> Kampanie
                </Link>
                <StatusBar seq={seq} workspaceId={workspaceId} editable={can(role, 'sender')} />
                <SettingsSection seq={seq} workspaceId={workspaceId} editable={editable} />
@@ -102,12 +102,12 @@ function StatusBar({ seq, workspaceId, editable }: { seq: OutreachSequence; work
                          {seq.status === 'active' ? (
                               <Button leadingIcon={<Pause />} onClick={() => change('paused', 'Wysyłka wstrzymana')} disabled={isLoading}>Wstrzymaj</Button>
                          ) : (
-                              <Button variant="primary" leadingIcon={<Play />} onClick={() => change('active', 'Sekwencja uruchomiona')} disabled={isLoading}>Uruchom wysyłkę</Button>
+                              <Button variant="primary" leadingIcon={<Play />} onClick={() => change('active', 'Kampania uruchomiona')} disabled={isLoading}>Uruchom wysyłkę</Button>
                          )}
                          <IconButton aria-label="Archiwizuj" icon={<Archive />} onClick={() => change('archived', 'Zarchiwizowano')} />
                          {seq.status === 'draft' && (
                               <IconButton
-                                   aria-label="Usuń sekwencję"
+                                   aria-label="Usuń kampanię"
                                    icon={<Trash2 />}
                                    onClick={async () => {
                                         try {

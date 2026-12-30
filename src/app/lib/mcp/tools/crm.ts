@@ -86,7 +86,7 @@ export const upsertCrmCompany = defineTool({
      name: 'upsert_crm_company',
      title: 'Zapisz firmę w CRM',
      description:
-          'Zapisuje firmę w CRM po NIP. Gdy firma z tym NIP już istnieje, aktualizuje podane pola i dopisuje notatkę zamiast tworzyć duplikat. Opcjonalnie dodaje kontakty (bez duplikatów po e-mailu w tej firmie; istniejącemu kontaktowi uzupełnia tylko puste pola) i zapisuje research_note jako notatkę w historii firmy. Żeby firmę dało się wybrać w Outreach (zakładka Odbiorcy), podaj co najmniej jeden kontakt z e-mailem; może to być ogólny adres firmy bez imienia i nazwiska. Nowy kontakt ma zgodę marketingową "none". Nie tworzy szans sprzedaży i nie wysyła powiadomień. Dostęp mają właściciele przestrzeni roboczej.',
+          'Zapisuje firmę w CRM po NIP. Gdy firma z tym NIP już istnieje, aktualizuje podane pola i dopisuje notatkę zamiast tworzyć duplikat. Opcjonalnie dodaje kontakty (bez duplikatów po e-mailu w tej firmie; istniejącemu kontaktowi uzupełnia tylko puste pola) i zapisuje research_note jako notatkę w historii firmy. Żeby firmę dało się wybrać w Mailingu (zakładka Odbiorcy), podaj co najmniej jeden kontakt z e-mailem; może to być ogólny adres firmy bez imienia i nazwiska. Nowy kontakt ma zgodę marketingową "none". Nie tworzy szans sprzedaży i nie wysyła powiadomień. Dostęp mają właściciele przestrzeni roboczej.',
      kind: 'write',
      input: {
           nip: describe(str({ min: 10, max: 20 }), 'NIP firmy (10 cyfr, dozwolone myślniki, spacje i prefiks PL); sprawdzana jest suma kontrolna.'),
@@ -94,7 +94,7 @@ export const upsertCrmCompany = defineTool({
           address: optional(describe(str({ max: 500 }), 'Adres siedziby.')),
           domain: optional(describe(str({ max: 255 }), 'Domena strony firmy, np. firma.pl (adres URL zostanie skrócony do domeny).')),
           phone: optional(describe(str({ max: 50 }), 'Telefon firmy.')),
-          email: optional(describe(str({ max: 254 }), 'Ogólny e-mail firmy. Sam nie tworzy odbiorcy w Outreach; do tego służy contacts.')),
+          email: optional(describe(str({ max: 254 }), 'Ogólny e-mail firmy. Sam nie tworzy odbiorcy w Mailingu; do tego służy contacts.')),
           industry: optional(describe(str({ max: 100 }), 'Branża, np. HVAC.')),
           notes: optional(describe(str({ max: 5000 }), 'Notatka o firmie; dopisywana do istniejących notatek, jeśli jeszcze jej tam nie ma.')),
           research_note: optional(describe(str({ max: 10_000 }), 'Wynik researchu; każdy zapis dodaje nową notatkę w historii firmy.')),
