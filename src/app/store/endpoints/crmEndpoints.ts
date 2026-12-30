@@ -1,6 +1,9 @@
 import { rpc } from '../rpcBaseQuery';
 import { EndpointBuilder, BaseQueryFn } from '@reduxjs/toolkit/query';
 import {
+  ContactOutcome,
+  ContactOutcomePrevious,
+  ContactOutcomeResult,
   CrmCompany,
   CrmContact,
   CrmDeal,
@@ -130,6 +133,26 @@ export const crmEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, strin
       { type: 'CrmDeal', id },
       { type: 'CrmDeal', id: 'LIST' },
       { type: 'CrmCompany', id: 'LIST' },
+    ],
+  }),
+
+  /** Records how a contact attempt ended and plans the next step. */
+  logCrmContact: builder.mutation<ContactOutcomeResult, { dealId: string; outcome: ContactOutcome; nextStep?: string | null; nextStepAt?: string | null; note?: string | null }>({
+    query: (args) => rpc('logCrmContact', args),
+    invalidatesTags: (_result, _error, { dealId }) => [
+      { type: 'CrmDeal', id: dealId },
+      { type: 'CrmDeal', id: 'LIST' },
+      { type: 'CrmActivity', id: `DEAL_${dealId}` },
+    ],
+  }),
+
+  /** Takes back a contact outcome recorded by `logCrmContact`. */
+  undoCrmContact: builder.mutation<CrmDeal, { dealId: string; activityId: string; previous: ContactOutcomePrevious }>({
+    query: (args) => rpc('undoCrmContact', args),
+    invalidatesTags: (_result, _error, { dealId }) => [
+      { type: 'CrmDeal', id: dealId },
+      { type: 'CrmDeal', id: 'LIST' },
+      { type: 'CrmActivity', id: `DEAL_${dealId}` },
     ],
   }),
 

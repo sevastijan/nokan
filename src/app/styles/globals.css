@@ -38,56 +38,10 @@ button {
      cursor: pointer !important;
 }
 
-/* Firefox scrollbar */
+/* Thin scrollbars that blend with whatever is under them */
 * {
      scrollbar-width: thin;
-     scrollbar-color: var(--border-control) var(--bg-surface);
-}
-
-/* Webkit browsers (Chrome, Safari, Edge) */
-*::-webkit-scrollbar {
-     width: 0.75rem;
-     height: 0.75rem;
-}
-
-*::-webkit-scrollbar-track {
-     background: var(--bg-surface);
-     border-radius: 0.625rem;
-}
-
-*::-webkit-scrollbar-thumb {
-     background: var(--border);
-     border-radius: 0.625rem;
-     border: 0.125rem solid var(--bg-surface);
-     transition: background 0.2s ease;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-     background: var(--border-control);
-}
-
-*::-webkit-scrollbar-thumb:active {
-     background: var(--fg-subtle);
-}
-
-/* Thin scrollbar variant */
-.thin-scrollbar::-webkit-scrollbar {
-     width: 0.5rem;
-     height: 0.5rem;
-}
-
-.thin-scrollbar::-webkit-scrollbar-thumb {
-     border: 0.0625rem solid var(--bg-surface);
-}
-
-/* Accent scrollbar variant */
-.accent-scrollbar::-webkit-scrollbar-thumb {
-     background: var(--border-control);
-     border: 0.125rem solid var(--bg-surface);
-}
-
-.accent-scrollbar::-webkit-scrollbar-thumb:hover {
-     background: var(--fg-subtle);
+     scrollbar-color: var(--border-control) transparent;
 }
 
 /*
@@ -96,100 +50,157 @@ button {
  * e.g. bg-bg-surface, text-fg-muted, border-border-control, bg-accent text-accent-fg.
  * Never use raw hex values or slate or gray palette classes in components; use these tokens.
  */
+/* Sizes shared by both themes; controls grow on phones so every target is easy to hit. */
+:root {
+     --nav-w: 196px;
+     --topbar-h: 64px;
+     --control-h: 36px;
+     --control-sm-h: 32px;
+     /* Room for the floating tab bar on phones: bar, gap and the home indicator */
+     --tabbar-space: 0px;
+}
+@media (max-width: 1199px) {
+     :root {
+          --nav-w: 62px;
+     }
+}
+@media (max-width: 767px) {
+     :root {
+          --nav-w: 0px;
+          --topbar-h: 60px;
+          --control-h: 44px;
+          --control-sm-h: 40px;
+          --tabbar-space: calc(96px + env(safe-area-inset-bottom));
+     }
+}
+
 :root,
 [data-theme='dark'] {
      color-scheme: dark;
 
-     /* Ground layers */
-     --bg-app: #0a0c0f;
-     --bg-surface: #101317;
-     --bg-raised: #161a1f;
-     --bg-hover: #1c2127;
-     --bg-active: #232930;
+     /* Ground layers: bg-app is the chrome around the sheet, surface and raised are the sheet itself */
+     --bg-app: #0e1d17;
+     --bg-surface: #172a22;
+     --bg-raised: #172a22;
+     --bg-hover: #20382e;
+     --bg-active: #2a473a;
+     --bg-chrome-hover: #1d3229;
 
      /* Borders */
-     --border-subtle: #1f242b;
-     --border: #2a3038;
-     --border-control: #5e6774;
+     --border-subtle: #22382f;
+     --border: #2d453a;
+     --border-control: #6f8a7d;
 
      /* Text */
-     --fg: #edeff2;
-     --fg-muted: #a1a8b3;
-     --fg-subtle: #858d98;
+     --fg: #e9f2ed;
+     --fg-muted: #9db2a8;
+     --fg-subtle: #9db2a8;
 
-     /* Accent (logo mint) */
+     /* Accent (logo mint): only for what waits for the user's decision */
      --accent: #00d38d;
      --accent-hover: #2be0a2;
-     --accent-fg: #03140d;
+     --accent-fg: #03251a;
      --accent-text: #3be3a8;
      --accent-soft: #00d38d1f;
 
      /* Semantic */
-     --danger: #ff6b75;
-     --danger-soft: #ff6b751f;
-     --warning: #f5a524;
-     --warning-soft: #f5a5241f;
-     --info: #6aa8ff;
-     --info-soft: #6aa8ff1f;
+     --danger: #ff9a76;
+     --danger-soft: #ff9a761f;
+     --warning: #ff9a76;
+     --warning-soft: #ff9a761f;
+     --info: #8fbcff;
+     --info-soft: #8fbcff1f;
 
      /* Board column dots */
-     --col-slate: #8b94a1;
-     --col-blue: #5b9cff;
-     --col-violet: #a68bff;
-     --col-amber: #f5a524;
+     --col-slate: #9db2a8;
+     --col-blue: #7fb0ff;
+     --col-violet: #b7a1ff;
+     --col-amber: #f5b454;
      --col-mint: #00d38d;
-     --col-rose: #ff7a9a;
+     --col-rose: #ff8fab;
 
-     --overlay: #000000a6;
+     --overlay: #04100bb3;
 
      /* Elevation */
-     --elevation-card: 0 1px 0 0 #00000066;
+     --elevation-card: 0 0 0 0 #00000000;
      --elevation-drag: 0 12px 32px -8px #000000b3;
-     --elevation-overlay: 0 24px 64px -12px #000000cc, 0 0 0 1px #2a3038;
+     --elevation-overlay: 0 24px 64px -12px #000000cc, 0 0 0 1px #2d453a;
 }
 
 [data-theme='light'] {
      color-scheme: light;
 
-     --bg-app: #f6f7f9;
+     --bg-app: #dfe8e3;
      --bg-surface: #ffffff;
      --bg-raised: #ffffff;
-     --bg-hover: #f0f2f5;
-     --bg-active: #e7eaee;
+     --bg-hover: #e9f2ed;
+     --bg-active: #cfdcd5;
+     --bg-chrome-hover: #cfdcd5;
 
-     --border-subtle: #eceef1;
-     --border: #dfe2e7;
-     --border-control: #868e99;
+     --border-subtle: #e2eae6;
+     --border: #d3ded8;
+     --border-control: #6d8277;
 
-     --fg: #0e1116;
-     --fg-muted: #4a525d;
-     --fg-subtle: #646c77;
+     --fg: #10241d;
+     --fg-muted: #4a5d55;
+     --fg-subtle: #4a5d55;
 
-     --accent: #00c281;
-     --accent-hover: #00b377;
-     --accent-fg: #03140d;
-     --accent-text: #00784f;
-     --accent-soft: #00c2811f;
+     --accent: #00d38d;
+     --accent-hover: #00c281;
+     --accent-fg: #03251a;
+     --accent-text: #005f40;
+     --accent-soft: #00d38d26;
 
-     --danger: #d12f3d;
-     --danger-soft: #d12f3d14;
-     --warning: #a35f00;
-     --warning-soft: #a35f0014;
-     --info: #2563d9;
-     --info-soft: #2563d914;
+     --danger: #9a3a1a;
+     --danger-soft: #9a3a1a14;
+     --warning: #9a3a1a;
+     --warning-soft: #9a3a1a14;
+     --info: #1d4fae;
+     --info-soft: #1d4fae14;
 
-     --col-slate: #7a8390;
+     --col-slate: #6d8277;
      --col-blue: #2f6fe0;
      --col-violet: #7a5af0;
-     --col-amber: #c27a00;
+     --col-amber: #b36f00;
      --col-mint: #00a86f;
-     --col-rose: #e0457a;
+     --col-rose: #d13c6f;
 
-     --overlay: #0e111666;
+     --overlay: #10241d73;
 
-     --elevation-card: 0 1px 2px 0 #0e11160f;
-     --elevation-drag: 0 12px 32px -8px #0e111633;
-     --elevation-overlay: 0 24px 64px -12px #0e111640, 0 0 0 1px #dfe2e7;
+     --elevation-card: 0 0 0 0 #00000000;
+     --elevation-drag: 0 12px 32px -8px #10241d40;
+     --elevation-overlay: 0 24px 64px -12px #10241d4d, 0 0 0 1px #d3ded8;
+}
+
+/* Keyboard focus is drawn in the text colour: mint would be too faint on the light chrome. */
+:focus-visible {
+     outline-color: var(--fg);
+}
+
+@media (max-width: 767px) {
+     /* Below 16px iOS zooms the page into a focused field */
+     input,
+     textarea,
+     select {
+          font-size: 16px;
+     }
+     /* A detail screen covers the phone, so the tab bar steps aside */
+     html[data-phone-detail] .nk-tabbar {
+          display: none;
+     }
+}
+
+@media (prefers-reduced-motion: reduce) {
+     *,
+     *::before,
+     *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+     }
+}
+
+input[type='search']::-webkit-search-cancel-button {
+     display: none;
 }
 
 @theme inline {
@@ -199,6 +210,7 @@ button {
      --color-bg-raised: var(--bg-raised);
      --color-bg-hover: var(--bg-hover);
      --color-bg-active: var(--bg-active);
+     --color-bg-chrome-hover: var(--bg-chrome-hover);
      --color-border-subtle: var(--border-subtle);
      --color-border: var(--border);
      --color-border-control: var(--border-control);
@@ -224,21 +236,21 @@ button {
      --color-col-rose: var(--col-rose);
      --color-overlay: var(--overlay);
 
-     /* Typography (next/font injects --font-geist-sans / --font-geist-mono) */
-     --font-sans: var(--font-geist-sans), 'Inter', system-ui, -apple-system, sans-serif;
-     --font-mono: var(--font-geist-mono), ui-monospace, 'SF Mono', monospace;
+     /* Typography: next/font injects --font-ui; monospace is for code only */
+     --font-sans: var(--font-ui), system-ui, -apple-system, sans-serif;
+     --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 
      --text-display: 28px;
      --text-display--line-height: 34px;
      --text-display--letter-spacing: -0.02em;
-     --text-display--font-weight: 600;
-     --text-title: 20px;
-     --text-title--line-height: 28px;
-     --text-title--letter-spacing: -0.01em;
-     --text-title--font-weight: 600;
-     --text-heading: 15px;
+     --text-display--font-weight: 650;
+     --text-title: 26px;
+     --text-title--line-height: 32px;
+     --text-title--letter-spacing: -0.02em;
+     --text-title--font-weight: 650;
+     --text-heading: 16px;
      --text-heading--line-height: 22px;
-     --text-heading--font-weight: 600;
+     --text-heading--font-weight: 650;
      --text-body: 14px;
      --text-body--line-height: 20px;
      --text-small: 13px;
@@ -247,9 +259,9 @@ button {
      --text-caption--line-height: 16px;
 
      /* Radius */
-     --radius-sm: 4px;
-     --radius-md: 6px;
-     --radius-lg: 10px;
+     --radius-sm: 6px;
+     --radius-md: 10px;
+     --radius-lg: 14px;
      --radius-full: 999px;
 
      /* Elevation */
@@ -258,19 +270,19 @@ button {
      --shadow-overlay: var(--elevation-overlay);
 
      /* Layout: w-sidebar, h-topbar, w-column, h-control, h-control-sm, max-w-content */
-     --spacing-sidebar: 240px;
-     --spacing-topbar: 52px;
+     --spacing-sidebar: var(--nav-w);
+     --spacing-topbar: var(--topbar-h);
      --spacing-column: 296px;
-     --spacing-control: 32px;
-     --spacing-control-sm: 28px;
+     --spacing-control: var(--control-h);
+     --spacing-control-sm: var(--control-sm-h);
      --container-content: 1120px;
 }
 
 @layer base {
      * {
-          @apply border-border outline-accent/50;
+          @apply border-border outline-fg;
      }
      body {
-          @apply bg-bg-app text-fg font-sans antialiased;
+          @apply bg-bg-app font-sans text-body text-fg antialiased;
      }
 }

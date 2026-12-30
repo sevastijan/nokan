@@ -12,7 +12,7 @@ const BoardViewToggle = ({ viewMode, onViewChange }: BoardViewToggleProps) => {
         onClick={() => onViewChange("columns")}
         className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
           viewMode === "columns"
-            ? "bg-accent text-accent-fg shadow-sm"
+            ? "bg-fg text-bg-surface shadow-sm"
             : "text-fg-muted hover:text-fg hover:bg-bg-hover/50"
         }`}
       >
@@ -23,7 +23,7 @@ const BoardViewToggle = ({ viewMode, onViewChange }: BoardViewToggleProps) => {
         onClick={() => onViewChange("list")}
         className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
           viewMode === "list"
-            ? "bg-accent text-accent-fg shadow-sm"
+            ? "bg-fg text-bg-surface shadow-sm"
             : "text-fg-muted hover:text-fg hover:bg-bg-hover/50"
         }`}
       >

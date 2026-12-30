@@ -258,7 +258,7 @@ const CreateTemplateModal = ({ isOpen, onClose, onTemplateCreated }: CreateTempl
                                    <button
                                         onClick={handleSave}
                                         disabled={!name.trim() || isLoading}
-                                        className="px-4 py-2 bg-accent text-accent-fg rounded-lg hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="px-4 py-2 bg-fg text-bg-surface rounded-lg hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                    >
                                         {isLoading ? t('common.saving') : t('templates.createTemplate')}
                                    </button>

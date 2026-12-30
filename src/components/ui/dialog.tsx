@@ -52,11 +52,11 @@ export function Dialog({ open, onClose, title, description, children, footer, si
      return (
           <HeadlessDialog open={open} onClose={onClose} className="relative z-50">
                <DialogBackdrop transition className="fixed inset-0 bg-overlay transition-opacity duration-150 data-closed:opacity-0" />
-               <div className="fixed inset-0 flex w-screen items-center justify-center overflow-y-auto p-4">
+               <div className="fixed inset-0 flex w-screen items-end justify-center overflow-y-auto p-3 pb-[calc(12px+env(safe-area-inset-bottom))] md:items-center md:p-4">
                     <DialogPanel
                          transition
                          className={cn(
-                              'w-full overflow-hidden rounded-lg bg-bg-raised text-fg shadow-overlay',
+                              'max-h-full w-full overflow-y-auto rounded-[18px] bg-bg-raised text-fg shadow-overlay',
                               'transition duration-150 data-closed:scale-[0.98] data-closed:opacity-0',
                               SIZE_CLASSES[size],
                               className,

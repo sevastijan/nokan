@@ -5,25 +5,17 @@ import { useSelector, useDispatch } from 'react-redux';
 import {
 	selectSelectedChannelId,
 	selectThreadParentId,
-	selectMiniChats,
 	selectOnlineUserIds,
 	selectChannel as selectChannelAction,
 	openThread as openThreadAction,
 	closeThread as closeThreadAction,
-	openMiniChat as openMiniChatAction,
-	closeMiniChat as closeMiniChatAction,
-	toggleMinimizeMiniChat as toggleMinimizeAction,
 } from '@/app/store/slices/chatUiSlice';
-import type { MiniChatWindow } from '@/app/store/slices/chatUiSlice';
 import type { AppDispatch } from '@/app/store/index';
-
-export type { MiniChatWindow };
 
 export function useChat() {
 	const dispatch = useDispatch<AppDispatch>();
 	const selectedChannelId = useSelector(selectSelectedChannelId);
 	const threadParentId = useSelector(selectThreadParentId);
-	const miniChats = useSelector(selectMiniChats);
 	const onlineUserIds = useSelector(selectOnlineUserIds);
 
 	const selectChannel = useCallback(
@@ -38,32 +30,13 @@ export function useChat() {
 
 	const closeThread = useCallback(() => dispatch(closeThreadAction()), [dispatch]);
 
-	const openMiniChat = useCallback(
-		(channelId: string) => dispatch(openMiniChatAction(channelId)),
-		[dispatch]
-	);
-
-	const closeMiniChat = useCallback(
-		(channelId: string) => dispatch(closeMiniChatAction(channelId)),
-		[dispatch]
-	);
-
-	const toggleMinimizeMiniChat = useCallback(
-		(channelId: string) => dispatch(toggleMinimizeAction(channelId)),
-		[dispatch]
-	);
-
 	return {
 		selectedChannelId,
 		threadParentId,
-		miniChats,
 		onlineUserIds,
 		selectChannel,
 		openThread,
 		closeThread,
-		openMiniChat,
-		closeMiniChat,
-		toggleMinimizeMiniChat,
 	};
 }
 

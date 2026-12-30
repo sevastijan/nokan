@@ -340,7 +340,7 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
                     <button
                          onClick={onSave}
                          disabled={isSaving}
-                         className="flex items-center gap-2 px-4 py-1.5 bg-accent hover:bg-accent-hover disabled:bg-bg-active disabled:cursor-not-allowed text-accent-fg rounded transition text-sm font-medium"
+                         className="flex items-center gap-2 px-4 py-1.5 bg-fg hover:opacity-90 disabled:bg-bg-active disabled:cursor-not-allowed text-bg-surface rounded transition text-sm font-medium"
                     >
                          <SaveIcon className="w-4 h-4" />
                          {isSaving ? t('common.saving') : t('common.save')}
@@ -366,7 +366,7 @@ function ToolbarPlugin({ onSave, isSaving }: ToolbarPluginProps) {
                               className="flex-1 px-3 py-1.5 bg-bg-active text-fg text-sm rounded focus:outline-none focus:ring-2 focus:ring-accent"
                               autoFocus
                          />
-                         <button onClick={confirmLink} className="px-3 py-1.5 bg-accent hover:bg-accent-hover text-accent-fg text-sm rounded transition">
+                         <button onClick={confirmLink} className="px-3 py-1.5 bg-fg hover:opacity-90 text-bg-surface text-sm rounded transition">
                               OK
                          </button>
                          <button

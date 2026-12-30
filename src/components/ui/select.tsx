@@ -39,14 +39,14 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
                     ref={ref}
                     aria-invalid={invalid || undefined}
                     className={cn(
-                         'h-full w-full min-w-0 cursor-pointer appearance-none bg-transparent pr-8 pl-2.5 outline-none disabled:cursor-not-allowed [&>option]:bg-bg-raised [&>option]:text-fg',
+                         'h-full w-full min-w-0 cursor-pointer appearance-none bg-transparent pr-9 pl-3.5 outline-none disabled:cursor-not-allowed [&>option]:bg-bg-raised [&>option]:text-fg',
                          className,
                     )}
                     {...props}
                >
                     {children}
                </select>
-               <ChevronDown aria-hidden className="pointer-events-none absolute right-2.5 size-4 text-fg-subtle" strokeWidth={1.75} />
+               <ChevronDown aria-hidden className="pointer-events-none absolute right-3 size-4 text-fg-subtle" strokeWidth={1.75} />
           </div>
      );
 });

@@ -12,6 +12,7 @@ import MessageItem from '../ChannelView/MessageItem';
 import { getUserDisplayName } from '../utils';
 import { useRealtimeMessages } from '@/app/hooks/chat/useRealtimeMessages';
 
+/** Replies to one message, beside the conversation or over it. */
 const ThreadPanel = () => {
 	const { t } = useTranslation();
 	const { threadParentId, selectedChannelId, closeThread } = useChat();
@@ -48,7 +49,7 @@ const ThreadPanel = () => {
 				userId: currentUser.id,
 				content: content.trim(),
 				parentId: threadParentId,
-			});
+			}).unwrap();
 			broadcastNewMessage();
 		},
 		[selectedChannelId, currentUser?.id, threadParentId, sendMessage, broadcastNewMessage]
@@ -57,18 +58,19 @@ const ThreadPanel = () => {
 	if (!threadParentId || !selectedChannelId) return null;
 
 	return (
-		<div className="flex flex-col h-full">
+		<div className="flex min-h-0 flex-1 flex-col">
 			{/* Header */}
 			<div className="flex items-center gap-3 px-4 py-3 border-b border-border-subtle/80">
 				<button
 					onClick={closeThread}
-					className="p-1.5 rounded-lg text-fg-muted hover:text-fg hover:bg-bg-hover/60 transition cursor-pointer"
+					className="grid size-control place-items-center rounded-full text-fg-muted hover:text-fg hover:bg-bg-hover transition cursor-pointer"
+					aria-label="Zamknij wątek"
 				>
 					<ArrowLeft className="w-4 h-4" />
 				</button>
 				<div className="flex items-center gap-2">
-					<MessageSquare className="w-4 h-4 text-accent-text" />
-					<h3 className="text-sm font-semibold text-fg">{t('chat.thread')}</h3>
+					<MessageSquare className="w-4 h-4 text-fg-muted" />
+					<h3 className="text-heading text-fg">{t('chat.thread')}</h3>
 					<span className="text-xs text-fg-subtle">
 						{threadMessages.length} {t('chat.reply', { count: threadMessages.length })}
 					</span>
@@ -77,7 +79,7 @@ const ThreadPanel = () => {
 
 			{/* Parent message */}
 			{parentMessage && (
-				<div className="px-4 py-3 border-b border-border-subtle/50 bg-bg-raised/20">
+				<div className="px-4 py-3 border-b border-border-subtle/50 bg-bg-hover/40">
 					<MessageItem
 						message={parentMessage}
 						currentUserId={currentUser?.id ?? ''}
@@ -108,8 +110,6 @@ const ThreadPanel = () => {
 
 			<MessageInput
 				onSend={handleSend}
-				channelId={selectedChannelId}
-				currentUserId={currentUser?.id ?? ''}
 				placeholder={t('chat.replyInThread')}
 			/>
 		</div>

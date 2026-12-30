@@ -540,7 +540,7 @@ const Calendar = () => {
                                                                  <span
                                                                       className={`inline-flex items-center justify-center text-xs font-medium w-6 h-6 rounded-full ${
                                                                            isToday
-                                                                                ? 'bg-accent text-accent-fg'
+                                                                                ? 'bg-fg text-bg-surface'
                                                                                 : inMonth
                                                                                   ? 'text-fg-muted'
                                                                                   : 'text-fg-subtle'

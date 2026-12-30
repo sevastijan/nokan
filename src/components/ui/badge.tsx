@@ -45,8 +45,8 @@ export function Badge({ className, tone, icon, children, ...props }: BadgeProps)
 }
 
 /**
- * Task key such as `BLM-128`, rendered in Geist Mono.
+ * Task key such as `BLM-128`, with tabular figures.
  */
 export function TaskKey({ className, ...props }: HTMLAttributes<HTMLSpanElement>) {
-     return <span className={cn('font-mono text-caption font-medium text-fg-subtle', className)} {...props} />;
+     return <span className={cn('text-small text-fg-subtle tabular-nums', className)} {...props} />;
 }

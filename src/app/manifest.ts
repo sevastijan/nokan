@@ -1,15 +1,20 @@
 import type { MetadataRoute } from 'next';
 
+/**
+ * Web app manifest: installed from the browser, Nokan opens on "Dziś" without the browser bars.
+ *
+ * @returns The manifest.
+ */
 export default function manifest(): MetadataRoute.Manifest {
      return {
-          name: 'NOKAN',
-          short_name: 'NOKAN',
-          description: 'NOKAN - Task board application',
-          start_url: '/',
+          id: '/',
+          name: 'Nokan',
+          short_name: 'Nokan',
+          description: 'Leady, zadania i decyzje w jednym miejscu',
+          start_url: '/dashboard',
           display: 'standalone',
-          background_color: '#0E172B',
-          theme_color: '#0E172B',
-          orientation: 'portrait-primary',
+          background_color: '#0E1D17',
+          theme_color: '#0E1D17',
           icons: [
                {
                     src: '/android-chrome-192x192.png',

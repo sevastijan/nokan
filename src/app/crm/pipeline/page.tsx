@@ -1,12 +1,6 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import CrmLayout from '@/app/components/CRM/CrmLayout';
-import PipelineBoard from '@/app/components/CRM/PipelineBoard';
-
+/** The old pipeline address opens the board of stages. */
 export default function CrmPipelinePage() {
-  return (
-    <CrmLayout>
-      <PipelineBoard />
-    </CrmLayout>
-  );
+     redirect('/crm?view=stages');
 }

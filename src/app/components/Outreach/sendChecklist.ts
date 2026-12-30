@@ -1,3 +1,6 @@
+import { plural } from '@/lib/plural';
+
+export { plural };
 /**
  * Pure logic of a campaign's sending tab: the "Zanim ruszy" checklist, what
  * blocks the start, the question asked before the start, the wording of the
@@ -55,21 +58,6 @@ const WEEKDAY_ON = ['w poniedziałek', 'we wtorek', 'w środę', 'w czwartek', '
 const MONTH_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
 const MONTH_OF = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
 
-/**
- * Picks the Polish form for a number: 1, then 2-4 (but not 12-14), then the rest.
- *
- * @param count - Number.
- * @param one - Form for 1, e.g. "mail".
- * @param few - Form for 2-4, 22-24, ..., e.g. "maile".
- * @param many - Form for everything else, e.g. "maili".
- * @returns The form that fits.
- */
-export function plural(count: number, one: string, few: string, many: string): string {
-     if (count === 1) return one;
-     const last = count % 10;
-     const lastTwo = count % 100;
-     return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? few : many;
-}
 
 /**
  * @param count - Number of recipients.

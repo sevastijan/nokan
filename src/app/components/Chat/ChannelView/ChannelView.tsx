@@ -15,6 +15,7 @@ import { useDisplayUser } from '@/app/hooks/useDisplayUser';
 
 const POLL_INTERVAL = 5000;
 
+/** Messages of the selected conversation and the field to answer. */
 const ChannelView = () => {
 	const { selectedChannelId } = useChat();
 	const { currentUser } = useCurrentUser();
@@ -90,7 +91,7 @@ const ChannelView = () => {
 				channelId: selectedChannelId,
 				userId: currentUser.id,
 				content: content.trim(),
-			});
+			}).unwrap();
 			broadcastNewMessage();
 		},
 		[selectedChannelId, currentUser?.id, sendMessage, broadcastNewMessage]
@@ -99,13 +100,13 @@ const ChannelView = () => {
 	if (!selectedChannelId) return null;
 
 	return (
-		<div className="flex flex-col h-screen bg-bg-app">
+		<div className="flex min-h-0 flex-1 flex-col">
 			<ChannelHeader members={members} currentUserId={currentUser?.id ?? ''} channel={currentChannel ?? null} />
 
 			{/* Messages — justify-end pins messages to bottom like Slack */}
 			<div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
 				<div className="flex flex-col justify-end min-h-full">
-					<div className="px-4 py-3">
+					<div className="max-w-[820px] px-2 py-4 md:px-5">
 						{isLoading ? (
 							<div className="flex items-center justify-center py-12">
 								<div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" />
@@ -120,8 +121,6 @@ const ChannelView = () => {
 			<TypingIndicator channelId={selectedChannelId} currentUserId={currentUser?.id ?? ''} />
 			<MessageInput
 				onSend={handleSend}
-				channelId={selectedChannelId}
-				currentUserId={currentUser?.id ?? ''}
 				onTyping={() => sendTyping(displayName)}
 			/>
 		</div>

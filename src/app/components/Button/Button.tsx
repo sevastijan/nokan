@@ -33,7 +33,7 @@ const Button = ({
   // Define styles per variant - professional, muted colors
   const variantClasses: Record<string, string> = {
     primary:
-      "bg-accent hover:bg-accent-hover text-accent-fg border-accent/50 focus:ring-accent shadow-md hover:shadow-lg",
+      "bg-fg hover:opacity-90 text-bg-surface border-accent/50 focus:ring-accent shadow-md hover:shadow-lg",
     secondary:
       "bg-bg-raised/80 hover:bg-bg-hover/80 text-fg-muted hover:text-fg border-border/50 focus:ring-border-control shadow-sm hover:shadow-md",
     success:

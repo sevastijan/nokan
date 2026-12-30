@@ -295,14 +295,14 @@ const ProfilePage = () => {
 
      if (!session?.user) {
           return (
-               <div className="min-h-screen bg-bg-app flex items-center justify-center">
+               <div className="bg-bg-app flex items-center justify-center">
                     <div className="text-fg-muted">{t('auth.signInRequired')}</div>
                </div>
           );
      }
 
      return (
-          <div className="min-h-screen bg-bg-app">
+          <div className="bg-bg-app">
                {/* Radial gradient overlay — matches dashboard / calendar */}
                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-bg-surface/40 via-transparent to-transparent pointer-events-none" />
 
@@ -373,7 +373,7 @@ const ProfilePage = () => {
                                                        ) : (
                                                             <div className="group/name cursor-pointer" onClick={() => setIsEditingName(true)}>
                                                                  <div className="flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg hover:bg-bg-hover/50 transition-all">
-                                                                      <h2 className="text-xl font-bold bg-gradient-to-r from-white to-bg-raised bg-clip-text text-transparent truncate">
+                                                                      <h2 className="text-xl font-bold text-fg truncate">
                                                                            {displayName}
                                                                       </h2>
                                                                       <div className="p-1 rounded-md bg-bg-raised/50 group-hover/name:bg-bg-raised transition-all">

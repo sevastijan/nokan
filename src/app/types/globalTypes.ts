@@ -235,6 +235,8 @@ export interface TaskDetail {
      definition_of_done?: string | null;
      estimate_hours?: number | null;
      agent_output_url?: string | null;
+     /** Day (YYYY-MM-DD) until which the task is hidden from the "Dziś" queue. */
+     snoozed_until?: string | null;
 }
 
 /** Work track of an agent task. */

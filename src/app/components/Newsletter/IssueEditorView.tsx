@@ -66,8 +66,8 @@ export function IssueEditorView(props: IssueEditorViewProps) {
      const fields = visibleFields(draft.template);
      const alerts = [...problems, ...(saveError ? [saveError] : [])];
      return (
-          // On desktop the editor fills the window under the 52px top bar; each column scrolls on its own
-          <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-52px)] lg:flex-none lg:flex-row lg:overflow-hidden">
+          // On desktop the editor fills the window under the top bar; each column scrolls on its own
+          <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-var(--topbar-h))] lg:flex-none lg:flex-row lg:overflow-hidden">
                <nav aria-label="Szablon" className="flex shrink-0 flex-col gap-2 border-b border-border-subtle p-4 md:px-6 lg:w-[232px] lg:overflow-y-auto lg:border-b-0 lg:border-r lg:py-5 lg:pr-4">
                     <p className="text-caption font-medium text-fg-muted">Szablon</p>
                     {TEMPLATE_CHOICES.map((choice) => {

@@ -1,7 +1,14 @@
-'use client';
+import { Suspense } from 'react';
+import CrmLayout from '@/app/components/CRM/CrmLayout';
+import { LeadsWorkspace } from '@/app/components/Leads/LeadsWorkspace';
 
-import { redirect } from 'next/navigation';
-
+/** "Leady": who to call and when. */
 export default function CrmPage() {
-  redirect('/crm/dashboard');
+     return (
+          <CrmLayout bare>
+               <Suspense>
+                    <LeadsWorkspace />
+               </Suspense>
+          </CrmLayout>
+     );
 }

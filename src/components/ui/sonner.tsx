@@ -7,7 +7,7 @@ import { Toaster as Sonner } from 'sonner';
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 /**
- * App-wide toast host styled with design-system tokens; follows the active theme.
+ * App-wide toast host styled with design-system tokens; drawn in ink so it stands out in both themes.
  *
  * @param props - Sonner Toaster props, forwarded as-is.
  * @returns The toast container.
@@ -21,14 +21,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
                className="toaster group"
                toastOptions={{
                     classNames: {
-                         toast: 'group toast group-[.toaster]:bg-bg-raised group-[.toaster]:text-fg group-[.toaster]:border-border group-[.toaster]:shadow-overlay group-[.toaster]:rounded-lg',
-                         description: 'group-[.toast]:text-fg-muted',
-                         actionButton: 'group-[.toast]:bg-accent group-[.toast]:text-accent-fg group-[.toast]:rounded-md group-[.toast]:font-medium',
-                         cancelButton: 'group-[.toast]:bg-bg-hover group-[.toast]:text-fg-muted group-[.toast]:rounded-md',
-                         success: 'group-[.toaster]:border-accent/30',
-                         error: 'group-[.toaster]:border-danger/30',
-                         warning: 'group-[.toaster]:border-warning/30',
-                         info: 'group-[.toaster]:border-info/30',
+                         toast: 'group toast group-[.toaster]:rounded-xl group-[.toaster]:border-transparent group-[.toaster]:bg-fg group-[.toaster]:text-bg-surface group-[.toaster]:shadow-drag',
+                         description: 'group-[.toast]:text-bg-surface',
+                         actionButton: 'group-[.toast]:!h-9 group-[.toast]:!bg-transparent group-[.toast]:!px-3 group-[.toast]:!text-[14px] group-[.toast]:!font-semibold group-[.toast]:!text-bg-surface group-[.toast]:underline group-[.toast]:underline-offset-[3px]',
+                         cancelButton: 'group-[.toast]:!bg-transparent group-[.toast]:!text-bg-surface',
                     },
                }}
                {...props}

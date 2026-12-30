@@ -28,6 +28,7 @@ Mapowanie kolumn:
 - Nazwy powyżej to role, nie nazwy obowiązkowe. Starsze tablice mają własne kolumny (np. To Do, Backlog, In Progress, QA, Ready for testing, Done). Zanim przeniesiesz zadanie, sprawdź kolumny przez get_board i użyj odpowiednika roli na tej tablicy. Nie twórz ani nie zmieniaj kolumn.
 - Kolejka: To Do, Backlog, Do zrobienia. Dziś: kolumna typu sprint, a gdy jej nie ma, zadanie w kolejce z due_date na dziś. W toku: In Progress, W trakcie (jeśli tablica nie ma takiej kolumny, zostaw zadanie w kolejce i ustaw status "W trakcie", o ile istnieje). Do akceptacji: QA, Ready for testing, Review, Awaiting Human Validation. Gotowe: Done, Gotowe.
 - Gdy tablica nie ma kolumny akceptacji, zostaw zadanie w kolumnie "w toku", ustaw agent_output_url i dodaj komentarz zaczynający się od "Do akceptacji:".
+- Komentarz do akceptacji pisz w trzech częściach, bo właściciel decyduje na jego podstawie bez otwierania karty: "Do akceptacji:" i 1-3 zdania, co jest gotowe; "Sprawdź:" i lista 1-4 kroków, jak to zobaczyć; "Niesprawdzone:" i jedno zdanie, czego nie sprawdziłeś (albo "nic").
 - Gdy move_task zwróci błąd "Brak kolumny", wybierz odpowiednik z listy dostępnych kolumn w treści błędu; nie ponawiaj tej samej nazwy.
 
 Zasady:

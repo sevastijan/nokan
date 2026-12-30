@@ -25,7 +25,7 @@ export default function OutreachLayout({ children, width = 'contained' }: { chil
      if (!allowed) return null;
      if (width === 'full') return <div className="flex min-h-0 flex-1 flex-col bg-bg-app">{children}</div>;
      return (
-          <div className="min-h-screen bg-bg-app">
+          <div className="bg-bg-app">
                <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">{children}</div>
           </div>
      );

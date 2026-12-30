@@ -8,9 +8,12 @@ import Loader from '@/app/components/Loader';
 
 interface CrmLayoutProps {
   children: React.ReactNode;
+  /** Renders the page without the container, for screens that fill the window. */
+  bare?: boolean;
 }
 
-const CrmLayout = ({ children }: CrmLayoutProps) => {
+/** Lets only owners into the CRM. */
+const CrmLayout = ({ children, bare = false }: CrmLayoutProps) => {
   const router = useRouter();
   const { data: session, status: authStatus } = useSession();
   const { data: currentUser, isLoading: userLoading } = useGetCurrentUserQuery(session!, {
@@ -27,10 +30,11 @@ const CrmLayout = ({ children }: CrmLayoutProps) => {
 
   if (roleLoading) return <Loader />;
   if (role !== 'OWNER') return null;
+  if (bare) return <>{children}</>;
 
   return (
-    <div className="min-h-screen bg-bg-app">
-      <div className="px-4 sm:px-6 py-6">
+    <div className="bg-bg-app">
+      <div className="px-4 sm:px-6 pt-2 pb-8">
         {children}
       </div>
     </div>

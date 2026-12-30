@@ -1,29 +1,27 @@
 import './styles/globals.css';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Instrument_Sans } from 'next/font/google';
 import { Providers } from './providers';
 import ClientLayout from './ClientLayout';
 import { Toaster } from '@/components/ui/sonner';
 
 export const dynamic = 'force-dynamic';
 
-/** Interface typeface of the Nokan design system, exposed as --font-geist-sans. */
-const geistSans = Geist({ subsets: ['latin', 'latin-ext'], variable: '--font-geist-sans', display: 'swap' });
-
-/** Monospace typeface for task keys, shortcuts and IDs, exposed as --font-geist-mono. */
-const geistMono = Geist_Mono({ subsets: ['latin', 'latin-ext'], variable: '--font-geist-mono', display: 'swap' });
+/** The one typeface of Nokan, exposed as --font-ui. The width axis lets tight labels narrow a little. */
+const uiFont = Instrument_Sans({ subsets: ['latin', 'latin-ext'], axes: ['wdth'], variable: '--font-ui', display: 'swap' });
 
 /** Viewport: `viewportFit: cover` makes the safe-area insets non-zero, so bottom bars can pad above the home indicator. */
 export const viewport = {
      viewportFit: 'cover',
      themeColor: [
-          { media: '(prefers-color-scheme: dark)', color: '#0A0C0F' },
-          { media: '(prefers-color-scheme: light)', color: '#F6F7F9' },
+          { media: '(prefers-color-scheme: dark)', color: '#0E1D17' },
+          { media: '(prefers-color-scheme: light)', color: '#DFE8E3' },
      ],
 };
 
 export const metadata = {
-     title: 'Nokan Taskboard',
-     description: 'Taskboard application',
+     title: 'Nokan',
+     description: 'Leady, zadania i decyzje w jednym miejscu',
+     appleWebApp: { capable: true, title: 'Nokan', statusBarStyle: 'default' as const },
      icons: {
           icon: [
                { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
@@ -36,7 +34,7 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
      return (
-          <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning={true}>
+          <html lang="pl" className={uiFont.variable} suppressHydrationWarning={true}>
                <body className="bg-bg-app text-fg font-sans overflow-x-hidden" suppressHydrationWarning={true}>
                     <Providers>
                          <ClientLayout>{children}</ClientLayout>

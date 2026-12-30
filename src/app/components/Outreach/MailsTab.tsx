@@ -184,8 +184,8 @@ export function MailsTabView(props: MailsTabViewProps) {
      const { drafts, selected, editable, problems, saveError, choices, emptyValues } = props;
      const draft = drafts[selected];
      return (
-          // On desktop the tab fills the window under the 52px top bar and the 44px tab bar; each column scrolls on its own
-          <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-96px)] lg:flex-none lg:flex-row lg:overflow-hidden">
+          // On desktop the tab fills the window under the top bar and the 44px tab bar; each column scrolls on its own
+          <div className="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-var(--topbar-h)-44px)] lg:flex-none lg:flex-row lg:overflow-hidden">
                <nav aria-label="Maile kampanii" className="flex shrink-0 flex-col gap-2 border-b border-border-subtle p-4 md:px-6 lg:w-[232px] lg:overflow-y-auto lg:border-b-0 lg:border-r lg:py-5 lg:pr-4">
                     {drafts.map((step, i) => (
                          <div key={i} className="flex flex-col gap-2">

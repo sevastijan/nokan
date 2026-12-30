@@ -452,6 +452,7 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
                "start_date",
                "end_date",
                "due_date",
+               "snoozed_until",
                "next_occurrence_date"
           ],
           "decimals": [

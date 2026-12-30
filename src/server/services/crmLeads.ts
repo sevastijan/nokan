@@ -9,6 +9,11 @@
 import { createHash } from 'node:crypto';
 import type { Db } from '@/server/db/client';
 import { badRequest } from '@/server/rpc/errors';
+import { sendPushSafely, type PushPayload } from './push';
+import { dealPath, endOfDay } from '@/lib/leads';
+
+/** Public address used in links sent outside the app. */
+const APP_URL = 'https://nokan.nkdlab.space';
 
 /** Lead as sent by an outside form. */
 export interface LeadPayload {
@@ -29,7 +34,10 @@ export interface LeadPayload {
 }
 
 /** Sends the e-mail about a new lead to one owner. */
-export type LeadMailer = (to: string, lead: LeadPayload, contactName: string) => Promise<void>;
+export type LeadMailer = (to: string, lead: LeadPayload, contactName: string, dealId: string) => Promise<void>;
+
+/** Sends the push message about a new lead to one owner; must not throw. */
+export type LeadPusher = (db: Db, payload: PushPayload) => Promise<void>;
 
 /**
  * @param apiKey - Raw key from the x-api-key header
@@ -56,13 +64,14 @@ export async function isValidCrmKey(db: Db, apiKey: string | null): Promise<bool
  * @param to - Owner e-mail
  * @param lead - Lead
  * @param contactName - Contact's full name
+ * @param dealId - Deal the e-mail links to
  */
-export const resendLeadMailer: LeadMailer = async (to, lead, contactName) => {
+export const resendLeadMailer: LeadMailer = async (to, lead, contactName, dealId) => {
      const [{ Resend }, { newCrmLeadTemplate }] = await Promise.all([import('resend'), import('@/app/lib/email/templates')]);
      const html = newCrmLeadTemplate(
           lead.title,
           contactName,
-          'https://nokan.nkdlab.space/crm/pipeline',
+          `${APP_URL}${dealPath(dealId)}`,
           lead.company_name,
           lead.email,
           lead.phone,
@@ -94,14 +103,27 @@ function amount(value: unknown): number {
 }
 
 /**
+ * Leads to call back today: open deals whose next step is due by the end of the day.
+ * The same rule as the "Oddzwoń" group of the "Dziś" queue, so the icon badge and the list agree.
+ *
+ * @param db - Prisma client
+ * @param now - Current time
+ * @returns Number of leads
+ */
+export async function countLeadsToCall(db: Db, now = new Date()): Promise<number> {
+     return db.crm_deals.count({ where: { stage: { notIn: ['won', 'lost'] }, next_step_at: { lte: endOfDay(now) } } });
+}
+
+/**
  * Creates company (optional), contact and deal in one transaction, then notifies owners.
  *
  * @param db - Prisma client
  * @param body - Lead payload
  * @param mailer - E-mail sender (best effort)
+ * @param pusher - Push sender (best effort)
  * @returns Ids of the created records
  */
-export async function createLead(db: Db, body: Partial<LeadPayload>, mailer: LeadMailer = resendLeadMailer) {
+export async function createLead(db: Db, body: Partial<LeadPayload>, mailer: LeadMailer = resendLeadMailer, pusher: LeadPusher = sendPushSafely) {
      const title = text(body.title, 255);
      const firstName = text(body.first_name, 100);
      const lastName = text(body.last_name, 100);
@@ -130,6 +152,8 @@ export async function createLead(db: Db, body: Partial<LeadPayload>, mailer: Lea
                     probability: 10,
                     source: text(body.source, 255),
                     notes: text(body.notes, 5000),
+                    next_step: 'Oddzwonić',
+                    next_step_at: new Date(),
                },
                select: { id: true },
           });
@@ -142,9 +166,14 @@ export async function createLead(db: Db, body: Partial<LeadPayload>, mailer: Lea
      try {
           const owners = await db.users.findMany({ where: { role: 'OWNER' }, select: { id: true, email: true } });
           await db.notifications.createMany({
-               data: owners.map((o) => ({ user_id: o.id, type: 'new_submission', message: `Nowy lead: ${title} od ${contactName} (${companyName || 'brak firmy'})`, read: false })),
+               data: owners.map((o) => ({ user_id: o.id, type: 'new_submission', message: `Nowy lead: ${title} od ${contactName} (${companyName || 'brak firmy'})`, link: dealPath(ids.deal_id), read: false })),
           });
-          await Promise.all(owners.map((o) => mailer(o.email, lead, contactName).catch((err) => console.error('[crm/leads] e-mail failed:', err))));
+          const waiting = await countLeadsToCall(db);
+          // Not awaited: the form that sent the lead should not wait for push services
+          for (const o of owners) {
+               void pusher(db, { userId: o.id, title: `Nowy lead: ${contactName}`, body: title, url: dealPath(ids.deal_id), tag: `lead-${ids.deal_id}`, type: 'notification', badge: waiting });
+          }
+          await Promise.all(owners.map((o) => mailer(o.email, lead, contactName, ids.deal_id).catch((err) => console.error('[crm/leads] e-mail failed:', err))));
      } catch (err) {
           // Notifications are best-effort; the lead is already saved
           console.error('[crm/leads] notify failed:', err);

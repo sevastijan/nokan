@@ -31,7 +31,7 @@ const DocsLayout = ({ children, activePageId }: DocsLayoutProps) => {
   const hasActivePage = !!activePageId;
 
   return (
-    <div className={`min-h-screen bg-bg-app flex`}>
+    <div className={`bg-bg-app flex`}>
       {/* Desktop: sidebar always visible */}
       <div className="hidden md:block w-64 shrink-0 border-r border-border-subtle/80 bg-bg-app overflow-y-auto h-[calc(100vh-var(--spacing-topbar))] sticky top-topbar">
         <PageTree activePageId={activePageId} userId={currentUser?.id} />
@@ -55,7 +55,7 @@ const DocsLayout = ({ children, activePageId }: DocsLayoutProps) => {
           </>
         ) : (
           /* Full screen page tree on mobile */
-          <div className="bg-bg-app min-h-[calc(100vh-2.75rem)]">
+          <div className="bg-bg-app min-h-dvh">
             <PageTree activePageId={activePageId} userId={currentUser?.id} />
           </div>
         )}

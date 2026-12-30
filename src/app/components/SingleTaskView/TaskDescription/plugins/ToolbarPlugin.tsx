@@ -271,7 +271,7 @@ export function ToolbarPlugin({ taskId, uploading, onUploadStart, onUploadEnd }:
                               className="flex-1 px-2 py-1 bg-bg-active text-fg text-xs rounded focus:outline-none focus:ring-2 focus:ring-accent"
                               autoFocus
                          />
-                         <button onClick={confirmLink} className="px-2 py-1 bg-accent hover:bg-accent-hover text-accent-fg text-xs rounded transition">
+                         <button onClick={confirmLink} className="px-2 py-1 bg-fg hover:opacity-90 text-bg-surface text-xs rounded transition">
                               OK
                          </button>
                          <button

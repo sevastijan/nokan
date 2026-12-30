@@ -33,17 +33,32 @@ function ShellHeader() {
 }
 
 /**
+ * Page area. Screens with the shell header scroll with the window and need room for the phone's tab
+ * bar at the end; full-window screens keep that room inside their own lists.
+ *
+ * @param props.children - Page.
+ */
+function ShellContent({ children }: { children: ReactNode }) {
+     const { t } = useTranslation();
+     const pathname = usePathname();
+     const override = usePageHeaderOverride();
+     const fillsWindow = override?.hidden ?? getRouteHeader(pathname, t).hidden;
+     return <div className={fillsWindow ? 'flex min-h-0 flex-1 flex-col' : 'flex min-h-0 flex-1 flex-col pb-[var(--tabbar-space)]'}>{children}</div>;
+}
+
+/**
  * Props of {@link AppShell}.
  */
 export interface AppShellProps {
      /** Page content. */
      children: ReactNode;
-     /** Logged-in users get the sidebar and the page header; guests get the bare page. */
+     /** Logged-in users get the menu and the page header; guests get the bare page. */
      authenticated: boolean;
 }
 
 /**
- * One skeleton for every signed-in route: sidebar (240px) + 52px {@link PageHeader} + content.
+ * One skeleton for every signed-in route: menu, {@link PageHeader} and content. Screens built on
+ * `ListSheet` bring their own header and fill the window.
  */
 export function AppShell({ children, authenticated }: AppShellProps) {
      if (!authenticated) return <main className="min-h-screen">{children}</main>;
@@ -51,9 +66,9 @@ export function AppShell({ children, authenticated }: AppShellProps) {
      return (
           <PageHeaderProvider>
                <Sidebar />
-               <main className="flex min-h-screen flex-col pt-11 md:ml-sidebar md:pt-0">
+               <main className="flex min-h-dvh flex-col md:ml-sidebar">
                     <ShellHeader />
-                    <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+                    <ShellContent>{children}</ShellContent>
                </main>
           </PageHeaderProvider>
      );

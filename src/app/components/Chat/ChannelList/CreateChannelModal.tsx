@@ -3,11 +3,11 @@
 import { useState, Fragment } from 'react';
 import { Dialog, Transition, TransitionChild, DialogPanel, DialogTitle } from '@headlessui/react';
 import { X, Search, Users, MessageCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '@/app/hooks/useCurrentUser';
 import { useGetAllUsersQuery, useCreateDmChannelMutation, useCreateGroupChannelMutation } from '@/app/store/apiSlice';
-import { useChat } from '@/app/context/ChatContext';
 import Avatar from '@/app/components/Avatar/Avatar';
 import { User } from '@/app/types/globalTypes';
 
@@ -18,10 +18,10 @@ interface CreateChannelModalProps {
 	initialMode?: 'dm' | 'group';
 }
 
+/** Picks a person for a private conversation, or people and a name for a channel. */
 const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalProps) => {
 	const { t } = useTranslation();
 	const { currentUser } = useCurrentUser();
-	const { selectChannel, openMiniChat } = useChat();
 	const router = useRouter();
 	const { data: allUsers = [] } = useGetAllUsersQuery();
 
@@ -79,16 +79,12 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 			}
 
 			if (channelId) {
-				if (mode === 'dm') {
-					openMiniChat(channelId);
-				} else {
-					selectChannel(channelId);
-					router.push(`/chat?channel=${channelId}`);
-				}
+				router.push(`/chat?channel=${channelId}`);
 			}
 			onClose();
 		} catch (err) {
 			console.error('[CreateChannel] Error:', err);
+			toast.error('Nie udało się utworzyć rozmowy. Spróbuj jeszcze raz.');
 		}
 	};
 
@@ -109,7 +105,7 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 					leaveFrom="opacity-100"
 					leaveTo="opacity-0"
 				>
-					<div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
+					<div className="fixed inset-0 bg-overlay" />
 				</TransitionChild>
 
 				<div className="fixed inset-0 flex items-center justify-center p-4">
@@ -122,7 +118,7 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 						leaveFrom="opacity-100 scale-100"
 						leaveTo="opacity-0 scale-95"
 					>
-						<DialogPanel className="w-full max-w-md bg-bg-app border border-border-subtle rounded-2xl shadow-2xl overflow-hidden">
+						<DialogPanel className="w-full max-w-md bg-bg-raised rounded-[18px] shadow-overlay overflow-hidden">
 							{/* Header */}
 							<div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
 								<DialogTitle className="text-base font-semibold text-fg">
@@ -140,8 +136,8 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 							<div className="flex gap-1 px-5 pt-4">
 								<button
 									onClick={() => { setMode('dm'); setSelectedUserIds([]); }}
-									className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
-										mode === 'dm' ? 'bg-accent/15 text-accent-text' : 'text-fg-muted hover:text-fg hover:bg-bg-hover/50'
+									className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-small font-medium transition cursor-pointer ${
+										mode === 'dm' ? 'bg-fg text-bg-surface' : 'text-fg-muted hover:text-fg hover:bg-bg-hover/50'
 									}`}
 								>
 									<MessageCircle className="w-3.5 h-3.5" />
@@ -149,8 +145,8 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 								</button>
 								<button
 									onClick={() => { setMode('group'); setSelectedUserIds([]); }}
-									className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
-										mode === 'group' ? 'bg-accent/15 text-accent-text' : 'text-fg-muted hover:text-fg hover:bg-bg-hover/50'
+									className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-small font-medium transition cursor-pointer ${
+										mode === 'group' ? 'bg-fg text-bg-surface' : 'text-fg-muted hover:text-fg hover:bg-bg-hover/50'
 									}`}
 								>
 									<Users className="w-3.5 h-3.5" />
@@ -166,14 +162,14 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 										placeholder={t('chat.channelName')}
 										value={groupName}
 										onChange={(e) => setGroupName(e.target.value)}
-										className="w-full px-3 py-2 bg-bg-raised/50 border border-border/50 rounded-lg text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:border-accent/50"
+										className="w-full px-3 py-2 bg-bg-surface border border-border-control rounded-full text-body h-control text-fg placeholder:text-fg-subtle "
 									/>
 									<input
 										type="text"
 										placeholder={t('chat.channelDescription')}
 										value={groupDescription}
 										onChange={(e) => setGroupDescription(e.target.value)}
-										className="w-full px-3 py-2 bg-bg-raised/50 border border-border/50 rounded-lg text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:border-accent/50"
+										className="w-full px-3 py-2 bg-bg-surface border border-border-control rounded-full text-body h-control text-fg placeholder:text-fg-subtle "
 									/>
 								</div>
 							)}
@@ -187,7 +183,7 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 										placeholder={t('chat.searchUsers')}
 										value={search}
 										onChange={(e) => setSearch(e.target.value)}
-										className="w-full pl-9 pr-3 py-2 bg-bg-raised/50 border border-border/50 rounded-lg text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:border-accent/50"
+										className="w-full pl-9 pr-3 py-2 bg-bg-surface border border-border-control rounded-full text-body h-control text-fg placeholder:text-fg-subtle "
 									/>
 								</div>
 							</div>
@@ -205,7 +201,7 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 											onClick={() => toggleUser(user.id)}
 											className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition cursor-pointer ${
 												isSelected
-													? 'bg-accent/10 ring-1 ring-accent/30'
+													? 'bg-bg-hover'
 													: 'hover:bg-bg-hover/40'
 											}`}
 										>
@@ -215,8 +211,8 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 												<p className="text-xs text-fg-subtle truncate">{user.email}</p>
 											</div>
 											{isSelected && (
-												<div className="w-5 h-5 rounded-full bg-accent flex items-center justify-center shrink-0">
-													<svg className="w-3 h-3 text-fg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+												<div className="w-5 h-5 rounded-full bg-fg flex items-center justify-center shrink-0">
+													<svg className="w-3 h-3 text-bg-surface" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
 														<path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
 													</svg>
 												</div>
@@ -233,14 +229,14 @@ const CreateChannelModal = ({ onClose, initialMode = 'dm' }: CreateChannelModalP
 							<div className="px-5 py-4 border-t border-border-subtle flex justify-end gap-2">
 								<button
 									onClick={onClose}
-									className="px-4 py-2 rounded-lg text-sm font-medium text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition cursor-pointer"
+									className="px-4 py-2 rounded-full text-body font-semibold text-fg-muted hover:text-fg hover:bg-bg-hover/50 transition cursor-pointer"
 								>
 									{t('common.cancel')}
 								</button>
 								<button
 									onClick={handleCreate}
 									disabled={!canCreate || isLoading}
-									className="px-4 py-2 rounded-lg text-sm font-medium bg-accent text-accent-fg hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+									className="px-4 py-2 rounded-full text-body font-semibold bg-fg text-bg-surface hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
 								>
 									{isLoading ? t('chat.creating') : mode === 'dm' ? t('chat.startConversation') : t('chat.createChannel')}
 								</button>
