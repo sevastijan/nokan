@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Mail, Plus, Send, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, Field, IconButton, Input, Select, Textarea } from '@/components/ui';
 import { usePreviewOutreachStepQuery, useSendOutreachStepTestMutation } from '@/app/store/outreachApi';
 import type { OutreachEnrollment, OutreachPreview, OutreachSequence, OutreachStep } from '@/app/types/outreachTypes';
+import { useSettled } from '@/app/hooks/useSettled';
 import { cn } from '@/lib/utils';
 import ActionMenu from './ActionMenu';
 import { fieldLabel } from './recipientFields';
@@ -23,22 +24,6 @@ type FieldTarget = 'subject' | 'body';
 
 /** What the preview column shows instead of a mail. */
 type PreviewState = 'empty' | 'loading' | 'failed' | 'ready';
-
-/**
- * Returns a value that follows `value` after it has stopped changing.
- *
- * @param value - Value that changes with every key.
- * @param ms - Pause to wait for.
- * @returns The value as it was `ms` ago at the latest.
- */
-function useSettled<T>(value: T, ms: number): T {
-     const [settled, setSettled] = useState(value);
-     useEffect(() => {
-          const timer = setTimeout(() => setSettled(value), ms);
-          return () => clearTimeout(timer);
-     }, [value, ms]);
-     return settled;
-}
 
 /**
  * @param from - Sender as the server formats it, e.g. `Seb <seb@heywesele.pl>`.
