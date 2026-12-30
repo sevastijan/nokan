@@ -35,8 +35,10 @@ function render(over: Partial<IssueEditorViewProps> = {}): string {
                draft: DRAFT,
                editable: true,
                canSend: true,
-               lists: [{ id: 'l1', label: 'Newsletter FrostBase, 24 osoby' }, { id: 'l2', label: 'Zgody z kampanii, 2 osoby' }],
+               lists: [{ id: 'l1', label: 'Newsletter FrostBase, 24 osoby' }, { id: 'l2', label: 'Pary, 2 osoby' }],
                listId: 'l1',
+               audiences: [{ id: 'list', label: 'Lista newslettera, 24 osoby' }, { id: 'consents', label: 'Zgody z kampanii, 2 osoby' }, { id: 'both', label: 'Lista i zgody z kampanii, 25 osób' }],
+               audience: 'list',
                brandName: 'FrostBase',
                problems: [],
                saveError: null,
@@ -47,6 +49,7 @@ function render(over: Partial<IssueEditorViewProps> = {}): string {
                uploading: false,
                onTemplate: noop,
                onList: noop,
+               onAudience: noop,
                onChange: noop,
                onContent: noop,
                onOpenField: noop,
@@ -76,6 +79,11 @@ test('list, subject and body are in the form; the list shows how many people it 
      const html = render();
      assert.match(html, /<option value="l1" selected="">Newsletter FrostBase, 24 osoby<\/option>/);
      assert.ok(html.includes('Tylko osoby, które potwierdziły zapis albo dały zgodę.'));
+     // Recipients (NG-116): the list, the campaign consents or both
+     assert.match(html, /<select[^>]*id="nl-audience"/);
+     assert.match(html, /<option value="list" selected="">Lista newslettera, 24 osoby<\/option>/);
+     assert.match(html, /<option value="consents">Zgody z kampanii, 2 osoby<\/option>/);
+     assert.match(render({ audience: 'both' }), /<option value="both" selected="">Lista i zgody z kampanii, 25 osób<\/option>/);
      assert.match(html, /<input[^>]*id="nl-subject"[^>]*value="Klient otworzył ofertę trzy razy i milczy"/);
      assert.match(html, /<textarea[^>]*id="nl-body"[^>]*>Gdy wysyłasz PDF/);
 });
@@ -128,7 +136,7 @@ test('a sent issue is read-only: no template change, no field edits, no test mai
      const html = render({ editable: false });
      assert.match(html, /<input[^>]*id="nl-subject"[^>]*disabled=""/);
      assert.match(html, /<textarea[^>]*id="nl-body"[^>]*disabled=""/);
-     assert.match(html, /<select[^>]*disabled=""/);
+     assert.equal(html.match(/<select[^>]*disabled=""/g)?.length, 2);
      assert.equal(html.match(/<button[^>]*aria-pressed="(true|false)"[^>]*disabled=""/g)?.length, 4);
      assert.ok(!html.includes('>Zmień<'));
      assert.ok(!html.includes('>Dodaj<'));

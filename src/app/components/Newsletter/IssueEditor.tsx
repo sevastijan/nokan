@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MoreHorizontal, Newspaper, Play, Send, Trash2 } from 'lucide-react';
+import { CalendarClock, MoreHorizontal, Newspaper, Play, Send, Trash2, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge, Button, Dialog, EmptyState, IconButton, buttonVariants } from '@/components/ui';
 import { usePageHeader } from '@/components/layout';
 import { useGetOutreachWorkspacesQuery } from '@/app/store/outreachApi';
-import { useDeleteNewsletterIssueMutation, useGetNewsletterIssueQuery, useGetNewsletterListsQuery, usePreviewNewsletterIssueQuery, useSendNewsletterIssueMutation, useSendNewsletterTestMutation, useUpdateNewsletterIssueMutation } from '@/app/store/newsletterApi';
-import type { NewsletterIssueDraft } from '@/app/types/newsletterTypes';
+import { useCancelNewsletterScheduleMutation, useDeleteNewsletterIssueMutation, useGetNewsletterIssueQuery, useGetNewsletterListsQuery, usePreviewNewsletterIssueQuery, useScheduleNewsletterIssueMutation, useSendNewsletterIssueMutation, useSendNewsletterTestMutation, useUpdateNewsletterIssueMutation } from '@/app/store/newsletterApi';
+import type { NewsletterAudience, NewsletterIssueDraft } from '@/app/types/newsletterTypes';
 import { useSettled } from '@/app/hooks/useSettled';
 import { saveStateLabel } from '@/lib/draftAutosave';
 import Loader from '@/app/components/Loader';
@@ -17,12 +17,15 @@ import ActionMenu from '@/app/components/Outreach/ActionMenu';
 import { can, errorText } from '@/app/components/Outreach/shared';
 import { ISSUE_STATUS, issueHref, issueStats } from './IssuesSection';
 import { IssueEditorView } from './IssueEditorView';
-import { draftProblems, issuePrimaryAction, listOptionLabel, sendConfirmation, toInput, type IssueFieldId } from './issueDraft';
+import { draftProblems, issuePrimaryAction, listOptionLabel, toInput, type IssueFieldId } from './issueDraft';
+import { audienceOptions, defaultScheduleValue, scheduleConfirmation, scheduleProblem, scheduledNotice } from './issueSchedule';
+import { ScheduleForm, type ScheduleMode } from './ScheduleForm';
+import { formatWarsaw, warsawInstant } from '@/lib/warsawTime';
 import { useIssueDraft } from './useIssueDraft';
 
 /** Pause in typing before the preview is rendered again. */
 const PREVIEW_DELAY_MS = 400;
-/** How often an issue that is going out is read again. */
+/** How often an issue that is planned or going out is read again. */
 const SENDING_POLL_MS = 10_000;
 
 /**
@@ -46,9 +49,11 @@ async function uploadPicture(listId: string, file: File, alt: string): Promise<{
 }
 
 /**
- * One newsletter issue on its own page: template, fields, phone preview, test
- * mail and sending. Name, status, save state and the single primary action
- * are in the top bar. Sending asks for confirmation with the number of people.
+ * One newsletter issue on its own page: template, fields, recipients, phone
+ * preview, test mail and sending now or at a planned hour. Name, status, save
+ * state and the single primary action are in the top bar. Sending and planning
+ * ask for confirmation with the number of people and the hour (Polish time);
+ * a planned issue can be taken back until it starts.
  *
  * @param props.workspaceId - Space.
  * @param props.listId - List of the issue.
@@ -61,9 +66,11 @@ export default function IssueEditor({ workspaceId, listId, issueId }: { workspac
      const canSend = can(workspace?.my_role, 'sender');
      const { data: lists = [] } = useGetNewsletterListsQuery(workspaceId, { skip: !workspace });
      const list = lists.find((l) => l.id === listId);
-     const [sendingNow, setSendingNow] = useState(false);
-     const { data: issue, isError: issueMissing } = useGetNewsletterIssueQuery({ listId, id: issueId }, { skip: !canSend, pollingInterval: sendingNow ? SENDING_POLL_MS : 0 });
-     if (sendingNow !== (issue?.status === 'sending')) setSendingNow(issue?.status === 'sending');
+     const [live, setLive] = useState(false);
+     const { data: issue, isError: issueMissing } = useGetNewsletterIssueQuery({ listId, id: issueId }, { skip: !canSend, pollingInterval: live ? SENDING_POLL_MS : 0 });
+     // A planned issue starts by itself, so it is watched like one that is going out
+     const changing = issue?.status === 'sending' || issue?.status === 'scheduled';
+     if (live !== changing) setLive(changing);
 
      const editable = canSend && issue?.status === 'draft';
      const editor = useIssueDraft(listId, issue, editable);
@@ -80,10 +87,14 @@ export default function IssueEditor({ workspaceId, listId, issueId }: { workspac
      const [save] = useUpdateNewsletterIssueMutation();
      const [remove] = useDeleteNewsletterIssueMutation();
      const [sendTest, { isLoading: testing }] = useSendNewsletterTestMutation();
-     const [send, { isLoading: sending }] = useSendNewsletterIssueMutation();
+     const [send, { isLoading: sendingIssue }] = useSendNewsletterIssueMutation();
+     const [schedule, { isLoading: scheduling }] = useScheduleNewsletterIssueMutation();
+     const [unschedule, { isLoading: unscheduling }] = useCancelNewsletterScheduleMutation();
+     const sending = sendingIssue || scheduling || unscheduling;
      const [openField, setOpenField] = useState<IssueFieldId | null>(null);
      const [uploading, setUploading] = useState(false);
-     const [confirming, setConfirming] = useState(false);
+     /** The planning window: when to send, and the clock it was opened at (an hour must be after it). */
+     const [plan, setPlan] = useState<{ mode: ScheduleMode; value: string; openedAt: Date } | null>(null);
      const [fullPreview, setFullPreview] = useState(false);
      const listHref = `/outreach/${workspaceId}?tab=newsletter`;
 
@@ -108,22 +119,54 @@ export default function IssueEditor({ workspaceId, listId, issueId }: { workspac
           }
      };
 
-     /** Queues the issue for everyone on the list; resumes a failed one. */
-     const sendToList = async () => {
+     /** Queues the issue for everyone in its audience now; resumes a failed one. */
+     const sendNow = async () => {
           try {
                const res = await send({ listId, id: issueId, workspaceId }).unwrap();
                toast.success(issue?.status === 'failed' ? `Wznowiono, w kolejce ${res.queued} nowych` : `Wysyłka ruszyła: ${res.queued} osób`);
-               setConfirming(false);
+               setPlan(null);
           } catch (err) {
                toast.error(errorText(err, 'Nie udało się wysłać'));
           }
      };
 
-     /** Opens the question asked before sending, once everything typed is saved. */
+     /** Plans the issue for the hour typed in the window. */
+     const scheduleAt = async (at: string) => {
+          try {
+               const res = await schedule({ listId, id: issueId, at, workspaceId }).unwrap();
+               toast.success(`Zaplanowano na ${formatWarsaw(new Date(res.scheduled_at))} czasu polskiego`);
+               setPlan(null);
+          } catch (err) {
+               toast.error(errorText(err, 'Nie udało się zaplanować wysyłki'));
+          }
+     };
+
+     /** Takes a planned issue back to a draft. */
+     const takeBack = async () => {
+          try {
+               await unschedule({ listId, id: issueId, workspaceId }).unwrap();
+               toast.success('Planowanie cofnięte, wydanie jest znów szkicem');
+          } catch (err) {
+               toast.error(errorText(err, 'Nie udało się cofnąć planowania'));
+          }
+     };
+
+     /** Opens the planning window, once everything typed is saved. */
      const askToSend = async () => {
           if (!(await saved())) return;
           if (!draft?.body.trim()) return void toast.error('Wydanie nie ma treści');
-          setConfirming(true);
+          const openedAt = new Date();
+          setPlan({ mode: 'later', value: defaultScheduleValue(openedAt), openedAt });
+     };
+
+     /** Changes who the issue goes to. @param audience - Audience picked in the form. */
+     const changeAudience = async (audience: NewsletterAudience) => {
+          if (audience === issue?.audience || !(await saved())) return;
+          try {
+               await save({ listId, id: issueId, data: { audience } }).unwrap();
+          } catch (err) {
+               toast.error(errorText(err, 'Nie udało się zmienić odbiorców'));
+          }
      };
 
      /** Moves the draft to another list of the space. @param target - List picked in the form. */
@@ -172,12 +215,17 @@ export default function IssueEditor({ workspaceId, listId, issueId }: { workspac
                     </>
                ),
                primaryAction: action ? (
-                    <Button variant="primary" leadingIcon={action.kind === 'send' ? <Send /> : <Play />} disabled={sending} onClick={() => void (action.kind === 'send' ? askToSend() : sendToList())}>
+                    <Button
+                         variant={action.kind === 'unschedule' ? 'secondary' : 'primary'}
+                         leadingIcon={action.kind === 'send' ? <Send /> : action.kind === 'unschedule' ? <Undo2 /> : <Play />}
+                         disabled={sending}
+                         onClick={() => void (action.kind === 'send' ? askToSend() : action.kind === 'unschedule' ? takeBack() : sendNow())}
+                    >
                          {action.label}
                     </Button>
                ) : undefined,
           },
-          [issue?.id, issue?.status, issue?.subject, draft?.subject, draft?.body, workspace?.id, workspace?.name, canSend, editable, editor.state, sending, problems.length],
+          [issue?.id, issue?.status, issue?.subject, issue?.audience, draft?.subject, draft?.body, workspace?.id, workspace?.name, canSend, editable, editor.state, sending, problems.length],
      );
 
      if (loadingSpaces) return <Loader />;
@@ -186,9 +234,17 @@ export default function IssueEditor({ workspaceId, listId, issueId }: { workspac
      if (!issue || !draft) return <Loader />;
 
      const recipients = shown?.recipients ?? 0;
+     const planProblem = plan?.mode === 'later' ? scheduleProblem(plan.value, plan.openedAt) : null;
+     const planAt = plan?.mode === 'later' && !planProblem ? warsawInstant(plan.value) : null;
      return (
           <div className="flex min-h-0 flex-1 flex-col">
-               {issue.status !== 'draft' && (
+               {issue.status === 'scheduled' && issue.scheduled_at && (
+                    <p role="status" className="flex items-center gap-2 border-b border-border-subtle px-4 py-2 text-small text-fg-muted md:px-6">
+                         <CalendarClock aria-hidden className="size-4 shrink-0 text-fg-subtle" />
+                         {scheduledNotice(new Date(issue.scheduled_at), shown ? recipients : null)}
+                    </p>
+               )}
+               {issue.status !== 'draft' && issue.status !== 'scheduled' && (
                     <p className="border-b border-border-subtle px-4 py-2 text-small tabular-nums text-fg-muted md:px-6">
                          {issueStats(issue)}
                          {issue.deliveries.queued ? ` · w kolejce ${issue.deliveries.queued}` : ''}
@@ -201,6 +257,8 @@ export default function IssueEditor({ workspaceId, listId, issueId }: { workspac
                     canSend={canSend}
                     lists={lists.map((l) => ({ id: l.id, label: listOptionLabel(l) }))}
                     listId={listId}
+                    audiences={audienceOptions(shown?.audiences ?? null)}
+                    audience={issue.audience}
                     brandName={list?.name ?? ''}
                     problems={problems}
                     saveError={editor.error}
@@ -211,6 +269,7 @@ export default function IssueEditor({ workspaceId, listId, issueId }: { workspac
                     uploading={uploading}
                     onTemplate={editor.pickTemplate}
                     onList={(target) => void moveToList(target)}
+                    onAudience={(audience) => void changeAudience(audience)}
                     onChange={editor.change}
                     onContent={editor.changeContent}
                     onOpenField={setOpenField}
@@ -219,20 +278,33 @@ export default function IssueEditor({ workspaceId, listId, issueId }: { workspac
                     onFullPreview={() => setFullPreview(true)}
                />
                <Dialog
-                    open={confirming}
-                    onClose={() => setConfirming(false)}
-                    size="confirm"
-                    title="Wysłać wydanie?"
+                    open={!!plan}
+                    onClose={() => setPlan(null)}
+                    title="Zaplanuj wysyłkę"
                     footer={
                          <>
-                              <Button onClick={() => setConfirming(false)}>Anuluj</Button>
-                              <Button variant="primary" leadingIcon={<Send />} disabled={sending || !shown || recipients === 0} onClick={() => void sendToList()}>
-                                   Wyślij
+                              <Button onClick={() => setPlan(null)}>Anuluj</Button>
+                              <Button
+                                   variant="primary"
+                                   leadingIcon={plan?.mode === 'now' ? <Send /> : <CalendarClock />}
+                                   disabled={sending || !shown || recipients === 0 || !!planProblem}
+                                   onClick={() => void (plan?.mode === 'later' ? scheduleAt(plan.value) : sendNow())}
+                              >
+                                   {plan?.mode === 'now' ? 'Wyślij teraz' : 'Zaplanuj'}
                               </Button>
                          </>
                     }
                >
-                    <p className="text-body text-fg">{recipients > 0 ? sendConfirmation(draft.subject.trim(), recipients, list?.name ?? '') : 'Na tej liście nie ma teraz nikogo, do kogo można wysłać.'}</p>
+                    {plan && (
+                         <ScheduleForm
+                              mode={plan.mode}
+                              value={plan.value}
+                              problem={planProblem}
+                              summary={!shown || planProblem ? null : recipients > 0 ? scheduleConfirmation({ subject: draft.subject.trim(), recipients, audience: issue.audience, listName: list?.name ?? '', at: planAt }) : 'W tej grupie odbiorców nie ma teraz nikogo, do kogo można wysłać.'}
+                              onMode={(mode) => setPlan({ ...plan, mode })}
+                              onValue={(value) => setPlan({ ...plan, value })}
+                         />
+                    )}
                </Dialog>
                <Dialog open={fullPreview} onClose={() => setFullPreview(false)} size="detail" title="Pełny podgląd" description={shown?.subject}>
                     {shown && <iframe title="Pełny podgląd maila" sandbox="" srcDoc={shown.html} className="h-[70dvh] w-full rounded-md border border-border bg-white" />}
