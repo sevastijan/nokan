@@ -176,7 +176,7 @@ const CommentComposer = ({ placeholder, submitLabel, onSubmit, onCancel, quote, 
                               {agent.name}
                          </button>
                     ))}
-                    {error && <span className="text-xs text-red-500">{error}</span>}
+                    {error && <span className="text-xs text-danger">{error}</span>}
                     <div className="ml-auto flex items-center gap-2">
                          {onCancel && (
                               <button type="button" onClick={onCancel} className="rounded-md px-2 py-1 text-xs text-fg-subtle hover:text-fg">
@@ -187,7 +187,7 @@ const CommentComposer = ({ placeholder, submitLabel, onSubmit, onCancel, quote, 
                               type="button"
                               onClick={() => void submit()}
                               disabled={!text.trim() || sending}
-                              className="rounded-md bg-accent px-3 py-1 text-xs font-medium text-white disabled:opacity-40"
+                              className="rounded-md bg-fg px-3 py-1 text-xs font-medium text-bg-surface disabled:opacity-40"
                          >
                               {submitLabel}
                          </button>

@@ -67,7 +67,7 @@ function ShareTree({ token, root, items, currentId, embed }: TreeProps) {
                <ul className={depth ? 'ml-3 border-l border-border-subtle pl-2' : ''}>
                     {level.map((item) => (
                          <li key={item.id}>
-                              <Link href={shareHref(token, root.id, item.id, embed)} className={`block truncate rounded px-2 py-1 text-sm ${item.id === currentId ? 'bg-bg-raised text-fg font-medium' : 'text-fg-muted hover:text-fg'}`}>
+                              <Link href={shareHref(token, root.id, item.id, embed)} className={`block truncate rounded px-2 py-1 text-sm ${item.id === currentId ? 'bg-bg-hover text-fg font-medium' : 'text-fg-muted hover:text-fg'}`}>
                                    {item.icon || '📄'} {item.title}
                               </Link>
                               {renderLevel(item.id, depth + 1)}
@@ -79,7 +79,7 @@ function ShareTree({ token, root, items, currentId, embed }: TreeProps) {
 
      return (
           <nav aria-label="Strony" className="text-sm">
-               <Link href={shareHref(token, root.id, root.id, embed)} className={`block truncate rounded px-2 py-1 ${root.id === currentId ? 'bg-bg-raised text-fg font-medium' : 'text-fg-muted hover:text-fg'}`}>
+               <Link href={shareHref(token, root.id, root.id, embed)} className={`block truncate rounded px-2 py-1 ${root.id === currentId ? 'bg-bg-hover text-fg font-medium' : 'text-fg-muted hover:text-fg'}`}>
                     {root.icon || '📄'} {root.title}
                </Link>
                {renderLevel(root.id, 1)}
@@ -110,7 +110,7 @@ const SharedDocView = ({ token, root, page, tree, embed }: SharedDocViewProps) =
      const hasTree = tree.length > 0;
 
      return (
-          <div className="min-h-screen bg-bg-app">
+          <div className="min-h-screen bg-bg-surface">
                <div className={`mx-auto px-3 sm:px-6 ${embed ? 'py-4' : 'py-6 sm:py-10'} ${hasTree ? 'max-w-6xl md:flex md:gap-8' : 'max-w-4xl'}`}>
                     {hasTree && (
                          <aside className="mb-6 md:mb-0 md:w-60 md:shrink-0">

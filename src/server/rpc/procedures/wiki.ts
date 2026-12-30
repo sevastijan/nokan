@@ -10,7 +10,7 @@ import type { CurrentUser } from '@/server/auth/current-user';
 import { procedure } from '../procedure';
 import { badRequest, forbidden, notFound } from '../errors';
 import { serialize } from '@/server/db/serialize';
-import { assertBoardAccess } from '@/server/auth/access';
+import { accessibleBoardIds, assertBoardAccess } from '@/server/auth/access';
 import { isManager } from '@/server/auth/current-user';
 import { getShareSettings, sendShareLink, updateShareSettings, type ShareSettings, type ShareSettingsInput } from '@/server/services/wikiShare';
 import { invitationBaseUrl, resendMailer } from '@/server/services/invitations';
@@ -94,6 +94,17 @@ export const wikiProcedures = {
      getWikiBoardPages: procedure<string, WikiPage[]>(async ({ db, user }, boardId) => {
           await assertBoardAccess(db, user, boardId);
           const rows = await db.wiki_pages.findMany({ where: { board_id: boardId }, select: LIST_SELECT, orderBy: { sort_order: 'asc' } });
+          return serialize<WikiPage[]>('wiki_pages', rows);
+     }),
+
+     /** Pages of every wiki the caller can open; the workspace wiki belongs to managers. */
+     getAllWikiPages: procedure<void, WikiPage[]>(async ({ db, user }) => {
+          const boards = await accessibleBoardIds(db, user.id);
+          const rows = await db.wiki_pages.findMany({
+               where: { OR: [{ board_id: { in: [...boards] } }, ...(isManager(user) ? [{ board_id: null }] : [])] },
+               select: LIST_SELECT,
+               orderBy: { sort_order: 'asc' },
+          });
           return serialize<WikiPage[]>('wiki_pages', rows);
      }),
 

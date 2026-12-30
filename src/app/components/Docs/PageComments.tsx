@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
-import { Bot, Check, Crosshair, MessageSquare, RotateCcw, Trash2 } from 'lucide-react';
+import { Bot, Check, Crosshair, RotateCcw, Trash2 } from 'lucide-react';
 import { useCreateWikiCommentMutation, useDeleteWikiCommentMutation, useResolveWikiThreadMutation } from '@/app/store/apiSlice';
 import type { CommentThreadData } from '@/app/hooks/usePageComments';
 import type { WikiComment } from '@/app/types/wikiTypes';
@@ -62,13 +62,12 @@ const PageComments = ({ pageId, userId, threads, activeThreadId, onShowInText, b
      const threadProps = { pageId, userId, focusId, focusRoot, onShowInText, blockExists };
 
      return (
-          <section ref={sectionRef} className="mt-12 border-t border-border-subtle pt-6" aria-labelledby={`comments-${pageId}`}>
-               <h2 id={`comments-${pageId}`} className="mb-1 flex items-center gap-2 text-sm font-semibold text-fg">
-                    <MessageSquare size={14} />
+          <section ref={sectionRef} className="border-t border-border pt-6 @[1000px]:border-0 @[1000px]:pt-0" aria-labelledby={`comments-${pageId}`}>
+               <h2 id={`comments-${pageId}`} className="mb-1 flex items-center gap-2 text-heading text-fg">
                     {t('docs.comments.title', 'Komentarze')}
                     {open.length > 0 && <span className="text-fg-subtle font-normal">{open.length}</span>}
                </h2>
-               <p className="mb-3 text-xs text-fg-subtle">{t('docs.comments.pinHint', 'Żeby skomentować konkretne miejsce, zaznacz tekst i kliknij „Komentuj” albo wybierz „Komentuj” w menu bloku (uchwyt ⋮⋮ obok linii).')}</p>
+               <p className="mb-3 text-small text-fg-muted">{t('docs.comments.pinHint', 'Żeby skomentować konkretne miejsce, zaznacz tekst i kliknij „Komentuj” albo wybierz „Komentuj” w menu bloku (uchwyt ⋮⋮ obok linii).')}</p>
 
                <CommentComposer
                     placeholder={t('docs.comments.placeholder', 'Skomentuj całą stronę. @Midas albo @Calliope oznacza agenta AI.')}
@@ -130,7 +129,7 @@ const CommentThread = ({ pageId, root, replies, userId, focusId, focusRoot, onSh
      const answeredBy = waitingFor.length ? [] : [...new Set(all.flatMap((c) => c.mentioned_agents ?? []))].map(agentName);
 
      return (
-          <article className={`rounded-lg border bg-bg-raised/40 p-3 ${root.id === focusRoot ? 'border-accent' : 'border-border-subtle'}`}>
+          <article className={`rounded-xl border p-3 ${root.id === focusRoot ? 'border-accent' : 'border-border-subtle'}`}>
                {root.block_id ? (
                     <ThreadAnchor quote={root.quote} exists={blockExists(root.block_id)} onShow={() => onShowInText(root.block_id!)} />
                ) : (
@@ -250,7 +249,7 @@ const CommentItem = ({ comment, highlighted, canDelete, onDelete }: CommentItemP
                          {isAgent && <span className="rounded bg-accent/15 px-1 text-caption text-accent-text">{t('docs.comments.agentBadge', 'agent AI')}</span>}
                          <span className="text-fg-subtle">{formatDate(comment.created_at)}</span>
                          {canDelete && (
-                              <button type="button" onClick={onDelete} aria-label={t('common.delete', 'Usuń')} className="ml-auto text-fg-subtle hover:text-red-500">
+                              <button type="button" onClick={onDelete} aria-label={t('common.delete', 'Usuń')} className="ml-auto text-fg-subtle hover:text-danger">
                                    <Trash2 size={11} />
                               </button>
                          )}

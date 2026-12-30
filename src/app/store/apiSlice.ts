@@ -220,6 +220,7 @@ export const {
      // Wiki hooks
      useGetWikiPagesQuery,
      useGetWikiBoardPagesQuery,
+     useGetAllWikiPagesQuery,
      useGetWikiPageByIdQuery,
      useCreateWikiPageMutation,
      useCreateWikiBoardPageMutation,

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useGetCrmCompaniesQuery, useGetCrmDealsQuery, useGetWikiPagesQuery } from '@/app/store/apiSlice';
+import { useGetCrmCompaniesQuery, useGetCrmDealsQuery, useGetAllWikiPagesQuery } from '@/app/store/apiSlice';
 import { useListInvoicesQuery } from '@/app/store/invoicingApi';
 import { BoardAvatar } from '@/app/components/Board/BoardAvatar';
 import { useNavAccess } from '@/app/hooks/useNavAccess';
@@ -24,7 +24,7 @@ function useSearchEntries(): SearchEntry[] {
      const { tasks, boards, boardTitles } = useTodayQueue();
      const { data: deals } = useGetCrmDealsQuery(undefined, { skip: !isOwner });
      const { data: companies } = useGetCrmCompaniesQuery(undefined, { skip: !isOwner });
-     const { data: pages } = useGetWikiPagesQuery(undefined, { skip: !isOwner });
+     const { data: pages } = useGetAllWikiPagesQuery(undefined, { skip: !isOwner });
      const { data: invoices } = useListInvoicesQuery(undefined, { skip: !invoicing });
 
      return useMemo(

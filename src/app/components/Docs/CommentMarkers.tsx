@@ -90,7 +90,7 @@ const CommentMarkers = ({ containerRef, threads, scope, onOpen }: CommentMarkers
                          style={{ top: m.top }}
                          title={m.waiting ? 'Komentarz czeka na agenta AI' : 'Pokaż komentarz'}
                          className={`absolute right-0 z-20 flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-full border px-1.5 text-caption shadow-sm transition-colors ${
-                              m.waiting ? 'border-accent bg-accent text-white' : 'border-border bg-bg-raised text-fg-muted hover:text-fg hover:border-accent'
+                              m.waiting ? 'border-accent bg-accent text-accent-fg' : 'border-border bg-bg-raised text-fg-muted hover:text-fg hover:border-accent'
                          }`}
                     >
                          <MessageSquare size={11} />

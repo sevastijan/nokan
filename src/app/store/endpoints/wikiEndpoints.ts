@@ -18,6 +18,12 @@ export const wikiEndpoints = (builder: EndpointBuilder<BaseQueryFn, string, stri
     providesTags: (_result, _error, boardId) => [{ type: 'WikiPage' as const, id: 'BOARD_' + boardId }],
   }),
 
+  /** Pages of all wikis the user can open. */
+  getAllWikiPages: builder.query<WikiPage[], void>({
+    query: () => rpc('getAllWikiPages', undefined),
+    providesTags: [{ type: 'WikiPage' as const, id: 'LIST' }],
+  }),
+
   getWikiPageById: builder.query<WikiPage, string>({
     query: (args) => rpc('getWikiPageById', args),
     providesTags: (_r, _e, id) => [{ type: 'WikiPage' as const, id }],
