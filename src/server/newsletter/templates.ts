@@ -59,7 +59,9 @@ function httpsUrl(value: unknown): string | null {
      if (typeof value !== 'string') return null;
      const url = value.trim();
      if (url.length > LIMITS.url || !HTTPS_URL_RE.test(url) || !URL.canParse(url)) return null;
-     return url;
+     // "https://bank.pl@other-host" shows one site and opens another
+     const parsed = new URL(url);
+     return parsed.username || parsed.password ? null : url;
 }
 
 /**
@@ -214,7 +216,7 @@ function headerRow(spec: LayoutSpec, content: NewsletterIssueContent, brand: Mai
      let headline = '';
      if (spec.bigDate && (content.heading || content.kicker)) {
           const kicker = content.kicker ? `<span style="display:block;font:600 17px/1.4 ${FONT};letter-spacing:0">${esc(content.kicker)}</span>` : '';
-          const date = content.heading ? `<span class="nk-date" style="display:block;margin-top:4px;font:800 92px/1 ${FONT};letter-spacing:-0.045em;white-space:nowrap">${esc(content.heading)}</span>` : '';
+          const date = content.heading ? `<span class="nk-date" style="display:block;margin-top:4px;font:800 92px/1 ${FONT};letter-spacing:-0.045em">${esc(content.heading)}</span>` : '';
           headline = `<h1 style="margin:32px 0 0;font-weight:400;color:${color}">${kicker}${date}</h1>`;
      } else if (content.heading) {
           headline = `<h1 class="nk-h1" style="margin:32px 0 0;font:800 38px/1.08 ${FONT};letter-spacing:-0.03em;color:${color}">${esc(content.heading)}</h1>`;
@@ -271,10 +273,11 @@ function signatureHtml(signature: NewsletterIssueContent['signature']): string {
 /**
  * @param brand - List and space.
  * @param unsubscribeUrl - The recipient's unsubscribe link.
+ * @param color - Text colour readable on the page background.
  * @returns Footer under the card: why the mail came, unsubscribe, privacy, legal line.
  */
-function footerHtml(brand: MailBrand, unsubscribeUrl: string): string {
-     const link = `color:${MUTED}`;
+function footerHtml(brand: MailBrand, unsubscribeUrl: string, color: string): string {
+     const link = `color:${color}`;
      const links = [`<a href="${esc(unsubscribeUrl)}" style="${link}">Wypisz się</a>`, brand.privacyUrl ? `<a href="${esc(brand.privacyUrl)}" style="${link}">Prywatność</a>` : ''].filter(Boolean).join(' &nbsp; ');
      return [`Ten adres jest na liście newslettera ${esc(brand.listName)}.`, links, brand.legalFooter ? esc(brand.legalFooter) : ''].filter(Boolean).join('<br>');
 }
@@ -318,17 +321,19 @@ function layoutTemplate(label: string, spec: LayoutSpec): IssueTemplate {
                const image = spec.image && content.image ? `<tr><td style="background:${bandColor};font-size:0;line-height:0"><img src="${esc(content.image.url)}" alt="${esc(content.image.alt)}" width="600" style="display:block;width:100%;height:auto;border:0;outline:none"></td></tr>` : '';
                const inner = [markdownToHtml(issue.body), listHtml(content.rows, !!spec.steps), content.closing ? markdownToHtml(content.closing) : '', buttonHtml(content.button, theme.color), spec.signature ? signatureHtml(content.signature) : ''].join('');
                const body = inner ? `<tr><td class="nk-pad" style="padding:28px 32px;font:400 16px/1.6 ${FONT};color:${INK}">${inner}</td></tr>` : '';
+               const footerColor = contrast(MUTED, theme.background) >= 4.5 ? MUTED : readableOn(theme.background);
                const preheader = issue.preheader ? `<div style="display:none;max-height:0;overflow:hidden">${esc(issue.preheader)}</div>` : '';
                // Phones get tighter padding and smaller headlines; clients that drop the style block keep the inline sizes
                const phone = '<style>@media (max-width:480px){.nk-pad{padding-left:20px!important;padding-right:20px!important}.nk-h1{font-size:32px!important}.nk-date{font-size:66px!important}}</style>';
-               const html = `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">${phone}</head><body style="margin:0;background:${theme.background};font:16px/1.6 ${FONT};color:${INK}">${preheader}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${theme.background}"><tr><td align="center" style="padding:32px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #c4c4cc;border-radius:18px">${headerRow(spec, content, brand, theme)}${image}${body}</table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px"><tr><td align="center" style="padding:18px 8px 0;font:400 12px/1.6 ${FONT};color:${MUTED}">${footerHtml(brand, unsubscribeUrl)}</td></tr></table></td></tr></table></body></html>`;
+               const html = `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">${phone}</head><body style="margin:0;background:${theme.background};font:16px/1.6 ${FONT};color:${INK}">${preheader}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${theme.background}"><tr><td align="center" style="padding:32px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #c4c4cc;border-radius:18px">${headerRow(spec, content, brand, theme)}${image}${body}</table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px"><tr><td align="center" style="padding:18px 8px 0;font:400 12px/1.6 ${FONT};color:${footerColor}">${footerHtml(brand, unsubscribeUrl, footerColor)}</td></tr></table></td></tr></table></body></html>`;
                return { html, text: layoutText(spec, input) };
           },
      };
 }
 
 /**
- * Every layout an issue can use. A new one is added here and nowhere else.
+ * Every layout an issue can use. A new one is an entry here (and its id in
+ * NewsletterTemplateId); rendering, preview and sending stay as they are.
  */
 export const ISSUE_TEMPLATES: Record<NewsletterTemplateId, IssueTemplate> = {
      feature: layoutTemplate('Jedna funkcja', { header: 'accent', image: true }),

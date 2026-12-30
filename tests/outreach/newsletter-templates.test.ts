@@ -172,6 +172,9 @@ test('templates: logo and background come from the list settings', () => {
      assert.ok(html.includes('<img src="https://example.com/logo.png" alt=""'), 'logo is decorative: the list name stands next to it');
      assert.ok(html.includes('>Lista testowa</td>'));
      assert.ok(html.includes('background:#F4F4F5'));
+     const dark = render('reminder', CONTENT, { ...THEME, background: '#101010' });
+     const footerColor = /padding:18px 8px 0;[^"]*color:(#[0-9a-fA-F]{6})/.exec(dark.html);
+     assert.ok(footerColor && contrast('#101010', footerColor[1]) >= 4.5, 'footer stays readable on a dark page background');
      const neutral = render('reminder', CONTENT, null);
      assert.doesNotMatch(neutral.html, /logo\.png/);
 });
@@ -218,7 +221,7 @@ test('content: unsafe or incomplete fields are reported and dropped', () => {
           assert.equal(r.content.image, undefined);
      }
      assert.deepEqual(bad({ image: { url: 'https://example.com/a.JPG?w=600', alt: 'a' } }).problems, []);
-     for (const button of [{ label: 'x', url: 'javascript:alert(1)' }, { label: 'x', url: 'http://example.com' }, { label: '', url: 'https://example.com' }, { label: 'x', url: 'https://exa mple.com' }]) {
+     for (const button of [{ label: 'x', url: 'javascript:alert(1)' }, { label: 'x', url: 'http://example.com' }, { label: '', url: 'https://example.com' }, { label: 'x', url: 'https://exa mple.com' }, { label: 'x', url: 'https://bank.pl@example.com/a' }]) {
           const r = bad({ button });
           assert.equal(r.problems.length, 1, JSON.stringify(button));
           assert.equal(r.content.button, undefined);
