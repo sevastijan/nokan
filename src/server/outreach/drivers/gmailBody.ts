@@ -71,6 +71,12 @@ function dropElements(html: string, tag: string): string {
      for (;;) {
           const start = lower.indexOf(open, at);
           if (start === -1) return out + html.slice(at);
+          // "<head" also starts "<header": the name must end here
+          if (/[a-z0-9-]/.test(lower[start + open.length] ?? '')) {
+               out += html.slice(at, start + open.length);
+               at = start + open.length;
+               continue;
+          }
           out += html.slice(at, start);
           const end = lower.indexOf(close, start + open.length);
           if (end === -1) return out;
@@ -108,6 +114,19 @@ export function htmlToText(html: string): string {
 }
 
 /**
+ * Cuts spaces and tabs off the end of a line by walking back from its end,
+ * so a long run of spaces costs one pass.
+ *
+ * @param line - One line.
+ * @returns The line without trailing blanks.
+ */
+function trimLineEnd(line: string): string {
+     let end = line.length;
+     while (end > 0 && (line[end - 1] === ' ' || line[end - 1] === '\t')) end -= 1;
+     return end === line.length ? line : line.slice(0, end);
+}
+
+/**
  * Tidies text for storage: no NUL characters (the database refuses them), one
  * kind of line break, no trailing spaces, at most one empty line in a row,
  * and a length limit.
@@ -119,8 +138,9 @@ export function tidyText(text: string): string {
      return text
           .slice(0, MAX_RAW_CHARS)
           .replace(/\u0000/g, '')
-          .replace(/\r\n?/g, '\n')
-          .replace(/[ \t]+\n/g, '\n')
+          .split(/\r\n?|\n/)
+          .map(trimLineEnd)
+          .join('\n')
           .replace(/\n{3,}/g, '\n\n')
           .trim()
           .slice(0, MAX_BODY_CHARS);

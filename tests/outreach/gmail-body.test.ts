@@ -62,10 +62,23 @@ test('gmail body: hostile markup of any size is read in linear time', () => {
           const text = gmailText(leaf('text/html', html));
           assert.ok(text === null || text.length <= MAX_BODY_CHARS);
      }
-     assert.ok(Date.now() - started < 1500, `took ${Date.now() - started} ms`);
+     // Long runs of blanks that never reach a line end, in both kinds of part
+     for (const blanks of [' '.repeat(2_000_000), ' \t'.repeat(500_000) + 'x', ('x' + ' '.repeat(999)).repeat(2_000)]) {
+          for (const type of ['text/plain', 'text/html']) {
+               const text = gmailText(leaf(type, blanks));
+               assert.ok(text === null || text.length <= MAX_BODY_CHARS);
+          }
+     }
+     // The quadratic versions of these inputs took 6 to 36 seconds
+     assert.ok(Date.now() - started < 5000, `took ${Date.now() - started} ms`);
 });
 
 test('gmail body: a payload that cannot be read gives null, so the snippet is used', () => {
      const broken = { mimeType: 'text/plain', body: { data: 'YQ' }, get headers(): never { throw new Error('boom'); } } as unknown as GmailPart;
      assert.equal(gmailText(broken), null);
+});
+
+test('gmail body: only the named elements go; trailing blanks are cut per line', () => {
+     assert.equal(htmlToText('<head><title>x</title></head><header>Nagłówek</header><styled-box>Treść</styled-box><style>p{}</style>'), 'NagłówekTreść');
+     assert.equal(tidyText('a \t\r\nb  \n\n\n\nc \t'), 'a\nb\n\nc');
 });

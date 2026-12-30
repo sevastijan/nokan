@@ -31,8 +31,8 @@ WHERE m."enrollment_id" = e."id"
   AND (c."consent_at" IS NULL OR m."created_at" <= c."consent_at");
 
 -- An address on the block list of the space or of all spaces (unsubscribed or
--- blocked by hand)
--- has given its answer too: replies older than the entry do not wait.
+-- blocked by hand,
+-- not a bounce) has given its answer too: replies older than the entry do not wait.
 UPDATE "outreach_messages" m
 SET "handled_at" = s."created_at",
     "outcome" = 'refusal'
@@ -44,4 +44,5 @@ WHERE m."enrollment_id" = e."id"
   AND m."direction" = 'in'
   AND m."kind" = 'reply'
   AND m."handled_at" IS NULL
+  AND s."reason" <> 'bounced'
   AND m."created_at" <= s."created_at";

@@ -105,6 +105,19 @@ async function applyIncoming(db: Db, mailboxId: string, enrollmentId: string, ms
      if (recipient) await db.notifications.create({ data: { user_id: recipient, type: 'outreach_reply', message: `${who} odpisał(a) na kampanię ${e.outreach_sequences.name}: ${msg.snippet.slice(0, 140)}`, link: replyPath(e.outreach_sequences.workspace_id, e.id), read: false } });
 }
 
+/** Prisma error codes for a value the database refuses (too long, invalid, constraint), not for a failed connection. */
+const DATA_ERROR_CODES = new Set(['P2000', 'P2002', 'P2003', 'P2004', 'P2005', 'P2006', 'P2007', 'P2010', 'P2011', 'P2012', 'P2019', 'P2020', 'P2023', 'P2033']);
+
+/**
+ * @param err - Error of storing one message.
+ * @returns True when the message itself cannot be stored, so a retry would fail the same way.
+ */
+export function isDataError(err: unknown): boolean {
+     if (!(err instanceof Error)) return false;
+     if (err.name === 'PrismaClientValidationError') return true;
+     return err.name === 'PrismaClientKnownRequestError' && DATA_ERROR_CODES.has(String((err as { code?: unknown }).code));
+}
+
 /** Counts of one sync. */
 export interface InboxResult {
      replies: number;
@@ -135,7 +148,9 @@ export async function syncMailbox(db: Db, mailbox: { id: string; provider: strin
                try {
                     await applyIncoming(db, mailbox.id, enrollmentId, msg, kind);
                } catch (err) {
-                    // One message that cannot be stored must not hold the cursor and every later message with it
+                    // A passing failure (connection, timeout) is retried with the whole read; only a message the
+                    // database refuses for its content is skipped, so it cannot hold the cursor and every later message
+                    if (!isDataError(err)) throw err;
                     console.error('[outreach] incoming message skipped', mailbox.email, msg.providerMessageId, err instanceof Error ? err.name : 'error');
                     continue;
                }
