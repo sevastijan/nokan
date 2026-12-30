@@ -118,7 +118,47 @@ export interface OutreachSequenceSummary {
 export interface OutreachSequence extends OutreachSequenceSummary {
      min_gap_seconds: number;
      max_gap_seconds: number;
+     /** Whether nothing is sent on Polish public holidays. */
+     skip_holidays: boolean;
      steps: OutreachStep[];
+}
+
+/** One day of a campaign's sending forecast. */
+export interface OutreachSendPlanDay {
+     /** YYYY-MM-DD in the mailboxes' zone. */
+     date: string;
+     count: number;
+     /** A public holiday on a weekday: nothing goes out. */
+     holiday: boolean;
+}
+
+/** Forecast of a campaign's sending: e-mails per weekday, assuming nobody answers. */
+export interface OutreachSendPlan {
+     days: OutreachSendPlanDay[];
+     total: number;
+     /** When the first e-mail goes (ISO), or null when nothing is planned. */
+     firstSendAt: string | null;
+     /** Day of the last e-mail (YYYY-MM-DD), or null. */
+     lastDate: string | null;
+     /** False when part of the queue could not be planned. */
+     complete: boolean;
+}
+
+/** State of a campaign shown on its sending tab. */
+export interface OutreachSendReadiness {
+     /** All recipients, those waiting for e-mails and those who get none (refused, unsubscribed, bounced, on the block list). */
+     recipients: { total: number; queued: number; blocked: number };
+     /** Mailboxes in the campaign's pool and how many of them can send. */
+     mailboxes: { pool: number; active: number };
+     /** Sender domains of the pool and whether each has a DKIM key. */
+     domains: Array<{ domain: string; dkim: boolean }>;
+     /** When the campaign's test e-mail was last sent (ISO), or null. */
+     test_sent_at: string | null;
+     /** Whether the space has a legal footer and a privacy policy address. */
+     footer: { legal_footer: boolean; privacy_url: boolean };
+     /** Zone of the plan's dates. */
+     timezone: string;
+     plan: OutreachSendPlan;
 }
 
 /** Rendered e-mail for a preview. */

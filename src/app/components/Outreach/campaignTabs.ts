@@ -26,7 +26,22 @@ export const DEFAULT_CAMPAIGN_TAB: CampaignTab = 'odbiorcy';
 /** The one primary button of the campaign view. */
 export type CampaignPrimaryAction =
      | { kind: 'goto'; tab: CampaignTab; label: string }
-     | { kind: 'status'; status: 'active' | 'paused'; label: string; success: string };
+     | {
+            kind: 'status';
+            status: 'active' | 'paused';
+            label: string;
+            success: string;
+            /** Whether the click first asks for confirmation (the start of a draft). */
+            confirm: boolean;
+       };
+
+/** What the campaign view does for a status action. */
+export interface PrimaryActionHandlers {
+     /** Opens the question before the start; changes nothing. */
+     confirmStart: () => void;
+     /** Changes the campaign status on the server. */
+     setStatus: (status: 'active' | 'paused') => void;
+}
 
 /**
  * Reads the tab from the `tab` query parameter.
@@ -52,7 +67,8 @@ export function campaignTabHref(workspaceId: string, sequenceId: string, tab: Ca
 
 /**
  * Chooses the primary action. A draft leads through the tabs and starts on the
- * last step; a sending campaign can be paused and a paused one resumed.
+ * last step, after a confirmation; a sending campaign can be paused and a
+ * paused one resumed.
  *
  * @param status - Campaign status.
  * @param tab - Open tab.
@@ -61,9 +77,22 @@ export function campaignTabHref(workspaceId: string, sequenceId: string, tab: Ca
  */
 export function primaryAction(status: OutreachSequenceStatus, tab: CampaignTab, canSend: boolean): CampaignPrimaryAction | null {
      if (status === 'archived') return null;
-     if (status === 'active') return canSend ? { kind: 'status', status: 'paused', label: 'Wstrzymaj', success: 'Wysyłka wstrzymana' } : null;
-     if (status === 'paused') return canSend ? { kind: 'status', status: 'active', label: 'Wznów wysyłkę', success: 'Wysyłka wznowiona' } : null;
+     if (status === 'active') return canSend ? { kind: 'status', status: 'paused', label: 'Wstrzymaj', success: 'Wysyłka wstrzymana', confirm: false } : null;
+     if (status === 'paused') return canSend ? { kind: 'status', status: 'active', label: 'Wznów wysyłkę', success: 'Wysyłka wznowiona', confirm: false } : null;
      if (tab === 'odbiorcy') return { kind: 'goto', tab: 'maile', label: 'Dalej: Maile' };
      if (tab === 'maile') return { kind: 'goto', tab: 'wysylka', label: 'Dalej: Wysyłka' };
-     return canSend ? { kind: 'status', status: 'active', label: 'Uruchom wysyłkę', success: 'Wysyłka uruchomiona' } : null;
+     return canSend ? { kind: 'status', status: 'active', label: 'Uruchom wysyłkę', success: 'Wysyłka uruchomiona', confirm: true } : null;
+}
+
+/**
+ * Runs a click on a status action. The start of a draft only opens the
+ * question; the status changes when the question is confirmed (the dialog runs
+ * the same action with `confirm: false`).
+ *
+ * @param action - Status action of the view.
+ * @param handlers - What the view does.
+ */
+export function runPrimaryAction(action: Extract<CampaignPrimaryAction, { kind: 'status' }>, handlers: PrimaryActionHandlers): void {
+     if (action.confirm) handlers.confirmStart();
+     else handlers.setStatus(action.status);
 }
