@@ -135,9 +135,13 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['OutreachAccess', 'Outreac
                invalidatesTags: (_r, _e, { workspaceId }) => [{ type: 'OutreachSequence', id: `ws-${workspaceId}` }, { type: 'OutreachWorkspace', id: 'LIST' }],
           }),
 
-          previewOutreachStep: builder.query<OutreachPreview, { sequenceId: string; position: number; contactId?: string | null; variables?: Record<string, string> }>({
+          previewOutreachStep: builder.query<OutreachPreview, { sequenceId: string; position: number; contactId?: string | null; variables?: Record<string, string>; draft?: { subject: string; body: string } | null }>({
                query: (args) => rpc('previewOutreachStep', args),
                providesTags: (_r, _e, { sequenceId }) => [{ type: 'OutreachSequence', id: sequenceId }],
+          }),
+
+          sendOutreachStepTest: builder.mutation<{ to: string }, { sequenceId: string; position: number; contactId?: string | null }>({
+               query: (args) => rpc('sendOutreachStepTest', args),
           }),
 
           getOutreachContactOptions: builder.query<OutreachContactOption[], { sequenceId: string; query?: string }>({
@@ -221,6 +225,7 @@ export const {
      useSetOutreachSequenceStatusMutation,
      useDeleteOutreachSequenceMutation,
      usePreviewOutreachStepQuery,
+     useSendOutreachStepTestMutation,
      useGetOutreachContactOptionsQuery,
      useGetOutreachEnrollmentsQuery,
      useEnrollOutreachContactsMutation,

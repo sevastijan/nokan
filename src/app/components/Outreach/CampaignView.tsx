@@ -13,9 +13,12 @@ import ActionMenu, { type ActionMenuItem } from './ActionMenu';
 import CampaignTabsNav, { type CampaignTabBadge } from './CampaignTabsNav';
 import RecipientsTab from './RecipientsTab';
 import ResultsTab from './ResultsTab';
-import { SettingsSection, StepsSection } from './SequenceEditor';
+import MailsTab from './MailsTab';
+import { SettingsSection } from './SequenceEditor';
 import { campaignTabHref, parseCampaignTab, primaryAction, type CampaignTab } from './campaignTabs';
 import { annotateRecipients, filterCounts } from './recipientFields';
+import { saveStateLabel, type MailsSaveState } from './mailsAutosave';
+import { useMailsDraft } from './useMailsDraft';
 import { SEQUENCE_STATUS, can, errorText } from './shared';
 
 /**
@@ -33,15 +36,18 @@ export default function CampaignView({ workspaceId, sequenceId }: { workspaceId:
      const { data: seq } = useGetOutreachSequenceQuery(sequenceId);
      const { data: recipients = [] } = useGetOutreachEnrollmentsQuery(sequenceId);
      const canSend = can(workspace?.my_role, 'sender');
+     const mails = useMailsDraft(seq, recipients, workspaceId);
 
-     useCampaignHeader(workspace, seq, tab, canSend);
+     useCampaignHeader(workspace, seq, tab, canSend, mails.state);
 
      if (!seq) return <Loader />;
      const editable = canSend && seq.status !== 'archived';
+     // Mails save themselves while they are typed, so a campaign that is sending is paused first
+     const mailsEditable = editable && seq.status !== 'active';
      const missing = filterCounts(annotateRecipients(seq.steps, recipients)).missing;
      const badges: Partial<Record<CampaignTab, CampaignTabBadge>> = {
           odbiorcy: { count: recipients.length, warning: missing > 0 ? `${missing} do uzupełnienia` : undefined },
-          maile: { count: seq.steps.length },
+          maile: { count: mails.drafts.length || seq.steps.length },
           wysylka: { warning: seq.mailbox_ids.length === 0 ? 'Brak skrzynki w puli' : undefined },
           wyniki: { note: seq.status === 'draft' ? 'po starcie' : undefined },
      };
@@ -50,7 +56,9 @@ export default function CampaignView({ workspaceId, sequenceId }: { workspaceId:
           <div className="flex min-h-0 flex-1 flex-col">
                <CampaignTabsNav workspaceId={workspaceId} sequenceId={sequenceId} active={tab} badges={badges} />
                {tab === 'odbiorcy' && <RecipientsTab workspaceId={workspaceId} sequence={seq} editable={editable} />}
-               {tab === 'maile' && <PageContainer><StepsSection seq={seq} workspaceId={workspaceId} editable={editable} /></PageContainer>}
+               {tab === 'maile' && (
+                    <MailsTab sequence={seq} recipients={recipients} mails={mails} editable={mailsEditable} canSend={canSend} lockedReason={editable && !mailsEditable ? 'Kampania teraz wysyła. Wstrzymaj ją, żeby zmienić maile.' : null} />
+               )}
                {tab === 'wysylka' && <PageContainer><SettingsSection seq={seq} workspaceId={workspaceId} editable={editable} /></PageContainer>}
                {tab === 'wyniki' && <PageContainer><ResultsTab sequence={seq} editable={editable} /></PageContainer>}
           </div>
@@ -65,8 +73,9 @@ export default function CampaignView({ workspaceId, sequenceId }: { workspaceId:
  * @param seq - Campaign, once loaded.
  * @param tab - Open tab.
  * @param canSend - Whether the caller is a sender or admin.
+ * @param saveState - What happened to the mails being edited, shown next to the menu.
  */
-function useCampaignHeader(workspace: OutreachWorkspace | undefined, seq: OutreachSequence | undefined, tab: CampaignTab, canSend: boolean): void {
+function useCampaignHeader(workspace: OutreachWorkspace | undefined, seq: OutreachSequence | undefined, tab: CampaignTab, canSend: boolean, saveState: MailsSaveState): void {
      const router = useRouter();
      const [setStatus, { isLoading }] = useSetOutreachSequenceStatusMutation();
      const [remove] = useDeleteOutreachSequenceMutation();
@@ -99,7 +108,16 @@ function useCampaignHeader(workspace: OutreachWorkspace | undefined, seq: Outrea
                compactOnMobile: true,
                crumbs: [{ label: 'Mailing', href: '/outreach' }, ...(workspace ? [{ label: workspace.name, href: listHref }] : [])],
                titleAddon: seq && <Badge tone={SEQUENCE_STATUS[seq.status].tone}>{SEQUENCE_STATUS[seq.status].label}</Badge>,
-               actions: menu.length > 0 && <ActionMenu trigger={<IconButton aria-label="Więcej: archiwizuj, usuń" icon={<MoreHorizontal />} />} items={menu} />,
+               actions: (
+                    <>
+                         {saveState !== 'idle' && (
+                              <span role="status" className={saveState === 'error' || saveState === 'invalid' ? 'text-caption text-danger' : 'text-caption text-fg-subtle'}>
+                                   {saveStateLabel(saveState)}
+                              </span>
+                         )}
+                         {menu.length > 0 && <ActionMenu trigger={<IconButton aria-label="Więcej: archiwizuj, usuń" icon={<MoreHorizontal />} />} items={menu} />}
+                    </>
+               ),
                primaryAction:
                     seq && workspace && action ? (
                          action.kind === 'goto' ? (
@@ -114,6 +132,6 @@ function useCampaignHeader(workspace: OutreachWorkspace | undefined, seq: Outrea
                          )
                     ) : undefined,
           },
-          [seq?.id, seq?.name, seq?.status, workspace?.id, workspace?.name, tab, canSend, isLoading],
+          [seq?.id, seq?.name, seq?.status, workspace?.id, workspace?.name, tab, canSend, isLoading, saveState],
      );
 }

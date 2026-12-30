@@ -124,9 +124,13 @@ export interface OutreachSequence extends OutreachSequenceSummary {
 /** Rendered e-mail for a preview. */
 export interface OutreachPreview {
      subject: string;
+     /** Body with the mailbox signature, as typed in the editor plus what the mailbox adds. */
+     message: string;
+     /** Whole e-mail text: {@link message} plus the legal footer, privacy note and unsubscribe line. */
      body: string;
      missing: string[];
      to: string | null;
+     /** Address the mail leaves from (the mailbox's "send as" alias when set), or null without a mailbox. */
      from: string | null;
 }
 
