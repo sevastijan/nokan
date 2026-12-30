@@ -159,7 +159,7 @@ export interface OutreachEnrollment {
      mailbox_email: string | null;
      sent_count: number;
      created_at: string;
-     contact: { id: string; first_name: string; last_name: string; email: string | null; consent_status: OutreachConsent; company: { id: string; name: string } };
+     contact: { id: string; first_name: string; last_name: string; email: string | null; position: string | null; consent_status: OutreachConsent; company: { id: string; name: string } };
 }
 
 /** Why a contact was not added to a sequence. */

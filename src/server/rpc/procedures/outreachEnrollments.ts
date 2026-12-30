@@ -182,7 +182,7 @@ export const outreachEnrollmentProcedures = {
                orderBy: [{ created_at: 'asc' }, { crm_contacts: { last_name: 'asc' } }, { crm_contacts: { first_name: 'asc' } }],
                include: {
                     outreach_mailboxes: { select: { email: true } },
-                    crm_contacts: { select: { id: true, first_name: true, last_name: true, email: true, consent_status: true, crm_companies: { select: { id: true, name: true } } } },
+                    crm_contacts: { select: { id: true, first_name: true, last_name: true, email: true, position: true, consent_status: true, crm_companies: { select: { id: true, name: true } } } },
                     _count: { select: { outreach_messages: { where: { direction: 'out' } } } },
                },
           });
@@ -197,7 +197,7 @@ export const outreachEnrollmentProcedures = {
                mailbox_email: r.outreach_mailboxes?.email ?? null,
                sent_count: r._count.outreach_messages,
                created_at: r.created_at.toISOString(),
-               contact: { id: r.crm_contacts.id, first_name: r.crm_contacts.first_name, last_name: r.crm_contacts.last_name, email: r.crm_contacts.email, consent_status: r.crm_contacts.consent_status as OutreachConsent, company: r.crm_contacts.crm_companies },
+               contact: { id: r.crm_contacts.id, first_name: r.crm_contacts.first_name, last_name: r.crm_contacts.last_name, email: r.crm_contacts.email, position: r.crm_contacts.position, consent_status: r.crm_contacts.consent_status as OutreachConsent, company: r.crm_contacts.crm_companies },
           }));
      }),
 
