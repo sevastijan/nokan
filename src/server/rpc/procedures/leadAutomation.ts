@@ -14,7 +14,7 @@ import { decryptSecret, encryptSecret } from '@/server/outreach/crypto';
 import { formatFrom, listDomains, ResendError, sendEmail } from '@/server/newsletter/resend';
 import { isEmail } from '@/server/newsletter/lists';
 import { freshLeadsWhere, isContacted, LEAD_INCLUDE, planMessages } from '@/server/leadAutomation/leads';
-import { renderLeadMail } from '@/server/leadAutomation/mail';
+import { fillLeadHtml, renderLeadMail } from '@/server/leadAutomation/mail';
 import { insideSmsHours } from '@/server/leadAutomation/schedule';
 import { checkSmsAccount, sendSms, smsSenderProblem } from '@/server/leadAutomation/sms';
 import { renderLeadTemplate, templateProblem, toE164, toSmsText } from '@/lib/leadMessages';
@@ -23,6 +23,9 @@ import { badRequest, notFound } from '../errors';
 
 /** Longest text message we send, in characters: three billed parts. */
 const MAX_SMS = 459;
+
+/** Longest HTML design: Gmail cuts a message off above about 102 KB. */
+const MAX_HTML = 95_000;
 
 type ScenarioRow = Prisma.lead_scenariosGetPayload<object>;
 
@@ -139,6 +142,7 @@ function readScenario(data: LeadScenarioInput) {
           mail_image_url: imageUrl(data.mail_image_url),
           mail_footer: data.mail_footer?.trim().slice(0, 1000) || null,
           mail_body: template(data.mail_body, 'Treść maila', 10_000),
+          mail_html: data.mail_html?.trim() ? template(data.mail_html, 'Gotowy HTML maila', MAX_HTML) : null,
           sms_delay_min: integer(data.sms_delay_min, 'SMS po ilu minutach', 0, 1440),
           sms_sender: smsSender,
           sms_body: smsBody,
@@ -237,7 +241,7 @@ export const leadAutomationProcedures = {
           const now = new Date();
           const { count } = await db.lead_messages.updateMany({
                where: { id, status: { in: ['failed', 'skipped'] } },
-               data: { status: 'planned', due_at: row.channel === 'sms' ? insideSmsHours(now, row.lead_scenarios) : now, round: { increment: 1 }, attempts: 0, recipient: null, subject: null, body: null, provider_id: null, reason: null, claimed_at: null, sent_at: null, delivered_at: null, opened_at: null, last_opened_at: null, open_count: 0, checked_at: null },
+               data: { status: 'planned', due_at: row.channel === 'sms' ? insideSmsHours(now, row.lead_scenarios) : now, round: { increment: 1 }, attempts: 0, recipient: null, subject: null, body: null, body_html: null, provider_id: null, reason: null, claimed_at: null, sent_at: null, delivered_at: null, opened_at: null, last_opened_at: null, open_count: 0, checked_at: null },
           });
           if (!count) throw badRequest('Ta wiadomość już wyszła albo czeka na wysłanie');
           return { deal_id: row.deal_id };
@@ -284,7 +288,7 @@ export const leadAutomationProcedures = {
           if (channel === 'mail') {
                if (!scenario.mail_key) throw badRequest('Najpierw zapisz klucz Resend');
                const email = address(to, 'Adres');
-               const { html, text } = renderLeadMail(renderLeadTemplate(scenario.mail_body, data), scenario);
+               const { html, text } = renderLeadMail(renderLeadTemplate(scenario.mail_body, data), scenario, undefined, fillLeadHtml(scenario.mail_html, data));
                await sendEmail(decryptSecret(scenario.mail_key), { from: formatFrom(scenario.mail_from_name, scenario.mail_from), to: [email], subject: `[Test] ${renderLeadTemplate(scenario.mail_subject, data)}`, html, text, ...(scenario.mail_reply_to ? { reply_to: scenario.mail_reply_to } : {}) }).catch((err: Error) => {
                     throw badRequest(`Resend: ${err.message}`);
                });

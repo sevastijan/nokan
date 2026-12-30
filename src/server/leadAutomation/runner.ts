@@ -19,7 +19,7 @@ import { renderLeadTemplate, toE164, toSmsText } from '@/lib/leadMessages';
 import type { LeadMessageChannel } from '@/app/types/leadAutomationTypes';
 import { alertOwners, type LeadAlerter } from './alerts';
 import { freshLeadsWhere, isContacted, LEAD_INCLUDE, planMessages, type LeadRow } from './leads';
-import { openPixelUrl, renderLeadMail } from './mail';
+import { fillLeadHtml, openPixelUrl, renderLeadMail } from './mail';
 import { insideSmsHours, smsGapMs } from './schedule';
 import { sendSms, smsReport, SmsRefusedError } from './sms';
 
@@ -61,6 +61,8 @@ interface Content {
      recipient: string;
      subject: string | null;
      body: string;
+     /** Filled-in ready design, or null for the card layout. */
+     body_html: string | null;
 }
 
 /** Replaceable parts, for tests. */
@@ -181,10 +183,10 @@ class Tick {
           const twin = await this.db.lead_messages.findFirst({ where: { id: { not: message.id }, scenario_id: scenario.id, channel: message.channel, recipient, status: { in: ['sending', 'sent', 'delivered'] } }, select: { id: true } });
           if (twin) return this.skip(message, isMail ? 'Ten adres dostał już tego maila' : 'Ten numer dostał już tego SMS-a');
           // A repeated attempt must carry the same text, or the idempotency key is refused
-          if (message.body && message.recipient === recipient) return { recipient, subject: message.subject, body: message.body };
+          if (message.body && message.recipient === recipient) return { recipient, subject: message.subject, body: message.body, body_html: message.body_html };
           const data = { imie: lead.crm_contacts?.first_name ?? '', firma: lead.crm_companies.name, mail: mailArrived, nowy: !isContacted(lead) };
-          if (!isMail) return { recipient, subject: null, body: toSmsText(renderLeadTemplate(scenario.sms_body, data)) };
-          return { recipient, subject: renderLeadTemplate(scenario.mail_subject, data).replace(/\s+/g, ' '), body: renderLeadTemplate(scenario.mail_body, data) };
+          if (!isMail) return { recipient, subject: null, body: toSmsText(renderLeadTemplate(scenario.sms_body, data)), body_html: null };
+          return { recipient, subject: renderLeadTemplate(scenario.mail_subject, data).replace(/\s+/g, ' '), body: renderLeadTemplate(scenario.mail_body, data), body_html: fillLeadHtml(scenario.mail_html, data) };
      }
 
      /** @returns Whether this tick got the message; false when another process was faster. */
@@ -195,7 +197,7 @@ class Tick {
      }
 
      private async handOverMail(scenario: Scenario, message: Message, content: Content, key: string): Promise<Outcome> {
-          const { html, text } = renderLeadMail(content.body, scenario, openPixelUrl(message.id));
+          const { html, text } = renderLeadMail(content.body, scenario, openPixelUrl(message.id, scenario.mail_open_url), content.body_html);
           try {
                const email = { from: formatFrom(scenario.mail_from_name, scenario.mail_from), to: [content.recipient], subject: content.subject ?? '', html, text, ...(scenario.mail_reply_to ? { reply_to: scenario.mail_reply_to } : {}) };
                return { kind: 'sent', providerId: await sendEmail(key, email, sendingId(message)) };
@@ -238,7 +240,7 @@ class Tick {
                     return true;
                case 'refused':
                     // Text cleared: it may be corrected before the connection works again
-                    await this.db.lead_messages.update({ where: { id: message.id }, data: { status: 'planned', attempts: { decrement: 1 }, recipient: null, subject: null, body: null } });
+                    await this.db.lead_messages.update({ where: { id: message.id }, data: { status: 'planned', attempts: { decrement: 1 }, recipient: null, subject: null, body: null, body_html: null } });
                     await this.setProblem(scenario, channel, outcome.reason);
                     return false;
                case 'unknown':

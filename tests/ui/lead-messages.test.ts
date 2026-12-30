@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { leadMessageState, renderLeadTemplate, smsParts, templateProblem, toE164, toSmsText } from '../../src/lib/leadMessages';
-import { renderLeadMail } from '../../src/server/leadAutomation/mail';
+import { fillLeadHtml, renderLeadMail } from '../../src/server/leadAutomation/mail';
 import type { LeadMessage } from '../../src/app/types/leadAutomationTypes';
 
 const DATA = { imie: 'Jan', firma: 'Klima $& Co', mail: true, nowy: true };
@@ -67,4 +67,13 @@ test('mail: header band, steps, one main button, footer and escaped fields', () 
      assert.match(html, /l\/o\/1/);
      assert.match(text, /Załóż konto \(https:\/\/x\.pl\/b\)/);
      assert.doesNotMatch(renderLeadMail('Cześć', { ...look, mail_heading: null, mail_image_url: null }).html, /<h1/);
+});
+
+test('mail: a ready HTML design is used as it is, with escaped fields and the pixel inside', () => {
+     const look = { mail_color: null, mail_brand: 'FrostBase', mail_logo_url: null, mail_heading: null, mail_image_url: null, mail_footer: null };
+     const own = fillLeadHtml('<html><body><p>{{firma}}{{#nowy}} Zadzwonię.{{/nowy}}</p></body></html>', { ...DATA, firma: '<b>A & B</b>' });
+     const { html, text } = renderLeadMail('Wersja tekstowa', look, 'https://x.pl/l/o/1', own);
+     assert.match(html, /^<html><body><p>&lt;b&gt;A &amp; B&lt;\/b&gt; Zadzwonię\.<\/p><img src="https:\/\/x\.pl\/l\/o\/1"[^>]*><\/body><\/html>$/);
+     assert.equal(text, 'Wersja tekstowa');
+     assert.equal(fillLeadHtml(null, DATA), null);
 });
