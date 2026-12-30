@@ -17,3 +17,4 @@ export * from './segmented-control';
 export * from './select';
 export * from './stat';
 export * from './theme-toggle';
+export * from './switch';

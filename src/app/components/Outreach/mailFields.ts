@@ -185,7 +185,8 @@ export function draftFields(draft: MailDraft, known: readonly string[]): string[
  */
 export function fieldChoices(custom: readonly string[]): { buttons: FieldChoice[]; more: FieldChoice[] } {
      const choice = (name: string): FieldChoice => ({ name, label: fieldLabel(name) });
-     const own = custom.filter((name) => !BUILT_IN.has(name));
+     // A column of the imported list named like a built-in field ("firma") would show the same button twice
+     const own = custom.filter((name) => editorLabel(name) === name);
      return {
           buttons: ['company', ...own.slice(0, CUSTOM_BUTTONS), 'first_name'].map(choice),
           more: [...own.slice(CUSTOM_BUTTONS), 'last_name', 'full_name', 'position', 'email'].map(choice),

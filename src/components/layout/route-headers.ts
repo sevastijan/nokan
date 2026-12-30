@@ -36,7 +36,8 @@ export function getRouteHeader(pathname: string, t: TFunction): RouteHeader {
      if (/^\/outreach\/[^/]+\/sequences\//.test(pathname)) return { title: 'Kampania', crumbs: [{ label: 'Mailing', href: '/outreach' }] };
      if (pathname.startsWith('/outreach/')) return { title: 'Przestrzeń', crumbs: [{ label: 'Mailing', href: '/outreach' }] };
      if (pathname.startsWith('/outreach')) return { title: 'Mailing', crumbs: [] };
-     if (pathname.startsWith('/invoices')) return { title: 'Faktury', crumbs: [] };
+     if (pathname === '/invoices/settings') return { title: 'Ustawienia faktur', crumbs: [{ label: 'Faktury', href: '/invoices' }] };
+     if (pathname.startsWith('/invoices')) return { title: '', hidden: true };
      if (pathname.startsWith('/crm/companies/')) return { title: t('crm.company'), crumbs: [crm, { label: t('crm.companies'), href: '/crm/companies' }] };
      if (pathname.startsWith('/crm/companies')) return { title: t('crm.companies'), crumbs: [crm] };
      if (pathname.startsWith('/crm/deals/')) return { title: t('crm.deal'), crumbs: [crm, { label: 'Etapy', href: '/crm?view=stages' }] };

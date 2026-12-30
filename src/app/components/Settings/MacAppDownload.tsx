@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, Laptop } from 'lucide-react';
-import { buttonVariants, Kbd } from '@/components/ui';
-import { cn } from '@/lib/utils';
+import { Download } from 'lucide-react';
+import { buttonVariants, Kbd, SwitchRow } from '@/components/ui';
 import { MAC_APP_COOKIE } from '@/lib/mac-app-link';
 import { MAC_APP_SECTION_ID } from '@/lib/mac-app';
 import { useMacApp } from '@/app/hooks/useMacApp';
@@ -59,16 +58,11 @@ export default function MacAppDownload() {
      };
 
      return (
-          <section id={MAC_APP_SECTION_ID} ref={sectionRef} className="scroll-mt-4 rounded-lg border border-border bg-bg-raised p-4">
-               <div className="flex items-start gap-3">
-                    <Laptop className="mt-0.5 size-4 shrink-0 text-fg-subtle" strokeWidth={1.75} />
-                    <div className="min-w-0 flex-1">
-                         <h2 className="text-body font-semibold text-fg">{t('macApp.title')}</h2>
-                         <p className="mt-0.5 text-small text-fg-muted">
-                              {t('macApp.description')} <Kbd>⌥⌘N</Kbd>
-                         </p>
-                    </div>
-               </div>
+          <section id={MAC_APP_SECTION_ID} ref={sectionRef} className="scroll-mt-4">
+               <h2 className="text-heading text-fg">{t('macApp.title')}</h2>
+               <p className="text-fg-muted">
+                    {t('macApp.description')} <Kbd>⌥⌘N</Kbd>
+               </p>
 
                {insideApp ? (
                     <p className="mt-3 text-small text-accent-text">{t('macApp.inApp')}</p>
@@ -79,37 +73,11 @@ export default function MacAppDownload() {
                               {t('macApp.download')}
                          </a>
                          <p className="text-small text-fg-muted">{t('macApp.installHint')}</p>
-                         <code className="block overflow-x-auto rounded-md border border-border-subtle bg-bg-surface px-3 py-2 font-mono text-small text-fg">
+                         <code className="block overflow-x-auto rounded-md border border-border bg-bg-hover px-3 py-2 font-mono text-small text-fg">
                               {QUARANTINE_COMMAND}
                          </code>
                          <p className="text-small text-fg-subtle">{t('macApp.requirements')}</p>
-                         <div className="flex items-start gap-3 border-t border-border-subtle pt-3">
-                              <div className="min-w-0 flex-1">
-                                   <p id="mac-app-open-links" className="text-body font-medium text-fg">
-                                        {t('macApp.openLinks')}
-                                   </p>
-                                   <p className="mt-0.5 text-small text-fg-muted">{t('macApp.openLinksHint')}</p>
-                              </div>
-                              <button
-                                   type="button"
-                                   role="switch"
-                                   aria-checked={openLinksInApp}
-                                   aria-labelledby="mac-app-open-links"
-                                   onClick={toggleOpenLinksInApp}
-                                   className={cn(
-                                        'relative mt-0.5 h-5 w-9 shrink-0 cursor-pointer rounded-full border transition-colors',
-                                        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-                                        openLinksInApp ? 'border-accent bg-accent' : 'border-border bg-bg-surface',
-                                   )}
-                              >
-                                   <span
-                                        className={cn(
-                                             'absolute top-0.5 left-0.5 size-3.5 rounded-full transition-transform',
-                                             openLinksInApp ? 'translate-x-4 bg-accent-fg' : 'bg-fg-muted',
-                                        )}
-                                   />
-                              </button>
-                         </div>
+                         <SwitchRow label={t('macApp.openLinks')} description={t('macApp.openLinksHint')} checked={openLinksInApp} onChange={toggleOpenLinksInApp} />
                     </div>
                )}
           </section>

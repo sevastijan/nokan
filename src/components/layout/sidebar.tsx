@@ -21,6 +21,7 @@ import {
      useReorderFavoriteBoardsMutation,
 } from '@/app/store/apiSlice';
 import { useGetOutreachWorkspacesQuery } from '@/app/store/outreachApi';
+import { useAppBadge } from '@/app/hooks/useAppBadge';
 import { useDisplayUser } from '@/app/hooks/useDisplayUser';
 import { useMacApp } from '@/app/hooks/useMacApp';
 import { useNavAccess } from '@/app/hooks/useNavAccess';
@@ -243,8 +244,9 @@ export default function Sidebar() {
      const pathname = usePathname();
      const { currentUser } = useDisplayUser();
      const access = useNavAccess();
-     const { counts } = useTodayQueue();
+     const { counts, loading } = useTodayQueue();
      const [adding, setAdding] = useState(false);
+     useAppBadge(loading ? undefined : counts.lead);
 
      const { data: channels = [] } = useGetUserChannelsQuery(currentUser?.id ?? '', { skip: !currentUser?.id, pollingInterval: 10000 });
      const unreadChannels = channels.filter((ch) => (ch.unread_count || 0) > 0).length;

@@ -2,7 +2,8 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Eye, EyeOff, Check, Key } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
+import { Button, Field, IconButton, Input } from '@/components/ui';
 import { useGetAppSettingsQuery, useSaveAppSettingMutation } from '@/app/store/apiSlice';
 
 const FIELDS = [
@@ -55,54 +56,29 @@ export default function SlackAppSettings() {
      if (isLoading) return null;
 
      return (
-          <div className="rounded-xl border border-border bg-bg-raised p-5 max-w-lg">
-               <div className="flex items-center gap-3 mb-5">
-                    <div className="p-2 rounded-lg bg-bg-active">
-                         <Key className="w-5 h-5 text-accent-text" />
-                    </div>
-                    <div>
-                         <h2 className="text-base font-semibold text-fg">{t('slack.appSettings')}</h2>
-                         <p className="text-xs text-fg-muted mt-0.5">{t('slack.configureFirst')}</p>
-                    </div>
+          <section className="flex flex-col gap-5">
+               <div>
+                    <h2 className="text-heading text-fg">{t('slack.appSettings')}</h2>
+                    <p className="text-fg-muted">{t('slack.configureFirst')}</p>
                </div>
-
-               <div className="space-y-4">
-                    {FIELDS.map(({ key, labelKey }) => {
-                         const hasValue = !!(settings && settings[key]);
-                         return (
-                              <div key={key}>
-                                   <label className="flex items-center gap-2 text-sm font-medium text-fg-muted mb-1.5">
-                                        {t(labelKey)}
-                                        {hasValue && <Check className="w-4 h-4 text-accent-text" />}
-                                   </label>
-                                   <div className="relative">
-                                        <input
-                                             type={visible[key] ? 'text' : 'password'}
-                                             value={values[key]}
-                                             onChange={(e) => setValues((prev) => ({ ...prev, [key]: e.target.value }))}
-                                             className="w-full rounded-lg border border-border-control bg-bg-app px-3 py-2 pr-10 text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition"
-                                             placeholder={`Enter ${t(labelKey)}`}
-                                        />
-                                        <button
-                                             type="button"
-                                             onClick={() => toggleVisibility(key)}
-                                             className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-fg-muted transition cursor-pointer"
-                                        >
-                                             {visible[key] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                                        </button>
-                                   </div>
-                              </div>
-                         );
-                    })}
-               </div>
-
-               <button
-                    onClick={handleSave}
-                    disabled={saving}
-                    className="mt-5 px-4 py-2 rounded-lg bg-fg hover:opacity-90 text-bg-surface text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-               >
+               {FIELDS.map(({ key, labelKey }) => (
+                    <Field key={key} label={t(labelKey)} htmlFor={`slack-${key}`} help={settings?.[key] ? 'Zapisane' : undefined}>
+                         <div className="flex items-center gap-2">
+                              <Input
+                                   id={`slack-${key}`}
+                                   wrapperClassName="flex-1"
+                                   type={visible[key] ? 'text' : 'password'}
+                                   autoComplete="off"
+                                   value={values[key]}
+                                   onChange={(e) => setValues((prev) => ({ ...prev, [key]: e.target.value }))}
+                              />
+                              <IconButton aria-label={`${visible[key] ? 'Ukryj' : 'Pokaż'}: ${t(labelKey)}`} icon={visible[key] ? <EyeOff /> : <Eye />} onClick={() => toggleVisibility(key)} />
+                         </div>
+                    </Field>
+               ))}
+               <Button variant="primary" className="self-start max-md:h-11" onClick={handleSave} disabled={saving}>
                     {saving ? t('common.saving') : t('slack.saveCredentials')}
-               </button>
-          </div>
+               </Button>
+          </section>
      );
 }
