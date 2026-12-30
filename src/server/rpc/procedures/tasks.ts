@@ -51,9 +51,10 @@ const WRITABLE = [
      'definition_of_done',
      'estimate_hours',
      'agent_output_url',
+     'snoozed_until',
 ] as const;
 
-const DATE_FIELDS = new Set(['start_date', 'end_date', 'due_date', 'next_occurrence_date']);
+const DATE_FIELDS = new Set(['start_date', 'end_date', 'due_date', 'next_occurrence_date', 'snoozed_until']);
 
 /**
  * Builds a Prisma data object from a client payload: known columns only,
@@ -370,7 +371,7 @@ export const taskProcedures = {
                db.columns.findMany({ where: { board_id: { in: ids } }, select: { id: true, board_id: true, title: true, order: true } }),
                db.tasks.findMany({
                     where: { board_id: { in: ids }, parent_id: null },
-                    select: { id: true, number: true, title: true, board_id: true, column_id: true, completed: true, updated_at: true, due_date: true, priority: true, user_id: true, agent_autonomy: true, agent_output_url: true, task_collaborators: { select: { user_id: true } }, ...BOARD_KEY },
+                    select: { id: true, number: true, title: true, board_id: true, column_id: true, completed: true, updated_at: true, due_date: true, priority: true, user_id: true, agent_autonomy: true, agent_output_url: true, estimate_hours: true, snoozed_until: true, task_collaborators: { select: { user_id: true } }, ...BOARD_KEY },
                }),
           ]);
           return {
@@ -390,6 +391,8 @@ export const taskProcedures = {
                          collaborator_ids: t.task_collaborators.flatMap((c) => (c.user_id ? [c.user_id] : [])),
                          agent_autonomy: t.agent_autonomy ?? null,
                          agent_output_url: t.agent_output_url ?? null,
+                         estimate_hours: t.estimate_hours === null ? null : Number(t.estimate_hours),
+                         snoozed_until: t.snoozed_until ? t.snoozed_until.toISOString().slice(0, 10) : null,
                     }),
                ),
           };

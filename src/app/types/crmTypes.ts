@@ -80,6 +80,32 @@ export interface CrmDeal {
   contact?: CrmContact | null;
   contacts?: CrmDealContact[];
   board_id?: string | null;
+  /** What to do next, e.g. "Oddzwonić". Empty for closed deals. */
+  next_step?: string | null;
+  /** When to do it (ISO). */
+  next_step_at?: string | null;
+  /** When somebody first tried to reach the lead (ISO). */
+  first_contact_at?: string | null;
+}
+
+/** How a contact attempt ended. */
+export type ContactOutcome = 'talked' | 'no_answer' | 'not_for_us';
+
+/** Deal state before a contact outcome, enough to undo it. */
+export interface ContactOutcomePrevious {
+  stage: CrmDealStage;
+  probability: number | null;
+  next_step: string | null;
+  next_step_at: string | null;
+  first_contact_at: string | null;
+}
+
+/** Result of recording a contact outcome. */
+export interface ContactOutcomeResult {
+  deal: CrmDeal;
+  /** History entry written for the attempt. */
+  activityId: string;
+  previous: ContactOutcomePrevious;
 }
 
 

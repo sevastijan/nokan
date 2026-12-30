@@ -7,6 +7,9 @@ export interface DashboardTask extends OverviewTask {
      due_date: string | null;
      priority: string | null;
      user_id: string | null;
+     estimate_hours?: number | null;
+     /** Day (YYYY-MM-DD) until which the task is hidden from the "Dziś" queue. */
+     snoozed_until?: string | null;
 }
 
 /** Columns and top-level tasks of the given boards. */

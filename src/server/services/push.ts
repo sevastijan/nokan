@@ -16,6 +16,8 @@ export interface PushPayload {
      url?: string;
      tag?: string;
      type: 'notification' | 'chat';
+     /** Number shown on the app icon; omitted leaves it as it is. */
+     badge?: number;
 }
 
 /** Outcome of a push attempt. */
@@ -62,7 +64,7 @@ export async function sendPush(db: Db, payload: PushPayload, sender?: PushSender
           send = (sub, body) => webpush.sendNotification(sub, body);
      }
 
-     const body = JSON.stringify({ title: payload.title, body: payload.body, url: payload.url || '/', tag: payload.tag || `${payload.type}-${Date.now()}` });
+     const body = JSON.stringify({ title: payload.title, body: payload.body, url: payload.url || '/', tag: payload.tag || `${payload.type}-${Date.now()}`, badge: payload.badge });
      const expired: string[] = [];
      await Promise.allSettled(
           subscriptions.map(async (sub) => {

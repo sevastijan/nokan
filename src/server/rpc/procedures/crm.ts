@@ -6,7 +6,7 @@
  * @module server/rpc/procedures/crm
  */
 
-import type { CrmActivity, CrmCompany, CrmContact, CrmDeal, CrmDealContact, CrmDealPartner, CrmDealStage, CrmExchangeRate } from '@/app/types/crmTypes';
+import type { ContactOutcome, ContactOutcomePrevious, ContactOutcomeResult, CrmActivity, CrmCompany, CrmContact, CrmDeal, CrmDealContact, CrmDealPartner, CrmDealStage, CrmExchangeRate } from '@/app/types/crmTypes';
 import { STAGE_PROBABILITY } from '@/app/types/crmTypes';
 import { procedure } from '../procedure';
 import type { RpcContext } from '../procedure';
@@ -17,9 +17,31 @@ import { isValidNip, normalizeNip } from '@/lib/nip';
 
 const COMPANY_FIELDS = ['name', 'domain', 'address', 'phone', 'email', 'industry', 'notes', 'nip', 'billing_address', 'billing_country'] as const;
 const CONTACT_FIELDS = ['company_id', 'first_name', 'last_name', 'email', 'phone', 'position', 'notes'] as const;
-const DEAL_FIELDS = ['title', 'company_id', 'contact_id', 'stage', 'value', 'value_max', 'currency', 'probability', 'expected_close_date', 'notes', 'source'] as const;
+const DEAL_FIELDS = ['title', 'company_id', 'contact_id', 'stage', 'value', 'value_max', 'currency', 'probability', 'expected_close_date', 'notes', 'source', 'next_step', 'next_step_at'] as const;
 const ACTIVITY_FIELDS = ['company_id', 'contact_id', 'deal_id', 'type', 'subject', 'body', 'date'] as const;
 const DEAL_CONTACT_SELECT = { id: true, deal_id: true, contact_id: true, crm_contacts: { select: { id: true, first_name: true, last_name: true, email: true, phone: true, position: true } } } as const;
+
+/** Stages after which a deal needs no next step. */
+const CLOSED_STAGES: readonly CrmDealStage[] = ['won', 'lost'];
+
+/** Step given to a new deal that was saved without one. */
+const DEFAULT_NEXT_STEP = 'Oddzwonić';
+
+/** History entry subject per contact outcome. */
+const OUTCOME_SUBJECT: Record<ContactOutcome, string> = { talked: 'Rozmawialiśmy', no_answer: 'Nie odbiera', not_for_us: 'Nie dla nas' };
+
+/**
+ * Parses a date with time from the client.
+ *
+ * @param value - ISO string.
+ * @returns The moment.
+ * @throws 400 when the value is not a date.
+ */
+function parseMoment(value: unknown): Date {
+     const at = new Date(value as string);
+     if (Number.isNaN(at.getTime())) throw badRequest('Nieprawidłowa data następnego kroku');
+     return at;
+}
 
 /**
  * Copies known fields from a client payload.
@@ -32,6 +54,7 @@ function pick(payload: Record<string, unknown>, fields: readonly string[]): Reco
      const out: Record<string, any> = {};
      for (const f of fields) if (payload[f] !== undefined) out[f] = payload[f];
      if ('expected_close_date' in out) out.expected_close_date = dateOnly(out.expected_close_date);
+     if (out.next_step_at) out.next_step_at = parseMoment(out.next_step_at);
      if ('date' in out && out.date) out.date = new Date(out.date);
      return out;
 }
@@ -134,8 +157,8 @@ export const crmProcedures = {
                where: args && args.stage ? { stage: args.stage } : {},
                orderBy: { created_at: 'desc' },
                include: {
-                    crm_companies: { select: { id: true, name: true } },
-                    crm_contacts: { select: { id: true, first_name: true, last_name: true } },
+                    crm_companies: { select: { id: true, name: true, phone: true, email: true, address: true } },
+                    crm_contacts: { select: { id: true, first_name: true, last_name: true, email: true, phone: true } },
                     crm_deal_boards: { select: { board_id: true } },
                     crm_deal_contacts: { select: DEAL_CONTACT_SELECT },
                },
@@ -153,7 +176,7 @@ export const crmProcedures = {
           const row = await db.crm_deals.findUnique({
                where: { id },
                include: {
-                    crm_companies: { select: { id: true, name: true, domain: true, email: true, phone: true } },
+                    crm_companies: { select: { id: true, name: true, domain: true, email: true, phone: true, address: true } },
                     crm_contacts: { select: { id: true, first_name: true, last_name: true, email: true, phone: true, position: true } },
                     crm_deal_boards: { select: { board_id: true } },
                     crm_deal_contacts: { select: DEAL_CONTACT_SELECT },
@@ -174,6 +197,10 @@ export const crmProcedures = {
      createCrmDeal: crm<Partial<CrmDeal>, CrmDeal>(async ({ db, user }, payload) => {
           const data = pick(payload, DEAL_FIELDS);
           if (data.stage) data.probability = STAGE_PROBABILITY[data.stage as CrmDealStage] ?? data.probability;
+          if (!CLOSED_STAGES.includes((data.stage ?? 'lead') as CrmDealStage) && !data.next_step_at) {
+               data.next_step = data.next_step || DEFAULT_NEXT_STEP;
+               data.next_step_at = new Date();
+          }
           const row = await db.crm_deals.create({ data: { ...(data as { title: string; company_id: string }), created_by: user.id } });
           return serialize<CrmDeal>('crm_deals', row);
      }),
@@ -181,7 +208,74 @@ export const crmProcedures = {
      updateCrmDeal: crm<{ id: string; data: Partial<CrmDeal> }, CrmDeal>(async ({ db }, { id, data }) => {
           const fields = pick(data, DEAL_FIELDS);
           if (fields.stage) fields.probability = STAGE_PROBABILITY[fields.stage as CrmDealStage];
+          if (CLOSED_STAGES.includes(fields.stage as CrmDealStage)) Object.assign(fields, { next_step: null, next_step_at: null });
           const row = await db.crm_deals.update({ where: { id }, data: { ...fields, updated_at: new Date() } });
+          return serialize<CrmDeal>('crm_deals', row);
+     }),
+
+     /**
+      * Records how a contact attempt ended: writes a history entry, sets the first contact time once
+      * and either plans the next step or closes the deal as lost.
+      */
+     logCrmContact: crm<{ dealId: string; outcome: ContactOutcome; nextStep?: string | null; nextStepAt?: string | null; note?: string | null }, ContactOutcomeResult>(
+          async ({ db, user }, { dealId, outcome, nextStep, nextStepAt, note }) => {
+               if (!(outcome in OUTCOME_SUBJECT)) throw badRequest('Nieznany wynik kontaktu');
+               const closes = outcome === 'not_for_us';
+               if (!closes && !nextStepAt) throw badRequest('Podaj termin następnego kroku');
+               const nextAt = closes ? null : parseMoment(nextStepAt);
+               return db.$transaction(async (tx) => {
+                    const before = await tx.crm_deals.findUnique({ where: { id: dealId } });
+                    if (!before) throw notFound('Deal not found');
+                    const now = new Date();
+                    // A conversation moves a new lead on; a missed call leaves the stage as it was
+                    const stage: CrmDealStage = closes ? 'lost' : outcome === 'talked' && before.stage === 'lead' ? 'qualification' : (before.stage as CrmDealStage);
+                    const row = await tx.crm_deals.update({
+                         where: { id: dealId },
+                         data: {
+                              stage,
+                              ...(stage !== before.stage ? { probability: STAGE_PROBABILITY[stage] } : {}),
+                              next_step: closes ? null : nextStep?.trim().slice(0, 300) || (outcome === 'no_answer' ? 'Zadzwonić ponownie' : 'Wrócić do klienta'),
+                              next_step_at: nextAt,
+                              first_contact_at: before.first_contact_at ?? now,
+                              updated_at: now,
+                         },
+                    });
+                    const activity = await tx.crm_activities.create({
+                         data: { company_id: before.company_id, contact_id: before.contact_id, deal_id: dealId, type: 'call', subject: OUTCOME_SUBJECT[outcome], body: note?.trim() || null, created_by: user.id },
+                         select: { id: true },
+                    });
+                    return {
+                         deal: serialize<CrmDeal>('crm_deals', row),
+                         activityId: activity.id,
+                         previous: {
+                              stage: before.stage as CrmDealStage,
+                              probability: before.probability,
+                              next_step: before.next_step,
+                              next_step_at: before.next_step_at?.toISOString() ?? null,
+                              first_contact_at: before.first_contact_at?.toISOString() ?? null,
+                         },
+                    };
+               });
+          },
+     ),
+
+     /** Takes back a contact outcome: restores the deal and removes the history entry. */
+     undoCrmContact: crm<{ dealId: string; activityId: string; previous: ContactOutcomePrevious }, CrmDeal>(async ({ db }, { dealId, activityId, previous }) => {
+          if (!(previous.stage in STAGE_PROBABILITY)) throw badRequest('Nieznany etap');
+          const [row] = await db.$transaction([
+               db.crm_deals.update({
+                    where: { id: dealId },
+                    data: {
+                         stage: previous.stage,
+                         probability: previous.probability,
+                         next_step: previous.next_step,
+                         next_step_at: previous.next_step_at ? parseMoment(previous.next_step_at) : null,
+                         first_contact_at: previous.first_contact_at ? parseMoment(previous.first_contact_at) : null,
+                         updated_at: new Date(),
+                    },
+               }),
+               db.crm_activities.deleteMany({ where: { id: activityId, deal_id: dealId } }),
+          ]);
           return serialize<CrmDeal>('crm_deals', row);
      }),
 

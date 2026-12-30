@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'nokan-v1';
+const CACHE_VERSION = 'nokan-v2';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGES_CACHE = `${CACHE_VERSION}-pages`;
 
@@ -103,6 +103,17 @@ self.addEventListener('fetch', (event) => {
      }
 });
 
+/**
+ * Shows the number of leads waiting on the app icon; browsers without the Badging API ignore it.
+ *
+ * @param {number | undefined} count - Leads to call; undefined leaves the badge as it is.
+ * @returns {Promise<void>}
+ */
+function updateBadge(count) {
+     if (typeof count !== 'number' || !('setAppBadge' in self.navigator)) return Promise.resolve();
+     return (count > 0 ? self.navigator.setAppBadge(count) : self.navigator.clearAppBadge()).catch(() => undefined);
+}
+
 // ─── Push Notifications ──────────────────────────────────────────
 self.addEventListener('push', (event) => {
      if (!event.data) return;
@@ -125,7 +136,7 @@ self.addEventListener('push', (event) => {
           },
      };
 
-     event.waitUntil(self.registration.showNotification(data.title || 'Nokan', options));
+     event.waitUntil(Promise.all([self.registration.showNotification(data.title || 'Nokan', options), updateBadge(data.badge)]));
 });
 
 self.addEventListener('notificationclick', (event) => {
