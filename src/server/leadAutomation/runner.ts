@@ -297,9 +297,9 @@ class Tick {
      private async fail(message: Message, reason: string): Promise<void> {
           await this.db.lead_messages.update({ where: { id: message.id }, data: { status: 'failed', reason } });
           this.result.failed += 1;
-          const deal = await this.db.crm_deals.findUnique({ where: { id: message.deal_id }, select: { crm_contacts: { select: { first_name: true, last_name: true } }, crm_companies: { select: { name: true } } } });
+          const deal = await this.db.crm_deals.findUnique({ where: { id: message.deal_id }, select: { source: true, crm_contacts: { select: { first_name: true, last_name: true } }, crm_companies: { select: { name: true } } } });
           const person = deal?.crm_contacts ? `${deal.crm_contacts.first_name} ${deal.crm_contacts.last_name}`.trim() : deal?.crm_companies.name;
-          await this.alert(this.db, { title: message.channel === 'mail' ? 'Mail do leada nie dotarł' : 'SMS do leada nie dotarł', body: `${person ?? 'Lead'}. ${reason}`, link: dealPath(message.deal_id) });
+          await this.alert(this.db, { title: message.channel === 'mail' ? 'Mail do leada nie dotarł' : 'SMS do leada nie dotarł', body: `${person ?? 'Lead'}. ${reason}`, link: dealPath(message.deal_id), source: deal?.source });
      }
 
      private async skip(message: Message, reason: string): Promise<null> {
@@ -313,7 +313,7 @@ class Tick {
           if (scenario[field] === problem) return;
           scenario[field] = problem;
           await this.db.lead_scenarios.update({ where: { id: scenario.id }, data: { [field]: problem } });
-          if (problem) await this.alert(this.db, { title: channel === 'mail' ? 'Maile do leadów stoją' : 'SMS-y do leadów stoją', body: `${scenario.name}. ${problem}`, link: AUTOMATION_PATH });
+          if (problem) await this.alert(this.db, { title: channel === 'mail' ? 'Maile do leadów stoją' : 'SMS-y do leadów stoją', body: `${scenario.name}. ${problem}`, link: AUTOMATION_PATH, source: scenario.source_prefix });
      }
 
      private pause(): Promise<void> {

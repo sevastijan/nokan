@@ -10,7 +10,7 @@ import { useGetNotificationPreferencesQuery, useUpdateNotificationPreferencesMut
 import { SwitchRow } from '@/components/ui';
 import { SettingsSection } from './SettingsSection';
 
-/** E-mail settings in display order, with the key of their label. */
+/** E-mail settings in display order, with the key of their label. Leads reach only workspace owners. */
 const EMAILS = [
      ['email_task_assigned', 'emailTaskAssigned'],
      ['email_task_unassigned', 'emailTaskUnassigned'],
@@ -22,6 +22,7 @@ const EMAILS = [
      ['email_collaborator_added', 'emailCollaboratorAdded'],
      ['email_collaborator_removed', 'emailCollaboratorRemoved'],
      ['email_new_submission', 'emailNewSubmission'],
+     ['email_new_lead', 'emailNewLead'],
 ] as const;
 
 type PreferenceKey = (typeof EMAILS)[number][0] | 'push_enabled' | 'push_chat_enabled';
@@ -89,7 +90,7 @@ export function NotificationSections() {
                </SettingsSection>
                <SettingsSection title={t('profile.emailNotifications')} description={t('profile.emailIntro')}>
                     <div>
-                         {EMAILS.map(([key, label]) => (
+                         {EMAILS.filter(([key]) => key !== 'email_new_lead' || currentUser?.role === 'OWNER').map(([key, label]) => (
                               <SwitchRow key={key} label={t(`profile.${label}`)} checked={isOn(key)} disabled={!saved} onChange={(v) => toggle(key, v)} />
                          ))}
                     </div>

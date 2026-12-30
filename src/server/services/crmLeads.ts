@@ -1,7 +1,7 @@
 /**
  * Lead intake for the CRM (POST /api/crm/leads, authenticated by an API key):
  * creates the company, contact and a deal in the "lead" stage, then notifies
- * the workspace owners in the app and by e-mail.
+ * the workspace owners in the app and the lead's recipients by e-mail.
  *
  * @module server/services/crmLeads
  */
@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import type { Db } from '@/server/db/client';
 import { badRequest } from '@/server/rpc/errors';
 import { sendPushSafely, type PushPayload } from './push';
+import { leadMailRecipients } from './leadRecipients';
 import { dealPath, endOfDay } from '@/lib/leads';
 
 /** Public address used in links sent outside the app. */
@@ -33,7 +34,7 @@ export interface LeadPayload {
      notes?: string;
 }
 
-/** Sends the e-mail about a new lead to one owner. */
+/** Sends the e-mail about a new lead to one address. */
 export type LeadMailer = (to: string, lead: LeadPayload, contactName: string, dealId: string) => Promise<void>;
 
 /** Sends the push message about a new lead to one owner; must not throw. */
@@ -61,7 +62,7 @@ export async function isValidCrmKey(db: Db, apiKey: string | null): Promise<bool
 /**
  * Default mailer: Resend with the lead template.
  *
- * @param to - Owner e-mail
+ * @param to - Recipient's e-mail
  * @param lead - Lead
  * @param contactName - Contact's full name
  * @param dealId - Deal the e-mail links to
@@ -164,7 +165,7 @@ export async function createLead(db: Db, body: Partial<LeadPayload>, mailer: Lea
      const contactName = `${firstName} ${lastName}`;
      const lead = { ...body, title, first_name: firstName, last_name: lastName } as LeadPayload;
      try {
-          const owners = await db.users.findMany({ where: { role: 'OWNER' }, select: { id: true, email: true } });
+          const owners = await db.users.findMany({ where: { role: 'OWNER' }, select: { id: true } });
           await db.notifications.createMany({
                data: owners.map((o) => ({ user_id: o.id, type: 'new_submission', message: `Nowy lead: ${title} od ${contactName} (${companyName || 'brak firmy'})`, link: dealPath(ids.deal_id), read: false })),
           });
@@ -173,7 +174,8 @@ export async function createLead(db: Db, body: Partial<LeadPayload>, mailer: Lea
           for (const o of owners) {
                void pusher(db, { userId: o.id, title: `Nowy lead: ${contactName}`, body: title, url: dealPath(ids.deal_id), tag: `lead-${ids.deal_id}`, type: 'notification', badge: waiting });
           }
-          await Promise.all(owners.map((o) => mailer(o.email, lead, contactName, ids.deal_id).catch((err) => console.error('[crm/leads] e-mail failed:', err))));
+          const recipients = await leadMailRecipients(db, lead.source);
+          await Promise.all(recipients.map((to) => mailer(to, lead, contactName, ids.deal_id).catch((err) => console.error('[crm/leads] e-mail failed:', err))));
      } catch (err) {
           // Notifications are best-effort; the lead is already saved
           console.error('[crm/leads] notify failed:', err);
