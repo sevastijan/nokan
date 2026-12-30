@@ -124,7 +124,8 @@ export function toStored(draft: MailDraft, known: readonly string[]): MailText {
           text.replace(EDITOR_TOKEN, (token, inner: string) => {
                const name = fieldOfLabel(inner, names);
                if (name === null) return token;
-               const fallback = draft.fallbacks[name]?.trim();
+               // Curly brackets would end the stored field early and reach recipients as text
+               const fallback = draft.fallbacks[name]?.replace(/[{}\r\n]/g, '').trim();
                return fallback ? `{{${name}|${fallback}}}` : `{{${name}}}`;
           });
      return { subject: store(draft.subject), body: store(draft.body) };

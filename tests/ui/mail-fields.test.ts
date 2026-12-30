@@ -72,6 +72,13 @@ test('changing the "when empty" value changes every [field] of the mail', () => 
      assert.deepEqual(cleared, { subject: 'Dla {{company}}', body: 'Czy {{company}} montuje?' });
 });
 
+test('curly brackets in a "when empty" value never break the stored field', () => {
+     const stored = toStored(draft('s', 'Dla [firma]', { company: ' a}b{c\n' }), KNOWN);
+     assert.equal(stored.body, 'Dla {{company|abc}}');
+     assert.deepEqual(toEditor(stored, KNOWN), { subject: 's', body: 'Dla [firma]', fallbacks: { company: 'abc' }, raw: false });
+     assert.equal(toStored(draft('s', '[firma]', { company: '}{' }), KNOWN).body, '{{company}}');
+});
+
 test('square brackets that are not a field stay plain text', () => {
      const stored = toStored(draft('[Test] oferta', 'Zobacz [tutaj] albo [ firma ] i [Imię]'), KNOWN);
      assert.equal(stored.subject, '[Test] oferta');

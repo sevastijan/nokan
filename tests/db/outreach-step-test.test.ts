@@ -106,6 +106,16 @@ test('preview renders an unsaved draft for the chosen company, also before anyth
      await expectStatus(call('previewOutreachStep', { sequenceId, position: 0, draft: { subject: 's', body: 'x'.repeat(10001) } }, sender), 400);
 });
 
+test('preview of a draft is rendered only for recipients of the campaign', async () => {
+     const { db, sender, viewer, sequenceId, enrollment } = await setup();
+     const company = await db.crm_companies.create({ data: { name: 'Spoza kampanii' } });
+     const stranger = await db.crm_contacts.create({ data: { company_id: company.id, first_name: 'Jan', last_name: 'Obcy', email: 'jan@obcy.example', position: 'Prezes' } });
+     const draft = { subject: '{{email}} {{full_name}}', body: '{{position}} {{company}}' };
+     for (const user of [viewer, sender]) await expectStatus(call('previewOutreachStep', { sequenceId, position: 0, contactId: stranger.id, draft }, user), 404);
+     const own = await call<any>('previewOutreachStep', { sequenceId, position: 0, contactId: enrollment.contact_id, draft }, viewer);
+     assert.equal(own.subject, 'biuro@termo.example Marek Zięba');
+});
+
 test('test mail: goes only to the caller, whatever address is passed in', async () => {
      const { db, sender, sequenceId, enrollment } = await setup('kontakt@frostbase.example');
      const sent = stubDriver();

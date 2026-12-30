@@ -318,13 +318,15 @@ export const outreachSequenceProcedures = {
      /**
       * Renders one mail as the recipient would get it (viewers and up): the saved
       * one, or an unsaved `draft` from the editor. Without a contact uses a sample
-      * one. `from` is the address the mail really leaves from.
+      * one; a draft is rendered only for a recipient of this campaign. `from` is
+      * the address the mail really leaves from.
       */
      previewOutreachStep: procedure<{ sequenceId: string; position: number; contactId?: string | null; variables?: Record<string, string>; draft?: { subject: string; body: string } | null }, OutreachPreview>(
           async ({ db, user }, { sequenceId, position, contactId, variables, draft }) => {
                const seq = await loadSequence(db, user, sequenceId, 'viewer');
                const text = draft ? validateDraft(draft) : await loadStep(db, seq.id, position);
-               const mail = await renderStep(db, seq, { text, contactId, variables });
+               // A draft is the caller's own template, so it may only be filled with recipients of this campaign
+               const mail = await renderStep(db, seq, { text, contactId, variables, enrolledOnly: !!draft });
                return {
                     subject: mail.subject,
                     message: mail.message,
