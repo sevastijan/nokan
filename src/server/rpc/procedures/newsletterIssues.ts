@@ -6,7 +6,7 @@
  */
 
 import type { Prisma } from '@/generated/prisma/client';
-import type { NewsletterDeliveryStatus, NewsletterIssue, NewsletterIssueInput, NewsletterIssuePreview, NewsletterIssueStatus, NewsletterIssueSummary } from '@/app/types/newsletterTypes';
+import type { NewsletterDeliveryStatus, NewsletterIssue, NewsletterIssueInput, NewsletterIssuePreview, NewsletterIssueStatus, NewsletterIssueSummary, NewsletterTemplateId } from '@/app/types/newsletterTypes';
 import type { Db } from '@/server/db/client';
 import { procedure } from '../procedure';
 import { badRequest, notFound } from '../errors';
@@ -15,6 +15,7 @@ import { assertListRole, optionalText } from '@/server/newsletter/lists';
 import { queueIssue, renderIssue, runNewsletterTick, unsubscribeHeaders } from '@/server/newsletter/issues';
 import { newsletterUnsubscribeUrl } from '@/server/newsletter/links';
 import { themeOfList } from '@/server/newsletter/mails';
+import { findIssueTemplate, readIssueContent } from '@/server/newsletter/templates';
 import { formatFrom, getResendKey, ResendError, sendEmail } from '@/server/newsletter/resend';
 import { suppressedAmong } from '@/server/outreach/suppression';
 
@@ -112,7 +113,8 @@ export const newsletterIssueProcedures = {
      getNewsletterIssue: procedure<{ listId: string; id: string }, NewsletterIssue>(async ({ db, user }, { listId, id }) => {
           const { issue } = await loadIssue(db, user, listId, id);
           const counts = await deliveryCounts(db, [issue.id]);
-          return { ...toSummary(issue, counts.get(issue.id)!, await unsubscribesOf(db, issue)), preheader: issue.preheader, body: issue.body };
+          const template = findIssueTemplate(issue.template) ? (issue.template as NewsletterTemplateId) : null;
+          return { ...toSummary(issue, counts.get(issue.id)!, await unsubscribesOf(db, issue)), preheader: issue.preheader, body: issue.body, template, content: readIssueContent(issue.content).content };
      }),
 
      /** Starts a draft (senders). */
@@ -139,6 +141,15 @@ export const newsletterIssueProcedures = {
           if (input.body !== undefined) {
                if (typeof input.body !== 'string' || input.body.length > MAX_BODY) throw badRequest('Treść jest za długa');
                update.body = input.body;
+          }
+          if (input.template !== undefined) {
+               if (input.template !== null && !findIssueTemplate(input.template)) throw badRequest('Nieznany szablon wydania');
+               update.template = input.template;
+          }
+          if (input.content !== undefined) {
+               const { content, problems } = readIssueContent(input.content);
+               if (problems.length) throw badRequest(problems[0]);
+               update.content = content as Prisma.InputJsonObject;
           }
           await db.newsletter_issues.update({ where: { id: issue.id }, data: update });
           return { id: issue.id };

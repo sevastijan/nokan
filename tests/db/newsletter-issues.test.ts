@@ -139,3 +139,51 @@ test('newsletter issues: validation errors from Resend fail the batch, empty lis
      await call('addOutreachMember', { workspaceId: empty.ws.id, email: viewer.email, role: 'viewer' }, empty.owner);
      await expectStatus(call('getNewsletterIssues', empty.list.id, viewer), 403);
 });
+
+test('newsletter issues: a template and its fields are saved, validated and used by preview, test and sending (NG-114)', async () => {
+     const { sender, list, issueId } = await setup(2, 'Szablony');
+     const before = await call<any>('previewNewsletterIssue', { listId: list.id, id: issueId }, sender);
+     const fresh = await call<any>('getNewsletterIssue', { listId: list.id, id: issueId }, sender);
+     assert.equal(fresh.template, null);
+     assert.deepEqual(fresh.content, {});
+
+     const content = { heading: 'Nagłówek szablonu', rows: [{ title: 'Wiersz', note: 'Dopisek', aside: 'obok' }], button: { label: 'Otwórz', url: 'https://heywesele.pl/demo' } };
+     await call('updateNewsletterIssue', { listId: list.id, id: issueId, data: { template: 'reminder', content } }, sender);
+     const saved = await call<any>('getNewsletterIssue', { listId: list.id, id: issueId }, sender);
+     assert.equal(saved.template, 'reminder');
+     assert.deepEqual(saved.content, content);
+
+     const preview = await call<any>('previewNewsletterIssue', { listId: list.id, id: issueId }, sender);
+     assert.notEqual(preview.html, before.html);
+     assert.match(preview.html, /<h1[^>]*>Nagłówek szablonu<\/h1>/);
+     assert.ok(preview.html.includes('href="https://heywesele.pl/demo"'));
+     assert.ok(preview.text.includes('Otwórz: https://heywesele.pl/demo'));
+
+     // Refused values leave the saved draft untouched
+     await expectStatus(call('updateNewsletterIssue', { listId: list.id, id: issueId, data: { template: 'no-such' } }, sender), 400);
+     await expectStatus(call('updateNewsletterIssue', { listId: list.id, id: issueId, data: { content: { button: { label: 'x', url: 'javascript:alert(1)' } } } }, sender), 400);
+     await expectStatus(call('updateNewsletterIssue', { listId: list.id, id: issueId, data: { content: { image: { url: 'http://heywesele.pl/a.png', alt: 'a' } } } }, sender), 400);
+     assert.deepEqual((await call<any>('getNewsletterIssue', { listId: list.id, id: issueId }, sender)).content, content);
+
+     await call('sendNewsletterTest', { listId: list.id, id: issueId }, sender);
+     assert.ok(calls[0].body.html.includes('Nagłówek szablonu'));
+     calls = [];
+     await call('sendNewsletterIssue', { listId: list.id, id: issueId }, sender);
+     const sent = calls.flatMap((c) => c.body);
+     assert.equal(sent.length, 2);
+     for (const e of sent) {
+          assert.ok(e.html.includes('Nagłówek szablonu') && e.text.includes('Nagłówek szablonu'));
+          const link = /https?:\/\/\S+\/n\/u\/\S+/.exec(e.text)![0];
+          assert.ok(e.html.includes(link));
+     }
+
+     // Clearing the template brings the old look back
+     const other = await call<any>('createNewsletterIssue', { listId: list.id, subject: 'Drugie' }, sender);
+     await call('updateNewsletterIssue', { listId: list.id, id: other.id, data: { body: 'Treść', template: 'feature', content } }, sender);
+     const legacy = await call<any>('previewNewsletterIssue', { listId: list.id, id: other.id }, sender);
+     await call('updateNewsletterIssue', { listId: list.id, id: other.id, data: { template: null } }, sender);
+     const cleared = await call<any>('previewNewsletterIssue', { listId: list.id, id: other.id }, sender);
+     assert.notEqual(cleared.html, legacy.html);
+     assert.doesNotMatch(cleared.html, /Nagłówek szablonu/);
+     assert.match(cleared.html, /Wypisz się z newslettera Pary/);
+});
