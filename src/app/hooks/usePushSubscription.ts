@@ -1,19 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-
-const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!;
-
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-	const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-	const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-	const raw = atob(base64);
-	const output = new Uint8Array(raw.length);
-	for (let i = 0; i < raw.length; ++i) {
-		output[i] = raw.charCodeAt(i);
-	}
-	return output;
-}
+import { canPush, subscribeToPush } from '@/lib/push-client';
 
 interface UsePushSubscriptionReturn {
 	isSupported: boolean;
@@ -23,6 +11,11 @@ interface UsePushSubscriptionReturn {
 	unsubscribe: () => Promise<boolean>;
 }
 
+/**
+ * Push state of this browser, with turning it on (asks for the permission) and off.
+ *
+ * @returns State and actions.
+ */
 export function usePushSubscription(): UsePushSubscriptionReturn {
 	const [isSupported, setIsSupported] = useState(false);
 	const [isSubscribed, setIsSubscribed] = useState(false);
@@ -31,7 +24,7 @@ export function usePushSubscription(): UsePushSubscriptionReturn {
 	// Check current subscription state on mount
 	useEffect(() => {
 		const check = async () => {
-			if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+			if (!canPush()) {
 				setIsSupported(false);
 				setLoading(false);
 				return;
@@ -63,25 +56,7 @@ export function usePushSubscription(): UsePushSubscriptionReturn {
 				return false;
 			}
 
-			const registration = await navigator.serviceWorker.ready;
-			const sub = await registration.pushManager.subscribe({
-				userVisibleOnly: true,
-				applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY).buffer as ArrayBuffer,
-			});
-
-			// Save subscription to server
-			const res = await fetch('/api/push/subscribe', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ subscription: sub.toJSON() }),
-			});
-
-			if (!res.ok) {
-				await sub.unsubscribe();
-				setLoading(false);
-				return false;
-			}
-
+			await subscribeToPush();
 			setIsSubscribed(true);
 			setLoading(false);
 			return true;

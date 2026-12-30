@@ -1,13 +1,13 @@
 'use client';
 
 import InvoicingLayout from '@/app/components/Invoicing/InvoicingLayout';
-import InvoiceList from '@/app/components/Invoicing/InvoiceList';
+import { InvoicesWorkspace } from '@/app/components/Invoicing/InvoicesWorkspace';
 
-/** Invoicing home: the invoice list. */
+/** Invoices. */
 export default function InvoicesPage() {
      return (
           <InvoicingLayout>
-               <InvoiceList />
+               <InvoicesWorkspace />
           </InvoicingLayout>
      );
 }

@@ -48,7 +48,8 @@ export const KSEF_STATUS: Record<InvoiceKsefStatus, { label: string; tone: 'neut
      error: { label: 'błąd wysyłki', tone: 'danger' },
 };
 
-export { VAT_RATE_LABELS, PAYMENT_LABELS, formatMoney } from '@/lib/invoicing/labels';
+export { VAT_RATE_LABELS, PAYMENT_LABELS } from '@/lib/invoicing/labels';
+export { displayMoney as formatMoney } from '@/lib/invoicing/list';
 
 /**
  * Saves text as a file in the browser.

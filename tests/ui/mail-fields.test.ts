@@ -128,6 +128,7 @@ test('buttons: company, the campaign fields and the first name; the rest under "
      assert.deepEqual(buttons.map((b) => b.name), ['company', 'powitanie', 'nawiazanie', 'first_name']);
      assert.deepEqual(more.map((b) => b.name), ['link_utm', 'last_name', 'full_name', 'position', 'email']);
      assert.deepEqual(fieldChoices([]).buttons.map((b) => b.label), ['Firma', 'Imię']);
+     assert.deepEqual(fieldChoices(['firma', 'miasto']).buttons.map((b) => b.name), ['company', 'miasto', 'first_name']);
 });
 
 test('a mail needs a subject and a body, a reminder a delay of 1 to 60 days', () => {

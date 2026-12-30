@@ -24,7 +24,7 @@ export default function SettingsPage() {
      if (currentUser?.role !== 'OWNER') return null;
 
      return (
-          <div className="mx-auto flex w-full max-w-content flex-col gap-6 px-4 py-6 md:px-6">
+          <div className="flex w-full max-w-[640px] flex-col gap-9 px-4 pt-2 pb-10 md:px-6">
                <MacAppDownload />
                <SlackAppSettings />
           </div>

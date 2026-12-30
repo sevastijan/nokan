@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import InvoicingLayout from '@/app/components/Invoicing/InvoicingLayout';
 import SellerForm from '@/app/components/Invoicing/SellerForm';
 import KsefTokenCard from '@/app/components/Invoicing/KsefTokenCard';
@@ -27,10 +26,9 @@ function InvoicingSettings() {
 export default function InvoiceSettingsPage() {
      return (
           <InvoicingLayout>
-               <Link href="/invoices" className="text-small text-fg-muted hover:text-fg">
-                    ← Faktury
-               </Link>
-               <InvoicingSettings />
+               <div className="flex max-w-[760px] flex-col gap-8 px-4 pb-10 md:px-6">
+                    <InvoicingSettings />
+               </div>
           </InvoicingLayout>
      );
 }

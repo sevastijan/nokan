@@ -1,16 +1,15 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Trash2 } from 'lucide-react';
-import { Button, Field, IconButton, Input, Select, Textarea } from '@/components/ui';
+import { Button, Field, IconButton, Input, SegmentedControl, Select, Textarea } from '@/components/ui';
 import Loader from '@/app/components/Loader';
 import { useGetCrmCompaniesQuery } from '@/app/store/apiSlice';
 import { useCreateInvoiceDraftMutation, useDeleteInvoiceDraftMutation, useGetInvoiceQuery, useIssueInvoiceMutation, useListInvoicesQuery, useUpdateInvoiceDraftMutation } from '@/app/store/invoicingApi';
 import type { InvoiceDetail, InvoiceDraftInput, InvoiceKind, InvoiceLineInput, InvoicePaymentMethod, InvoiceVatRate } from '@/app/types/invoicingTypes';
-import { errorText, formatMoney, PAYMENT_LABELS, VAT_RATE_LABELS } from './shared';
+import { errorText, formatMoney, KIND_LABELS, PAYMENT_LABELS, VAT_RATE_LABELS } from './shared';
 
 /** Form heading per invoice kind, e.g. "Nowa faktura VAT" or "Szkic: korekta". */
 const FORM_TITLES: Record<InvoiceKind, { create: string; draft: string }> = {
@@ -155,6 +154,12 @@ export default function InvoiceForm({ kind, draft, correctsId }: InvoiceFormProp
           }
      };
 
+     /** Switches the kind of a new invoice and keeps what is already typed. */
+     const changeKind = (next: InvoiceKind) => {
+          set({ kind: next });
+          router.replace(`/invoices/new?kind=${next}`);
+     };
+
      const destroy = async () => {
           if (!draft) return router.push('/invoices');
           try {
@@ -169,14 +174,19 @@ export default function InvoiceForm({ kind, draft, correctsId }: InvoiceFormProp
      if (correctsId && loadingCorrected) return <Loader />;
 
      return (
-          <section className="flex flex-col gap-6">
-               <div className="flex flex-col gap-1">
-                    <Link href="/invoices" className="text-small text-fg-muted hover:text-fg">
-                         ← Faktury
-                    </Link>
-                    <h1 className="text-title font-semibold text-fg">
-                         {formTitle(form.kind, Boolean(draft))}
-                    </h1>
+          <section aria-label={formTitle(form.kind, Boolean(draft))} className="flex min-h-0 flex-1 flex-col">
+               <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-8 md:px-10 md:pt-9">
+               <div className="flex max-w-[760px] flex-col gap-8">
+               <div className="flex flex-col gap-3">
+                    <h2 className="text-title text-fg">{formTitle(form.kind, Boolean(draft))}</h2>
+                    {!draft && form.kind !== 'KOR' && (
+                         <SegmentedControl<InvoiceKind>
+                              aria-label="Rodzaj faktury"
+                              value={form.kind}
+                              onChange={changeKind}
+                              options={(['VAT', 'ZAL', 'ROZ'] as const).map((k) => ({ value: k, label: KIND_LABELS[k] }))}
+                         />
+                    )}
                     {form.kind === 'KOR' && corrected && (
                          <p className="text-small text-fg-muted">
                               Korekta faktury <span className="font-mono">{corrected.number}</span>. Pozycje pokazują stan po korekcie; zmień te, które się zmieniają.
@@ -196,7 +206,7 @@ export default function InvoiceForm({ kind, draft, correctsId }: InvoiceFormProp
                )}
 
                <div className="flex flex-col gap-4">
-                    <h2 className="text-heading font-semibold text-fg">Nabywca</h2>
+                    <h2 className="text-heading text-fg">Nabywca</h2>
                     {form.kind !== 'KOR' && (
                          <Field label="Firma z CRM" htmlFor="inv-company" help="Albo wpisz dane ręcznie poniżej.">
                               <Select id="inv-company" value={form.crm_company_id ?? ''} onChange={(e) => pickCompany(e.target.value)}>
@@ -230,16 +240,16 @@ export default function InvoiceForm({ kind, draft, correctsId }: InvoiceFormProp
                               <Input id="inv-email" type="email" value={form.buyer_email ?? ''} onChange={(e) => set({ buyer_email: e.target.value })} />
                          </Field>
                     </div>
-                    <label className="flex items-center gap-2 text-small text-fg">
+                    <label className="flex min-h-9 items-center gap-2 text-fg max-md:min-h-11">
                          <input type="checkbox" checked={!(form.buyer_is_company ?? true)} onChange={(e) => set({ buyer_is_company: !e.target.checked })} />
                          Osoba prywatna (bez NIP)
                     </label>
                </div>
 
                <div className="flex flex-col gap-3">
-                    <h2 className="text-heading font-semibold text-fg">{form.kind === 'ZAL' ? 'Zamówienie' : 'Pozycje'}</h2>
+                    <h2 className="text-heading text-fg">{form.kind === 'ZAL' ? 'Zamówienie' : 'Pozycje'}</h2>
                     {form.lines.map((line, i) => (
-                         <div key={i} className="grid grid-cols-2 items-end gap-2 rounded-md border border-border p-3 sm:grid-cols-[minmax(0,3fr)_5rem_5rem_7rem_9rem_auto]">
+                         <div key={i} className="grid grid-cols-2 items-end gap-3 rounded-xl bg-bg-hover p-4 sm:grid-cols-[minmax(0,3fr)_5rem_5rem_7rem_9rem_auto]">
                               <Field label="Nazwa" htmlFor={`l-name-${i}`} className="col-span-2 sm:col-span-1">
                                    <Input id={`l-name-${i}`} value={line.name} onChange={(e) => setLine(i, { name: e.target.value })} />
                               </Field>
@@ -263,7 +273,7 @@ export default function InvoiceForm({ kind, draft, correctsId }: InvoiceFormProp
                               </Field>
                               <IconButton aria-label="Usuń pozycję" onClick={() => setForm((f) => ({ ...f, lines: f.lines.filter((_, j) => j !== i) }))} disabled={form.lines.length === 1 && form.kind !== 'KOR'} icon={<Trash2 />} />
                               <span className="col-span-2 text-right text-caption tabular-nums text-fg-muted sm:col-span-6">
-                                   netto {formatMoney(preview(line).net.toFixed(2), form.currency)} · brutto {formatMoney(preview(line).gross.toFixed(2), form.currency)}
+                                   netto {formatMoney(preview(line).net.toFixed(2), form.currency)}, brutto {formatMoney(preview(line).gross.toFixed(2), form.currency)}
                               </span>
                          </div>
                     ))}
@@ -271,7 +281,6 @@ export default function InvoiceForm({ kind, draft, correctsId }: InvoiceFormProp
                          <Button size="sm" onClick={() => set({ lines: [...form.lines, { ...EMPTY_LINE }] })}>
                               Dodaj pozycję
                          </Button>
-                         <span className="text-body font-medium tabular-nums text-fg">Razem brutto: {formatMoney(total.toFixed(2), form.currency)}</span>
                     </div>
                </div>
 
@@ -283,23 +292,23 @@ export default function InvoiceForm({ kind, draft, correctsId }: InvoiceFormProp
 
                {form.kind === 'ROZ' && (
                     <div className="flex flex-col gap-2">
-                         <h2 className="text-heading font-semibold text-fg">Rozliczane zaliczki</h2>
+                         <h2 className="text-heading text-fg">Rozliczane zaliczki</h2>
                          {advances.length === 0 && <p className="text-small text-fg-muted">Brak wystawionych faktur zaliczkowych.</p>}
                          {advances.map((a) => (
-                              <label key={a.id} className="flex items-center gap-2 text-small text-fg">
+                              <label key={a.id} className="flex min-h-9 items-center gap-2 text-fg max-md:min-h-11">
                                    <input
                                         type="checkbox"
                                         checked={form.advance_ids?.includes(a.id) ?? false}
                                         onChange={(e) => set({ advance_ids: e.target.checked ? [...(form.advance_ids ?? []), a.id] : (form.advance_ids ?? []).filter((x) => x !== a.id) })}
                                    />
-                                   <span className="font-mono">{a.number}</span> · {a.buyer_name} · {formatMoney(a.gross_total, a.currency)}
+                                   <span className="font-mono">{a.number}</span>, {a.buyer_name}, {formatMoney(a.gross_total, a.currency)}
                               </label>
                          ))}
                     </div>
                )}
 
                <div className="flex flex-col gap-4">
-                    <h2 className="text-heading font-semibold text-fg">Daty i płatność</h2>
+                    <h2 className="text-heading text-fg">Daty i płatność</h2>
                     <div className="grid gap-4 sm:grid-cols-3">
                          <Field label="Data wystawienia" htmlFor="inv-issue" help="Puste: dzień wystawienia.">
                               <Input id="inv-issue" type="date" value={form.issue_date ?? ''} onChange={(e) => set({ issue_date: e.target.value || null })} />
@@ -333,16 +342,19 @@ export default function InvoiceForm({ kind, draft, correctsId }: InvoiceFormProp
                     </Field>
                </div>
 
-               <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-                    <Button variant="danger" onClick={destroy} disabled={busy}>
-                         {draft ? 'Usuń szkic' : 'Anuluj'}
+               </div>
+               </div>
+               <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 pt-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] md:px-10">
+                    <Button variant="primary" className="h-11 px-5 max-md:w-full" onClick={() => save(true)} disabled={busy}>
+                         Wystaw i wyślij do KSeF
                     </Button>
-                    <Button onClick={() => save(false)} disabled={busy}>
+                    <Button className="h-11 px-5 max-md:flex-1" onClick={() => save(false)} disabled={busy}>
                          Zapisz szkic
                     </Button>
-                    <Button variant="primary" onClick={() => save(true)} disabled={busy}>
-                         Wystaw
+                    <Button variant="ghost" className="h-11 max-md:flex-1" onClick={destroy} disabled={busy}>
+                         {draft ? 'Usuń szkic' : 'Anuluj'}
                     </Button>
+                    <span className="ml-auto text-[18px] font-[650] text-fg tabular-nums max-md:order-first max-md:ml-0 max-md:w-full">{formatMoney(total.toFixed(2), form.currency)}</span>
                </div>
           </section>
      );

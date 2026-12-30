@@ -4,10 +4,17 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Badge, Button, Input } from '@/components/ui';
+import { Button, Input } from '@/components/ui';
 import { useGetInvoiceKsefDocumentMutation, useGetInvoicePdfMutation, useRetryInvoiceKsefMutation, useSendInvoiceEmailMutation, useSetInvoicePaidMutation } from '@/app/store/invoicingApi';
 import type { InvoiceDetail } from '@/app/types/invoicingTypes';
-import { downloadBase64, downloadText, errorText, formatDateTime, formatMoney, KIND_LABELS, KSEF_STATUS, PAYMENT_LABELS, STATUS_LABELS, VAT_RATE_LABELS } from './shared';
+import { invoiceState } from '@/lib/invoicing/list';
+import { downloadBase64, downloadText, errorText, formatDateTime, formatMoney, KIND_LABELS, KSEF_STATUS, PAYMENT_LABELS, VAT_RATE_LABELS } from './shared';
+
+/**
+ * @param day - ISO day.
+ * @returns For example "8 stycznia 2027".
+ */
+const fullDate = (day: string) => new Date(`${day.slice(0, 10)}T00:00`).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /**
  * An issued invoice, read-only: header, buyer, lines, totals, KSeF state
@@ -74,140 +81,151 @@ export default function InvoiceView({ invoice: inv }: { invoice: InvoiceDetail }
           }
      };
 
+     const state = invoiceState(inv);
+     const amount = (value: string) => formatMoney(value, inv.currency);
+     const facts = [
+          { label: 'Wystawiona', value: inv.issue_date && fullDate(inv.issue_date) },
+          { label: 'Sprzedaż', value: inv.sale_date && inv.sale_date !== inv.issue_date && fullDate(inv.sale_date) },
+          { label: 'Termin zapłaty', value: inv.due_date && fullDate(inv.due_date) },
+          { label: 'Forma płatności', value: PAYMENT_LABELS[inv.payment_method] },
+     ].filter((fact) => fact.value);
+
      return (
-          <section className="flex flex-col gap-6">
-               <div className="flex flex-col gap-2">
-                    <Link href="/invoices" className="text-small text-fg-muted hover:text-fg">
-                         ← Faktury
-                    </Link>
-                    <div className="flex flex-wrap items-center gap-2">
-                         <h1 className="font-mono text-title font-semibold text-fg">{inv.number}</h1>
-                         <Badge>{KIND_LABELS[inv.kind]}</Badge>
-                         <Badge tone={inv.status === 'paid' ? 'accent' : 'neutral'}>{STATUS_LABELS[inv.status]}</Badge>
+          <div className="@container flex min-h-0 flex-1 flex-col">
+               <div className="min-h-0 flex-1 overflow-y-auto">
+                    <div className="flex flex-col gap-9 px-5 pt-3 pb-8 md:px-10 md:pt-9 @[760px]:flex-row @[760px]:justify-between">
+                         <article className="flex w-full max-w-[640px] min-w-0 flex-col gap-7">
+                              <header className="flex flex-wrap items-start justify-between gap-x-5 gap-y-2">
+                                   <div className="min-w-0">
+                                        <p className={state.late ? 'text-warning' : 'text-fg-muted'}>{state.label}</p>
+                                        <h2 className="text-title text-fg">{inv.buyer_name}</h2>
+                                        <p className="text-fg-muted">
+                                             {KIND_LABELS[inv.kind]} {inv.number}
+                                        </p>
+                                   </div>
+                                   <p className="text-[28px] leading-[34px] font-[650] tracking-[-0.02em] whitespace-nowrap text-fg tabular-nums">{amount(inv.gross_total)}</p>
+                              </header>
+                              {(inv.corrects || inv.advances.length > 0) && (
+                                   <p className="text-fg-muted">
+                                        {inv.corrects ? 'Koryguje ' : 'Rozlicza '}
+                                        {(inv.corrects ? [inv.corrects] : inv.advances).map((ref, i) => (
+                                             <span key={ref.id}>
+                                                  {i > 0 && ', '}
+                                                  <Link className="text-fg underline underline-offset-[3px]" href={`/invoices/${ref.id}`}>
+                                                       {ref.number}
+                                                  </Link>
+                                             </span>
+                                        ))}
+                                        {inv.correction_reason && `. ${inv.correction_reason}`}
+                                   </p>
+                              )}
+                              <div>
+                                   <table className="w-full border-collapse text-left text-fg tabular-nums">
+                                        <thead>
+                                             <tr className="border-b-2 border-fg">
+                                                  <th className="py-2 pr-3 font-[650]">{inv.kind === 'ZAL' ? 'Zamówienie' : inv.kind === 'KOR' ? 'Pozycje po korekcie' : 'Pozycja'}</th>
+                                                  <th className="py-2 pr-3 text-right font-[650]">Ilość</th>
+                                                  <th className="py-2 text-right font-[650]">Netto</th>
+                                             </tr>
+                                        </thead>
+                                        <tbody>
+                                             {inv.lines.map((l) => (
+                                                  <tr key={l.id} className="border-b border-border align-top">
+                                                       <td className="py-3 pr-3 break-words">
+                                                            {l.name}
+                                                            <span className="block text-small text-fg-muted">
+                                                                 {amount(l.unit_net)} za {l.unit}, VAT {VAT_RATE_LABELS[l.vat_rate]}
+                                                            </span>
+                                                       </td>
+                                                       <td className="py-3 pr-3 text-right whitespace-nowrap">
+                                                            {l.quantity} {l.unit}
+                                                       </td>
+                                                       <td className="py-3 text-right whitespace-nowrap">{amount(l.net)}</td>
+                                                  </tr>
+                                             ))}
+                                        </tbody>
+                                   </table>
+                                   {inv.lines.length === 0 && <p className="py-3 text-fg-muted">{inv.kind === 'KOR' ? 'Wszystkie pozycje anulowane' : 'Brak pozycji'}</p>}
+                                   <dl className="ml-auto grid w-fit grid-cols-[auto_auto] gap-x-8 gap-y-1.5 pt-3.5 text-right tabular-nums">
+                                        <dt className="text-fg-muted">Netto{inv.kind === 'KOR' ? ' (różnica)' : inv.kind === 'ROZ' ? ' (do zapłaty)' : ''}</dt>
+                                        <dd className="text-fg">{amount(inv.net_total)}</dd>
+                                        <dt className="text-fg-muted">VAT</dt>
+                                        <dd className="text-fg">{amount(inv.vat_total)}</dd>
+                                        <dt className="font-[650] text-fg">Razem</dt>
+                                        <dd className="font-[650] text-fg">{amount(inv.gross_total)}</dd>
+                                   </dl>
+                              </div>
+                              {inv.notes && <p className="text-fg-muted">Uwagi: {inv.notes}</p>}
+                         </article>
+                         <aside aria-label="Szczegóły" className="flex w-full max-w-[640px] flex-col gap-7 @[760px]:w-[250px] @[760px]:shrink-0">
+                              <section className="flex flex-col gap-2.5">
+                                   <h3 className="text-heading text-fg">Szczegóły</h3>
+                                   <dl className="flex flex-col gap-2.5">
+                                        {facts.map((fact) => (
+                                             <div key={fact.label}>
+                                                  <dt className="text-fg-muted">{fact.label}</dt>
+                                                  <dd className="text-fg">{fact.value}</dd>
+                                             </div>
+                                        ))}
+                                        <div>
+                                             <dt className="text-fg-muted">Nabywca</dt>
+                                             <dd className="break-words text-fg">
+                                                  {[inv.buyer_nip && `NIP ${inv.buyer_nip}`, inv.buyer_address_line1, inv.buyer_address_line2, inv.buyer_country !== 'PL' && inv.buyer_country].filter(Boolean).join(', ') || 'Bez adresu'}
+                                             </dd>
+                                        </div>
+                                   </dl>
+                              </section>
+                              <section className="flex flex-col items-start gap-2">
+                                   <h3 className="text-heading text-fg">KSeF</h3>
+                                   <p className={ksef.tone === 'danger' ? 'text-danger' : 'text-fg'}>{ksef.label[0].toUpperCase() + ksef.label.slice(1)}</p>
+                                   {inv.ksef_number && <p className="font-mono text-small break-all text-fg-muted">{inv.ksef_number}</p>}
+                                   {inv.ksef_error && <p className="text-small break-words text-danger">{inv.ksef_error}</p>}
+                                   {(inv.ksef_accepted_at || inv.ksef_sent_at) && <p className="text-small text-fg-muted">{inv.ksef_accepted_at ? `Przyjęta ${formatDateTime(inv.ksef_accepted_at)}` : `Wysłana ${formatDateTime(inv.ksef_sent_at!)}`}</p>}
+                                   <div className="flex flex-wrap gap-2">
+                                        {(inv.ksef_status === 'error' || inv.ksef_status === 'rejected') && (
+                                             <Button onClick={retryKsef} disabled={retrying}>
+                                                  Wyślij ponownie
+                                             </Button>
+                                        )}
+                                        {inv.ksef_sent_at && (
+                                             <Button size="sm" variant="soft" onClick={() => download('xml')}>
+                                                  Pobierz XML
+                                             </Button>
+                                        )}
+                                        {inv.has_upo && (
+                                             <Button size="sm" variant="soft" onClick={() => download('upo')}>
+                                                  Pobierz UPO
+                                             </Button>
+                                        )}
+                                   </div>
+                              </section>
+                              <section className="flex flex-col gap-2">
+                                   <h3 className="text-heading text-fg">E-mail do klienta</h3>
+                                   <p className="text-small text-fg-muted">
+                                        {inv.mailed_at && inv.mailed_to ? `Wysłana do ${inv.mailed_to}, ${formatDateTime(inv.mailed_at)}` : inv.ksef_number ? 'Jeszcze nie wysłana.' : 'Najlepiej wysłać, gdy faktura dostanie numer KSeF. Wtedy PDF ma kod QR.'}
+                                   </p>
+                                   {inv.mail_error && <p className="text-small break-words text-danger">{inv.mail_error}</p>}
+                                   <Input type="email" placeholder="Adres e-mail" aria-label="Adres e-mail" value={mailTo} onChange={(e) => setMailTo(e.target.value)} />
+                                   <Button className="self-start" onClick={mail} disabled={sending || !mailTo.trim()}>
+                                        {inv.mailed_at ? 'Wyślij ponownie' : 'Wyślij fakturę'}
+                                   </Button>
+                              </section>
+                         </aside>
                     </div>
-                    <p className="text-small text-fg-muted">
-                         Wystawiona {inv.issue_date}
-                         {inv.sale_date ? ` · sprzedaż ${inv.sale_date}` : ''}
-                         {inv.due_date ? ` · termin ${inv.due_date}` : ''} · {PAYMENT_LABELS[inv.payment_method]}
-                         {inv.paid_at ? ` · zapłacono ${inv.paid_at.slice(0, 10)}` : ''}
-                    </p>
-                    {inv.corrects && (
-                         <p className="text-small text-fg-muted">
-                              Koryguje{' '}
-                              <Link className="font-mono underline" href={`/invoices/${inv.corrects.id}`}>
-                                   {inv.corrects.number}
-                              </Link>
-                              {inv.correction_reason ? `: ${inv.correction_reason}` : ''}
-                         </p>
-                    )}
-                    {inv.advances.length > 0 && (
-                         <p className="text-small text-fg-muted">
-                              Rozlicza:{' '}
-                              {inv.advances.map((a, i) => (
-                                   <span key={a.id}>
-                                        {i > 0 && ', '}
-                                        <Link className="font-mono underline" href={`/invoices/${a.id}`}>
-                                             {a.number}
-                                        </Link>
-                                   </span>
-                              ))}
-                         </p>
-                    )}
                </div>
-
-               <div className="flex flex-col gap-2 rounded-md border border-border p-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                         <span className="text-small font-medium text-fg">KSeF</span>
-                         <Badge tone={ksef.tone}>{ksef.label}</Badge>
-                         {inv.ksef_number && <span className="font-mono text-small text-fg">{inv.ksef_number}</span>}
-                    </div>
-                    {inv.ksef_error && <p className="text-small text-danger">{inv.ksef_error}</p>}
-                    <p className="text-caption text-fg-subtle">
-                         {inv.ksef_sent_at ? `Wysłana ${formatDateTime(inv.ksef_sent_at)}` : 'Jeszcze nie wysłana'}
-                         {inv.ksef_accepted_at ? ` · przyjęta ${formatDateTime(inv.ksef_accepted_at)}` : ''}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                         {(inv.ksef_status === 'error' || inv.ksef_status === 'rejected') && (
-                              <Button size="sm" onClick={retryKsef} disabled={retrying}>
-                                   Wyślij ponownie
-                              </Button>
-                         )}
-                         {inv.ksef_sent_at && (
-                              <Button size="sm" variant="ghost" onClick={() => download('xml')}>
-                                   Pobierz XML
-                              </Button>
-                         )}
-                         {inv.has_upo && (
-                              <Button size="sm" variant="ghost" onClick={() => download('upo')}>
-                                   Pobierz UPO
-                              </Button>
-                         )}
-                    </div>
-               </div>
-
-               <div className="flex flex-col gap-2 rounded-md border border-border p-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                         <span className="text-small font-medium text-fg">PDF i e-mail</span>
-                         {inv.mailed_at && <Badge tone="accent">wysłana mailem</Badge>}
-                    </div>
-                    {inv.mail_error && <p className="text-small text-danger">{inv.mail_error}</p>}
-                    <p className="text-caption text-fg-subtle">
-                         {inv.mailed_at && inv.mailed_to
-                              ? `Wysłana do ${inv.mailed_to} ${formatDateTime(inv.mailed_at)}`
-                              : inv.ksef_number
-                                ? 'Jeszcze nie wysłana do nabywcy'
-                                : 'PDF ma kod QR KSeF po przesłaniu faktury; mail idzie sam po nadaniu numeru KSeF, jeśli jest włączony'}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                         <Button size="sm" variant="secondary" onClick={downloadPdf} disabled={renderingPdf}>
-                              Pobierz PDF
-                         </Button>
-                         <Input wrapperClassName="w-64" size="sm" type="email" placeholder="adres e-mail" aria-label="Adres e-mail" value={mailTo} onChange={(e) => setMailTo(e.target.value)} />
-                         <Button size="sm" variant="ghost" onClick={mail} disabled={sending || !mailTo.trim()}>
-                              {inv.mailed_at ? 'Wyślij ponownie' : 'Wyślij mailem'}
-                         </Button>
-                    </div>
-               </div>
-
-               <div className="flex flex-col gap-1">
-                    <h2 className="text-heading font-semibold text-fg">Nabywca</h2>
-                    <p className="text-body text-fg">{inv.buyer_name}</p>
-                    <p className="text-small text-fg-muted">
-                         {[inv.buyer_nip && `NIP ${inv.buyer_nip}`, inv.buyer_address_line1, inv.buyer_address_line2, inv.buyer_country !== 'PL' && inv.buyer_country, inv.buyer_email].filter(Boolean).join(' · ')}
-                    </p>
-               </div>
-
-               <div className="flex flex-col gap-2">
-                    <h2 className="text-heading font-semibold text-fg">{inv.kind === 'ZAL' ? 'Zamówienie' : inv.kind === 'KOR' ? 'Pozycje po korekcie' : 'Pozycje'}</h2>
-                    <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
-                         {inv.lines.map((l) => (
-                              <li key={l.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
-                                   <span className="min-w-0 flex-1 text-body text-fg">{l.name}</span>
-                                   <span className="text-small tabular-nums text-fg-muted">
-                                        {l.quantity} {l.unit} × {formatMoney(l.unit_net, inv.currency)} · VAT {VAT_RATE_LABELS[l.vat_rate]}
-                                   </span>
-                                   <span className="w-32 text-right text-body tabular-nums text-fg">{formatMoney(l.gross, inv.currency)}</span>
-                              </li>
-                         ))}
-                         {inv.lines.length === 0 && <li className="px-3 py-2 text-small text-fg-muted">Wszystkie pozycje anulowane</li>}
-                    </ul>
-                    <dl className="ml-auto grid grid-cols-2 gap-x-6 gap-y-1 text-small tabular-nums">
-                         <dt className="text-fg-muted">Netto{inv.kind === 'KOR' ? ' (różnica)' : inv.kind === 'ROZ' ? ' (do zapłaty)' : ''}</dt>
-                         <dd className="text-right text-fg">{formatMoney(inv.net_total, inv.currency)}</dd>
-                         <dt className="text-fg-muted">VAT</dt>
-                         <dd className="text-right text-fg">{formatMoney(inv.vat_total, inv.currency)}</dd>
-                         <dt className="font-medium text-fg">Brutto</dt>
-                         <dd className="text-right font-medium text-fg">{formatMoney(inv.gross_total, inv.currency)}</dd>
-                    </dl>
-                    {inv.notes && <p className="text-small text-fg-muted">Uwagi: {inv.notes}</p>}
-               </div>
-
-               <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-                    {(inv.kind === 'VAT' || inv.kind === 'KOR') && <Button onClick={() => router.push(`/invoices/new?kind=KOR&corrects=${inv.id}`)}>Wystaw korektę</Button>}
-                    <Button variant={inv.status === 'paid' ? 'secondary' : 'primary'} onClick={togglePaid} disabled={paying}>
+               <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 pt-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] md:px-10">
+                    <Button variant={inv.status === 'paid' ? 'secondary' : 'primary'} className="h-11 px-5 max-md:w-full" onClick={togglePaid} disabled={paying}>
                          {inv.status === 'paid' ? 'Oznacz jako nieopłaconą' : 'Oznacz jako opłaconą'}
                     </Button>
+                    <Button className="h-11 px-5 max-md:flex-1" onClick={downloadPdf} disabled={renderingPdf}>
+                         Pobierz PDF
+                    </Button>
+                    {(inv.kind === 'VAT' || inv.kind === 'KOR') && (
+                         <Button variant="ghost" className="h-11 max-md:flex-1" onClick={() => router.push(`/invoices/new?kind=KOR&corrects=${inv.id}`)}>
+                              Wystaw korektę
+                         </Button>
+                    )}
                </div>
-          </section>
+          </div>
      );
 }
