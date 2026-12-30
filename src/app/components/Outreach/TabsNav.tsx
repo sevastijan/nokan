@@ -9,6 +9,8 @@ export interface TabBadge {
      count?: number;
      /** Short note after the label, e.g. "po starcie". */
      note?: string;
+     /** Note that asks for attention, e.g. "3 nowe"; shown on every screen width. */
+     highlight?: string;
      /** Accessible text of a warning icon; no icon when empty. */
      warning?: string;
 }
@@ -49,6 +51,7 @@ export default function TabsNav({ label, items, active, scroll = false }: { labe
                          >
                               {tab.label}
                               {tab.badge?.count !== undefined && <span className="hidden text-caption tabular-nums text-fg-muted sm:inline">{tab.badge.count}</span>}
+                              {tab.badge?.highlight && <span className="text-caption font-normal text-accent-text">{tab.badge.highlight}</span>}
                               {tab.badge?.note && <span className="hidden text-caption font-normal text-fg-subtle sm:inline">{tab.badge.note}</span>}
                               {tab.badge?.warning && (
                                    <span role="img" aria-label={tab.badge.warning} title={tab.badge.warning} className="inline-flex text-warning">

@@ -4,6 +4,7 @@ import { useState, Fragment, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Menu, MenuButton, MenuItems, MenuItem, Transition } from '@headlessui/react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { appPath } from '@/lib/appPath';
 import { Bell, Check, CheckCheck, Trash2, ExternalLink, BellOff, AtSign, Inbox } from 'lucide-react';
 
 export interface Notification {
@@ -13,6 +14,8 @@ export interface Notification {
      message: string;
      board_id?: string;
      task_id?: string;
+     /** Path inside the app the notification opens, when it is not about a task. */
+     link?: string | null;
      read: boolean;
      created_at: string;
 }
@@ -24,9 +27,11 @@ interface NotificationDropdownProps {
      onMarkAllRead: () => Promise<void>;
      onDelete: (id: string) => Promise<void>;
      onNavigate: (boardId: string, taskId: string) => void;
+     /** Opens a path inside the app (notifications that carry a link, e.g. a mailing reply). */
+     onOpenLink: (path: string) => void;
 }
 
-const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead, onDelete, onNavigate }: NotificationDropdownProps) => {
+const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead, onDelete, onNavigate, onOpenLink }: NotificationDropdownProps) => {
      const { t } = useTranslation();
      const [showRead, setShowRead] = useState(false);
 
@@ -118,8 +123,11 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                                                             n.read ? 'opacity-60' : 'bg-bg-raised/40'
                                                        } data-[focus]:bg-bg-hover/60 hover:bg-bg-hover/60 cursor-pointer transition-colors`}
                                                        onClick={() => {
+                                                            const path = appPath(n.link);
                                                             if (n.board_id && n.task_id) {
                                                                  onNavigate(n.board_id, n.task_id);
+                                                            } else if (path) {
+                                                                 onOpenLink(path);
                                                             }
                                                        }}
                                                   >

@@ -211,7 +211,7 @@ test('attention: answers to handle, companies waiting for the offer and a domain
      const offer = await call<any>('createOutreachSequence', { workspaceId: f.ws.id, name: 'Oferta po zgodzie', kind: 'offer' }, f.sender);
 
      assert.deepEqual(await workspaceAttention(f.db, f.ws.id, NOW, NO_DKIM), [
-          { kind: 'replies', count: 1, sequence_id: f.id },
+          { kind: 'replies', count: 1 },
           { kind: 'offer', count: 1, sequence_id: offer.id },
           { kind: 'dkim', domain: 'frostbase.example' },
      ]);
@@ -220,7 +220,7 @@ test('attention: answers to handle, companies waiting for the offer and a domain
      await call('enrollOutreachContacts', { sequenceId: offer.id, contacts: [{ contactId: f.enrollment('Białka Air').contact_id }] }, f.sender);
      assert.equal((await workspaceAttention(f.db, f.ws.id, NOW, WITH_DKIM)).some((i) => i.kind === 'offer'), true);
      await f.db.outreach_sequences.update({ where: { id: offer.id }, data: { status: 'active' } });
-     assert.deepEqual(await workspaceAttention(f.db, f.ws.id, NOW, WITH_DKIM), [{ kind: 'replies', count: 1, sequence_id: f.id }]);
+     assert.deepEqual(await workspaceAttention(f.db, f.ws.id, NOW, WITH_DKIM), [{ kind: 'replies', count: 1 }]);
 });
 
 test('attention: nothing waits in a space without answers, consents or DNS problems', async () => {

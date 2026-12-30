@@ -12,6 +12,7 @@ import { can } from './shared';
 /** Tabs in display order with the weakest role that sees each. */
 export const WORKSPACE_TABS = [
      { id: 'sequences', label: 'Kampanie', min: 'viewer' },
+     { id: 'replies', label: 'Odpowiedzi', min: 'viewer' },
      { id: 'mailboxes', label: 'Skrzynki', min: 'viewer' },
      { id: 'newsletter', label: 'Newsletter', min: 'viewer' },
      { id: 'suppressions', label: 'Lista blokad', min: 'sender' },

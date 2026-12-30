@@ -7,6 +7,7 @@
 
 import type { OutreachAttentionItem, OutreachSequenceSummary } from '@/app/types/outreachTypes';
 import { campaignTabHref } from './campaignTabs';
+import { repliesHref } from './repliesView';
 import { plural } from './sendChecklist';
 
 /** State of a campaign as the table shows it. */
@@ -89,7 +90,7 @@ export interface AttentionView {
  */
 export function attentionView(item: OutreachAttentionItem, workspaceId: string): AttentionView {
      if (item.kind === 'replies') {
-          return { id: 'replies', icon: 'reply', text: `${item.count} ${plural(item.count, 'odpowiedź', 'odpowiedzi', 'odpowiedzi')} do obsłużenia`, label: 'Otwórz', href: campaignTabHref(workspaceId, item.sequence_id, 'wyniki') };
+          return { id: 'replies', icon: 'reply', text: `${item.count} ${plural(item.count, 'odpowiedź', 'odpowiedzi', 'odpowiedzi')} do obsłużenia`, label: 'Otwórz', href: repliesHref(workspaceId) };
      }
      if (item.kind === 'offer') {
           const text = `${item.count} ${plural(item.count, 'firma ze zgodą czeka', 'firmy ze zgodą czekają', 'firm ze zgodą czeka')} na ofertę`;

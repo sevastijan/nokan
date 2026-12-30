@@ -33,7 +33,8 @@ import { NavGroupLabel, NavItem, ProjectAvatar } from './nav-item';
 import { taskPath } from '@/lib/task-url';
 import { MAC_APP_DOWNLOAD_PAGE, showsMacAppShortcut } from '@/lib/mac-app';
 import { useMacApp } from '@/app/hooks/useMacApp';
-import { useGetOutreachAccessQuery } from '@/app/store/outreachApi';
+import { useGetOutreachAccessQuery, useGetOutreachWorkspacesQuery } from '@/app/store/outreachApi';
+import { plural } from '@/app/components/Outreach/sendChecklist';
 import { useGetInvoicingAccessQuery } from '@/app/store/invoicingApi';
 
 /** A pinned board shown in the "Projekty" group. */
@@ -134,6 +135,9 @@ export default function Sidebar() {
      );
 
      const { data: outreachAccess } = useGetOutreachAccessQuery(undefined, { skip: !session?.user });
+     // Replies waiting in all mailing spaces of the user, refreshed as often as the mailboxes are read
+     const { data: outreachSpaces = [] } = useGetOutreachWorkspacesQuery(undefined, { skip: !outreachAccess?.allowed, pollingInterval: 5 * 60 * 1000 });
+     const waitingReplies = outreachSpaces.reduce((sum, space) => sum + (space.reply_count ?? 0), 0);
      const { data: invoicingAccess } = useGetInvoicingAccessQuery(undefined, { skip: !session?.user });
      const [drawerOpen, setDrawerOpen] = useState(false);
      const [crmExpanded, setCrmExpanded] = useState(false);
@@ -172,6 +176,10 @@ export default function Sidebar() {
                     router.push(taskPath(boardId, taskId));
                     closeDrawer();
                }}
+               onOpenLink={(path) => {
+                    router.push(path);
+                    closeDrawer();
+               }}
           />
      );
 
@@ -208,7 +216,7 @@ export default function Sidebar() {
                                    <NavItem href="/docs" label={t('nav.docs')} icon={BookOpen} active={isActive('/docs')} onClick={closeDrawer} />
                               </>
                          )}
-                         {outreachAccess?.allowed && <NavItem href="/outreach" label="Mailing" icon={Send} active={isActive('/outreach')} onClick={closeDrawer} />}
+                         {outreachAccess?.allowed && <NavItem href="/outreach" label="Mailing" icon={Send} active={isActive('/outreach')} count={waitingReplies} countLabel={`${waitingReplies} ${plural(waitingReplies, 'odpowiedź', 'odpowiedzi', 'odpowiedzi')} do obsłużenia`} onClick={closeDrawer} />}
                          {invoicingAccess?.allowed && <NavItem href="/invoices" label="Faktury" icon={FileText} active={isActive('/invoices')} onClick={closeDrawer} />}
                     </div>
 

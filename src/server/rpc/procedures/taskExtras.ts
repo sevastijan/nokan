@@ -26,6 +26,8 @@ export interface NotificationDto {
      type: string;
      task_id?: string | null;
      board_id?: string | null;
+     /** Path inside the app the notification opens, when it is not about a task. */
+     link?: string | null;
      message: string | null;
      read: boolean | null;
      created_at: string | null;

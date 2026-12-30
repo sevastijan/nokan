@@ -148,20 +148,20 @@ test('"Czeka na Ciebie": every matter has its text and one button that leads to 
      const html = renderToStaticMarkup(
           createElement(AttentionSection, {
                workspaceId: 'ws1',
-               items: [{ kind: 'replies', count: 3, sequence_id: 'hvac' }, { kind: 'offer', count: 2, sequence_id: 'oferta' }, { kind: 'dkim', domain: 'frostbase.pl' }],
+               items: [{ kind: 'replies', count: 3 }, { kind: 'offer', count: 2, sequence_id: 'oferta' }, { kind: 'dkim', domain: 'frostbase.pl' }],
                canCreate: true,
                onCreateOffer: noop,
           }),
      );
      assert.match(html, /Czeka na Ciebie/);
      assert.match(html, /3 odpowiedzi do obsłużenia/);
-     assert.match(html, /href="\/outreach\/ws1\/sequences\/hvac\?tab=wyniki"[^>]*>Otwórz/);
+     assert.match(html, /href="\/outreach\/ws1\?tab=replies"[^>]*>Otwórz/);
      assert.match(html, /2 firmy ze zgodą czekają na ofertę/);
      assert.match(html, /href="\/outreach\/ws1\/sequences\/oferta\?tab=odbiorcy"[^>]*>Dokończ/);
      assert.match(html, /frostbase\.pl bez klucza DKIM/);
      assert.match(html, /href="\/outreach\/ws1\?tab=mailboxes"[^>]*>Popraw/);
 
-     assert.equal(attentionView({ kind: 'replies', count: 1, sequence_id: 'hvac' }, 'ws1').text, '1 odpowiedź do obsłużenia');
+     assert.equal(attentionView({ kind: 'replies', count: 1 }, 'ws1').text, '1 odpowiedź do obsłużenia');
      assert.equal(attentionView({ kind: 'offer', count: 5, sequence_id: null }, 'ws1').text, '5 firm ze zgodą czeka na ofertę');
      // Without a draft offer the button opens the new campaign dialog, which only senders may use
      assert.equal(attentionView({ kind: 'offer', count: 1, sequence_id: null }, 'ws1').href, null);
@@ -189,11 +189,11 @@ test('campaign filters: Wszystkie, Wysyła, Szkice, Zakończone with their count
      assert.deepEqual(filterCampaigns([campaign('p', 'paused', numbers())], 'sending').length, 1);
 });
 
-test('space tabs: Kampanie, Skrzynki, Newsletter, Lista blokad, Ustawienia; roles as before', () => {
-     assert.deepEqual(WORKSPACE_TABS.map((t) => t.label), ['Kampanie', 'Skrzynki', 'Newsletter', 'Lista blokad', 'Ustawienia']);
-     assert.deepEqual(visibleWorkspaceTabs('viewer').map((t) => t.id), ['sequences', 'mailboxes', 'newsletter']);
-     assert.deepEqual(visibleWorkspaceTabs('sender').map((t) => t.id), ['sequences', 'mailboxes', 'newsletter', 'suppressions']);
-     assert.deepEqual(visibleWorkspaceTabs('admin').map((t) => t.id), ['sequences', 'mailboxes', 'newsletter', 'suppressions', 'settings']);
+test('space tabs: Kampanie, Odpowiedzi, Skrzynki, Newsletter, Lista blokad, Ustawienia; roles as before', () => {
+     assert.deepEqual(WORKSPACE_TABS.map((t) => t.label), ['Kampanie', 'Odpowiedzi', 'Skrzynki', 'Newsletter', 'Lista blokad', 'Ustawienia']);
+     assert.deepEqual(visibleWorkspaceTabs('viewer').map((t) => t.id), ['sequences', 'replies', 'mailboxes', 'newsletter']);
+     assert.deepEqual(visibleWorkspaceTabs('sender').map((t) => t.id), ['sequences', 'replies', 'mailboxes', 'newsletter', 'suppressions']);
+     assert.deepEqual(visibleWorkspaceTabs('admin').map((t) => t.id), ['sequences', 'replies', 'mailboxes', 'newsletter', 'suppressions', 'settings']);
      assert.deepEqual(visibleWorkspaceTabs(undefined), []);
      // Members and the change history are sections of the settings, which only admins open
      assert.deepEqual(SETTINGS_SECTIONS.map((s) => s.label), ['Przestrzeń', 'Członkowie', 'Historia zmian']);
