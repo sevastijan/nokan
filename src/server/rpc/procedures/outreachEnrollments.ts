@@ -9,9 +9,10 @@
 import type { OutreachConsent, OutreachContactOption, OutreachEnrollment, OutreachEnrollmentStatus, OutreachEnrollResult, OutreachImportRow, OutreachSkipReason } from '@/app/types/outreachTypes';
 import { procedure } from '../procedure';
 import { badRequest, notFound } from '../errors';
-import type { Db } from '@/server/db/client';
+import type { Db, DbOrTx } from '@/server/db/client';
 import type { CurrentUser } from '@/server/auth/current-user';
 import { assertOutreachRole, auditOutreach, requireId } from '@/server/outreach/access';
+import { WAITING_REPLY } from '@/server/outreach/replyQueue';
 import { addSuppression, normaliseEmail, suppressedAmong } from '@/server/outreach/suppression';
 import { loadSequence } from './outreachSequences';
 
@@ -58,13 +59,13 @@ async function loadEnrollment(db: Db, user: CurrentUser, id: unknown) {
 /**
  * Adds contacts to a sequence, skipping those that may not get it.
  *
- * @param db - Prisma client.
+ * @param db - Prisma client or an open transaction.
  * @param seq - Sequence row.
  * @param userId - Who enrolls.
  * @param items - Contacts with their variables.
  * @returns Added count and skipped contacts with reasons.
  */
-async function enroll(db: Db, seq: { id: string; workspace_id: string; kind: string }, userId: string, items: Array<{ contactId: string; variables: Record<string, string> }>): Promise<OutreachEnrollResult> {
+export async function enrollContacts(db: DbOrTx, seq: { id: string; workspace_id: string; kind: string }, userId: string, items: Array<{ contactId: string; variables: Record<string, string> }>): Promise<OutreachEnrollResult> {
      const skipped: OutreachEnrollResult['skipped'] = [];
      const ids = [...new Set(items.map((i) => i.contactId))];
      const contacts = await db.crm_contacts.findMany({ where: { id: { in: ids } }, select: { id: true, email: true, consent_status: true } });
@@ -131,6 +132,32 @@ async function upsertImportRows(db: Db, userId: string, rows: OutreachImportRow[
      return { items, rejected };
 }
 
+/**
+ * Stores a contact's consent to commercial e-mail with its date and source. A
+ * refusal also puts the address on the space's block list and stops the
+ * contact's campaigns there. Either answer also settles the contact's replies
+ * that wait in the space's inbox, so a consent noted by hand does not leave a
+ * reply "to handle". Written to the audit log.
+ *
+ * @param db - Prisma client or an open transaction.
+ * @param input - Space, contact, new status, where the consent came from, when it was given and who recorded it.
+ */
+export async function recordContactConsent(db: DbOrTx, input: { workspaceId: string; contact: { id: string; email: string | null }; status: OutreachConsent; source: string; at: Date; userId: string }): Promise<void> {
+     const { workspaceId, contact, status, userId } = input;
+     await db.crm_contacts.update({ where: { id: contact.id }, data: { consent_status: status, consent_at: status === 'none' ? null : input.at, consent_source: input.source.slice(0, 200), updated_at: new Date() } });
+     if (status === 'refused' && contact.email) {
+          await addSuppression(db, { workspaceId, value: contact.email, reason: 'refused', userId });
+          await db.outreach_enrollments.updateMany({ where: { contact_id: contact.id, status: { in: ['active', 'paused'] }, outreach_sequences: { workspace_id: workspaceId } }, data: { status: 'unsubscribed', next_send_at: null, updated_at: new Date() } });
+     }
+     if (status === 'granted' || status === 'refused') {
+          await db.outreach_messages.updateMany({
+               where: { ...WAITING_REPLY, outreach_enrollments: { contact_id: contact.id, outreach_sequences: { workspace_id: workspaceId } } },
+               data: { handled_at: new Date(), outcome: status === 'granted' ? 'consent' : 'refusal' },
+          });
+     }
+     await auditOutreach(db, workspaceId, userId, 'contact.consent', { contact_id: contact.id, status });
+}
+
 export const outreachEnrollmentProcedures = {
      /** CRM contacts with consent, suppression and enrollment flags (senders). */
      getOutreachContactOptions: procedure<{ sequenceId: string; query?: string }, OutreachContactOption[]>(async ({ db, user }, { sequenceId, query }) => {
@@ -160,7 +187,7 @@ export const outreachEnrollmentProcedures = {
           if (!Array.isArray(contacts) || contacts.length === 0) throw badRequest('Wybierz kontakty');
           if (contacts.length > MAX_BATCH) throw badRequest(`Najwyżej ${MAX_BATCH} kontaktów naraz`);
           const items = contacts.map((c) => ({ contactId: requireId(c?.contactId, 'contact id'), variables: cleanVariables(c?.variables) }));
-          return enroll(db, seq, user.id, items);
+          return enrollContacts(db, seq, user.id, items);
      }),
 
      /** Adds a pasted list: creates missing CRM companies and contacts, then enrolls (senders). */
@@ -170,7 +197,7 @@ export const outreachEnrollmentProcedures = {
           if (!Array.isArray(rows) || rows.length === 0) throw badRequest('Lista jest pusta');
           if (rows.length > MAX_BATCH) throw badRequest(`Najwyżej ${MAX_BATCH} wierszy naraz`);
           const { items, rejected } = await upsertImportRows(db, user.id, rows);
-          const result = items.length ? await enroll(db, seq, user.id, items) : { added: 0, skipped: [] };
+          const result = items.length ? await enrollContacts(db, seq, user.id, items) : { added: 0, skipped: [] };
           return { added: result.added, skipped: [...rejected, ...result.skipped] };
      }),
 
@@ -234,12 +261,7 @@ export const outreachEnrollmentProcedures = {
           if (!CONSENTS.includes(status)) throw badRequest('Nieznany status zgody');
           const contact = await db.crm_contacts.findUnique({ where: { id: requireId(contactId, 'contact id') }, select: { id: true, email: true } });
           if (!contact) throw notFound('Contact not found');
-          await db.crm_contacts.update({ where: { id: contact.id }, data: { consent_status: status, consent_at: status === 'none' ? null : new Date(), consent_source: String(source ?? 'manual').slice(0, 200), updated_at: new Date() } });
-          if (status === 'refused' && contact.email) {
-               await addSuppression(db, { workspaceId, value: contact.email, reason: 'refused', userId: user.id });
-               await db.outreach_enrollments.updateMany({ where: { contact_id: contact.id, status: { in: ['active', 'paused'] }, outreach_sequences: { workspace_id: workspaceId } }, data: { status: 'unsubscribed', next_send_at: null, updated_at: new Date() } });
-          }
-          await auditOutreach(db, workspaceId, user.id, 'contact.consent', { contact_id: contact.id, status });
+          await recordContactConsent(db, { workspaceId, contact, status, source: String(source ?? 'manual'), at: new Date(), userId: user.id });
           return { id: contact.id, consent_status: status };
      }),
 };

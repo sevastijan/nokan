@@ -12,9 +12,11 @@ import type { OutreachSequenceKind } from '@/app/types/outreachTypes';
 import Loader from '@/app/components/Loader';
 import { can } from './shared';
 import MailboxesPanel from './MailboxesPanel';
+import RepliesTab from './RepliesTab';
+import { newRepliesNote } from './repliesView';
 import SequencesPanel from './SequencesPanel';
 import SuppressionsPanel from './SuppressionsPanel';
-import TabsNav from './TabsNav';
+import TabsNav, { type TabBadge } from './TabsNav';
 import WorkspaceSettings from './WorkspaceSettings';
 import NewsletterPanel from '@/app/components/Newsletter/NewsletterPanel';
 import { parseWorkspaceTab, visibleWorkspaceTabs, workspaceTabHref } from './workspaceTabs';
@@ -22,7 +24,8 @@ import { parseWorkspaceTab, visibleWorkspaceTabs, workspaceTabHref } from './wor
 /**
  * One mailing space. Its tabs are links (`?tab=`), and tabs the caller's role
  * does not allow are hidden. It opens on the campaigns: what waits for a
- * person and how every campaign is doing. Members and the change history are
+ * person and how every campaign is doing; the replies tab is the inbox of
+ * answers to handle. Members and the change history are
  * sections of the settings; their old addresses lead there.
  *
  * @param props.workspaceId - Space id from the URL.
@@ -81,10 +84,12 @@ export default function WorkspaceView({ workspaceId }: { workspaceId: string }) 
      else if (active?.id === 'suppressions') content = <SuppressionsPanel workspaceId={ws.id} role={ws.my_role} />;
      else if (active?.id === 'settings') content = <WorkspaceSettings key={parsed.section} workspace={ws} initialSection={parsed.section} />;
 
+     const badges: Partial<Record<string, TabBadge>> = { sequences: { count: ws.sequence_count }, replies: { highlight: newRepliesNote(ws.reply_count) } };
      return (
           <div className="flex min-h-0 flex-1 flex-col">
-               {tabs.length > 1 && <TabsNav label="Sekcje przestrzeni" scroll active={active.id} items={tabs.map((t) => ({ id: t.id, label: t.label, href: workspaceTabHref(ws.id, t.id), badge: t.id === 'sequences' ? { count: ws.sequence_count } : undefined }))} />}
-               <PageContainer>{content}</PageContainer>
+               {tabs.length > 1 && <TabsNav label="Sekcje przestrzeni" scroll active={active.id} items={tabs.map((t) => ({ id: t.id, label: t.label, href: workspaceTabHref(ws.id, t.id), badge: badges[t.id] }))} />}
+               {/* The replies tab fills the page edge to edge: a list and a conversation side by side */}
+               {active?.id === 'replies' ? <RepliesTab workspaceId={ws.id} role={ws.my_role} /> : <PageContainer>{content}</PageContainer>}
           </div>
      );
 }

@@ -23,6 +23,8 @@ export interface NavItemProps {
      active?: boolean;
      /** Plain count in `fg-subtle` on the right. Zero renders nothing. */
      count?: number;
+     /** What the count means, for screen readers; a labelled count asks for attention and is drawn in `accent-text`. */
+     countLabel?: string;
      /** Bold label and an accent dot for unread content. */
      unread?: boolean;
      /** Trailing element (chevron, drag handle). */
@@ -36,7 +38,7 @@ export interface NavItemProps {
 /**
  * Sidebar row from the design system (`nk-nav__item`): 30px, icon 16px, `fg-muted` to `fg` on hover.
  */
-export function NavItem({ href, label, icon: Icon, leading, active = false, count, unread = false, trailing, onClick, className }: NavItemProps) {
+export function NavItem({ href, label, icon: Icon, leading, active = false, count, countLabel, unread = false, trailing, onClick, className }: NavItemProps) {
      const classes = cn(
           'group/nav flex h-[30px] w-full min-w-0 items-center gap-2.5 rounded-md px-2 text-body font-medium transition-colors',
           'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
@@ -56,7 +58,7 @@ export function NavItem({ href, label, icon: Icon, leading, active = false, coun
                     ))}
                <span className={cn('min-w-0 flex-1 truncate text-left', unread && 'font-semibold')}>{label}</span>
                {unread && <span aria-label="nieprzeczytane" className="size-2 shrink-0 rounded-full bg-accent" />}
-               {!!count && <span className="text-caption text-fg-subtle tabular-nums">{count}</span>}
+               {!!count && <span aria-label={countLabel} className={cn('text-caption tabular-nums', countLabel ? 'text-accent-text' : 'text-fg-subtle')}>{count}</span>}
                {trailing}
           </>
      );

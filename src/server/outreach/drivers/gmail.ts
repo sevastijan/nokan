@@ -9,6 +9,7 @@
  */
 
 import { buildRawEmail, newMessageId, type OutgoingEmail } from '../mime';
+import { gmailText, type GmailPart } from './gmailBody';
 import { MailboxAuthError, type IncomingEmail, type MailboxDriver, type SendAsAddress, type SentEmail, type SyncResult } from './types';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -123,9 +124,8 @@ export class GmailApiDriver implements MailboxDriver {
 
           const messages: IncomingEmail[] = [];
           for (const id of [...new Set(ids)]) {
-               const qs = new URLSearchParams({ format: 'metadata' });
-               for (const h of ['From', 'Subject', 'Message-ID', 'In-Reply-To', 'Auto-Submitted', 'Precedence', 'X-Auto-Response-Suppress', 'Content-Type']) qs.append('metadataHeaders', h);
-               const msg = await this.api<{ id: string; threadId?: string; snippet?: string; internalDate?: string; payload?: { headers?: Array<{ name: string; value: string }> } }>(`/messages/${id}?${qs}`);
+               // The whole message: its headers tell replies from auto-replies, its body is shown in the replies inbox
+               const msg = await this.api<{ id: string; threadId?: string; snippet?: string; internalDate?: string; payload?: GmailPart }>(`/messages/${id}?format=full`);
                const header = (name: string) => msg.payload?.headers?.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value ?? null;
                const from = header('From') ?? '';
                messages.push({
@@ -134,6 +134,7 @@ export class GmailApiDriver implements MailboxDriver {
                     fromEmail: (/<([^>]+)>/.exec(from)?.[1] ?? from).trim().toLowerCase(),
                     subject: header('Subject') ?? '',
                     snippet: msg.snippet ?? '',
+                    text: gmailText(msg.payload),
                     rfcMessageId: header('Message-ID'),
                     inReplyTo: header('In-Reply-To'),
                     autoSubmitted: header('Auto-Submitted'),

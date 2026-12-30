@@ -3,8 +3,9 @@
  * the mail that arrived since its cursor (Gmail history), matches it to an
  * enrollment by thread, In-Reply-To or (for bounces) the recipient address, and:
  *
- * - reply: stops the enrollment (`replied`), logs a CRM activity and notifies
- *   whoever enrolled the contact;
+ * - reply: stops the enrollment (`replied`), keeps its whole text for the
+ *   replies inbox, logs a CRM activity and notifies whoever enrolled the
+ *   contact (the notification opens the conversation);
  * - auto-reply (out of office etc.): only recorded, the sequence goes on;
  * - bounce: stops the enrollment (`bounced`) and suppresses the address.
  *
@@ -15,6 +16,8 @@ import type { Db } from '@/server/db/client';
 import { driverFor, MailboxAuthError, type IncomingEmail } from './drivers';
 import { addSuppression } from './suppression';
 import { ownAddresses } from './mailboxes';
+import { MAX_BODY_CHARS } from './drivers/gmailBody';
+import { replyPath } from './replyQueue';
 
 /** How often a mailbox is read. */
 export const SYNC_INTERVAL_MS = 5 * 60 * 1000;
@@ -85,7 +88,7 @@ async function matchEnrollment(db: Db, mailboxId: string, msg: IncomingEmail, ki
  */
 async function applyIncoming(db: Db, mailboxId: string, enrollmentId: string, msg: IncomingEmail, kind: Exclude<IncomingKind, 'own'>): Promise<void> {
      const e = await db.outreach_enrollments.findUniqueOrThrow({ where: { id: enrollmentId }, include: { crm_contacts: true, outreach_sequences: { select: { id: true, name: true, workspace_id: true, created_by: true } } } });
-     await db.outreach_messages.create({ data: { enrollment_id: e.id, mailbox_id: mailboxId, direction: 'in', kind, provider_message_id: msg.providerMessageId, thread_id: msg.threadId, rfc_message_id: msg.rfcMessageId, subject: msg.subject.slice(0, 500), snippet: msg.snippet.slice(0, 500), created_at: msg.receivedAt } });
+     await db.outreach_messages.create({ data: { enrollment_id: e.id, mailbox_id: mailboxId, direction: 'in', kind, provider_message_id: msg.providerMessageId, thread_id: msg.threadId, rfc_message_id: msg.rfcMessageId, subject: msg.subject.slice(0, 500), snippet: msg.snippet.slice(0, 500), body_text: kind === 'reply' ? (msg.text ?? msg.snippet).replace(/\u0000/g, '').slice(0, MAX_BODY_CHARS) : null, created_at: msg.receivedAt } });
      if (kind === 'auto_reply') return;
 
      const open = ['active', 'paused', 'finished'].includes(e.status);
@@ -99,7 +102,20 @@ async function applyIncoming(db: Db, mailboxId: string, enrollmentId: string, ms
      const who = [e.crm_contacts.first_name, e.crm_contacts.last_name].filter(Boolean).join(' ') || msg.fromEmail;
      await db.crm_activities.create({ data: { company_id: e.crm_contacts.company_id, contact_id: e.crm_contacts.id, deal_id: e.deal_id, type: 'email', subject: `Odpowiedź (mailing): ${msg.subject}`.slice(0, 300), body: msg.snippet, date: msg.receivedAt, created_by: e.enrolled_by } });
      const recipient = e.enrolled_by ?? e.outreach_sequences.created_by;
-     if (recipient) await db.notifications.create({ data: { user_id: recipient, type: 'outreach_reply', message: `${who} odpisał(a) na kampanię ${e.outreach_sequences.name}: ${msg.snippet.slice(0, 140)}`, read: false } });
+     if (recipient) await db.notifications.create({ data: { user_id: recipient, type: 'outreach_reply', message: `${who} odpisał(a) na kampanię ${e.outreach_sequences.name}: ${msg.snippet.slice(0, 140)}`, link: replyPath(e.outreach_sequences.workspace_id, e.id), read: false } });
+}
+
+/** Prisma error codes for a value the database refuses (too long, invalid, constraint), not for a failed connection. */
+const DATA_ERROR_CODES = new Set(['P2000', 'P2002', 'P2003', 'P2004', 'P2005', 'P2006', 'P2007', 'P2010', 'P2011', 'P2012', 'P2019', 'P2020', 'P2023', 'P2033']);
+
+/**
+ * @param err - Error of storing one message.
+ * @returns True when the message itself cannot be stored, so a retry would fail the same way.
+ */
+export function isDataError(err: unknown): boolean {
+     if (!(err instanceof Error)) return false;
+     if (err.name === 'PrismaClientValidationError') return true;
+     return err.name === 'PrismaClientKnownRequestError' && DATA_ERROR_CODES.has(String((err as { code?: unknown }).code));
 }
 
 /** Counts of one sync. */
@@ -129,7 +145,15 @@ export async function syncMailbox(db: Db, mailbox: { id: string; provider: strin
                if (seen) continue;
                const enrollmentId = await matchEnrollment(db, mailbox.id, msg, kind);
                if (!enrollmentId) continue;
-               await applyIncoming(db, mailbox.id, enrollmentId, msg, kind);
+               try {
+                    await applyIncoming(db, mailbox.id, enrollmentId, msg, kind);
+               } catch (err) {
+                    // A passing failure (connection, timeout) is retried with the whole read; only a message the
+                    // database refuses for its content is skipped, so it cannot hold the cursor and every later message
+                    if (!isDataError(err)) throw err;
+                    console.error('[outreach] incoming message skipped', mailbox.email, msg.providerMessageId, err instanceof Error ? err.name : 'error');
+                    continue;
+               }
                if (kind === 'reply') out.replies += 1;
                else if (kind === 'bounce') out.bounces += 1;
                else out.autoReplies += 1;

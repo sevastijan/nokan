@@ -18,6 +18,7 @@ import type { Db } from '@/server/db/client';
 import { auditOutreach } from './access';
 import { addWorkingDays, inSendingWindow, seededBetween } from './calendar';
 import { driverFor, MailboxAuthError } from './drivers';
+import { MAX_BODY_CHARS } from './drivers/gmailBody';
 import { syncInboxes, type InboxResult } from './inbox';
 import type { OutgoingEmail } from './mime';
 import { isSuppressed } from './suppression';
@@ -237,7 +238,7 @@ export async function sendPlanned(db: Db, item: PlanItem, now: Date): Promise<bo
           const sent = await driver.send(mail);
           const next = seq.outreach_steps[e.next_step + 1];
           await db.$transaction([
-               db.outreach_messages.create({ data: { enrollment_id: e.id, step_id: step.id, mailbox_id: mailbox.id, direction: 'out', kind: 'step', provider_message_id: sent.providerMessageId, thread_id: sent.threadId, rfc_message_id: sent.rfcMessageId, subject: mail.subject, snippet: body.text.slice(0, 200), created_at: now } }),
+               db.outreach_messages.create({ data: { enrollment_id: e.id, step_id: step.id, mailbox_id: mailbox.id, direction: 'out', kind: 'step', provider_message_id: sent.providerMessageId, thread_id: sent.threadId, rfc_message_id: sent.rfcMessageId, subject: mail.subject, snippet: body.text.slice(0, 200), body_text: body.text.slice(0, MAX_BODY_CHARS), created_at: now } }),
                db.outreach_enrollments.update({
                     where: { id: e.id },
                     data: {

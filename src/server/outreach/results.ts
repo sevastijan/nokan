@@ -11,6 +11,7 @@ import type { Db } from '@/server/db/client';
 import type { TxtResolver } from './dns';
 import { senderAddress } from './mailboxes';
 import { sendForecast, senderDomains, type ReadinessSequence } from './readiness';
+import { waitingReplyCounts } from './replyQueue';
 import { RECIPIENT_GROUPS, awaitsMail, recipientGroup } from './recipientState';
 import { normaliseEmail, suppressedAmong } from './suppression';
 
@@ -222,10 +223,9 @@ export async function workspaceAttention(db: Db, workspaceId: string, now: Date 
      const recipients = await loadRecipients(db, sequences);
      const items: OutreachAttentionItem[] = [];
 
-     const toHandle = new Map<string, number>();
-     for (const r of recipients) if (r.group === 'reply') toHandle.set(r.sequence_id, (toHandle.get(r.sequence_id) ?? 0) + 1);
-     const busiest = [...toHandle.entries()].sort((a, b) => b[1] - a[1])[0];
-     if (busiest) items.push({ kind: 'replies', count: [...toHandle.values()].reduce((a, b) => a + b, 0), sequence_id: busiest[0] });
+     // The same number as the replies tab shows: conversations nobody handled yet
+     const toHandle = (await waitingReplyCounts(db, [workspaceId])).get(workspaceId) ?? 0;
+     if (toHandle > 0) items.push({ kind: 'replies', count: toHandle });
 
      // A company waits for the offer until an offer campaign that left the draft has it as a recipient
      const offers = sequences.filter((s) => s.kind === 'offer');
