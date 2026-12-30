@@ -51,32 +51,74 @@ function findPart(part: GmailPart | undefined, mimeType: string): GmailPart | nu
      return null;
 }
 
+/** Longest raw part that is parsed; the rest of an oversized message is cut before any pattern runs on it. */
+export const MAX_RAW_CHARS = 200_000;
+
+/**
+ * Removes whole elements (tag, content, closing tag) in one pass over the
+ * text. An element that is never closed takes the rest of the text with it.
+ *
+ * @param html - Markup.
+ * @param tag - Element name, lower case.
+ * @returns Markup without those elements.
+ */
+function dropElements(html: string, tag: string): string {
+     const lower = html.toLowerCase();
+     const open = `<${tag}`;
+     const close = `</${tag}`;
+     let out = '';
+     let at = 0;
+     for (;;) {
+          const start = lower.indexOf(open, at);
+          if (start === -1) return out + html.slice(at);
+          out += html.slice(at, start);
+          const end = lower.indexOf(close, start + open.length);
+          if (end === -1) return out;
+          const after = lower.indexOf('>', end);
+          if (after === -1) return out;
+          at = after + 1;
+     }
+}
+
+/**
+ * @param code - Number of a numeric entity.
+ * @returns Its character, or null when the number is no printable code point.
+ */
+function entityChar(code: number): string | null {
+     const valid = Number.isInteger(code) && code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff);
+     return valid ? String.fromCodePoint(code) : null;
+}
+
 /**
  * Turns HTML into text: scripts and styles go, block ends become line breaks,
- * every tag is dropped and the common entities are decoded.
+ * every tag is dropped and the common entities are decoded. Every step is
+ * linear in the length of the input, whatever the markup looks like.
  *
  * @param html - Markup.
  * @returns Text without tags.
  */
 export function htmlToText(html: string): string {
-     return html
-          .replace(/<(script|style|head)\b[\s\S]*?<\/\1\s*>/gi, '')
+     return ['script', 'style', 'head']
+          .reduce(dropElements, html.slice(0, MAX_RAW_CHARS))
           .replace(/<br\s*\/?>/gi, '\n')
           .replace(/<\/(p|div|tr|li|h[1-6]|blockquote)\s*>/gi, '\n')
-          .replace(/<[^>]*>/g, '')
-          .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
-          .replace(/&([a-z]+);/gi, (whole, name: string) => ENTITIES[name.toLowerCase()] ?? whole);
+          .replace(/<[^<>]*>/g, '')
+          .replace(/&#(\d{1,8});/g, (whole, code: string) => entityChar(Number(code)) ?? whole)
+          .replace(/&([a-z]{1,10});/gi, (whole, name: string) => ENTITIES[name.toLowerCase()] ?? whole);
 }
 
 /**
- * Tidies text for storage: one kind of line break, no trailing spaces, at
- * most one empty line in a row, and a length limit.
+ * Tidies text for storage: no NUL characters (the database refuses them), one
+ * kind of line break, no trailing spaces, at most one empty line in a row,
+ * and a length limit.
  *
  * @param text - Raw text.
  * @returns Clean text.
  */
 export function tidyText(text: string): string {
      return text
+          .slice(0, MAX_RAW_CHARS)
+          .replace(/\u0000/g, '')
           .replace(/\r\n?/g, '\n')
           .replace(/[ \t]+\n/g, '\n')
           .replace(/\n{3,}/g, '\n\n')
@@ -91,6 +133,19 @@ export function tidyText(text: string): string {
  * @returns The text, or null when the message has no readable body.
  */
 export function gmailText(payload: GmailPart | undefined): string | null {
+     try {
+          return readText(payload);
+     } catch {
+          // A message nobody can parse must not stop the mailbox: the caller falls back to the snippet
+          return null;
+     }
+}
+
+/**
+ * @param payload - Top MIME part of the message.
+ * @returns Its text, or null.
+ */
+function readText(payload: GmailPart | undefined): string | null {
      const plain = findPart(payload, 'text/plain');
      if (plain) return tidyText(decodePart(plain)) || null;
      const html = findPart(payload, 'text/html');

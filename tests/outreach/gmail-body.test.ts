@@ -7,7 +7,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_BODY_CHARS, gmailText, htmlToText, type GmailPart } from '../../src/server/outreach/drivers/gmailBody';
+import { MAX_BODY_CHARS, gmailText, htmlToText, tidyText, type GmailPart } from '../../src/server/outreach/drivers/gmailBody';
 
 /**
  * @param mimeType - Type of the part.
@@ -43,4 +43,29 @@ test('gmail body: the charset of the part is honoured, long text is cut, an empt
      assert.equal(gmailText(leaf('text/plain', 'x'.repeat(MAX_BODY_CHARS + 50)))?.length, MAX_BODY_CHARS);
      assert.equal(gmailText({ mimeType: 'multipart/mixed', parts: [leaf('application/pdf', 'pdf', { filename: 'oferta.pdf' })] }), null);
      assert.equal(gmailText(undefined), null);
+});
+
+test('gmail body: an entity outside Unicode stays as written instead of breaking the read', () => {
+     assert.equal(htmlToText('a&#1114112;b&#99999999;c&#55357;d&#261;e'), 'a&#1114112;b&#99999999;c&#55357;dąe');
+     assert.equal(gmailText(leaf('text/html', '<p>Tak &#1114112; proszę</p>')), 'Tak &#1114112; proszę');
+});
+
+test('gmail body: NUL characters never reach the stored text', () => {
+     assert.equal(gmailText(leaf('text/html', '<p>Tak&#0;, proszę</p>')), 'Tak&#0;, proszę');
+     assert.equal(gmailText(leaf('text/plain', 'Tak\u0000, proszę')), 'Tak, proszę');
+     assert.equal(tidyText('a\u0000b'), 'ab');
+});
+
+test('gmail body: hostile markup of any size is read in linear time', () => {
+     const started = Date.now();
+     for (const html of ['<'.repeat(2_000_000), '<script '.repeat(300_000), '<script>x</script'.repeat(200_000), `<a ${'x'.repeat(1_000_000)}`]) {
+          const text = gmailText(leaf('text/html', html));
+          assert.ok(text === null || text.length <= MAX_BODY_CHARS);
+     }
+     assert.ok(Date.now() - started < 1500, `took ${Date.now() - started} ms`);
+});
+
+test('gmail body: a payload that cannot be read gives null, so the snippet is used', () => {
+     const broken = { mimeType: 'text/plain', body: { data: 'YQ' }, get headers(): never { throw new Error('boom'); } } as unknown as GmailPart;
+     assert.equal(gmailText(broken), null);
 });

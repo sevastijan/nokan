@@ -88,7 +88,7 @@ async function matchEnrollment(db: Db, mailboxId: string, msg: IncomingEmail, ki
  */
 async function applyIncoming(db: Db, mailboxId: string, enrollmentId: string, msg: IncomingEmail, kind: Exclude<IncomingKind, 'own'>): Promise<void> {
      const e = await db.outreach_enrollments.findUniqueOrThrow({ where: { id: enrollmentId }, include: { crm_contacts: true, outreach_sequences: { select: { id: true, name: true, workspace_id: true, created_by: true } } } });
-     await db.outreach_messages.create({ data: { enrollment_id: e.id, mailbox_id: mailboxId, direction: 'in', kind, provider_message_id: msg.providerMessageId, thread_id: msg.threadId, rfc_message_id: msg.rfcMessageId, subject: msg.subject.slice(0, 500), snippet: msg.snippet.slice(0, 500), body_text: (msg.text ?? msg.snippet).slice(0, MAX_BODY_CHARS), created_at: msg.receivedAt } });
+     await db.outreach_messages.create({ data: { enrollment_id: e.id, mailbox_id: mailboxId, direction: 'in', kind, provider_message_id: msg.providerMessageId, thread_id: msg.threadId, rfc_message_id: msg.rfcMessageId, subject: msg.subject.slice(0, 500), snippet: msg.snippet.slice(0, 500), body_text: kind === 'reply' ? (msg.text ?? msg.snippet).replace(/\u0000/g, '').slice(0, MAX_BODY_CHARS) : null, created_at: msg.receivedAt } });
      if (kind === 'auto_reply') return;
 
      const open = ['active', 'paused', 'finished'].includes(e.status);
@@ -132,7 +132,13 @@ export async function syncMailbox(db: Db, mailbox: { id: string; provider: strin
                if (seen) continue;
                const enrollmentId = await matchEnrollment(db, mailbox.id, msg, kind);
                if (!enrollmentId) continue;
-               await applyIncoming(db, mailbox.id, enrollmentId, msg, kind);
+               try {
+                    await applyIncoming(db, mailbox.id, enrollmentId, msg, kind);
+               } catch (err) {
+                    // One message that cannot be stored must not hold the cursor and every later message with it
+                    console.error('[outreach] incoming message skipped', mailbox.email, msg.providerMessageId, err instanceof Error ? err.name : 'error');
+                    continue;
+               }
                if (kind === 'reply') out.replies += 1;
                else if (kind === 'bounce') out.bounces += 1;
                else out.autoReplies += 1;

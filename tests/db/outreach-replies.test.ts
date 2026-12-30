@@ -10,6 +10,7 @@
 
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { useTestDatabase, call, createUser, expectStatus, getDb } from './harness';
 import { setMailboxDriverFactory, type IncomingEmail } from '../../src/server/outreach/drivers';
 import { runOutreachTick } from '../../src/server/outreach/scheduler';
@@ -299,6 +300,41 @@ test('replies: an address put on the block list no longer waits for a decision',
      assert.deepEqual(open.items.map((i: any) => i.email), ['ola@sala.pl']);
      const all = await call<any>('getOutreachReplies', { workspaceId: s.ws.id, filter: 'all' }, s.owner);
      assert.equal(all.items.find((i: any) => i.email === 'anna@sala.pl').outcome, 'refusal');
+});
+
+test('replies: the migration settles only replies older than a stored consent, refusal or block', async () => {
+     const s = await sentCampaign();
+     const db = getDb();
+     s.inbox.push(
+          incoming({ threadId: s.byName.get('anna')!.thread_id, receivedAt: new Date('2026-12-01T10:00:00Z') }),
+          incoming({ threadId: s.byName.get('anna')!.thread_id, receivedAt: new Date('2026-12-20T10:00:00Z') }),
+          incoming({ threadId: s.byName.get('ola')!.thread_id, fromEmail: 'ola@sala.pl', receivedAt: new Date('2026-12-01T10:00:00Z') }),
+          incoming({ threadId: s.byName.get('ewa')!.thread_id, fromEmail: 'ewa@sala.pl', receivedAt: new Date('2026-12-01T10:00:00Z') }),
+     );
+     await s.sync();
+     // The state before the inbox existed: decisions stored at the contact or on the block list, no reply marked
+     await db.crm_contacts.update({ where: { id: s.contacts[0].id }, data: { consent_status: 'granted', consent_at: new Date('2026-12-10T00:00:00Z') } });
+     await db.outreach_suppressions.create({ data: { workspace_id: s.ws.id, value: 'ola@sala.pl', kind: 'email', reason: 'unsubscribed', created_at: new Date('2026-12-05T00:00:00Z') } });
+     const already = new Date('2026-12-02T00:00:00Z');
+     const ewa = await db.outreach_messages.findFirstOrThrow({ where: { direction: 'in', outreach_enrollments: { contact_id: s.contacts[2].id } } });
+     await db.outreach_messages.update({ where: { id: ewa.id }, data: { handled_at: already, outcome: 'question' } });
+     await db.crm_contacts.update({ where: { id: s.contacts[2].id }, data: { consent_status: 'refused', consent_at: new Date('2026-12-10T00:00:00Z') } });
+
+     const sql = readFileSync(new URL('../../prisma/migrations/0023_outreach_reply_inbox/migration.sql', import.meta.url), 'utf8');
+     const updates = sql.split(';').map((part) => part.replace(/^\s*--.*$/gm, '').trim()).filter((part) => part.startsWith('UPDATE'));
+     assert.equal(updates.length, 2);
+     for (const statement of updates) await db.$executeRawUnsafe(statement);
+
+     const rows = await db.outreach_messages.findMany({ where: { direction: 'in', kind: 'reply' }, orderBy: { created_at: 'asc' }, include: { outreach_enrollments: { select: { crm_contacts: { select: { email: true } } } } } });
+     const seen = rows.map((r) => [r.outreach_enrollments.crm_contacts.email, r.created_at.toISOString().slice(0, 10), r.outcome, r.handled_at?.toISOString().slice(0, 10) ?? null]);
+     assert.deepEqual(seen.sort(), [
+          ['anna@sala.pl', '2026-12-01', 'consent', '2026-12-10'],
+          // Came after the consent was stored: still waits
+          ['anna@sala.pl', '2026-12-20', null, null],
+          // Handled before: the migration leaves it as it was
+          ['ewa@sala.pl', '2026-12-01', 'question', '2026-12-02'],
+          ['ola@sala.pl', '2026-12-01', 'refusal', '2026-12-05'],
+     ]);
 });
 
 test('replies: nobody without a role in the space reads or handles them; a viewer reads only', async () => {
