@@ -1,24 +1,12 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { ChevronLeft, Pause, Play, Plus, Archive, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge, Button, Field, IconButton, Input, Select, Textarea } from '@/components/ui';
-import {
-     useDeleteOutreachSequenceMutation,
-     useGetOutreachMailboxesQuery,
-     useGetOutreachSequenceQuery,
-     useGetOutreachWorkspacesQuery,
-     usePreviewOutreachStepQuery,
-     useSaveOutreachStepsMutation,
-     useSetOutreachSequenceStatusMutation,
-     useUpdateOutreachSequenceMutation,
-} from '@/app/store/outreachApi';
+import { useGetOutreachMailboxesQuery, usePreviewOutreachStepQuery, useSaveOutreachStepsMutation, useUpdateOutreachSequenceMutation } from '@/app/store/outreachApi';
 import type { OutreachSequence, OutreachSequenceKind, OutreachStep } from '@/app/types/outreachTypes';
-import Loader from '@/app/components/Loader';
-import { SEQUENCE_KIND, SEQUENCE_STATUS, can, errorText } from './shared';
+import { SEQUENCE_KIND, errorText } from './shared';
 
 const VARIABLES = ['first_name', 'last_name', 'full_name', 'company', 'position', 'email'];
 
@@ -42,97 +30,13 @@ function Panel({ title, children, actions }: { title: string; children: ReactNod
 }
 
 /**
- * Editor of one sequence: settings, mailbox pool, steps, preview and status.
- * Recipients are managed in {@link Recipients} below the steps.
- *
- * @param props.workspaceId - Space.
- * @param props.sequenceId - Sequence.
- * @param props.recipients - Recipients section rendered under the steps.
- */
-export default function SequenceEditor({ workspaceId, sequenceId, recipients }: { workspaceId: string; sequenceId: string; recipients?: (seq: OutreachSequence, editable: boolean) => ReactNode }) {
-     const { data: workspaces = [] } = useGetOutreachWorkspacesQuery();
-     const role = workspaces.find((w) => w.id === workspaceId)?.my_role;
-     const { data: seq, isLoading } = useGetOutreachSequenceQuery(sequenceId);
-     const editable = can(role, 'sender') && seq?.status !== 'archived';
-
-     if (isLoading || !seq) return <Loader />;
-
-     return (
-          <div className="flex flex-col gap-6">
-               <Link href={`/outreach/${workspaceId}?tab=sequences`} className="inline-flex items-center gap-1 text-small text-fg-muted hover:text-fg">
-                    <ChevronLeft className="size-4" /> Sekwencje
-               </Link>
-               <StatusBar seq={seq} workspaceId={workspaceId} editable={can(role, 'sender')} />
-               <SettingsSection seq={seq} workspaceId={workspaceId} editable={editable} />
-               <StepsSection seq={seq} workspaceId={workspaceId} editable={editable} />
-               {recipients?.(seq, editable)}
-          </div>
-     );
-}
-
-/**
- * Name, status and the start / pause / archive / delete actions.
- *
- * @param props.seq - Sequence.
- * @param props.workspaceId - Space.
- * @param props.editable - Caller may change it.
- */
-function StatusBar({ seq, workspaceId, editable }: { seq: OutreachSequence; workspaceId: string; editable: boolean }) {
-     const router = useRouter();
-     const [setStatus, { isLoading }] = useSetOutreachSequenceStatusMutation();
-     const [remove] = useDeleteOutreachSequenceMutation();
-     const status = SEQUENCE_STATUS[seq.status];
-
-     const change = async (next: 'active' | 'paused' | 'archived', ok: string) => {
-          try {
-               await setStatus({ id: seq.id, workspaceId, status: next }).unwrap();
-               toast.success(ok);
-          } catch (err) {
-               toast.error(errorText(err, 'Nie udało się'));
-          }
-     };
-
-     return (
-          <div className="flex flex-wrap items-center gap-3">
-               <h1 className="text-heading text-fg">{seq.name}</h1>
-               <Badge tone={status.tone}>{status.label}</Badge>
-               <span className="flex-1" />
-               {editable && seq.status !== 'archived' && (
-                    <>
-                         {seq.status === 'active' ? (
-                              <Button leadingIcon={<Pause />} onClick={() => change('paused', 'Wysyłka wstrzymana')} disabled={isLoading}>Wstrzymaj</Button>
-                         ) : (
-                              <Button variant="primary" leadingIcon={<Play />} onClick={() => change('active', 'Sekwencja uruchomiona')} disabled={isLoading}>Uruchom wysyłkę</Button>
-                         )}
-                         <IconButton aria-label="Archiwizuj" icon={<Archive />} onClick={() => change('archived', 'Zarchiwizowano')} />
-                         {seq.status === 'draft' && (
-                              <IconButton
-                                   aria-label="Usuń sekwencję"
-                                   icon={<Trash2 />}
-                                   onClick={async () => {
-                                        try {
-                                             await remove({ id: seq.id, workspaceId }).unwrap();
-                                             router.replace(`/outreach/${workspaceId}?tab=sequences`);
-                                        } catch (err) {
-                                             toast.error(errorText(err, 'Nie udało się usunąć'));
-                                        }
-                                   }}
-                              />
-                         )}
-                    </>
-               )}
-          </div>
-     );
-}
-
-/**
  * Name, kind, spacing between e-mails and the mailbox pool.
  *
  * @param props.seq - Sequence.
  * @param props.workspaceId - Space.
  * @param props.editable - Caller may change it.
  */
-function SettingsSection({ seq, workspaceId, editable }: { seq: OutreachSequence; workspaceId: string; editable: boolean }) {
+export function SettingsSection({ seq, workspaceId, editable }: { seq: OutreachSequence; workspaceId: string; editable: boolean }) {
      const { data: mailboxes = [] } = useGetOutreachMailboxesQuery(workspaceId);
      const [update, { isLoading }] = useUpdateOutreachSequenceMutation();
      const [name, setName] = useState(seq.name);
@@ -151,7 +55,7 @@ function SettingsSection({ seq, workspaceId, editable }: { seq: OutreachSequence
      };
 
      return (
-          <Panel title="Ustawienia" actions={editable && <Button size="sm" variant="primary" onClick={save} disabled={isLoading}>Zapisz ustawienia</Button>}>
+          <Panel title="Ustawienia" actions={editable && <Button size="sm" onClick={save} disabled={isLoading}>Zapisz ustawienia</Button>}>
                <fieldset disabled={!editable} className="grid gap-4 md:grid-cols-2">
                     <Field label="Nazwa" htmlFor="se-name">
                          <Input id="se-name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -201,7 +105,7 @@ function SettingsSection({ seq, workspaceId, editable }: { seq: OutreachSequence
  * @param props.workspaceId - Space.
  * @param props.editable - Caller may change it.
  */
-function StepsSection({ seq, workspaceId, editable }: { seq: OutreachSequence; workspaceId: string; editable: boolean }) {
+export function StepsSection({ seq, workspaceId, editable }: { seq: OutreachSequence; workspaceId: string; editable: boolean }) {
      const [save, { isLoading }] = useSaveOutreachStepsMutation();
      const [steps, setSteps] = useState<OutreachStep[]>(seq.steps.length ? seq.steps : [{ position: 0, delay_days: 0, subject: '', body: '', mode: 'new_thread' }]);
      const [previewAt, setPreviewAt] = useState(0);
@@ -224,7 +128,7 @@ function StepsSection({ seq, workspaceId, editable }: { seq: OutreachSequence; w
      };
 
      return (
-          <Panel title="Maile" actions={editable && <Button size="sm" variant="primary" onClick={submit} disabled={isLoading}>Zapisz maile</Button>}>
+          <Panel title="Maile" actions={editable && <Button size="sm" onClick={submit} disabled={isLoading}>Zapisz maile</Button>}>
                <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
                     <div className="flex flex-col gap-4">
                          <p className="text-small text-fg-muted">
