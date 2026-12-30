@@ -97,14 +97,48 @@ export interface NewsletterIssueSummary {
      unsubscribes: number;
 }
 
+/** Layouts an issue can use; an issue without one keeps the plain frame. */
+export type NewsletterTemplateId = 'feature' | 'deadline' | 'reminder' | 'presentation';
+
+/** One row of the list of an issue (in "presentation": one numbered step). */
+export interface NewsletterIssueRow {
+     title: string;
+     /** Second, quieter line under the title. */
+     note?: string;
+     /** Short value on the right, e.g. a date. */
+     aside?: string;
+     /** Shows the value on the right in the warning colour. */
+     alert?: boolean;
+}
+
+/** Fields a template lays out around the Markdown body; every field is optional. */
+export interface NewsletterIssueContent {
+     /** Headline (in "deadline": the big date). */
+     heading?: string;
+     /** Short line above the headline. */
+     kicker?: string;
+     /** PNG or JPG over https, with its description. */
+     image?: { url: string; alt: string };
+     rows?: NewsletterIssueRow[];
+     /** Markdown shown after the list. */
+     closing?: string;
+     /** Button with an https link. */
+     button?: { label: string; url: string };
+     signature?: { name: string; role?: string };
+}
+
 /** An issue with its content. */
 export interface NewsletterIssue extends NewsletterIssueSummary {
      preheader: string | null;
      body: string;
+     /** Layout of the mail; null keeps the plain frame. */
+     template: NewsletterTemplateId | null;
+     /** Fields of the layout; empty without a template. */
+     content: NewsletterIssueContent;
 }
 
 /** Editable fields of an issue. */
-export type NewsletterIssueInput = Partial<Pick<NewsletterIssue, 'subject' | 'preheader' | 'body'>>;
+export type NewsletterIssueInput = Partial<Pick<NewsletterIssue, 'subject' | 'preheader' | 'body' | 'template' | 'content'>>;
 
 /** Rendered preview of an issue. */
 export interface NewsletterIssuePreview {
