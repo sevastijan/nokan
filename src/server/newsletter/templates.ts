@@ -83,7 +83,7 @@ export function readableOn(background: string): string {
 }
 
 /** How one of the built-in layouts differs from the others. */
-interface LayoutSpec {
+export interface LayoutSpec {
      /** Band behind the brand and the headline: list colour, white card, or ink. */
      header: 'accent' | 'plain' | 'ink';
      /** Headline set as a big date with the kicker above it. */
@@ -103,7 +103,7 @@ interface LayoutSpec {
  * @param theme - Resolved look of the list.
  * @returns Header cell: brand line and headline.
  */
-function headerRow(spec: LayoutSpec, content: NewsletterIssueContent, brand: MailBrand, theme: ResolvedTheme): string {
+export function headerRow(spec: LayoutSpec, content: NewsletterIssueContent, brand: MailBrand, theme: ResolvedTheme): string {
      const background = spec.header === 'accent' ? theme.color : spec.header === 'ink' ? INK : null;
      const color = background ? readableOn(background) : INK;
      const logo = theme.logoUrl ? `<td style="padding-right:10px"><img src="${esc(theme.logoUrl)}" alt="" height="28" style="display:block;height:28px;width:auto;border:0;outline:none"></td>` : '';
@@ -125,7 +125,7 @@ function headerRow(spec: LayoutSpec, content: NewsletterIssueContent, brand: Mai
  * @param steps - Numbered steps instead of values on the right.
  * @returns List table, or '' without rows.
  */
-function listHtml(rows: NewsletterIssueRow[] | undefined, steps: boolean): string {
+export function listHtml(rows: NewsletterIssueRow[] | undefined, steps: boolean): string {
      if (!rows?.length) return '';
      const cell = `padding:12px 0;border-bottom:1px solid ${HAIRLINE};vertical-align:top`;
      const hasAside = !steps && rows.some((r) => r.aside);
@@ -149,7 +149,7 @@ function listHtml(rows: NewsletterIssueRow[] | undefined, steps: boolean): strin
  * @param accent - List colour, used for the arrow dot.
  * @returns Pill button, or '' without one.
  */
-function buttonHtml(button: NewsletterIssueContent['button'], accent: string): string {
+export function buttonHtml(button: NewsletterIssueContent['button'], accent: string): string {
      if (!button) return '';
      const dot = `<span style="display:inline-block;width:24px;height:24px;margin-left:12px;border-radius:999px;background:${accent};color:${readableOn(accent)};text-align:center;font:700 16px/24px Arial,sans-serif;vertical-align:top">&#8250;</span>`;
      return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 4px"><tr><td style="border-radius:999px;background:${INK}"><a href="${esc(button.url)}" style="display:inline-block;padding:12px 12px 12px 24px;border-radius:999px;font:600 16px/24px ${FONT};color:#ffffff;text-decoration:none">${esc(button.label)}${dot}</a></td></tr></table>`;
@@ -199,6 +199,40 @@ function layoutText(spec: LayoutSpec, { issue, content, brand, unsubscribeUrl }:
      return `${blocks.filter(Boolean).join('\n\n')}\n\n--\n${footer(brand, unsubscribeUrl).text}`;
 }
 
+/** Parts of one mail for {@link cardDocument}. */
+export interface CardParts {
+     /** Headline and image; the rest of the fields are already in `inner`. */
+     content: NewsletterIssueContent;
+     brand: MailBrand;
+     theme: ResolvedTheme;
+     /** Body HTML (already safe). */
+     inner: string;
+     preheader: string | null;
+     /**
+      * @param color - Text colour readable on the page background.
+      * @returns Footer HTML (already safe).
+      */
+     footer: (color: string) => string;
+}
+
+/**
+ * The shared skeleton: header band, image, white card and a footer under it.
+ *
+ * @param spec - Layout.
+ * @param parts - Header fields, body and footer.
+ * @returns Full HTML document.
+ */
+export function cardDocument(spec: LayoutSpec, { content, brand, theme, inner, preheader, footer: footerOf }: CardParts): string {
+     const bandColor = spec.header === 'accent' ? theme.color : spec.header === 'ink' ? INK : '#ffffff';
+     const image = spec.image && content.image ? `<tr><td style="background:${bandColor};font-size:0;line-height:0"><img src="${esc(content.image.url)}" alt="${esc(content.image.alt)}" width="600" style="display:block;width:100%;height:auto;border:0;outline:none"></td></tr>` : '';
+     const body = inner ? `<tr><td class="nk-pad" style="padding:28px 32px;font:400 16px/1.6 ${FONT};color:${INK}">${inner}</td></tr>` : '';
+     const footerColor = contrast(MUTED, theme.background) >= 4.5 ? MUTED : readableOn(theme.background);
+     const hidden = preheader ? `<div style="display:none;max-height:0;overflow:hidden">${esc(preheader)}</div>` : '';
+     // Phones get tighter padding and smaller headlines; clients that drop the style block keep the inline sizes
+     const phone = '<style>@media (max-width:480px){.nk-pad{padding-left:20px!important;padding-right:20px!important}.nk-h1{font-size:32px!important}.nk-date{font-size:66px!important}}</style>';
+     return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">${phone}</head><body style="margin:0;background:${theme.background};font:16px/1.6 ${FONT};color:${INK}">${hidden}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${theme.background}"><tr><td align="center" style="padding:32px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #c4c4cc;border-radius:18px">${headerRow(spec, content, brand, theme)}${image}${body}</table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px"><tr><td align="center" style="padding:18px 8px 0;font:400 12px/1.6 ${FONT};color:${footerColor}">${footerOf(footerColor)}</td></tr></table></td></tr></table></body></html>`;
+}
+
 /**
  * Builds a template from the shared skeleton.
  *
@@ -212,15 +246,8 @@ function layoutTemplate(label: string, spec: LayoutSpec): IssueTemplate {
           render(input) {
                const { issue, content, brand, unsubscribeUrl } = input;
                const theme = resolveTheme(brand.theme);
-               const bandColor = spec.header === 'accent' ? theme.color : spec.header === 'ink' ? INK : '#ffffff';
-               const image = spec.image && content.image ? `<tr><td style="background:${bandColor};font-size:0;line-height:0"><img src="${esc(content.image.url)}" alt="${esc(content.image.alt)}" width="600" style="display:block;width:100%;height:auto;border:0;outline:none"></td></tr>` : '';
                const inner = [markdownToHtml(issue.body), listHtml(content.rows, !!spec.steps), content.closing ? markdownToHtml(content.closing) : '', buttonHtml(content.button, theme.color), spec.signature ? signatureHtml(content.signature) : ''].join('');
-               const body = inner ? `<tr><td class="nk-pad" style="padding:28px 32px;font:400 16px/1.6 ${FONT};color:${INK}">${inner}</td></tr>` : '';
-               const footerColor = contrast(MUTED, theme.background) >= 4.5 ? MUTED : readableOn(theme.background);
-               const preheader = issue.preheader ? `<div style="display:none;max-height:0;overflow:hidden">${esc(issue.preheader)}</div>` : '';
-               // Phones get tighter padding and smaller headlines; clients that drop the style block keep the inline sizes
-               const phone = '<style>@media (max-width:480px){.nk-pad{padding-left:20px!important;padding-right:20px!important}.nk-h1{font-size:32px!important}.nk-date{font-size:66px!important}}</style>';
-               const html = `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">${phone}</head><body style="margin:0;background:${theme.background};font:16px/1.6 ${FONT};color:${INK}">${preheader}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${theme.background}"><tr><td align="center" style="padding:32px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #c4c4cc;border-radius:18px">${headerRow(spec, content, brand, theme)}${image}${body}</table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px"><tr><td align="center" style="padding:18px 8px 0;font:400 12px/1.6 ${FONT};color:${footerColor}">${footerHtml(brand, unsubscribeUrl, footerColor)}</td></tr></table></td></tr></table></body></html>`;
+               const html = cardDocument(spec, { content, brand, theme, inner, preheader: issue.preheader, footer: (color) => footerHtml(brand, unsubscribeUrl, color) });
                return { html, text: layoutText(spec, input) };
           },
      };

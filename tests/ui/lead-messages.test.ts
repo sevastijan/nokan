@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { leadMessageState, renderLeadTemplate, smsParts, templateProblem, toE164, toSmsText } from '../../src/lib/leadMessages';
+import { renderLeadMail } from '../../src/server/leadAutomation/mail';
 import type { LeadMessage } from '../../src/app/types/leadAutomationTypes';
 
 const DATA = { imie: 'Jan', firma: 'Klima $& Co', mail: true, nowy: true };
@@ -52,4 +53,18 @@ test('status in words', () => {
      assert.deepEqual(leadMessageState({ ...base, status: 'planned', waiting: 'Brakuje klucza Resend' }, now), { label: 'Czeka', detail: 'Brakuje klucza Resend', tone: 'bad' });
      assert.equal(leadMessageState({ ...base, status: 'failed', sent_at: null, reason: 'Brak telefonu' }, now).label, 'Nie wysłano');
      assert.equal(leadMessageState({ ...base, status: 'failed', reason: 'odbity' }, now).label, 'Nie dotarł');
+});
+
+test('mail: header band, steps, one main button, footer and escaped fields', () => {
+     const look = { mail_color: '#3d6bff', mail_brand: 'FrostBase', mail_logo_url: 'https://x.pl/logo.png', mail_heading: 'Od pomiaru <do> oferty', mail_image_url: 'https://x.pl/a.jpg', mail_footer: 'INTR Sp. z o.o.' };
+     const body = 'Cześć\n\n1. **Klient.** Dane.\n2. **Instalacja.** Rury.\n\n[Umów się](https://x.pl/a)\n\n[Załóż konto](https://x.pl/b)\n\n---\n\nSebastian';
+     const { html, text } = renderLeadMail(body, look, 'https://x.pl/l/o/1');
+     assert.match(html, /Od pomiaru &lt;do&gt; oferty/);
+     assert.match(html, /src="https:\/\/x\.pl\/a\.jpg"/);
+     assert.match(html, />2<\/td>/);
+     assert.equal(html.match(/&#8250;/g)?.length, 1);
+     assert.match(html, /INTR Sp\. z o\.o\./);
+     assert.match(html, /l\/o\/1/);
+     assert.match(text, /Załóż konto \(https:\/\/x\.pl\/b\)/);
+     assert.doesNotMatch(renderLeadMail('Cześć', { ...look, mail_heading: null, mail_image_url: null }).html, /<h1/);
 });
