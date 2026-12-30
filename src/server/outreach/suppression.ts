@@ -5,7 +5,7 @@
  * @module server/outreach/suppression
  */
 
-import type { Db } from '@/server/db/client';
+import type { Db, DbOrTx } from '@/server/db/client';
 
 /** Why an address is on the list. */
 export type SuppressionReason = 'unsubscribed' | 'refused' | 'bounced' | 'manual';
@@ -23,12 +23,12 @@ export function normaliseEmail(email: string): { email: string; domain: string }
  * Suppressed addresses among `emails` for a space (own list plus the global one,
  * by address or by domain).
  *
- * @param db - Prisma client.
+ * @param db - Prisma client or an open transaction.
  * @param workspaceId - Space.
  * @param emails - Addresses to check.
  * @returns Set of suppressed addresses (lower case).
  */
-export async function suppressedAmong(db: Db, workspaceId: string, emails: string[]): Promise<Set<string>> {
+export async function suppressedAmong(db: DbOrTx, workspaceId: string, emails: string[]): Promise<Set<string>> {
      const list = emails.map(normaliseEmail);
      if (!list.length) return new Set();
      const values = [...new Set(list.flatMap((e) => [e.email, e.domain]).filter(Boolean))];
@@ -44,17 +44,17 @@ export async function suppressedAmong(db: Db, workspaceId: string, emails: strin
  * @param email - Address.
  * @returns Whether the address may not be e-mailed from this space.
  */
-export async function isSuppressed(db: Db, workspaceId: string, email: string): Promise<boolean> {
+export async function isSuppressed(db: DbOrTx, workspaceId: string, email: string): Promise<boolean> {
      return (await suppressedAmong(db, workspaceId, [email])).size > 0;
 }
 
 /**
  * Adds an address or domain to a space's list (idempotent).
  *
- * @param db - Prisma client.
+ * @param db - Prisma client or an open transaction.
  * @param input - Space (null = global), value, kind, reason, author.
  */
-export async function addSuppression(db: Db, input: { workspaceId: string | null; value: string; kind?: 'email' | 'domain'; reason: SuppressionReason; userId?: string | null }): Promise<void> {
+export async function addSuppression(db: DbOrTx, input: { workspaceId: string | null; value: string; kind?: 'email' | 'domain'; reason: SuppressionReason; userId?: string | null }): Promise<void> {
      const value = input.value.trim().toLowerCase();
      const existing = await db.outreach_suppressions.findFirst({ where: { workspace_id: input.workspaceId, value } });
      if (existing) return;

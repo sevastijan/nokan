@@ -20,6 +20,8 @@ export interface OutreachWorkspace {
      member_count: number;
      mailbox_count: number;
      sequence_count: number;
+     /** Conversations in the replies inbox that wait for a person. */
+     reply_count: number;
 }
 
 /** Member of a space. */
@@ -152,7 +154,7 @@ export interface OutreachSequenceResults {
 
 /** One matter that waits for a person, shown on the start page of a space. */
 export type OutreachAttentionItem =
-     | { kind: 'replies'; count: number; sequence_id: string }
+     | { kind: 'replies'; count: number }
      | { kind: 'offer'; count: number; sequence_id: string | null }
      | { kind: 'dkim'; domain: string };
 
@@ -300,4 +302,68 @@ export interface OutreachSuppression {
      kind: 'email' | 'domain';
      reason: 'unsubscribed' | 'refused' | 'bounced' | 'manual';
      created_at: string;
+}
+
+/** What a person decided about a reply. */
+export type OutreachReplyOutcome = 'consent' | 'question' | 'refusal';
+
+/** One conversation in the replies inbox: a recipient of a campaign who answered. */
+export interface OutreachReplyItem {
+     /** Id of the conversation (the recipient's enrollment). */
+     id: string;
+     company: string;
+     /** First and last name of the contact; empty when unknown. */
+     contact: string;
+     email: string | null;
+     /** One line of the newest reply. */
+     snippet: string;
+     /** When the newest reply came (ISO). */
+     received_at: string;
+     /** When the conversation was handled (ISO); null while it waits. */
+     handled_at: string | null;
+     outcome: OutreachReplyOutcome | null;
+     sequence: { id: string; name: string };
+}
+
+/** Conversations of a space with the size of both lists. */
+export interface OutreachReplyList {
+     items: OutreachReplyItem[];
+     counts: { open: number; all: number };
+}
+
+/** One mail of a conversation. Its text comes from outside and is shown as text only. */
+export interface OutreachReplyMessage {
+     id: string;
+     direction: 'out' | 'in';
+     subject: string | null;
+     body: string;
+     at: string;
+     /** Number of the campaign mail (1 for the first); null for replies. */
+     step: number | null;
+}
+
+/** A conversation with everything the replies screen shows. */
+export interface OutreachReplyThread extends OutreachReplyItem {
+     messages: OutreachReplyMessage[];
+     /** The thread in Gmail, when the mailbox is a Gmail one. */
+     gmail_url: string | null;
+     company_id: string;
+     /** What the company does (CRM industry), when known. */
+     about: string | null;
+     consent: OutreachConsent;
+     /** Whether the address may not get mail from this space (refusal or block list). */
+     blocked: boolean;
+     /** Offer campaigns of the space a consenting company can be added to. */
+     offers: Array<{ id: string; name: string; status: OutreachSequenceStatus }>;
+}
+
+/** Result of handling a reply. */
+export interface OutreachHandleReplyResult {
+     id: string;
+     /** The outcome now stored. */
+     outcome: OutreachReplyOutcome;
+     /** True when the conversation was handled before this call; nothing changed then. */
+     already: boolean;
+     /** Offer campaign the company was added to. */
+     sequence_id: string | null;
 }

@@ -3,8 +3,9 @@
  * the mail that arrived since its cursor (Gmail history), matches it to an
  * enrollment by thread, In-Reply-To or (for bounces) the recipient address, and:
  *
- * - reply: stops the enrollment (`replied`), logs a CRM activity and notifies
- *   whoever enrolled the contact;
+ * - reply: stops the enrollment (`replied`), keeps its whole text for the
+ *   replies inbox, logs a CRM activity and notifies whoever enrolled the
+ *   contact (the notification opens the conversation);
  * - auto-reply (out of office etc.): only recorded, the sequence goes on;
  * - bounce: stops the enrollment (`bounced`) and suppresses the address.
  *
@@ -15,6 +16,8 @@ import type { Db } from '@/server/db/client';
 import { driverFor, MailboxAuthError, type IncomingEmail } from './drivers';
 import { addSuppression } from './suppression';
 import { ownAddresses } from './mailboxes';
+import { MAX_BODY_CHARS } from './drivers/gmailBody';
+import { replyPath } from './replyQueue';
 
 /** How often a mailbox is read. */
 export const SYNC_INTERVAL_MS = 5 * 60 * 1000;
@@ -85,7 +88,7 @@ async function matchEnrollment(db: Db, mailboxId: string, msg: IncomingEmail, ki
  */
 async function applyIncoming(db: Db, mailboxId: string, enrollmentId: string, msg: IncomingEmail, kind: Exclude<IncomingKind, 'own'>): Promise<void> {
      const e = await db.outreach_enrollments.findUniqueOrThrow({ where: { id: enrollmentId }, include: { crm_contacts: true, outreach_sequences: { select: { id: true, name: true, workspace_id: true, created_by: true } } } });
-     await db.outreach_messages.create({ data: { enrollment_id: e.id, mailbox_id: mailboxId, direction: 'in', kind, provider_message_id: msg.providerMessageId, thread_id: msg.threadId, rfc_message_id: msg.rfcMessageId, subject: msg.subject.slice(0, 500), snippet: msg.snippet.slice(0, 500), created_at: msg.receivedAt } });
+     await db.outreach_messages.create({ data: { enrollment_id: e.id, mailbox_id: mailboxId, direction: 'in', kind, provider_message_id: msg.providerMessageId, thread_id: msg.threadId, rfc_message_id: msg.rfcMessageId, subject: msg.subject.slice(0, 500), snippet: msg.snippet.slice(0, 500), body_text: (msg.text ?? msg.snippet).slice(0, MAX_BODY_CHARS), created_at: msg.receivedAt } });
      if (kind === 'auto_reply') return;
 
      const open = ['active', 'paused', 'finished'].includes(e.status);
@@ -99,7 +102,7 @@ async function applyIncoming(db: Db, mailboxId: string, enrollmentId: string, ms
      const who = [e.crm_contacts.first_name, e.crm_contacts.last_name].filter(Boolean).join(' ') || msg.fromEmail;
      await db.crm_activities.create({ data: { company_id: e.crm_contacts.company_id, contact_id: e.crm_contacts.id, deal_id: e.deal_id, type: 'email', subject: `Odpowiedź (mailing): ${msg.subject}`.slice(0, 300), body: msg.snippet, date: msg.receivedAt, created_by: e.enrolled_by } });
      const recipient = e.enrolled_by ?? e.outreach_sequences.created_by;
-     if (recipient) await db.notifications.create({ data: { user_id: recipient, type: 'outreach_reply', message: `${who} odpisał(a) na kampanię ${e.outreach_sequences.name}: ${msg.snippet.slice(0, 140)}`, read: false } });
+     if (recipient) await db.notifications.create({ data: { user_id: recipient, type: 'outreach_reply', message: `${who} odpisał(a) na kampanię ${e.outreach_sequences.name}: ${msg.snippet.slice(0, 140)}`, link: replyPath(e.outreach_sequences.workspace_id, e.id), read: false } });
 }
 
 /** Counts of one sync. */

@@ -13,6 +13,7 @@ import { serialize } from '@/server/db/serialize';
 import { assertOwner } from '@/server/auth/access';
 import { isOwner } from '@/server/auth/current-user';
 import { assertOutreachRole, auditOutreach, hasOutreachAccess, isOutreachRole, requireId } from '@/server/outreach/access';
+import { waitingReplyCounts } from '@/server/outreach/replyQueue';
 
 const USER_SELECT = { id: true, email: true, name: true } as const;
 
@@ -117,12 +118,14 @@ export const outreachProcedures = {
                     _count: { select: { outreach_members: true, outreach_mailboxes: true, outreach_sequences: true } },
                },
           });
+          const waiting = await waitingReplyCounts(db, rows.map((r) => r.id));
           return rows.map(({ outreach_members, _count, ...ws }) => ({
-               ...serialize<Omit<OutreachWorkspace, 'my_role' | 'member_count' | 'mailbox_count' | 'sequence_count'>>('outreach_workspaces', withoutSecrets(ws)),
+               ...serialize<Omit<OutreachWorkspace, 'my_role' | 'member_count' | 'mailbox_count' | 'sequence_count' | 'reply_count'>>('outreach_workspaces', withoutSecrets(ws)),
                my_role: (owner ? 'admin' : outreach_members[0]?.role) as OutreachRole,
                member_count: _count.outreach_members,
                mailbox_count: _count.outreach_mailboxes,
                sequence_count: _count.outreach_sequences,
+               reply_count: waiting.get(ws.id) ?? 0,
           })) as OutreachWorkspace[];
      }),
 
@@ -136,7 +139,7 @@ export const outreachProcedures = {
           const ws = await db.outreach_workspaces.create({ data: { ...(data as { name: string }), slug, created_by: user.id } });
           await db.outreach_members.create({ data: { workspace_id: ws.id, user_id: user.id, role: 'admin' } });
           await auditOutreach(db, ws.id, user.id, 'workspace.created', { name: ws.name, slug });
-          return { ...serialize<OutreachWorkspace>('outreach_workspaces', withoutSecrets(ws)), my_role: 'admin', member_count: 1, mailbox_count: 0, sequence_count: 0 };
+          return { ...serialize<OutreachWorkspace>('outreach_workspaces', withoutSecrets(ws)), my_role: 'admin', member_count: 1, mailbox_count: 0, sequence_count: 0, reply_count: 0 };
      }),
 
      /** Renames a space or changes its privacy link and legal footer (admins). */

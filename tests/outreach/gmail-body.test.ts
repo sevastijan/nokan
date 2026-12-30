@@ -1,0 +1,46 @@
+/**
+ * Text of an incoming Gmail message (NG-113): the plain part wins, HTML loses
+ * its markup, attachments are ignored, Polish letters survive.
+ *
+ * @module tests/outreach/gmail-body
+ */
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MAX_BODY_CHARS, gmailText, htmlToText, type GmailPart } from '../../src/server/outreach/drivers/gmailBody';
+
+/**
+ * @param mimeType - Type of the part.
+ * @param text - Its content.
+ * @param extra - Other fields.
+ * @returns A leaf part with the content encoded like the Gmail API does.
+ */
+function leaf(mimeType: string, text: string | Buffer, extra: Partial<GmailPart> = {}): GmailPart {
+     return { mimeType, body: { data: Buffer.from(text).toString('base64url') }, ...extra };
+}
+
+test('gmail body: the plain part of a nested message is the text, with Polish letters', () => {
+     const payload: GmailPart = {
+          mimeType: 'multipart/mixed',
+          parts: [
+               { mimeType: 'multipart/alternative', parts: [leaf('text/plain', 'Dzień dobry,\r\ntak, proszę przesłać ofertę.   \r\n\r\n\r\n\r\nŻaneta'), leaf('text/html', '<p>Dzień dobry</p>')] },
+               leaf('text/plain', 'zawartość załącznika', { filename: 'notatka.txt' }),
+          ],
+     };
+     assert.equal(gmailText(payload), 'Dzień dobry,\ntak, proszę przesłać ofertę.\n\nŻaneta');
+});
+
+test('gmail body: an HTML-only message comes out as text without markup or scripts', () => {
+     const html = '<html><head><style>p{color:red}</style></head><body><p>Tak &amp; proszę<br>o <b>ofertę</b></p><script>alert(1)</script><div>Anna&nbsp;Wrona &lt;anna@sala.pl&gt;</div></body></html>';
+     const text = gmailText({ mimeType: 'text/html', body: { data: Buffer.from(html).toString('base64url') } });
+     assert.equal(text, 'Tak & proszę\no ofertę\nAnna Wrona <anna@sala.pl>');
+     assert.equal(htmlToText('a<img src=x onerror=alert(1)>b'), 'ab');
+});
+
+test('gmail body: the charset of the part is honoured, long text is cut, an empty message gives null', () => {
+     const latin2 = leaf('text/plain', Buffer.from([0xbf, 0xf3, 0xb3, 0xe6]), { headers: [{ name: 'Content-Type', value: 'text/plain; charset="ISO-8859-2"' }] });
+     assert.equal(gmailText(latin2), 'żółć');
+     assert.equal(gmailText(leaf('text/plain', 'x'.repeat(MAX_BODY_CHARS + 50)))?.length, MAX_BODY_CHARS);
+     assert.equal(gmailText({ mimeType: 'multipart/mixed', parts: [leaf('application/pdf', 'pdf', { filename: 'oferta.pdf' })] }), null);
+     assert.equal(gmailText(undefined), null);
+});
