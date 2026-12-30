@@ -40,20 +40,27 @@ export class ResendError extends Error {
 /**
  * @param apiKey - Resend key.
  * @param path - API path.
+ * @param init - Method, body and extra headers.
+ * @returns Parsed JSON answer.
+ * @throws ResendError when Resend refuses the call.
+ */
+async function request<T>(apiKey: string, path: string, init: RequestInit): Promise<T> {
+     const res = await fetch(`${API}${path}`, { signal: AbortSignal.timeout(30_000), ...init, headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json', ...init.headers } });
+     const data = (await res.json().catch(() => ({}))) as { message?: string };
+     if (!res.ok) throw new ResendError(data.message || `Resend answered ${res.status}`, res.status);
+     return data as T;
+}
+
+/**
+ * @param apiKey - Resend key.
+ * @param path - API path.
  * @param body - JSON body.
  * @param idempotencyKey - Optional Idempotency-Key header.
  * @returns Parsed JSON answer.
  * @throws ResendError when Resend refuses the call.
  */
-async function post<T>(apiKey: string, path: string, body: unknown, idempotencyKey?: string): Promise<T> {
-     const res = await fetch(`${API}${path}`, {
-          method: 'POST',
-          headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json', ...(idempotencyKey ? { 'idempotency-key': idempotencyKey } : {}) },
-          body: JSON.stringify(body),
-     });
-     const data = (await res.json().catch(() => ({}))) as { message?: string };
-     if (!res.ok) throw new ResendError(data.message || `Resend answered ${res.status}`, res.status);
-     return data as T;
+function post<T>(apiKey: string, path: string, body: unknown, idempotencyKey?: string): Promise<T> {
+     return request<T>(apiKey, path, { method: 'POST', body: JSON.stringify(body), headers: idempotencyKey ? { 'idempotency-key': idempotencyKey } : {} });
 }
 
 /**
@@ -61,11 +68,35 @@ async function post<T>(apiKey: string, path: string, body: unknown, idempotencyK
  *
  * @param apiKey - Resend key.
  * @param email - Message.
+ * @param idempotencyKey - Key that makes a retried send a no-op for 24 hours.
  * @returns Resend message id.
  */
-export async function sendEmail(apiKey: string, email: ResendEmail): Promise<string> {
-     const data = await post<{ id: string }>(apiKey, '/emails', email);
+export async function sendEmail(apiKey: string, email: ResendEmail, idempotencyKey?: string): Promise<string> {
+     const data = await post<{ id: string }>(apiKey, '/emails', email, idempotencyKey);
      return data.id;
+}
+
+/**
+ * Last thing that happened to a sent e-mail (sent, delivered, bounced...). Needs a key with full access.
+ *
+ * @param apiKey - Resend key.
+ * @param id - Resend message id.
+ * @returns Resend's `last_event`.
+ */
+export async function getEmailEvent(apiKey: string, id: string): Promise<string> {
+     const data = await request<{ last_event?: string }>(apiKey, `/emails/${encodeURIComponent(id)}`, { method: 'GET' });
+     return data.last_event ?? 'sent';
+}
+
+/**
+ * Domains of the account. Needs a key with full access.
+ *
+ * @param apiKey - Resend key.
+ * @returns Name and status ("verified" when mail may go out from it).
+ */
+export async function listDomains(apiKey: string): Promise<Array<{ name: string; status: string }>> {
+     const data = await request<{ data?: Array<{ name: string; status: string }> }>(apiKey, '/domains', { method: 'GET' });
+     return data.data ?? [];
 }
 
 /**

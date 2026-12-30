@@ -271,6 +271,7 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
                "crm_deal_boards": "crm_deal_boards",
                "crm_deal_contacts": "crm_deal_contacts",
                "crm_deal_partners": "crm_deal_partners",
+               "lead_messages": "lead_messages",
                "outreach_enrollments": "outreach_enrollments",
                "invoices": "invoices",
                "crm_companies": "crm_companies",
@@ -819,6 +820,23 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
           "bigints": [],
           "relations": {
                "invoices": "invoices"
+          }
+     },
+     "lead_scenarios": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "lead_messages": "lead_messages"
+          }
+     },
+     "lead_messages": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "lead_scenarios": "lead_scenarios",
+               "crm_deals": "crm_deals"
           }
      }
 };

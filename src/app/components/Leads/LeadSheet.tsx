@@ -11,6 +11,7 @@ import { Button } from '@/components/ui';
 import { formatRelativeDate } from '@/lib/format-date';
 import { OPEN_STAGES, dealPerson, describeNextStep, formatDealValue, isFreshLead, isLeadDue, isOpenDeal, moveOptions } from '@/lib/leads';
 import { cn } from '@/lib/utils';
+import { LeadMessages } from './LeadMessages';
 import { LeadContactButtons, LeadOutcome, leadContext, leadFacts } from './LeadParts';
 
 /** What a history entry was, when it has no subject of its own. */
@@ -32,7 +33,7 @@ export interface LeadSheetProps {
      onLost: (deal: CrmDeal) => void;
 }
 
-/** Everything about one lead: contact, next step, stage and history. */
+/** Everything about one lead: contact, automatic messages, next step, stage and history. */
 export function LeadSheet({ deal, actions, onLost }: LeadSheetProps) {
      const { data: history = [] } = useGetCrmActivitiesQuery({ dealId: deal.id });
      const [note, setNote] = useState('');
@@ -97,6 +98,7 @@ export function LeadSheet({ deal, actions, onLost }: LeadSheetProps) {
           <SheetLayout rail={rail}>
                <SheetHeading context={deal.title === dealPerson(deal) ? leadContext(deal) : deal.title}>{dealPerson(deal)}</SheetHeading>
                <LeadContactButtons deal={deal} />
+               <LeadMessages dealId={deal.id} />
                {open && (isLeadDue(deal) || isFreshLead(deal)) && <LeadOutcome onLog={(outcome, next, text) => actions.log(deal, outcome, next, text)} />}
                {open && (
                     <section aria-label="Następny krok" className="flex flex-col gap-3 rounded-xl bg-bg-hover px-[18px] py-4">
