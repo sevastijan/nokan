@@ -39,6 +39,12 @@ export interface LeadScenarioInput {
      mail_from: string;
      mail_reply_to: string | null;
      mail_subject: string;
+     /** Headline of the header band; without it the mail has no band. */
+     mail_heading: string | null;
+     /** https address of the picture under the headline. */
+     mail_image_url: string | null;
+     /** Small print under the card, Markdown. */
+     mail_footer: string | null;
      mail_body: string;
      sms_delay_min: number;
      sms_sender: string | null;

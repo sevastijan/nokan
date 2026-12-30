@@ -336,8 +336,8 @@ test('settings: owners only, keys checked, stored encrypted and never returned',
      const row = await getDb().lead_scenarios.findFirstOrThrow();
      assert.doesNotMatch(`${row.mail_key}${row.sms_key}`, /secret/);
 
-     const { name, source_prefix, mail_delay_min, mail_from_name, mail_from, mail_reply_to, mail_subject, mail_body, sms_delay_min, sms_sender, sms_body, sms_from_hour, sms_to_hour } = listed[0];
-     const data = { name, source_prefix, mail_delay_min, mail_from_name, mail_from, mail_reply_to, mail_subject, mail_body, sms_delay_min, sms_sender, sms_body, sms_from_hour, sms_to_hour };
+     const { name, source_prefix, mail_delay_min, mail_from_name, mail_from, mail_reply_to, mail_subject, mail_heading, mail_image_url, mail_footer, mail_body, sms_delay_min, sms_sender, sms_body, sms_from_hour, sms_to_hour } = listed[0];
+     const data = { name, source_prefix, mail_delay_min, mail_from_name, mail_from, mail_reply_to, mail_subject, mail_heading, mail_image_url, mail_footer, mail_body, sms_delay_min, sms_sender, sms_body, sms_from_hour, sms_to_hour };
      await call('updateLeadScenario', { id: s.id, data: { ...data, sms_delay_min: 15 } }, owner);
      assert.equal((await getDb().lead_scenarios.findFirstOrThrow()).sms_delay_min, 15);
      for (const wrong of [{ mail_body: '{{nieznane}}' }, { sms_sender: 'ZaDługaNazwa1' }, { sms_from_hour: 20, sms_to_hour: 8 }, { source_prefix: 'a' }, { mail_from: 'x' }]) await expectStatus(call('updateLeadScenario', { id: s.id, data: { ...data, ...wrong } }, owner), 400);

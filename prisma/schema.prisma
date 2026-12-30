@@ -1477,7 +1477,16 @@ model lead_scenarios {
   mail_reply_to  String?
   mail_subject   String
   mail_body      String
+  /// Accent of the button's arrow, "#RRGGBB"
   mail_color     String?
+  /// Name and logo (https PNG or JPG) in the header band
+  mail_brand     String?
+  mail_logo_url  String?
+  /// Headline and picture of the header band
+  mail_heading   String?
+  mail_image_url String?
+  /// Small print under the card, Markdown
+  mail_footer    String?
   /// Resend API key, encrypted
   mail_key       String?
   /// Why the mail provider refuses to work, null when it does

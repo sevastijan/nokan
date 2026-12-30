@@ -104,6 +104,18 @@ function template(value: unknown, what: string, max: number): string {
 }
 
 /**
+ * @param value - Address of the picture from the form.
+ * @returns The address, or null when the field is empty.
+ * @throws 400 when it is not a plain https address.
+ */
+function imageUrl(value: string | null | undefined): string | null {
+     const url = value?.trim();
+     if (!url) return null;
+     if (url.length > 500 || !/^https:\/\/[^\s"'<>]+$/.test(url)) throw badRequest('Zdjęcie: wklej adres zaczynający się od https://');
+     return url;
+}
+
+/**
  * Checks everything the form sends.
  *
  * @param data - Form.
@@ -123,6 +135,9 @@ function readScenario(data: LeadScenarioInput) {
           mail_from: address(data.mail_from, 'Adres nadawcy'),
           mail_reply_to: data.mail_reply_to?.trim() ? address(data.mail_reply_to, 'Adres do odpowiedzi') : null,
           mail_subject: template(data.mail_subject, 'Temat maila', 200),
+          mail_heading: data.mail_heading?.trim().slice(0, 120) || null,
+          mail_image_url: imageUrl(data.mail_image_url),
+          mail_footer: data.mail_footer?.trim().slice(0, 1000) || null,
           mail_body: template(data.mail_body, 'Treść maila', 10_000),
           sms_delay_min: integer(data.sms_delay_min, 'SMS po ilu minutach', 0, 1440),
           sms_sender: smsSender,
@@ -269,7 +284,7 @@ export const leadAutomationProcedures = {
           if (channel === 'mail') {
                if (!scenario.mail_key) throw badRequest('Najpierw zapisz klucz Resend');
                const email = address(to, 'Adres');
-               const { html, text } = renderLeadMail(renderLeadTemplate(scenario.mail_body, data), { color: scenario.mail_color });
+               const { html, text } = renderLeadMail(renderLeadTemplate(scenario.mail_body, data), scenario);
                await sendEmail(decryptSecret(scenario.mail_key), { from: formatFrom(scenario.mail_from_name, scenario.mail_from), to: [email], subject: `[Test] ${renderLeadTemplate(scenario.mail_subject, data)}`, html, text, ...(scenario.mail_reply_to ? { reply_to: scenario.mail_reply_to } : {}) }).catch((err: Error) => {
                     throw badRequest(`Resend: ${err.message}`);
                });

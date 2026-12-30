@@ -253,8 +253,8 @@ function Connection({ scenario, channel }: { scenario: LeadScenario; channel: Le
 
 /** Columns of the form, without the connections and results. */
 function toForm(s: LeadScenario): LeadScenarioInput {
-     const { name, source_prefix, mail_delay_min, mail_from_name, mail_from, mail_reply_to, mail_subject, mail_body, sms_delay_min, sms_sender, sms_body, sms_from_hour, sms_to_hour } = s;
-     return { name, source_prefix, mail_delay_min, mail_from_name, mail_from, mail_reply_to, mail_subject, mail_body, sms_delay_min, sms_sender, sms_body, sms_from_hour, sms_to_hour };
+     const { name, source_prefix, mail_delay_min, mail_from_name, mail_from, mail_reply_to, mail_subject, mail_heading, mail_image_url, mail_footer, mail_body, sms_delay_min, sms_sender, sms_body, sms_from_hour, sms_to_hour } = s;
+     return { name, source_prefix, mail_delay_min, mail_from_name, mail_from, mail_reply_to, mail_subject, mail_heading, mail_image_url, mail_footer, mail_body, sms_delay_min, sms_sender, sms_body, sms_from_hour, sms_to_hour };
 }
 
 /** Texts, senders and times of a scenario. */
@@ -284,8 +284,17 @@ function TextsForm({ scenario }: { scenario: LeadScenario }) {
                <Field label="Temat maila" htmlFor="scenario-mail_subject">
                     <Input {...text('mail_subject')} />
                </Field>
-               <Field label="Treść maila" htmlFor="scenario-mail_body" help="Link w osobnym akapicie staje się przyciskiem: [Załóż konto](https://...)">
+               <Field label="Nagłówek maila" htmlFor="scenario-mail_heading">
+                    <Input {...text('mail_heading')} />
+               </Field>
+               <Field label="Zdjęcie pod nagłówkiem" htmlFor="scenario-mail_image_url" help="Adres obrazka JPG lub PNG, szerokość 1200 px.">
+                    <Input {...text('mail_image_url')} />
+               </Field>
+               <Field label="Treść maila" htmlFor="scenario-mail_body" help="Link w osobnym akapicie staje się przyciskiem: [Załóż konto](https://...). Linie „1. **Tytuł.** Opis” stają się listą kroków, a --- linią.">
                     <textarea {...text('mail_body')} rows={18} className={TEXTAREA} />
+               </Field>
+               <Field label="Stopka maila" htmlFor="scenario-mail_footer">
+                    <textarea {...text('mail_footer')} rows={4} className={TEXTAREA} />
                </Field>
                <Field label="Treść SMS-a" htmlFor="scenario-sms_body" help={`Wyjdzie bez polskich znaków. Najdłuższa wersja: ${sms.length} znaków, liczona jako ${smsParts(sms)} SMS.`}>
                     <textarea {...text('sms_body')} rows={5} className={TEXTAREA} />

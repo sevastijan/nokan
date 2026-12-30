@@ -1,20 +1,38 @@
 /**
- * The automatic e-mail of a scenario: light HTML with a text part, a button for every
- * paragraph that is only a link, and a pixel that reports the opening.
+ * The automatic e-mail of a scenario, in the card layout of newsletter issues: header band
+ * with brand, headline and picture, numbered steps, buttons and a pixel that reports the
+ * opening. The body stays one Markdown text, so it can be edited as a whole.
  *
  * @module server/leadAutomation/mail
  */
 
 import { getAppUrl } from '@/app/lib/oauth/config';
-import { frame, HEX_COLOR_RE, DEFAULT_THEME } from '@/server/newsletter/mails';
+import { resolveTheme } from '@/server/newsletter/mails';
 import { markdownToHtml, markdownToText } from '@/server/newsletter/markdown';
+import { buttonHtml, cardDocument, listHtml } from '@/server/newsletter/templates';
 import { esc } from '@/server/outreach/publicPage';
 import { readSignedId, signId } from '@/server/outreach/signedId';
 
 const OPEN = 'lead-mail-open';
 
+/** Page around the card, as in the FrostBase mails. */
+const PAGE = '#f4f4f5';
+
 /** A paragraph that is nothing but a link. */
 const BUTTON = /^\[([^\]]+)\]\((https:\/\/[^\s)"]+)\)$/;
+
+/** A numbered line with a bold title: "1. **Title** note". */
+const STEP = /^\d+[.)]\s+\*\*([^*]+)\*\*\s*(.*)$/;
+
+/** Look of a scenario's mail. */
+export interface LeadMailLook {
+     mail_color: string | null;
+     mail_brand: string | null;
+     mail_logo_url: string | null;
+     mail_heading: string | null;
+     mail_image_url: string | null;
+     mail_footer: string | null;
+}
 
 /**
  * @param messageId - Message.
@@ -33,20 +51,58 @@ export function readOpenToken(token: string): string | null {
 }
 
 /**
- * @param markdown - Body with the fields already filled in.
- * @param look - Button colour and the pixel (left out in a test mail).
- * @returns HTML and text parts.
+ * The second and later buttons: outlined, so one main action stands out.
+ *
+ * @param label - Text.
+ * @param url - https link.
+ * @returns Button HTML.
  */
-export function renderLeadMail(markdown: string, look: { color: string | null; pixelUrl?: string }): { html: string; text: string } {
-     const color = look.color && HEX_COLOR_RE.test(look.color) ? look.color : DEFAULT_THEME.color;
-     const inner = markdown
+function outlineButton(label: string, url: string): string {
+     return `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border:1px solid #0a0a0b;border-radius:999px"><a href="${esc(url)}" style="display:inline-block;padding:11px 24px;border-radius:999px;font-weight:600;color:#0a0a0b;text-decoration:none">${esc(label)}</a></td></tr></table>`;
+}
+
+/**
+ * @param markdown - Body with the fields already filled in.
+ * @param accent - Colour of the main button's arrow.
+ * @returns Body HTML: steps, buttons and rules drawn, the rest as plain Markdown.
+ */
+function bodyHtml(markdown: string, accent: string): string {
+     let buttons = 0;
+     return markdown
+          .replace(/\r\n?/g, '\n')
           .split(/\n{2,}/)
-          .map((block) => {
-               const button = BUTTON.exec(block.trim());
-               if (!button) return markdownToHtml(block);
-               return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr><td style="border-radius:999px;background:${color}"><a href="${esc(button[2])}" style="display:inline-block;color:#ffffff;text-decoration:none;font-weight:600;border-radius:999px;padding:13px 26px">${esc(button[1])}</a></td></tr></table>`;
+          .map((raw) => {
+               const block = raw.trim();
+               if (block === '---') return '<div style="margin:24px 0 16px;border-top:1px solid #e4e4e7;font-size:0;line-height:0">&nbsp;</div>';
+               const link = BUTTON.exec(block);
+               if (link) return `<div style="margin:0 0 24px">${buttons++ ? outlineButton(link[1], link[2]) : buttonHtml({ label: link[1], url: link[2] }, accent)}</div>`;
+               const steps = block.split('\n').map((line) => STEP.exec(line.trim()));
+               if (steps.every((step) => step !== null)) return listHtml(steps.map(([, title, note]) => ({ title, note })), true);
+               return markdownToHtml(block);
           })
           .join('');
-     const pixel = look.pixelUrl ? `<img src="${esc(look.pixelUrl)}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0">` : '';
-     return { html: frame(inner + pixel, ''), text: markdownToText(markdown) };
+}
+
+/**
+ * @param markdown - Body with the fields already filled in.
+ * @param look - Look of the scenario's mail.
+ * @param pixelUrl - Address that reports the opening; left out in a test mail.
+ * @returns HTML and text parts.
+ */
+export function renderLeadMail(markdown: string, look: LeadMailLook, pixelUrl?: string): { html: string; text: string } {
+     const theme = resolveTheme({ logoUrl: look.mail_logo_url, color: look.mail_color, background: PAGE });
+     const pixel = pixelUrl ? `<img src="${esc(pixelUrl)}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0">` : '';
+     const html = cardDocument(
+          { header: look.mail_heading ? 'ink' : 'plain', image: true },
+          {
+               content: { heading: look.mail_heading ?? undefined, image: look.mail_image_url ? { url: look.mail_image_url, alt: `Ekran programu ${look.mail_brand ?? ''}`.trim() } : undefined },
+               brand: { listName: look.mail_brand ?? '', legalFooter: null, privacyUrl: null },
+               theme,
+               inner: bodyHtml(markdown, theme.color) + pixel,
+               preheader: null,
+               footer: () => (look.mail_footer ? markdownToHtml(look.mail_footer) : ''),
+          },
+     );
+     const text = [look.mail_heading ?? '', markdownToText(markdown), look.mail_footer ? markdownToText(look.mail_footer) : ''].filter(Boolean).join('\n\n');
+     return { html, text };
 }

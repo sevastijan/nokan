@@ -195,7 +195,7 @@ class Tick {
      }
 
      private async handOverMail(scenario: Scenario, message: Message, content: Content, key: string): Promise<Outcome> {
-          const { html, text } = renderLeadMail(content.body, { color: scenario.mail_color, pixelUrl: openPixelUrl(message.id) });
+          const { html, text } = renderLeadMail(content.body, scenario, openPixelUrl(message.id));
           try {
                const email = { from: formatFrom(scenario.mail_from_name, scenario.mail_from), to: [content.recipient], subject: content.subject ?? '', html, text, ...(scenario.mail_reply_to ? { reply_to: scenario.mail_reply_to } : {}) };
                return { kind: 'sent', providerId: await sendEmail(key, email, sendingId(message)) };
