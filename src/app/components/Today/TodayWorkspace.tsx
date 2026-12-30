@@ -2,13 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { toast } from 'sonner';
-import { useGetTaskByIdQuery, useUpdateTaskMutation } from '@/app/store/apiSlice';
-import { callRpc } from '@/app/store/rpcBaseQuery';
+import { useGetTaskByIdQuery } from '@/app/store/apiSlice';
 import { useLeadActions } from '@/app/hooks/useLeadActions';
 import { useSelectionParam } from '@/app/hooks/useSelectionParam';
+import { useTaskDecisions } from '@/app/hooks/useTaskDecisions';
 import { useTodayQueue } from '@/app/hooks/useTodayQueue';
-import { RejectTaskDialog } from '@/app/components/Dashboard/RejectTaskDialog';
+import { BoardAvatar } from '@/app/components/Board/BoardAvatar';
 import MarkdownContent from '@/app/components/MarkdownContent/MarkdownContent';
 import { LeadContactButtons, LeadOutcome, leadContext, leadFacts } from '@/app/components/Leads/LeadParts';
 import { ListGroup, ListRow, ListSheet, ListTitle, RailSection, SheetEmpty, SheetHeading, SheetLayout, SheetLoading } from '@/components/layout';
@@ -16,13 +15,15 @@ import { Button, Kbd, SegmentedControl } from '@/components/ui';
 import { buttonVariants } from '@/components/ui/button';
 import { ApprovalSummaryView } from './ApprovalSummaryView';
 import type { CrmDeal } from '@/app/types/crmTypes';
-import { findColumn } from '@/lib/dashboard';
 import { dealPath, dealPerson } from '@/lib/leads';
 import { countQueue, dayKey, getAgentWork, nextItemId, type QueueFilter, type QueueGroup, type QueueItem, type QueueTask } from '@/lib/today-queue';
 import { taskPath } from '@/lib/task-url';
 
 /** Rows of a group shown before "Pokaż jeszcze". */
 const GROUP_LIMIT = 8;
+
+/** Queue row that stands for a task. */
+type TaskItem = Extract<QueueItem, { task: QueueTask }>;
 
 /**
  * Identifies the state of an item, so a handled one stays hidden until fresh data arrive
@@ -48,15 +49,12 @@ function isTyping(target: EventTarget | null): boolean {
  * Every decision is saved at once, moves on to the next item and can be taken back.
  */
 export function TodayWorkspace() {
-     const { groups: allGroups, columns, tasks, boardTitles, userId, loading, refetch } = useTodayQueue();
+     const { groups: allGroups, columns, tasks, boardTitles, userId, loading } = useTodayQueue();
      const { selected, select, close } = useSelectionParam('item');
      const [filter, setFilter] = useState<QueueFilter>('all');
      const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
      const [handled, setHandled] = useState<ReadonlySet<string>>(new Set());
      const [doneCount, setDoneCount] = useState(0);
-     const [rejecting, setRejecting] = useState<QueueTask | null>(null);
-     const [saving, setSaving] = useState(false);
-     const [updateTask] = useUpdateTaskMutation();
 
      const groups = useMemo(() => allGroups.map((g) => ({ ...g, items: g.items.filter((item) => !handled.has(versionKey(item))) })).filter((g) => g.items.length > 0), [allGroups, handled]);
      const counts = useMemo(() => countQueue(groups), [groups]);
@@ -100,88 +98,9 @@ export function TodayWorkspace() {
           },
      });
 
-     /** Saves task fields, moves on, and offers to put the old values back. */
-     const settle = useCallback(
-          async (item: Extract<QueueItem, { task: QueueTask }>, data: Record<string, unknown>, previous: Record<string, unknown>, message: string) => {
-               leave(item);
-               const save = (fields: Record<string, unknown>) => updateTask({ taskId: item.task.id, data: fields, userId }).unwrap();
-               try {
-                    await save(data);
-                    refetch();
-                    toast(message, {
-                         action: {
-                              label: 'Cofnij',
-                              onClick: async () => {
-                                   await save(previous).catch(() => toast.error('Nie udało się cofnąć'));
-                                   refetch();
-                                   restore(item);
-                              },
-                         },
-                    });
-               } catch {
-                    toast.error('Nie zapisano zmiany. Spróbuj jeszcze raz.');
-                    restore(item);
-               }
-          },
-          [leave, restore, refetch, updateTask, userId],
-     );
-
-     const accept = useCallback(
-          (item: QueueItem) => {
-               if (item.kind === 'lead') return;
-               const done = findColumn(columns, item.task.board_id, 'done');
-               return settle(
-                    item,
-                    { completed: true, ...(done && { column_id: done.id }) },
-                    { completed: false, ...(item.task.column_id && { column_id: item.task.column_id }) },
-                    item.kind === 'approval' ? `${item.task.key ?? 'Karta'} zaakceptowana.` : 'Zrobione.',
-               );
-          },
-          [columns, settle],
-     );
-
-     const snooze = useCallback(
-          (item: QueueItem) => {
-               if (item.kind === 'lead') return;
-               const tomorrow = new Date();
-               tomorrow.setDate(tomorrow.getDate() + 1);
-               return settle(item, { snoozed_until: dayKey(tomorrow) }, { snoozed_until: null }, 'Wróci jutro.');
-          },
-          [settle],
-     );
-
-     const backColumn = rejecting ? (findColumn(columns, rejecting.board_id, 'progress') ?? findColumn(columns, rejecting.board_id, 'queue')) : undefined;
-     const reject = async (reason: string) => {
-          const item = items.find((x) => x.kind !== 'lead' && x.task.id === rejecting?.id);
-          if (!rejecting || !item) return;
-          const task = rejecting;
-          setSaving(true);
-          try {
-               const { commentId } = await callRpc('rejectTask', { taskId: task.id, columnId: backColumn?.id ?? null, reason });
-               setRejecting(null);
-               leave(item);
-               refetch();
-               toast(`${task.key ?? 'Karta'} wraca do agenta.`, {
-                    action: {
-                         label: 'Cofnij',
-                         onClick: async () => {
-                              try {
-                                   await updateTask({ taskId: task.id, data: { column_id: task.column_id, agent_output_url: task.agent_output_url ?? null }, userId }).unwrap();
-                                   await callRpc('deleteTaskComment', { commentId });
-                              } catch {
-                                   toast.error('Nie udało się cofnąć');
-                              }
-                              refetch();
-                              restore(item);
-                         },
-                    },
-               });
-          } catch {
-               toast.error('Nie udało się odrzucić karty. Spróbuj jeszcze raz.');
-          } finally {
-               setSaving(false);
-          }
-     };
+     const decisions = useTaskDecisions<TaskItem>({ columns, userId, onLeave: leave, onRestore: restore });
+     const { accept: acceptTask } = decisions;
+     const accept = useCallback((item: QueueItem) => (item.kind === 'lead' ? undefined : acceptTask(item, item.kind === 'self' ? 'Zrobione.' : undefined)), [acceptTask]);
 
      useEffect(() => {
           const onKey = (event: KeyboardEvent) => {
@@ -237,7 +156,7 @@ export function TodayWorkspace() {
                          ) : current.kind === 'lead' ? (
                               <LeadToday key={current.id} deal={current.deal} rail={rail} onLog={leadActions.log} />
                          ) : (
-                              <TaskToday key={current.id} item={current} board={boardTitles[current.task.board_id]} rail={rail} onAccept={() => accept(current)} onReject={() => setRejecting(current.task)} onLater={() => snooze(current)} />
+                              <TaskToday key={current.id} item={current} board={boardTitles[current.task.board_id]} rail={rail} onAccept={() => accept(current)} onReject={() => decisions.reject(current)} onLater={() => decisions.snooze(current)} />
                          )
                     }
                >
@@ -248,7 +167,7 @@ export function TodayWorkspace() {
                          return (
                               <ListGroup key={group.id} title={group.title} count={group.items.length}>
                                    {rows.map((item) => (
-                                        <ListRow key={item.id} title={item.title} subtitle={item.subtitle} time={item.time} late={item.late} waiting={item.kind === 'lead'} selected={current?.id === item.id} onSelect={() => select(item.id)} />
+                                        <ListRow key={item.id} title={item.title} subtitle={item.subtitle} time={item.time} late={item.late} leading={item.kind === 'lead' ? <LeadDot /> : <BoardAvatar boardId={item.task.board_id} title={boardTitles[item.task.board_id]} size="md" />} selected={current?.id === item.id} onSelect={() => select(item.id)} />
                                    ))}
                                    {hidden > 0 && (
                                         <button type="button" onClick={() => setExpanded((set) => new Set(set).add(group.id))} className="h-9 cursor-pointer pr-3 pl-8 text-small text-fg-muted underline underline-offset-[3px] hover:text-fg max-md:h-11">
@@ -260,8 +179,17 @@ export function TodayWorkspace() {
                     })}
                     {!loading && items.length === 0 && <p className="px-5 py-8 text-fg-muted md:px-3">Nic tu nie czeka.</p>}
                </ListSheet>
-               <RejectTaskDialog taskTitle={rejecting ? rejecting.title || '' : null} backColumnTitle={backColumn?.title} busy={saving} onCancel={() => setRejecting(null)} onConfirm={reject} />
+               {decisions.dialog}
           </>
+     );
+}
+
+/** Mint dot of a lead, as wide as a project's thumbnail so all titles start in one line. */
+function LeadDot() {
+     return (
+          <span aria-hidden className="grid w-[26px] shrink-0 place-items-center">
+               <span className="size-2 rounded-full bg-accent" />
+          </span>
      );
 }
 
@@ -304,7 +232,7 @@ function LeadToday({ deal, rail, onLog }: LeadTodayProps) {
 
 /** Props of {@link TaskToday}. */
 interface TaskTodayProps {
-     item: Extract<QueueItem, { task: QueueTask }>;
+     item: TaskItem;
      board?: string;
      rail: React.ReactNode;
      onAccept: () => void;
@@ -340,7 +268,15 @@ function TaskToday({ item, board, rail, onAccept, onReject, onLater }: TaskToday
                     </>
                }
           >
-               <SheetHeading context={context}>{task.title || 'Bez tytułu'}</SheetHeading>
+               <SheetHeading
+                    context={
+                         <span className="flex items-center gap-2">
+                              <BoardAvatar boardId={task.board_id} title={board} />
+                              {context}
+                         </span>
+                    }
+               >
+                    {task.title || 'Bez tytułu'}</SheetHeading>
                {approval ? <ApprovalSummaryView taskId={task.id} /> : detail?.description ? <MarkdownContent content={detail.description} /> : null}
                <div className="flex flex-wrap gap-2.5">
                     {task.agent_output_url && (

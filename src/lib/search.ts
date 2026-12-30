@@ -12,6 +12,8 @@ export interface SearchEntry {
      title: string;
      subtitle?: string;
      href: string;
+     /** Board whose thumbnail is drawn on the row. */
+     boardId?: string;
      /** Other text to match: phone, key, tax id. */
      extra?: string;
 }

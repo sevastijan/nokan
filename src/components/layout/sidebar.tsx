@@ -26,6 +26,7 @@ import { useMacApp } from '@/app/hooks/useMacApp';
 import { useNavAccess } from '@/app/hooks/useNavAccess';
 import { useTodayQueue } from '@/app/hooks/useTodayQueue';
 import NotificationDropdown from '@/app/components/Notifications/NotificationDropdown';
+import { BoardAvatar } from '@/app/components/Board/BoardAvatar';
 import { QuickAddDialog } from '@/app/components/QuickAdd/QuickAddDialog';
 import { Avatar } from '@/components/ui';
 import { MAC_APP_DOWNLOAD_PAGE, showsMacAppShortcut } from '@/lib/mac-app';
@@ -54,6 +55,8 @@ function SortableBoardItem({ board, active }: { board: SidebarBoard; active: boo
                <NavItem
                     href={`/board/${board.id}`}
                     label={board.title}
+                    name={board.title}
+                    leading={<BoardAvatar boardId={board.id} title={board.title} />}
                     active={active}
                     className="h-8"
                     onClick={(event) => isDragging && event.preventDefault()}
@@ -61,7 +64,7 @@ function SortableBoardItem({ board, active }: { board: SidebarBoard; active: boo
                          <span
                               ref={setActivatorNodeRef}
                               aria-label="Przeciągnij, aby zmienić kolejność"
-                              className="shrink-0 cursor-grab touch-none text-fg-subtle opacity-0 transition-opacity group-hover/nav:opacity-100 focus-visible:opacity-100 active:cursor-grabbing"
+                              className="shrink-0 cursor-grab touch-none text-fg-subtle opacity-0 max-[1199px]:hidden transition-opacity group-hover/nav:opacity-100 focus-visible:opacity-100 active:cursor-grabbing"
                               {...attributes}
                               {...listeners}
                               onClick={(event) => event.preventDefault()}
@@ -111,8 +114,8 @@ function PinnedBoards({ userId, pathname }: { userId?: string; pathname: string 
 
      if (boards.length === 0) return null;
      return (
-          <div className="max-[1199px]:hidden">
-               <h2 className="px-2.5 pt-[22px] pb-1.5 text-small text-fg-muted">{t('nav.projects')}</h2>
+          <div>
+               <h2 className="px-2.5 pt-[22px] pb-1.5 text-small text-fg-muted max-[1199px]:sr-only">{t('nav.projects')}</h2>
                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={() => (isDraggingRef.current = true)} onDragEnd={handleDragEnd}>
                     <SortableContext items={boards.map((b) => b.id)} strategy={verticalListSortingStrategy}>
                          <div className="flex flex-col gap-0.5">

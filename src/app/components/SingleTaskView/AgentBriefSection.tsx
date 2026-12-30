@@ -61,7 +61,7 @@ const AgentBriefSection = ({ brief, onChange }: AgentBriefSectionProps) => {
 
      return (
           <section aria-labelledby={`${id}-heading`} className="flex flex-col gap-3 border-t border-border-subtle pt-5">
-               <h3 id={`${id}-heading`} className="text-caption font-medium tracking-wide text-fg-subtle uppercase">
+               <h3 id={`${id}-heading`} className="text-body font-[650] text-fg">
                     Zlecenie dla agenta
                </h3>
 

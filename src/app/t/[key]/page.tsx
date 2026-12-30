@@ -4,13 +4,8 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import TaskPageView, { TaskNotFound, TaskPageSkeleton } from '@/app/components/TaskPage/TaskPageView';
 import { callRpc } from '@/app/store/rpcBaseQuery';
+import { recallTask, type ResolvedTask } from '@/lib/resolved-tasks';
 import { parseTaskKey } from '@/lib/task-key';
-
-/** Task found for a key. */
-interface ResolvedTask {
-     taskId: string;
-     boardId: string;
-}
 
 /**
  * Short task link: `/t/<key>`, e.g. `/t/NG-12`. Task keys are unique across Nokan,
@@ -23,12 +18,14 @@ export default function ShortTaskPage() {
      const parsed = parseTaskKey(raw);
      const key = parsed ? `${parsed.boardKey}-${parsed.number}` : null;
 
-     const [resolved, setResolved] = useState<ResolvedTask | null>(null);
+     const [resolved, setResolved] = useState<ResolvedTask | null>(() => recallTask(key));
      const [notFound, setNotFound] = useState(false);
 
      useEffect(() => {
-          setResolved(null);
+          const seen = recallTask(key);
+          setResolved(seen);
           setNotFound(false);
+          if (seen) return;
           if (!key) {
                setNotFound(true);
                return;

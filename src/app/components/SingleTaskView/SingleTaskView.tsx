@@ -24,6 +24,9 @@ import ActionFooter from './ActionFooter';
 import AgentBriefSection from './AgentBriefSection';
 import CompletionCriteria from './CompletionCriteria';
 import RecurringTaskModal from './RecurringTaskModal';
+import { TaskPropertyChips, type TaskProperty } from './TaskPropertyChips';
+import { ApprovalSummaryView } from '@/app/components/Today/ApprovalSummaryView';
+import { formatHours, taskDue } from '@/lib/board-view';
 import TaskMetadataSidebar from './TaskMetadataSidebar';
 import TaskDescription from './TaskDescription/TaskDescription';
 import TaskAttachmentsSection from './TaskAttachmentsSection';
@@ -52,6 +55,8 @@ const SingleTaskView = ({
      statuses: propStatuses,
      onOpenTask,
      variant = 'modal',
+     waiting = false,
+     footer,
 }: SingleTaskViewProps & { columns: Column[] }) => {
      const isPage = variant === 'page';
      const { t } = useTranslation();
@@ -60,7 +65,7 @@ const SingleTaskView = ({
 
      const overlayRef = useRef<HTMLDivElement>(null);
      const modalRef = useRef<HTMLDivElement>(null);
-     const titleInputRef = useRef<HTMLInputElement>(null);
+     const titleInputRef = useRef<HTMLTextAreaElement>(null);
      const appliedInitialDate = useRef(false);
      const isInitialMount = useRef(true);
 
@@ -70,6 +75,7 @@ const SingleTaskView = ({
      const [openedSubtaskId, setOpenedSubtaskId] = useState<string | null>(null);
      const [isVisible, setIsVisible] = useState(true);
      const [variantChosen, setVariantChosen] = useState(true);
+     const [showProperties, setShowProperties] = useState(false);
      const [bugFieldsError, setBugFieldsError] = useState(false);
 
      const {
@@ -379,8 +385,9 @@ const SingleTaskView = ({
      );
 
      const handleTitleChange = useCallback(
-          (e: React.ChangeEvent<HTMLInputElement>) => {
-               const value = e.target.value;
+          (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+               // The field wraps long titles, but a title stays one line of text
+               const value = e.target.value.replace(/\s*\n\s*/g, ' ');
                updateField('tempTitle', value);
                updateTask({ title: value });
           },
@@ -388,10 +395,10 @@ const SingleTaskView = ({
      );
 
      const handleTitleKeyDown = useCallback(
-          (e: React.KeyboardEvent<HTMLInputElement>) => {
-               if (e.key === 'Enter' && formData.tempTitle.trim()) {
-                    (e.target as HTMLInputElement).blur();
-               }
+          (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+               if (e.key !== 'Enter' || e.metaKey || e.ctrlKey) return;
+               e.preventDefault();
+               if (formData.tempTitle.trim()) e.currentTarget.blur();
           },
           [formData.tempTitle],
      );
@@ -558,6 +565,14 @@ const SingleTaskView = ({
             }
           : null;
 
+     const due = task ? taskDue({ end_date: formData.endDate || undefined, due_date: task.due_date ?? undefined, completed: task.completed ?? false }) : null;
+     const properties: TaskProperty[] = [
+          { label: 'Stan', value: waiting ? 'Do akceptacji' : (columns.find((c) => c.id === formData.localColumnId)?.title ?? 'brak') },
+          { label: 'Kto', value: (task?.collaborators ?? []).map((person) => person.custom_name || person.name || person.email).join(', ') || (task?.agent_autonomy && task.agent_autonomy !== 'human' ? 'Agent' : 'nikt') },
+          { label: 'Termin', value: due?.label ?? 'brak', late: due?.late },
+          { label: 'Czas', value: formatHours(task?.estimate_hours) || 'brak' },
+     ];
+
      const sidebar =
           !isNewTask && task ? (
                <TaskMetadataSidebar
@@ -600,7 +615,7 @@ const SingleTaskView = ({
                {isVisible && (
                <motion.div
                     ref={overlayRef}
-                    className={isPage ? 'flex h-dvh flex-col' : 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-0 md:p-6'}
+                    className={isPage ? 'flex min-h-0 flex-1 flex-col' : 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-0 md:p-6'}
                     onClick={(e) => {
                          if (!isPage && e.target === overlayRef.current && !openedSubtaskId) {
                               requestClose();
@@ -619,7 +634,7 @@ const SingleTaskView = ({
                               isPage
                                    ? 'flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-bg-surface'
                                    : `flex h-dvh w-full flex-col overflow-hidden bg-bg-surface shadow-overlay md:h-auto md:max-h-[92vh] md:rounded-lg md:border md:border-border ${
-                                          isNewTask && !variantChosen ? 'max-w-sm sm:max-w-2xl' : isNewTask ? 'md:max-w-2xl' : 'md:max-w-[1040px]'
+                                          isNewTask && !variantChosen ? 'max-w-sm sm:max-w-2xl' : isNewTask ? 'md:max-w-2xl' : 'md:max-w-[820px]'
                                      }`
                          }
                          initial={{ opacity: 0, y: 8 }}
@@ -660,14 +675,14 @@ const SingleTaskView = ({
                               isSubtask={!!task?.parent_id}
                          />
 
-                         <div className="flex flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
-                              {/* Left column: title, description, criteria, subtasks, attachments, activity */}
-                              <div onBlur={handleFieldBlur} className="thin-scrollbar flex min-w-0 flex-1 flex-col gap-6 px-4 py-5 text-fg md:overflow-y-auto md:px-8 md:py-6">
-                                   <input
+                         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                              {/* Title, description, criteria, subtasks, attachments, activity */}
+                              <div onBlur={handleFieldBlur} className="flex w-full max-w-[820px] min-w-0 flex-col gap-6 px-5 pt-1 pb-8 text-fg md:px-8 md:pt-2">
+                                   <textarea
                                         ref={titleInputRef}
-                                        type="text"
+                                        rows={1}
                                         aria-label={t('task.titlePlaceholder')}
-                                        className={`w-full bg-transparent text-title font-semibold text-fg placeholder:text-fg-subtle focus:outline-none ${task?.completed ? 'text-fg-muted line-through' : ''}`}
+                                        className={`field-sizing-content w-full shrink-0 resize-none bg-transparent text-[25px]! leading-[31px] font-[650] tracking-[-0.02em] placeholder:text-fg-subtle focus:outline-none ${task?.completed ? 'text-fg-muted' : 'text-fg'}`}
                                         placeholder={t('task.titlePlaceholder')}
                                         value={formData.tempTitle}
                                         onChange={handleTitleChange}
@@ -676,8 +691,25 @@ const SingleTaskView = ({
 
                                    {isNewTask && <TaskVariantSelector selectedType={taskType} onChange={handleVariantChange} />}
 
-                                   {/* Properties - mobile only, above the content */}
-                                   {sidebar && <div className="border-y border-border-subtle md:hidden">{sidebar}</div>}
+                                   {sidebar && (
+                                        <div className="flex flex-col gap-3">
+                                             <TaskPropertyChips properties={properties} open={showProperties} onToggle={() => setShowProperties((open) => !open)} panelId="task-properties" />
+                                             {showProperties && (
+                                                  <div id="task-properties" className="rounded-xl border border-border p-4 md:p-5">
+                                                       {sidebar}
+                                                  </div>
+                                             )}
+                                        </div>
+                                   )}
+
+                                   {waiting && task?.id && <ApprovalSummaryView taskId={task.id} />}
+
+                                   {task?.agent_goal && !showProperties && (
+                                        <section className="flex flex-col gap-1.5">
+                                             <h3 className="text-heading text-fg">Po co</h3>
+                                             <p className="text-[15px] leading-[23px] break-words whitespace-pre-line text-fg">{task.agent_goal}</p>
+                                        </section>
+                                   )}
 
                                    {isBug && (
                                         <BugFields
@@ -690,7 +722,7 @@ const SingleTaskView = ({
                                    )}
 
                                    <section className="flex flex-col gap-2" data-autosave-field>
-                                        <h3 className="text-small font-medium text-fg-muted">{isBug ? 'Scenariusz' : t('task.description')}</h3>
+                                        <h3 className="text-heading text-fg">{isBug ? 'Scenariusz' : t('task.description')}</h3>
                                         {isBug && <p className="text-caption text-fg-subtle">Im dokładniej opiszesz problem, tym szybciej go naprawimy. Opisz kroki, które prowadzą do błędu.</p>}
                                         <TaskDescription
                                              value={formData.tempDescription}
@@ -754,10 +786,9 @@ const SingleTaskView = ({
                                         />
                                    )}
                               </div>
-
-                              {/* Right panel: properties and agent brief - desktop */}
-                              {sidebar && <div className="thin-scrollbar hidden md:block md:overflow-y-auto">{sidebar}</div>}
                          </div>
+
+                         {footer}
 
                          {isNewTask && (
                               <ActionFooter

@@ -1,36 +1,60 @@
 'use client';
 
-import { useState, useRef, useCallback, useMemo, useEffect, ChangeEvent, KeyboardEvent } from 'react';
+import { useState, useRef, useCallback, useEffect, type ChangeEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { BookOpen, Camera, Code, CornerDownRight, FileText, Hash, LayoutGrid, List, MoreHorizontal, Plus, Search, X } from 'lucide-react';
+import { ChevronLeft, MoreHorizontal, Search, X } from 'lucide-react';
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
-import { Badge, Button, IconButton, Input, SegmentedControl } from '@/components/ui';
-import { PageHeader, ProjectAvatar } from '@/components/layout';
+import { Button, IconButton, Input, SegmentedControl } from '@/components/ui';
+import { ProjectAvatar } from '@/components/layout';
 import { toast } from 'sonner';
-import { BoardHeaderProps } from '@/app/types/globalTypes';
+import type { BoardHeaderProps } from '@/app/types/globalTypes';
 import { useHasManagementAccess } from '@/app/hooks/useHasManagementAccess';
 import { useGetBoardAvatarsQuery } from '@/app/store/apiSlice';
 import FilterDropdown from './FilterDropdown';
 import MembersDropdown from './MembersDropdown';
 import BoardKeyDialog from './BoardKeyDialog';
 
+/** Props of {@link BoardHeader}. */
 interface ExtendedBoardHeaderProps extends BoardHeaderProps {
      boardId: string;
      currentUserId?: string;
-     /** Owner (creator) of this board — grants member management regardless of global role */
+     /** Owner (creator) of this board; manages members regardless of the global role. */
      boardOwnerId?: string;
      onOpenNotes: () => void;
      onOpenApiTokens?: () => void;
+     /** Opens the form of a new task. */
+     onAddTask: () => void;
      /** Board key used in task keys, e.g. `NG`. */
      boardKey?: string;
 }
 
+/**
+ * Row of the board menu.
+ *
+ * @param props.onSelect - Action.
+ * @param props.children - Label.
+ * @param props.aside - Quiet text on the right.
+ */
+function BoardMenuItem({ onSelect, children, aside }: { onSelect: () => void; children: ReactNode; aside?: ReactNode }) {
+     return (
+          <MenuItem>
+               <button type="button" onClick={onSelect} className="flex h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-left text-fg data-[focus]:bg-bg-hover max-md:h-11">
+                    {children}
+                    {aside && <span className="text-small text-fg-muted">{aside}</span>}
+               </button>
+          </MenuItem>
+     );
+}
+
+/** Head of a board: thumbnail, name, view, search with filters, and one main action. */
 const BoardHeader = ({
      boardTitle,
      onTitleChange,
      onTitleBlur,
      onAddColumn,
+     onAddTask,
      viewMode,
      onViewModeChange,
      searchTerm,
@@ -55,6 +79,19 @@ const BoardHeader = ({
      const { t } = useTranslation();
      const router = useRouter();
      const searchParams = useSearchParams();
+     const [openPanel, setOpenPanel] = useState<'filter' | 'members' | null>(null);
+     const [keyDialogOpen, setKeyDialogOpen] = useState(false);
+     const titleRef = useRef<HTMLInputElement>(null);
+     const avatarInputRef = useRef<HTMLInputElement>(null);
+     const [localAvatarUrl, setLocalAvatarUrl] = useState<string | null>(null);
+
+     // The board's creator manages it even without a global management role, as on the server
+     const hasManagementAccess = useHasManagementAccess();
+     const canManage = hasManagementAccess || (!!boardOwnerId && boardOwnerId === currentUserId);
+
+     const { data: boardAvatars = {} } = useGetBoardAvatarsQuery([boardId], { skip: !boardId });
+     const avatarUrl = localAvatarUrl || boardAvatars[boardId] || null;
+
      useEffect(() => {
           if (searchParams.get('slack') === 'connected') {
                toast.success(t('slack.connected'));
@@ -62,201 +99,79 @@ const BoardHeader = ({
           }
      }, [searchParams, t]);
 
-     const [filterOpen, setFilterOpen] = useState(false);
-     const [membersOpen, setMembersOpen] = useState(false);
-     const [keyDialogOpen, setKeyDialogOpen] = useState(false);
-
-
-     const hasManagementAccess = useHasManagementAccess();
-
-     // Board creator manages members of their own board even without a global management role.
-     // Mirrors the server-side rule in POST /api/invitations/send.
-     const isBoardOwner = !!boardOwnerId && boardOwnerId === currentUserId;
-     const canManageMembers = hasManagementAccess || isBoardOwner;
-     // API tokens follow the same rule - gating them on the global role alone hid
-     // the panel from board creators holding the default MEMBER role.
-     const canManageApiTokens = hasManagementAccess || isBoardOwner;
-     const avatarInputRef = useRef<HTMLInputElement>(null);
-     const [avatarUploading, setAvatarUploading] = useState(false);
-     const [localAvatarUrl, setLocalAvatarUrl] = useState<string | null>(null);
-
-     const { data: boardAvatars = {} } = useGetBoardAvatarsQuery([boardId], { skip: !boardId });
-     const avatarUrl = localAvatarUrl || boardAvatars[boardId] || null;
-
-     const handleAvatarUpload = useCallback(async (e: ChangeEvent<HTMLInputElement>) => {
-          const file = e.target.files?.[0];
-          if (!file || !boardId) return;
-          setAvatarUploading(true);
-          try {
-               const previewUrl = URL.createObjectURL(file);
-               setLocalAvatarUrl(previewUrl);
+     const uploadAvatar = useCallback(
+          async (event: ChangeEvent<HTMLInputElement>) => {
+               const file = event.target.files?.[0];
+               event.target.value = '';
+               if (!file || !boardId) return;
+               setLocalAvatarUrl(URL.createObjectURL(file));
                const formData = new FormData();
                formData.append('file', file);
                formData.append('boardId', boardId);
-               const res = await fetch('/api/upload-board-avatar', { method: 'POST', body: formData });
-               if (res.ok) {
-                    const data = await res.json();
-                    setLocalAvatarUrl(data.url + '?t=' + Date.now());
+               try {
+                    const response = await fetch('/api/upload-board-avatar', { method: 'POST', body: formData });
+                    if (!response.ok) throw new Error(String(response.status));
+                    const data = await response.json();
+                    setLocalAvatarUrl(`${data.url}?t=${Date.now()}`);
+               } catch {
+                    setLocalAvatarUrl(null);
+                    toast.error('Nie udało się zapisać miniatury.');
                }
-          } catch (err) {
-               console.error('Avatar upload failed:', err);
-               setLocalAvatarUrl(null);
-          } finally {
-               setAvatarUploading(false);
-               if (avatarInputRef.current) avatarInputRef.current.value = '';
-          }
-     }, [boardId]);
-
-
-     const handleSearchInputChange = useCallback((e: ChangeEvent<HTMLInputElement>) => onSearchChange(e.target.value), [onSearchChange]);
-     const handleTitleKeyDown = useCallback((e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }, []);
-     const handleFilterToggle = useCallback(() => { setFilterOpen((p) => !p); setMembersOpen(false); }, []);
-     const handleFilterClose = useCallback(() => setFilterOpen(false), []);
-     const handleMembersToggle = useCallback(() => { setMembersOpen((p) => !p); setFilterOpen(false); }, []);
-     const handleMembersClose = useCallback(() => setMembersOpen(false), []);
-
-     const hasActiveFilters = useMemo(() => filterPriority !== null || filterAssignee !== null || filterType !== 'all', [filterPriority, filterAssignee, filterType]);
-
-     const boardAvatar = (
-          <button
-               type="button"
-               onClick={() => avatarInputRef.current?.click()}
-               className="group/avatar relative shrink-0 rounded-sm focus-visible:outline-2 focus-visible:outline-accent"
-               title="Zmień awatar projektu"
-               aria-label="Zmień awatar projektu"
-          >
-               <ProjectAvatar title={boardTitle || 'Projekt'} src={avatarUrl} />
-               <span className="absolute inset-0 grid place-items-center rounded-sm bg-overlay opacity-0 transition-opacity group-hover/avatar:opacity-100">
-                    <Camera className="size-3 text-fg" strokeWidth={1.75} />
-               </span>
-               {avatarUploading && (
-                    <span className="absolute inset-0 grid place-items-center rounded-sm bg-overlay">
-                         <span className="size-3 animate-spin rounded-full border-2 border-fg/30 border-t-fg" />
-                    </span>
-               )}
-          </button>
+          },
+          [boardId],
      );
 
-     const menuItemClass = (active: boolean) => `flex w-full items-center gap-2 px-3 py-1.5 text-left text-body [&_svg]:size-4 ${active ? 'bg-bg-hover text-fg' : 'text-fg'}`;
+     const closePanel = useCallback(() => setOpenPanel(null), []);
+     const togglePanel = (panel: 'filter' | 'members') => setOpenPanel((open) => (open === panel ? null : panel));
 
      return (
-          <div className="sticky top-0 z-20">
-               <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
-               <PageHeader
-                    className="static"
-                    crumbs={[{ label: t('nav.projects'), href: '/dashboard' }]}
-                    title={
-                         <span className="flex min-w-0 items-center gap-2">
-                              {boardAvatar}
-                              <input
-                                   type="text"
-                                   aria-label={t('board.boardTitle')}
-                                   className="field-sizing-content max-w-[40vw] min-w-16 rounded-sm bg-transparent px-1 text-heading text-fg placeholder:text-fg-subtle hover:bg-bg-hover focus:bg-bg-hover focus:outline-none"
-                                   placeholder={t('board.boardTitle')}
-                                   value={boardTitle}
-                                   onChange={onTitleChange}
-                                   onBlur={onTitleBlur}
-                                   onKeyDown={handleTitleKeyDown}
-                              />
-                         </span>
-                    }
-                    titleAddon={
-                         <SegmentedControl
-                              aria-label={t('board.viewMode', 'Widok')}
-                              className="hidden sm:inline-flex"
-                              value={viewMode}
-                              onChange={onViewModeChange}
-                              options={[
-                                   { value: 'columns', label: t('board.boardView'), icon: <LayoutGrid strokeWidth={1.75} /> },
-                                   { value: 'list', label: t('board.listView'), icon: <List strokeWidth={1.75} /> },
-                              ]}
+          <header className="relative z-20 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2.5 px-5 pt-[calc(10px+env(safe-area-inset-top))] pb-2.5 md:pt-[18px] md:pr-6 md:pb-3.5 md:pl-3">
+               <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={uploadAvatar} />
+               <div className="flex min-w-0 items-center gap-2.5 max-md:flex-1">
+                    <Link href="/boards" aria-label={t('nav.boards')} className="-ml-2 grid size-9 shrink-0 place-items-center rounded-full text-fg md:hidden">
+                         <ChevronLeft aria-hidden className="size-6" />
+                    </Link>
+                    <ProjectAvatar title={boardTitle || 'Projekt'} src={avatarUrl} size="lg" />
+                    <h1 className="min-w-0">
+                         <input
+                              ref={titleRef}
+                              type="text"
+                              aria-label={t('board.boardTitle')}
+                              className="field-sizing-content max-w-full min-w-16 truncate rounded-md bg-transparent text-title! text-fg focus:bg-bg-surface focus:px-2 focus:outline-none md:max-w-[34vw]"
+                              value={boardTitle}
+                              onChange={onTitleChange}
+                              onBlur={onTitleBlur}
+                              onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
                          />
-                    }
-                    actions={
-                         <>
-                              {canManageMembers && (
-                                   <MembersDropdown boardId={boardId} currentUserId={currentUserId} isOpen={membersOpen} onToggle={handleMembersToggle} onClose={handleMembersClose} />
-                              )}
-                              <Menu as="div" className="relative">
-                                   <MenuButton
-                                        aria-label={t('board.moreActions', 'Więcej akcji')}
-                                        title={t('board.moreActions', 'Więcej akcji')}
-                                        className="inline-flex size-control items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-bg-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
-                                   >
-                                        <MoreHorizontal className="size-4" strokeWidth={1.75} />
-                                   </MenuButton>
-                                   <MenuItems
-                                        anchor="bottom end"
-                                        className="z-50 mt-1 w-52 rounded-lg bg-bg-raised py-1 shadow-overlay focus:outline-none"
-                                   >
-                                        <MenuItem>
-                                             {({ focus }) => (
-                                                  <button type="button" onClick={onOpenNotes} className={menuItemClass(focus)}>
-                                                       <FileText strokeWidth={1.75} />
-                                                       {t('board.notes')}
-                                                  </button>
-                                             )}
-                                        </MenuItem>
-                                        <MenuItem>
-                                             {({ focus }) => (
-                                                  <button type="button" onClick={() => router.push(`/board/${boardId}/docs`)} className={menuItemClass(focus)}>
-                                                       <BookOpen strokeWidth={1.75} />
-                                                       {t('docs.title', 'Dokumenty')}
-                                                  </button>
-                                             )}
-                                        </MenuItem>
-                                        {canManageApiTokens && (
-                                             <MenuItem>
-                                                  {({ focus }) => (
-                                                       <button type="button" onClick={() => setKeyDialogOpen(true)} className={menuItemClass(focus)}>
-                                                            <Hash strokeWidth={1.75} />
-                                                            <span className="flex-1">{t('board.taskKey')}</span>
-                                                            {boardKey && <span className="font-mono text-caption text-fg-subtle">{boardKey}</span>}
-                                                       </button>
-                                                  )}
-                                             </MenuItem>
-                                        )}
-                                        {canManageApiTokens && onOpenApiTokens && (
-                                             <MenuItem>
-                                                  {({ focus }) => (
-                                                       <button type="button" onClick={onOpenApiTokens} className={menuItemClass(focus)}>
-                                                            <Code strokeWidth={1.75} />
-                                                            {t('board.api')}
-                                                       </button>
-                                                  )}
-                                             </MenuItem>
-                                        )}
-                                   </MenuItems>
-                              </Menu>
-                         </>
-                    }
-                    primaryAction={
-                         <Button size="md" leadingIcon={<Plus />} onClick={onAddColumn}>
-                              <span className="hidden sm:inline">{t('board.addColumn')}</span>
-                         </Button>
-                    }
+                    </h1>
+               </div>
+               <SegmentedControl
+                    aria-label={t('board.viewMode', 'Widok')}
+                    className="max-md:hidden"
+                    value={viewMode}
+                    onChange={onViewModeChange}
+                    options={[
+                         { value: 'columns', label: 'Kolumny' },
+                         { value: 'list', label: 'Lista' },
+                    ]}
                />
-
-               <div className="flex h-11 items-center gap-2 border-b border-border-subtle bg-bg-app px-4 md:px-6">
+               <span className="flex-1 max-md:hidden" />
+               <div className="flex items-center gap-1.5 max-md:order-last max-md:w-full">
                     <Input
                          size="sm"
                          type="search"
-                         wrapperClassName="w-full max-w-64"
+                         wrapperClassName="w-44 max-md:flex-1 xl:w-52"
                          aria-label={t('board.searchTasks')}
                          placeholder={t('board.searchTasks')}
                          value={searchTerm}
-                         onChange={handleSearchInputChange}
+                         onChange={(event) => onSearchChange(event.target.value)}
                          leadingIcon={<Search />}
-                         trailing={
-                              searchTerm ? (
-                                   <IconButton aria-label={t('common.clearFilters')} size="sm" className="-mr-1.5 size-5" icon={<X />} onClick={() => onSearchChange('')} />
-                              ) : undefined
-                         }
+                         trailing={searchTerm ? <IconButton aria-label={t('common.clearFilters')} size="sm" className="-mr-1.5 size-6" icon={<X />} onClick={() => onSearchChange('')} /> : undefined}
                     />
                     <FilterDropdown
-                         isOpen={filterOpen}
-                         onToggle={handleFilterToggle}
-                         onClose={handleFilterClose}
+                         isOpen={openPanel === 'filter'}
+                         onToggle={() => togglePanel('filter')}
+                         onClose={closePanel}
                          priorities={priorities}
                          filterPriority={filterPriority}
                          onFilterPriorityChange={onFilterPriorityChange}
@@ -266,20 +181,41 @@ const BoardHeader = ({
                          filterType={filterType ?? 'all'}
                          onFilterTypeChange={onFilterTypeChange}
                     />
-                    <Button
-                         variant="ghost"
-                         size="sm"
-                         aria-pressed={!!showSubtasks}
-                         leadingIcon={<CornerDownRight />}
-                         onClick={() => onShowSubtasksChange?.(!showSubtasks)}
-                         className={showSubtasks ? 'bg-bg-active text-fg' : undefined}
-                    >
-                         <span className="hidden sm:inline">{showSubtasks ? t('board.hideSubtasks') : t('board.showSubtasks')}</span>
-                    </Button>
-                    {hasActiveFilters && <Badge tone="accent">{t('board.filtersActive', 'Filtry aktywne')}</Badge>}
                </div>
-               {canManageApiTokens && <BoardKeyDialog open={keyDialogOpen} onClose={() => setKeyDialogOpen(false)} boardId={boardId} currentKey={boardKey} />}
-          </div>
+               <div className="flex items-center gap-1.5">
+                    {canManage && (
+                         <span className="max-md:hidden">
+                              <MembersDropdown boardId={boardId} currentUserId={currentUserId} isOpen={openPanel === 'members'} onToggle={() => togglePanel('members')} onClose={closePanel} />
+                         </span>
+                    )}
+                    <Menu as="div" className="relative">
+                         <MenuButton
+                              aria-label={t('board.moreActions', 'Więcej akcji')}
+                              className="inline-flex size-control cursor-pointer items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-bg-chrome-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+                         >
+                              <MoreHorizontal className="size-5" strokeWidth={1.75} />
+                         </MenuButton>
+                         <MenuItems anchor="bottom end" className="z-50 mt-1 w-60 rounded-xl bg-bg-raised p-1.5 shadow-overlay focus:outline-none">
+                              <BoardMenuItem onSelect={() => router.push(`/board/${boardId}/docs`)}>{t('docs.title', 'Dokumenty')}</BoardMenuItem>
+                              <BoardMenuItem onSelect={onOpenNotes}>{t('board.notes')}</BoardMenuItem>
+                              <BoardMenuItem onSelect={() => onShowSubtasksChange?.(!showSubtasks)}>{showSubtasks ? t('board.hideSubtasks') : t('board.showSubtasks')}</BoardMenuItem>
+                              <BoardMenuItem onSelect={onAddColumn}>{t('board.addColumn')}</BoardMenuItem>
+                              <BoardMenuItem onSelect={() => setTimeout(() => titleRef.current?.select())}>Zmień nazwę tablicy</BoardMenuItem>
+                              <BoardMenuItem onSelect={() => avatarInputRef.current?.click()}>Zmień miniaturę</BoardMenuItem>
+                              {canManage && (
+                                   <BoardMenuItem onSelect={() => setKeyDialogOpen(true)} aside={boardKey}>
+                                        {t('board.taskKey')}
+                                   </BoardMenuItem>
+                              )}
+                              {canManage && onOpenApiTokens && <BoardMenuItem onSelect={onOpenApiTokens}>{t('board.api')}</BoardMenuItem>}
+                         </MenuItems>
+                    </Menu>
+                    <Button variant="primary" className="ml-1 max-md:hidden" onClick={onAddTask}>
+                         Nowe zadanie
+                    </Button>
+               </div>
+               {canManage && <BoardKeyDialog open={keyDialogOpen} onClose={() => setKeyDialogOpen(false)} boardId={boardId} currentKey={boardKey} />}
+          </header>
      );
 };
 

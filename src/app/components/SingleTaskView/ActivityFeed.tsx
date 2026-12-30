@@ -235,14 +235,15 @@ export default function ActivityFeed({ taskId, comments, currentUser, task, colu
 
      return (
           <div>
-               <div className="flex items-center justify-between mb-4">
+               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-heading text-fg">Rozmowa</h3>
                     <div className="flex items-center gap-0.5">
                          {filters.map((f) => (
                               <button
                                    key={f.value}
                                    onClick={() => setFilter(f.value)}
-                                   className={`px-2.5 py-1 text-xs rounded-md transition cursor-pointer ${
-                                        filter === f.value ? 'bg-bg-raised text-fg' : 'text-fg-subtle hover:text-fg-muted'
+                                   className={`h-8 cursor-pointer rounded-full px-3 text-small transition-colors ${
+                                        filter === f.value ? 'bg-bg-hover font-medium text-fg' : 'text-fg-muted hover:text-fg'
                                    }`}
                               >
                                    {f.label}

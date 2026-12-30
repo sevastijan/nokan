@@ -110,8 +110,8 @@ export default function ComponentGallery() {
 
                <Section title="TaskCard">
                     <div className="flex w-column flex-col gap-2 rounded-lg border border-border-subtle bg-bg-surface p-2">
-                         {SAMPLE_TASKS.map((task, index) => (
-                              <Task key={task.id} task={task} taskIndex={index} columnId="c1" onRemoveTask={() => undefined} onOpenTaskDetail={() => undefined} />
+                         {SAMPLE_TASKS.map((task) => (
+                              <Task key={task.id} task={task} columnId="c1" onRemoveTask={() => undefined} onOpenTaskDetail={() => undefined} />
                          ))}
                     </div>
                </Section>
