@@ -1,63 +1,64 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ListOrdered, Plus } from 'lucide-react';
+import { ListOrdered } from 'lucide-react';
 import { toast } from 'sonner';
-import { Badge, Button, Dialog, EmptyState, Field, Input, Select } from '@/components/ui';
-import { useCreateOutreachSequenceMutation, useGetOutreachSequencesQuery } from '@/app/store/outreachApi';
+import { Button, Dialog, EmptyState, Field, Input, Select } from '@/components/ui';
+import { cn } from '@/lib/utils';
+import { useCreateOutreachSequenceMutation, useGetOutreachAttentionQuery, useGetOutreachSequencesQuery } from '@/app/store/outreachApi';
 import type { OutreachRole, OutreachSequenceKind } from '@/app/types/outreachTypes';
 import Loader from '@/app/components/Loader';
-import { SEQUENCE_KIND, SEQUENCE_STATUS, can, errorText } from './shared';
+import { AttentionSection, CampaignsTable } from './CampaignsOverview';
+import { CAMPAIGN_FILTERS, campaignFilterCounts, filterCampaigns, type CampaignFilter } from './campaignList';
+import { SEQUENCE_KIND, can, errorText } from './shared';
 
 /**
- * Sequences of a space with their enrollment numbers.
+ * Start page of a space: the matters that wait for a person and the campaigns
+ * with their numbers, filtered by state. Both are loaded afresh on every visit.
  *
  * @param props.workspaceId - Space.
  * @param props.role - Caller's role.
+ * @param props.creating - Kind preselected in the open "new campaign" dialog; null when it is closed.
+ * @param props.onCreatingChange - Opens the dialog with a kind, or closes it with null.
  */
-export default function SequencesPanel({ workspaceId, role }: { workspaceId: string; role: OutreachRole }) {
-     const { data: sequences = [], isLoading } = useGetOutreachSequencesQuery(workspaceId);
-     const [open, setOpen] = useState(false);
+export default function SequencesPanel({ workspaceId, role, creating, onCreatingChange }: { workspaceId: string; role: OutreachRole; creating: OutreachSequenceKind | null; onCreatingChange: (kind: OutreachSequenceKind | null) => void }) {
+     const { data: sequences = [], isLoading } = useGetOutreachSequencesQuery(workspaceId, { refetchOnMountOrArgChange: true });
+     const { data: attention = [] } = useGetOutreachAttentionQuery(workspaceId, { refetchOnMountOrArgChange: true });
+     const [filter, setFilter] = useState<CampaignFilter>('all');
      if (isLoading) return <Loader />;
+     const counts = campaignFilterCounts(sequences);
+     const shown = filterCampaigns(sequences, filter);
 
      return (
-          <section className="flex flex-col gap-4">
-               <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-body text-fg-muted">Pierwszy mail pyta o zgodę na ofertę (art. 398 PKE). Oferta idzie osobną kampanią, tylko do kontaktów ze zgodą.</p>
-                    {can(role, 'sender') && (
-                         <Button variant="primary" leadingIcon={<Plus />} onClick={() => setOpen(true)}>Nowa kampania</Button>
-                    )}
-               </div>
+          <div className="flex flex-col gap-6">
+               <AttentionSection workspaceId={workspaceId} items={attention} canCreate={can(role, 'sender')} onCreateOffer={() => onCreatingChange('offer')} />
                {sequences.length === 0 ? (
-                    <EmptyState icon={<ListOrdered />} title="Brak kampanii" description="Kampania to mail i przypomnienia wysyłane po kolei, aż ktoś odpowie." />
+                    <EmptyState icon={<ListOrdered />} title="Brak kampanii" description="Kampania to mail i przypomnienia wysyłane po kolei, aż ktoś odpowie. Pierwszy mail pyta o zgodę na ofertę (art. 398 PKE), oferta idzie osobną kampanią." />
                ) : (
-                    <ul className="divide-y divide-border rounded-lg border border-border bg-bg-raised">
-                         {sequences.map((s) => {
-                              const e = s.enrollments;
-                              const total = Object.values(e).reduce((a, b) => a + (b ?? 0), 0);
-                              return (
-                                   <li key={s.id}>
-                                        <Link href={`/outreach/${workspaceId}/sequences/${s.id}`} className="flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-bg-hover">
-                                             <div className="min-w-0 flex-1">
-                                                  <p className="truncate text-body text-fg">{s.name}</p>
-                                                  <p className="text-small text-fg-muted">
-                                                       {SEQUENCE_KIND[s.kind]} · {s.step_count} maili · {s.mailbox_ids.length} skrzynek
-                                                  </p>
-                                             </div>
-                                             <span className="text-small tabular-nums text-fg-muted">
-                                                  {total} odbiorców · {e.replied ?? 0} odpowiedzi · {e.unsubscribed ?? 0} wypisów
-                                             </span>
-                                             <Badge tone={SEQUENCE_STATUS[s.status].tone}>{SEQUENCE_STATUS[s.status].label}</Badge>
-                                        </Link>
-                                   </li>
-                              );
-                         })}
-                    </ul>
+                    <section className="rounded-lg border border-border bg-bg-raised">
+                         <div role="group" aria-label="Filtr kampanii" className="flex gap-1 overflow-x-auto border-b border-border p-2">
+                              {CAMPAIGN_FILTERS.map((f) => (
+                                   <button
+                                        key={f.id}
+                                        type="button"
+                                        aria-pressed={filter === f.id}
+                                        onClick={() => setFilter(f.id)}
+                                        className={cn(
+                                             'inline-flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-body font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent',
+                                             filter === f.id ? 'bg-bg-active text-fg' : 'text-fg-muted hover:bg-bg-hover hover:text-fg',
+                                        )}
+                                   >
+                                        {f.label}
+                                        <span className="text-caption tabular-nums text-fg-muted">{counts[f.id]}</span>
+                                   </button>
+                              ))}
+                         </div>
+                         {shown.length === 0 ? <p className="px-4 py-6 text-small text-fg-muted">Żadna kampania nie pasuje do tego filtra.</p> : <CampaignsTable workspaceId={workspaceId} sequences={shown} now={new Date()} />}
+                    </section>
                )}
-               <CreateSequenceDialog workspaceId={workspaceId} open={open} onClose={() => setOpen(false)} />
-          </section>
+               <CreateSequenceDialog key={creating ?? 'closed'} workspaceId={workspaceId} initialKind={creating ?? 'consent_request'} open={creating !== null} onClose={() => onCreatingChange(null)} />
+          </div>
      );
 }
 
@@ -65,14 +66,15 @@ export default function SequencesPanel({ workspaceId, role }: { workspaceId: str
  * Dialog that creates a sequence and opens its editor.
  *
  * @param props.workspaceId - Space.
+ * @param props.initialKind - Kind chosen when the dialog opens.
  * @param props.open - Shown.
  * @param props.onClose - Called when closed.
  */
-function CreateSequenceDialog({ workspaceId, open, onClose }: { workspaceId: string; open: boolean; onClose: () => void }) {
+function CreateSequenceDialog({ workspaceId, initialKind, open, onClose }: { workspaceId: string; initialKind: OutreachSequenceKind; open: boolean; onClose: () => void }) {
      const router = useRouter();
      const [create, { isLoading }] = useCreateOutreachSequenceMutation();
      const [name, setName] = useState('');
-     const [kind, setKind] = useState<OutreachSequenceKind>('consent_request');
+     const [kind, setKind] = useState<OutreachSequenceKind>(initialKind);
 
      const submit = async () => {
           try {

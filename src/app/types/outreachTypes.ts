@@ -89,6 +89,69 @@ export type OutreachSequenceStatus = 'draft' | 'active' | 'paused' | 'archived';
 /** Enrollment status. */
 export type OutreachEnrollmentStatus = 'active' | 'replied' | 'bounced' | 'unsubscribed' | 'finished' | 'paused' | 'failed';
 
+/**
+ * State of a recipient in a campaign; every recipient is in exactly one:
+ * consent given, an answer waiting to be handled, blocked (refusal,
+ * unsubscribe, bounce, block list), mailed without an answer, or still queued.
+ */
+export type OutreachRecipientGroup = 'consent' | 'reply' | 'blocked' | 'sent' | 'queued';
+
+/** Numbers of a campaign as the list and the results tab show them. */
+export interface OutreachCampaignResults {
+     /** All recipients; always the sum of {@link groups}. */
+     total: number;
+     /** Recipients who got at least one e-mail. */
+     sent: number;
+     /** Recipients who answered at least once. */
+     replies: number;
+     /** Recipients still due an e-mail. */
+     waiting: number;
+     groups: Record<OutreachRecipientGroup, number>;
+     /** When the next e-mail goes (ISO); null unless the campaign is sending and somebody waits. */
+     next_send_at: string | null;
+     /** Day of the last planned e-mail (YYYY-MM-DD); null like {@link next_send_at}. */
+     last_date: string | null;
+}
+
+/** What happened to one recipient, for the "Co się wydarzyło" list. */
+export interface OutreachResultEvent {
+     enrollment_id: string;
+     company: string;
+     /** Answered with consent, answered, refused, unsubscribed, bounced, or blocked for another reason. */
+     kind: 'consent' | 'reply' | 'refused' | 'unsubscribed' | 'bounced' | 'blocked';
+     /** Start of the answer or of the bounce notice, if any. */
+     snippet: string | null;
+     /** When it happened (ISO). */
+     at: string;
+}
+
+/** A recipient waiting for the next e-mail. */
+export interface OutreachUpcomingMail {
+     enrollment_id: string;
+     company: string;
+     /** Planned time (ISO), or null when the recipient only waits for a free slot. */
+     at: string | null;
+}
+
+/** Everything the results tab of a campaign shows. */
+export interface OutreachSequenceResults {
+     results: OutreachCampaignResults;
+     /** Newest first. */
+     events: OutreachResultEvent[];
+     /** In sending order. */
+     upcoming: OutreachUpcomingMail[];
+     /** E-mails of the pool's mailboxes counted against today's limit, and that limit. */
+     today: { sent: number; limit: number };
+     /** Addresses the campaign sends from and their sending hours (of the first one). */
+     senders: { addresses: string[]; start_hour: number; end_hour: number } | null;
+}
+
+/** One matter that waits for a person, shown on the start page of a space. */
+export type OutreachAttentionItem =
+     | { kind: 'replies'; count: number; sequence_id: string }
+     | { kind: 'offer'; count: number; sequence_id: string | null }
+     | { kind: 'dkim'; domain: string };
+
 /** One e-mail of a sequence. */
 export interface OutreachStep {
      id?: string;
@@ -110,6 +173,8 @@ export interface OutreachSequenceSummary {
      step_count: number;
      mailbox_ids: string[];
      enrollments: Partial<Record<OutreachEnrollmentStatus, number>>;
+     /** Recipient states, counted by the same server function as the results tab. */
+     results: OutreachCampaignResults;
      created_at: string;
      updated_at: string;
 }

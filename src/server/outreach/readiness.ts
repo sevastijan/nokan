@@ -14,6 +14,7 @@ import { localDate, zonedInstant } from './calendar';
 import { checkSenderDomain, type TxtResolver } from './dns';
 import { senderAddress } from './mailboxes';
 import { planSendDays } from './sendPlan';
+import { getsNoMail } from './recipientState';
 import { suppressedAmong } from './suppression';
 
 /** Audit action written when a mail of a campaign is sent to the caller as a test (`sendOutreachStepTest`). */
@@ -72,21 +73,20 @@ export interface ReadinessSequence {
 }
 
 /**
- * Collects the state of a campaign before (or during) sending.
+ * Forecast of a campaign's sending: its mailboxes, who still waits for a mail
+ * and the day-by-day plan. Shared by the sending tab, the campaign list and
+ * the results tab.
  *
  * @param db - Prisma client.
  * @param seq - Campaign.
  * @param now - Current time (tests pass a fixed one).
- * @param resolve - DNS resolver (tests); the real one, with a short memory and a time limit, when left out.
- * @returns Recipients, mailboxes, DKIM per domain, test, footer and the plan.
+ * @returns Mailboxes of the pool, recipient counts, the zone and the plan.
  */
-export async function sendReadiness(db: Db, seq: ReadinessSequence, now: Date = new Date(), resolve?: TxtResolver): Promise<OutreachSendReadiness> {
-     const [workspace, pool, steps, enrollments, test] = await Promise.all([
-          db.outreach_workspaces.findUniqueOrThrow({ where: { id: seq.workspace_id }, select: { legal_footer: true, privacy_url: true } }),
+export async function sendForecast(db: Db, seq: ReadinessSequence, now: Date = new Date()) {
+     const [pool, steps, enrollments] = await Promise.all([
           db.outreach_sequence_mailboxes.findMany({ where: { sequence_id: seq.id }, include: { outreach_mailboxes: true } }),
           db.outreach_steps.findMany({ where: { sequence_id: seq.id }, orderBy: { position: 'asc' }, select: { delay_days: true } }),
           db.outreach_enrollments.findMany({ where: { sequence_id: seq.id }, select: { status: true, next_step: true, next_send_at: true, crm_contacts: { select: { email: true, consent_status: true } } } }),
-          db.outreach_audit_log.findFirst({ where: { workspace_id: seq.workspace_id, action: TEST_SENT_ACTION, details: { path: ['sequence_id'], equals: seq.id } }, orderBy: { created_at: 'desc' }, select: { created_at: true } }),
      ]);
 
      const mailboxes = pool.map((p) => p.outreach_mailboxes);
@@ -99,20 +99,11 @@ export async function sendReadiness(db: Db, seq: ReadinessSequence, now: Date = 
           sentToday.set(m.id, await db.outreach_messages.count({ where: { direction: 'out', mailbox_id: m.id, created_at: { gt: since } } }));
      }
 
-     const domainNames = [...new Set(mailboxes.map((m) => senderAddress(m).email.split('@')[1]?.toLowerCase()).filter((d): d is string => !!d))].sort();
-     const domains = await Promise.all(domainNames.map(async (domain) => ({ domain, dkim: await hasDkim(domain, resolve, now) })));
-
      const suppressed = await suppressedAmong(db, seq.workspace_id, enrollments.map((e) => e.crm_contacts.email).filter((e): e is string => !!e));
-     /** @returns Whether the recipient gets no e-mail from this campaign. */
-     const isBlocked = (e: (typeof enrollments)[number]): boolean => {
-          const contact = e.crm_contacts;
-          if (e.status === 'unsubscribed' || e.status === 'bounced') return true;
-          if (e.status !== 'active' && e.status !== 'paused') return false;
-          if (!contact.email || contact.consent_status === 'refused' || suppressed.has(contact.email.trim().toLowerCase())) return true;
-          return seq.kind === 'offer' && contact.consent_status !== 'granted';
-     };
-     const blocked = enrollments.filter(isBlocked).length;
-     const queue = enrollments.filter((e) => e.status === 'active' && !isBlocked(e));
+     /** @returns What the shared state rules need to know about the recipient. */
+     const facts = (e: (typeof enrollments)[number]) => ({ status: e.status, email: e.crm_contacts.email, consent: e.crm_contacts.consent_status, suppressed: !!e.crm_contacts.email && suppressed.has(e.crm_contacts.email.trim().toLowerCase()) });
+     const blocked = enrollments.filter((e) => getsNoMail(facts(e), seq.kind)).length;
+     const queue = enrollments.filter((e) => e.status === 'active' && !getsNoMail(facts(e), seq.kind));
 
      const timezone = (active[0] ?? mailboxes[0])?.timezone ?? DEFAULT_TIMEZONE;
      const plan = planSendDays({
@@ -125,14 +116,44 @@ export async function sendReadiness(db: Db, seq: ReadinessSequence, now: Date = 
           stepDelays: steps.map((s) => s.delay_days),
           queue: queue.map((e) => ({ step: e.next_step, readyAt: e.next_send_at })),
      });
+     return { mailboxes, active, sentToday, recipients: { total: enrollments.length, queued: queue.length, blocked }, timezone, plan };
+}
 
+/**
+ * DKIM state of the sender domains of mailboxes.
+ *
+ * @param mailboxes - Mailboxes.
+ * @param now - Current time.
+ * @param resolve - DNS resolver (tests); the real one, with a short memory and a time limit, when left out.
+ * @returns Each sender domain once, sorted, with whether it has a DKIM key.
+ */
+export async function senderDomains(mailboxes: Array<Parameters<typeof senderAddress>[0]>, now: Date = new Date(), resolve?: TxtResolver): Promise<Array<{ domain: string; dkim: boolean }>> {
+     const names = [...new Set(mailboxes.map((m) => senderAddress(m).email.split('@')[1]?.toLowerCase()).filter((d): d is string => !!d))].sort();
+     return Promise.all(names.map(async (domain) => ({ domain, dkim: await hasDkim(domain, resolve, now) })));
+}
+
+/**
+ * Collects the state of a campaign before (or during) sending.
+ *
+ * @param db - Prisma client.
+ * @param seq - Campaign.
+ * @param now - Current time (tests pass a fixed one).
+ * @param resolve - DNS resolver (tests); the real one, with a short memory and a time limit, when left out.
+ * @returns Recipients, mailboxes, DKIM per domain, test, footer and the plan.
+ */
+export async function sendReadiness(db: Db, seq: ReadinessSequence, now: Date = new Date(), resolve?: TxtResolver): Promise<OutreachSendReadiness> {
+     const [workspace, forecast, test] = await Promise.all([
+          db.outreach_workspaces.findUniqueOrThrow({ where: { id: seq.workspace_id }, select: { legal_footer: true, privacy_url: true } }),
+          sendForecast(db, seq, now),
+          db.outreach_audit_log.findFirst({ where: { workspace_id: seq.workspace_id, action: TEST_SENT_ACTION, details: { path: ['sequence_id'], equals: seq.id } }, orderBy: { created_at: 'desc' }, select: { created_at: true } }),
+     ]);
      return {
-          recipients: { total: enrollments.length, queued: queue.length, blocked },
-          mailboxes: { pool: mailboxes.length, active: active.length },
-          domains,
+          recipients: forecast.recipients,
+          mailboxes: { pool: forecast.mailboxes.length, active: forecast.active.length },
+          domains: await senderDomains(forecast.mailboxes, now, resolve),
           test_sent_at: test?.created_at.toISOString() ?? null,
           footer: { legal_footer: !!workspace.legal_footer?.trim(), privacy_url: !!workspace.privacy_url?.trim() },
-          timezone,
-          plan,
+          timezone: forecast.timezone,
+          plan: forecast.plan,
      };
 }

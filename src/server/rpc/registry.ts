@@ -10,6 +10,7 @@ import { outreachProcedures } from './procedures/outreach';
 import { outreachMailboxProcedures } from './procedures/outreachMailboxes';
 import { outreachSequenceProcedures } from './procedures/outreachSequences';
 import { outreachSendingProcedures } from './procedures/outreachSending';
+import { outreachResultProcedures } from './procedures/outreachResults';
 import { outreachEnrollmentProcedures } from './procedures/outreachEnrollments';
 import { outreachSuppressionProcedures } from './procedures/outreachSuppressions';
 import { newsletterProcedures } from './procedures/newsletter';
@@ -42,6 +43,7 @@ export const procedures = {
      ...outreachMailboxProcedures,
      ...outreachSequenceProcedures,
      ...outreachSendingProcedures,
+     ...outreachResultProcedures,
      ...outreachEnrollmentProcedures,
      ...outreachSuppressionProcedures,
      ...newsletterProcedures,

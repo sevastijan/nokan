@@ -72,7 +72,7 @@ export default function CampaignView({ workspaceId, sequenceId }: { workspaceId:
                     <MailsTab sequence={seq} recipients={recipients} mails={mails} editable={mailsEditable} canSend={canSend} lockedReason={editable && !mailsEditable ? 'Kampania teraz wysyła. Wstrzymaj ją, żeby zmienić maile.' : null} />
                )}
                {tab === 'wysylka' && <PageContainer><SendingTab seq={seq} workspaceId={workspaceId} editable={editable} admin={can(workspace?.my_role, 'admin')} items={checklist} readiness={readiness} failed={readinessFailed} onRetry={() => void refetchReadiness()} /></PageContainer>}
-               {tab === 'wyniki' && <PageContainer><ResultsTab sequence={seq} editable={editable} /></PageContainer>}
+               {tab === 'wyniki' && <PageContainer><ResultsTab sequence={seq} /></PageContainer>}
                <StartDialog open={confirmOpen} readiness={readiness} checklist={checklist} loading={readinessFetching} onClose={() => setConfirmOpen(false)} onConfirm={() => (setConfirmOpen(false), start())} />
           </div>
      );
