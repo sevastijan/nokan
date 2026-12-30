@@ -125,6 +125,7 @@ export function TodayWorkspace() {
      return (
           <>
                <ListSheet
+                    sheetKey={current?.id}
                     label="Kolejka"
                     backLabel="Dziś"
                     open={openOnPhone}
@@ -133,7 +134,7 @@ export function TodayWorkspace() {
                     header={
                          <>
                               <ListTitle aside={!loading && <span>{counts.all === 0 ? 'nic nie czeka' : `${counts.all} czeka na Ciebie`}</span>}>Dziś</ListTitle>
-                              <div className="-mx-1 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]">
+                              <div className="-mx-1 overflow-x-auto px-1 py-0.5 scrollbar-none">
                                    <SegmentedControl<QueueFilter>
                                         aria-label="Co pokazać"
                                         value={filter}
@@ -208,7 +209,7 @@ function LeadToday({ deal, rail, onLog }: LeadTodayProps) {
                <LeadContactButtons deal={deal} />
                {(deal.title !== dealPerson(deal) || deal.notes) && (
                     <div className="flex flex-col gap-2">
-                         {deal.title !== dealPerson(deal) && <p className="font-[550] text-fg">{deal.title}</p>}
+                         {deal.title !== dealPerson(deal) && <p className="font-medium text-fg">{deal.title}</p>}
                          {deal.notes && <p className="text-[17px] leading-[26px] break-words whitespace-pre-line text-fg">{deal.notes}</p>}
                     </div>
                )}

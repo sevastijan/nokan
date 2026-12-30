@@ -49,6 +49,7 @@ export function InvoicesWorkspace({ invoiceId, creating }: InvoicesWorkspaceProp
 
      return (
           <ListSheet
+               sheetKey={invoiceId}
                label="Faktury"
                backLabel="Faktury"
                open={!!invoiceId || !!creating}
@@ -66,7 +67,7 @@ export function InvoicesWorkspace({ invoiceId, creating }: InvoicesWorkspaceProp
                               Faktury
                          </ListTitle>
                          <div className="flex items-baseline justify-between gap-3 text-fg-muted">
-                              <span>{due ? <>Do zapłaty <span className="font-[650] whitespace-nowrap text-fg tabular-nums">{due}</span></> : 'Wszystko zapłacone'}</span>
+                              <span>{due ? <>Do zapłaty <span className="font-semibold whitespace-nowrap text-fg tabular-nums">{due}</span></> : 'Wszystko zapłacone'}</span>
                               <Link href="/invoices/settings" className="underline underline-offset-[3px] hover:text-fg">
                                    Ustawienia
                               </Link>

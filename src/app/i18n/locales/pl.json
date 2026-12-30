@@ -418,8 +418,8 @@
      },
      "taskDates": {
           "dates": "Terminy",
-          "startDate": "Data rozpoczęcia",
-          "dueDate": "Termin wykonania"
+          "startDate": "Początek",
+          "dueDate": "Termin"
      },
      "status": {
           "selectStatus": "Wybierz status...",

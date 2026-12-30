@@ -114,24 +114,18 @@ export default function CommentEditor({ placeholder, teamMembers, onSubmit, disa
   }, [onSubmit]);
 
   return (
-    <div className={`w-full bg-bg-raised rounded-lg overflow-hidden ${disabled ? 'opacity-50 pointer-events-none' : ''}`}>
+    <div className={`group/editor w-full overflow-hidden rounded-xl bg-bg-hover ${disabled ? 'opacity-50 pointer-events-none' : ''}`}>
       <LexicalComposer initialConfig={commentEditorConfig}>
-        <ToolbarPlugin
-          taskId={taskId}
-          uploading={uploading}
-          onUploadStart={() => setUploading(true)}
-          onUploadEnd={() => setUploading(false)}
-        />
         <div className="relative">
           <RichTextPlugin
             contentEditable={
               <ContentEditable
-                className="outline-none px-3 py-2 min-h-[60px] max-h-[200px] overflow-y-auto text-sm text-fg"
-                style={{ caretColor: '#a78bfa' }}
+                className="outline-none px-3.5 py-2.5 min-h-[42px] max-h-[200px] overflow-y-auto text-sm text-fg"
+                style={{ caretColor: 'var(--fg)' }}
               />
             }
             placeholder={
-              <div className="absolute top-2 left-3 text-fg-subtle pointer-events-none text-sm">
+              <div className="absolute top-2.5 left-3.5 text-fg-subtle pointer-events-none text-sm">
                 {placeholder || 'Napisz komentarz...'}
               </div>
             }
@@ -148,6 +142,14 @@ export default function CommentEditor({ placeholder, teamMembers, onSubmit, disa
             onUploadEnd={() => setUploading(false)}
           />
           {teamMembers.length > 0 && <MentionPlugin teamMembers={teamMembers} />}
+        </div>
+        <div className="hidden group-focus-within/editor:block">
+          <ToolbarPlugin
+            taskId={taskId}
+            uploading={uploading}
+            onUploadStart={() => setUploading(true)}
+            onUploadEnd={() => setUploading(false)}
+          />
         </div>
         {uploading && <div className="p-2 text-xs text-accent-text">Wysyłanie obrazu...</div>}
       </LexicalComposer>

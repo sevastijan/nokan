@@ -354,7 +354,7 @@ export default function InvoiceForm({ kind, draft, correctsId }: InvoiceFormProp
                     <Button variant="ghost" className="h-11 max-md:flex-1" onClick={destroy} disabled={busy}>
                          {draft ? 'Usuń szkic' : 'Anuluj'}
                     </Button>
-                    <span className="ml-auto text-[18px] font-[650] text-fg tabular-nums max-md:order-first max-md:ml-0 max-md:w-full">{formatMoney(total.toFixed(2), form.currency)}</span>
+                    <span className="ml-auto text-[18px] font-semibold text-fg tabular-nums max-md:order-first max-md:ml-0 max-md:w-full">{formatMoney(total.toFixed(2), form.currency)}</span>
                </div>
           </section>
      );

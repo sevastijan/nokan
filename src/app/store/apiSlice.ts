@@ -34,6 +34,9 @@ export type UserRole = 'OWNER' | 'PROJECT_MANAGER' | 'MEMBER';
 export const apiSlice = createApi({
      reducerPath: 'api',
      baseQuery: rpcBaseQuery,
+     // A tab opened again shows its last data at once and refreshes them in the background
+     keepUnusedDataFor: 600,
+     refetchOnMountOrArgChange: 30,
      tagTypes: [
           'Board',
           'BoardOrder',

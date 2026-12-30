@@ -9,6 +9,7 @@ import { getDueState } from '@/lib/format-date';
 import { DOT_COLORS, getColumnDotColor } from '@/lib/column-dot';
 import { Column, TaskType, Priority } from '@/app/types/globalTypes';
 import { getPriorities } from '@/app/lib/api';
+import { PROP_TRIGGER, PropRow } from './PropertyRow';
 
 interface TaskMetadataSidebarProps {
      task: {
@@ -56,13 +57,9 @@ interface TaskMetadataSidebarProps {
      onDateChange?: (type: 'start' | 'end', value: string) => void;
      completed?: boolean;
      onCompletionToggle?: (completed: boolean) => void;
-     /** Extra sections rendered under the properties (e.g. the agent brief). */
+     /** Extra property rows (e.g. of the agent brief), before the author and the date. */
      children?: ReactNode;
 }
-
-/** Ghost trigger shared by all property values: aligned with the text, hover background only. */
-const PROP_TRIGGER =
-     '-mx-2 inline-flex h-7 max-w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-body whitespace-nowrap text-fg transition-colors [&_svg]:shrink-0 hover:bg-bg-hover focus-visible:outline-2 focus-visible:outline-accent';
 
 /** Floating list of a property picker. */
 const MENU_PANEL = 'absolute left-0 z-50 mt-1 min-w-52 overflow-hidden rounded-lg bg-bg-raised py-1 shadow-overlay';
@@ -543,20 +540,7 @@ function formatCreatedAt(iso: string, locale: string): string {
 }
 
 /**
- * One property row: label (dt) and value (dd).
- *
- * @param props.label - Property name.
- * @param props.children - Property value or picker.
- */
-const PropRow = ({ label, children }: { label: string; children: ReactNode }) => (
-     <>
-          <dt className="flex h-8 items-center text-small whitespace-nowrap text-fg-muted">{label}</dt>
-          <dd className="flex min-h-8 min-w-0 items-center">{children}</dd>
-     </>
-);
-
-/**
- * Right panel of the task view: task properties as a dt/dd list, followed by extra sections.
+ * Right panel of the task view: task properties as a dt/dd list, with room for extra rows.
  *
  * @param props - {@link TaskMetadataSidebarProps}.
  * @returns The properties panel.
@@ -589,14 +573,13 @@ const TaskMetadataSidebar = ({
      const recurrence = task.is_recurring && task.recurrence_interval && task.recurrence_type ? RECURRENCE_UNITS[task.recurrence_type] : null;
 
      return (
-          <aside className="w-full text-fg">
-               <div className="flex flex-col gap-6">
+          <aside className="@container/props w-full text-fg">
                     <section aria-labelledby="task-props-heading">
                          <h3 id="task-props-heading" className="sr-only">
                               Właściwości
                          </h3>
-                         <dl className="grid grid-cols-[112px_minmax(0,1fr)] gap-x-3 gap-y-0.5 max-md:gap-y-2 lg:grid-cols-[112px_minmax(0,1fr)_112px_minmax(0,1fr)]">
-                              <PropRow label="Status">
+                         <dl className="grid grid-cols-[84px_minmax(0,1fr)] gap-x-3 gap-y-0.5 max-md:gap-y-2 @[560px]/props:grid-cols-[112px_minmax(0,1fr)_112px_minmax(0,1fr)]">
+                              <PropRow label="Stan">
                                    {onColumnChange ? (
                                         <StatusPicker columns={columns} value={localColumnId || ''} onChange={onColumnChange} completed={completed} onCompletionToggle={onCompletionToggle} />
                                    ) : (
@@ -647,6 +630,8 @@ const TaskMetadataSidebar = ({
                                    </PropRow>
                               )}
 
+                              {children}
+
                               {creator && (
                                    <PropRow label="Utworzył">
                                         <span className="inline-flex min-w-0 items-center gap-2 text-body text-fg">
@@ -663,9 +648,6 @@ const TaskMetadataSidebar = ({
                               )}
                          </dl>
                     </section>
-
-                    {children}
-               </div>
           </aside>
      );
 };

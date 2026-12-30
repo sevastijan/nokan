@@ -1,22 +1,18 @@
 'use client';
 
-import { useId, type ChangeEvent } from 'react';
-import { ExternalLink } from 'lucide-react';
-import { Field, Input, SegmentedControl, Select, Textarea } from '@/components/ui';
+import { useId, useState, type ChangeEvent } from 'react';
+import { ChevronRight, ExternalLink } from 'lucide-react';
+import { GrowingTextarea } from '@/components/ui';
 import type { AgentAutonomy, AgentBrief, AgentTrack } from '@/app/types/globalTypes';
+import { cn } from '@/lib/utils';
+import { PROP_TRIGGER, PropRow } from './PropertyRow';
 
-/** Autonomy options in the order of increasing human involvement. */
+/** Who does the task, in the order of increasing human involvement. */
 const AUTONOMY_OPTIONS: { value: AgentAutonomy; label: string }[] = [
-     { value: 'auto', label: 'Agent' },
-     { value: 'approval', label: 'Akceptacja' },
+     { value: 'auto', label: 'Agent sam' },
+     { value: 'approval', label: 'Agent, z akceptacją' },
      { value: 'human', label: 'Człowiek' },
 ];
-
-const AUTONOMY_HELP: Record<AgentAutonomy, string> = {
-     auto: 'Agent wykonuje i zamyka zadanie sam.',
-     approval: 'Agent przygotowuje wynik, człowiek akceptuje.',
-     human: 'Tylko człowiek. Agent może komentować.',
-};
 
 const TRACK_OPTIONS: { value: AgentTrack; label: string }[] = [
      { value: 'tech', label: 'Tech' },
@@ -24,122 +20,123 @@ const TRACK_OPTIONS: { value: AgentTrack; label: string }[] = [
      { value: 'sales', label: 'Sprzedaż' },
 ];
 
-/** Text areas grow with their content up to a limit instead of scrolling inside a few lines. */
-const GROWING_TEXTAREA = 'field-sizing-content max-h-64 min-h-[4.5rem] resize-none';
+/** Largest estimate accepted, in hours. */
+const MAX_HOURS = 999;
 
-/** Sentinel for "no autonomy chosen" in the segmented control. */
-const NONE = 'none';
+/** Text of the card edited in place: no frame, only a quiet background under the pointer. */
+const INLINE_TEXT =
+     '-mx-2 w-[calc(100%+16px)] rounded-lg px-2 py-1 text-[15px]! leading-[23px] text-fg transition-colors placeholder:text-fg-subtle hover:bg-bg-hover focus:bg-bg-hover focus:outline-none';
 
-export interface AgentBriefSectionProps {
+/** Props of the agent parts of a card. */
+export interface AgentBriefProps {
      /** Current brief values. */
      brief: AgentBrief;
      /** Merges changed fields into the task; saved by autosave. */
      onChange: (changes: Partial<AgentBrief>) => void;
 }
 
-/**
- * "Zlecenie dla agenta": the brief an agent needs to pick the task up over MCP
- * (autonomy, track, goal with a metric, context, estimate and the link to the result).
- *
- * @param props - {@link AgentBriefSectionProps}.
- * @returns The agent brief section of the task view's right panel.
- */
-const AgentBriefSection = ({ brief, onChange }: AgentBriefSectionProps) => {
-     const id = useId();
-     const autonomy = brief.agent_autonomy ?? null;
+/** Props of {@link PropSelect}. */
+interface PropSelectProps<T extends string> {
+     label: string;
+     value: T | null | undefined;
+     options: { value: T; label: string }[];
+     onChange: (value: T | null) => void;
+}
 
-     const text = (key: 'agent_goal' | 'agent_context' | 'agent_output_url') => ({
-          value: brief[key] ?? '',
-          onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange({ [key]: e.target.value || null }),
-     });
+/** Property chosen from a short list, drawn as plain text like the other properties. */
+function PropSelect<T extends string>({ label, value, options, onChange }: PropSelectProps<T>) {
+     return (
+          <PropRow label={label}>
+               <select aria-label={label} value={value ?? ''} onChange={(e) => onChange((e.target.value || null) as T | null)} className={cn(PROP_TRIGGER, 'cursor-pointer appearance-none bg-transparent [&>option]:bg-bg-raised [&>option]:text-fg', !value && 'text-fg-subtle')}>
+                    <option value="">Brak</option>
+                    {options.map((option) => (
+                         <option key={option.value} value={option.value}>
+                              {option.label}
+                         </option>
+                    ))}
+               </select>
+          </PropRow>
+     );
+}
 
+/** Property rows an agent needs to pick the task up over MCP: who does it, the track, the estimate and the result. */
+export function AgentProperties({ brief, onChange }: AgentBriefProps) {
      const handleEstimate = (e: ChangeEvent<HTMLInputElement>) => {
-          const value = e.target.value.replace(',', '.');
-          const hours = value === '' ? null : Number(value);
-          if (hours === null || (Number.isFinite(hours) && hours > 0 && hours <= 999)) onChange({ estimate_hours: hours });
+          const hours = e.target.value === '' ? null : Number(e.target.value.replace(',', '.'));
+          if (hours === null || (Number.isFinite(hours) && hours > 0 && hours <= MAX_HOURS)) onChange({ estimate_hours: hours });
      };
 
      return (
-          <section aria-labelledby={`${id}-heading`} className="flex flex-col gap-3 border-t border-border-subtle pt-5">
-               <h3 id={`${id}-heading`} className="text-body font-[650] text-fg">
-                    Zlecenie dla agenta
-               </h3>
-
-               <Field label="Kto wykonuje" help={autonomy ? AUTONOMY_HELP[autonomy] : 'Nie ustawiono: zadanie nie trafi do agenta.'}>
-                    <SegmentedControl<AgentAutonomy | typeof NONE>
-                         aria-label="Kto wykonuje"
-                         className="flex w-full [&>button]:flex-1 [&>button]:justify-center"
-                         options={AUTONOMY_OPTIONS}
-                         value={autonomy ?? NONE}
-                         onChange={(value) => onChange({ agent_autonomy: value === NONE || value === autonomy ? null : (value as AgentAutonomy) })}
-                    />
-               </Field>
-
-               <div className="grid grid-cols-2 gap-3">
-                    <Field label="Ścieżka" htmlFor={`${id}-track`}>
-                         <Select
-                              id={`${id}-track`}
-                              size="sm"
-                              value={brief.agent_track ?? ''}
-                              onChange={(e) => onChange({ agent_track: (e.target.value || null) as AgentTrack | null })}
-                         >
-                              <option value="">Brak</option>
-                              {TRACK_OPTIONS.map((o) => (
-                                   <option key={o.value} value={o.value}>
-                                        {o.label}
-                                   </option>
-                              ))}
-                         </Select>
-                    </Field>
-                    <Field label="Szacunek (h)" htmlFor={`${id}-estimate`}>
-                         <Input
-                              id={`${id}-estimate`}
-                              size="sm"
+          <>
+               <PropSelect label="Wykonuje" value={brief.agent_autonomy} options={AUTONOMY_OPTIONS} onChange={(agent_autonomy) => onChange({ agent_autonomy })} />
+               <PropSelect label="Ścieżka" value={brief.agent_track} options={TRACK_OPTIONS} onChange={(agent_track) => onChange({ agent_track })} />
+               <PropRow label="Szacunek">
+                    <span className={cn(PROP_TRIGGER, 'gap-1 focus-within:bg-bg-hover')}>
+                         <input
                               type="number"
                               inputMode="decimal"
+                              aria-label="Szacunek w godzinach"
                               min={0.5}
-                              max={999}
+                              max={MAX_HOURS}
                               step={0.5}
-                              className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                              placeholder="np. 2"
+                              placeholder="Brak"
                               value={brief.estimate_hours ?? ''}
                               onChange={handleEstimate}
+                              style={{ width: brief.estimate_hours ? `${String(brief.estimate_hours).length + 0.5}ch` : '5ch' }}
+                              className="[appearance:textfield] bg-transparent placeholder:text-fg-subtle focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                          />
-                    </Field>
-               </div>
+                         {!!brief.estimate_hours && <span className="text-fg-muted">h</span>}
+                    </span>
+               </PropRow>
+               <PropRow label="Wynik">
+                    <span className="flex w-full min-w-0 items-center gap-1">
+                         <input
+                              type="url"
+                              aria-label="Link do wyniku"
+                              placeholder="Wklej link"
+                              value={brief.agent_output_url ?? ''}
+                              onChange={(e) => onChange({ agent_output_url: e.target.value || null })}
+                              className={cn(PROP_TRIGGER, 'mr-0 flex-1 truncate bg-transparent placeholder:text-fg-subtle focus:bg-bg-hover')}
+                         />
+                         {brief.agent_output_url && (
+                              <a href={brief.agent_output_url} target="_blank" rel="noopener noreferrer" aria-label="Otwórz wynik" className="grid size-7 shrink-0 place-items-center rounded-md text-fg-muted hover:bg-bg-hover hover:text-fg">
+                                   <ExternalLink className="size-4" strokeWidth={1.75} />
+                              </a>
+                         )}
+                    </span>
+               </PropRow>
+          </>
+     );
+}
 
-               <Field label="Cel i metryka" htmlFor={`${id}-goal`}>
-                    <Textarea id={`${id}-goal`} rows={3} className={GROWING_TEXTAREA} placeholder="np. konwersja landingu z 1,2% do 2%" {...text('agent_goal')} />
-               </Field>
-
-               <Field label="Kontekst" htmlFor={`${id}-context`} help="Repozytoria, pliki, linki i dane potrzebne agentowi.">
-                    <Textarea id={`${id}-context`} rows={5} className={GROWING_TEXTAREA} {...text('agent_context')} />
-               </Field>
-
-               <Field label="Wynik" htmlFor={`${id}-output`}>
-                    <Input
-                         id={`${id}-output`}
-                         size="sm"
-                         type="url"
-                         placeholder="Link do PR, dokumentu lub szkicu"
-                         {...text('agent_output_url')}
-                         trailing={
-                              brief.agent_output_url ? (
-                                   <a
-                                        href={brief.agent_output_url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        aria-label="Otwórz wynik"
-                                        className="inline-grid size-6 place-items-center rounded-md text-fg-subtle hover:bg-bg-hover hover:text-fg"
-                                   >
-                                        <ExternalLink className="size-3.5" strokeWidth={1.75} />
-                                   </a>
-                              ) : undefined
-                         }
-                    />
-               </Field>
+/** Why the task exists: the goal with its metric, edited in place. */
+export function AgentGoal({ brief, onChange }: AgentBriefProps) {
+     const id = useId();
+     return (
+          <section className="flex flex-col gap-1">
+               <label htmlFor={id} className="text-heading text-fg">
+                    Po co
+               </label>
+               <GrowingTextarea id={id} className={INLINE_TEXT} placeholder="Cel i liczba, po której poznasz, że się udało" value={brief.agent_goal ?? ''} onChange={(e) => onChange({ agent_goal: e.target.value || null })} />
           </section>
      );
-};
+}
 
-export default AgentBriefSection;
+/** Repositories, files and links for the agent; folded, because a person rarely needs them. */
+export function AgentContext({ brief, onChange }: AgentBriefProps) {
+     const id = useId();
+     const [open, setOpen] = useState(false);
+     return (
+          <section className="flex flex-col gap-1">
+               <h3>
+                    <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls={id} className="-ml-1 flex cursor-pointer items-center gap-1 rounded-md pr-2 text-heading text-fg focus-visible:outline-2 focus-visible:outline-accent">
+                         <ChevronRight aria-hidden className={cn('size-4 text-fg-muted transition-transform duration-200', open && 'rotate-90')} strokeWidth={2} />
+                         Kontekst dla agenta
+                    </button>
+               </h3>
+               {open && (
+                    <GrowingTextarea id={id} aria-label="Kontekst dla agenta" className={cn(INLINE_TEXT, 'text-body! leading-5')} placeholder="Repozytoria, pliki, linki i dane" value={brief.agent_context ?? ''} onChange={(e) => onChange({ agent_context: e.target.value || null })} />
+               )}
+          </section>
+     );
+}

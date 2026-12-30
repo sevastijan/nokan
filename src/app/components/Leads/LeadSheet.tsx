@@ -66,7 +66,7 @@ export function LeadSheet({ deal, actions, onLost }: LeadSheetProps) {
                     </dl>
                </RailSection>
                <RailSection title="Wartość">
-                    <p className={cn('tabular-nums', formatDealValue(deal) ? 'text-[22px] leading-7 font-[650] text-fg' : 'text-fg-muted')}>{formatDealValue(deal) || 'Nie podano'}</p>
+                    <p className={cn('tabular-nums', formatDealValue(deal) ? 'text-[22px] leading-7 font-semibold text-fg' : 'text-fg-muted')}>{formatDealValue(deal) || 'Nie podano'}</p>
                </RailSection>
                <Link href={`/crm/deals/${deal.id}`} className="text-fg-muted underline underline-offset-[3px] hover:text-fg">
                     Pełne dane i edycja
@@ -138,7 +138,7 @@ export function LeadSheet({ deal, actions, onLost }: LeadSheetProps) {
                                         type="button"
                                         aria-pressed={i === stageIndex}
                                         onClick={() => actions.setStage(deal, stage.id)}
-                                        className={cn('h-11 cursor-pointer rounded-lg font-[550]', i === stageIndex ? 'bg-fg text-bg-surface' : i < stageIndex ? 'bg-bg-active text-fg' : 'bg-bg-hover text-fg hover:bg-bg-active')}
+                                        className={cn('h-11 cursor-pointer rounded-lg font-medium', i === stageIndex ? 'bg-fg text-bg-surface' : i < stageIndex ? 'bg-bg-active text-fg' : 'bg-bg-hover text-fg hover:bg-bg-active')}
                                    >
                                         {stage.label}
                                    </button>

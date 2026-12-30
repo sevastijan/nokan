@@ -129,7 +129,7 @@ const MessageItem = ({ message, currentUserId, isGrouped = false, isThreadParent
 			<div className="flex-1 min-w-0">
 				{!isGrouped && (
 					<div className="flex items-baseline gap-2 mb-0.5">
-						<span className="text-body font-[650] text-fg">{displayName}</span>
+						<span className="text-body font-semibold text-fg">{displayName}</span>
 						<span className="text-caption text-fg-subtle">{formatMessageTime(message.created_at)}</span>
 					</div>
 				)}

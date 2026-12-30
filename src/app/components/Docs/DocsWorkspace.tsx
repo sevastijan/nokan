@@ -91,6 +91,7 @@ export function DocsWorkspace({ boardId, pageId }: DocsWorkspaceProps) {
      return (
           <>
                <ListSheet
+                    sheetKey={pageId}
                     label="Dokumenty"
                     backLabel="Dokumenty"
                     narrow

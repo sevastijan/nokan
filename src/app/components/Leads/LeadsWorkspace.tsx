@@ -52,6 +52,7 @@ export function LeadsWorkspace() {
           <>
                {view === 'queue' && (
                     <ListSheet
+                         sheetKey={current?.id}
                          label="Leady"
                          backLabel="Leady"
                          open={!!selected && !!current}
@@ -139,17 +140,17 @@ function CompanyTable({ views }: { views: React.ReactNode }) {
                     <table className="w-full table-fixed border-collapse text-left">
                          <thead>
                               <tr className="border-b-2 border-fg">
-                                   <th className="py-2 pr-3 font-[650]">Firma lub osoba</th>
-                                   <th className="py-2 pr-3 font-[650] max-md:hidden">Branża</th>
-                                   <th className="w-[38%] py-2 pr-3 font-[650] md:w-[22%]">Telefon</th>
-                                   <th className="w-20 py-2 text-right font-[650] max-md:hidden">Szanse</th>
+                                   <th className="py-2 pr-3 font-semibold">Firma lub osoba</th>
+                                   <th className="py-2 pr-3 font-semibold max-md:hidden">Branża</th>
+                                   <th className="w-[38%] py-2 pr-3 font-semibold md:w-[22%]">Telefon</th>
+                                   <th className="w-20 py-2 text-right font-semibold max-md:hidden">Szanse</th>
                               </tr>
                          </thead>
                          <tbody>
                               {rows.map((c) => (
                                    <tr key={c.id} className="h-[52px] border-b border-border">
                                         <td className="truncate pr-3">
-                                             <Link href={`/crm/companies/${c.id}`} className="font-[550] text-fg hover:underline">
+                                             <Link href={`/crm/companies/${c.id}`} className="font-medium text-fg hover:underline">
                                                   {c.name}
                                              </Link>
                                         </td>

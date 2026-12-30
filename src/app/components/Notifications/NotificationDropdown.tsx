@@ -62,7 +62,7 @@ const NotificationDropdown = ({ notifications, boards, onMarkRead, onMarkAllRead
                <MenuButton aria-label={unreadCount > 0 ? `${t('notifications.title')}, ${unreadCount}` : t('notifications.title')} className="relative grid size-10 cursor-pointer place-items-center rounded-lg text-fg-muted transition-colors hover:bg-bg-chrome-hover hover:text-fg">
                     <Bell className="size-[18px]" strokeWidth={1.8} />
                     {unreadCount > 0 && (
-                         <span aria-hidden className="absolute top-0.5 right-0 min-w-4 rounded-full bg-fg px-1 text-center text-caption font-[650] text-bg-surface tabular-nums">
+                         <span aria-hidden className="absolute top-0.5 right-0 min-w-4 rounded-full bg-fg px-1 text-center text-caption font-semibold text-bg-surface tabular-nums">
                               {unreadCount > 99 ? '99+' : unreadCount}
                          </span>
                     )}

@@ -69,7 +69,7 @@ function StageColumn({ id, label, count, total, children }: { id: CrmDealStage; 
                     </h2>
                     <span className="text-small text-fg-muted tabular-nums">{total}</span>
                </header>
-               <div className={cn('flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto rounded-xl [scrollbar-width:none]', isOver && 'outline-2 outline-dashed -outline-offset-2 outline-fg-muted')}>{children}</div>
+               <div className={cn('flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto rounded-xl scrollbar-none', isOver && 'outline-2 outline-dashed -outline-offset-2 outline-fg-muted')}>{children}</div>
           </section>
      );
 }

@@ -1,13 +1,13 @@
 import './styles/globals.css';
-import { Instrument_Sans } from 'next/font/google';
+import { Geist } from 'next/font/google';
 import { Providers } from './providers';
 import ClientLayout from './ClientLayout';
 import { Toaster } from '@/components/ui/sonner';
 
 export const dynamic = 'force-dynamic';
 
-/** The one typeface of Nokan, exposed as --font-ui. The width axis lets tight labels narrow a little. */
-const uiFont = Instrument_Sans({ subsets: ['latin', 'latin-ext'], axes: ['wdth'], variable: '--font-ui', display: 'swap' });
+/** The one typeface of Nokan, exposed as --font-ui. */
+const uiFont = Geist({ subsets: ['latin', 'latin-ext'], variable: '--font-ui', display: 'swap' });
 
 /** Viewport: `viewportFit: cover` makes the safe-area insets non-zero, so bottom bars can pad above the home indicator. */
 export const viewport = {

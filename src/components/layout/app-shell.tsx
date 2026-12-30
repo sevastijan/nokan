@@ -1,8 +1,10 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
+import { useEnterMotion } from '@/app/hooks/useEnterMotion';
+import { getSectionKey } from '@/lib/navigation';
 import Sidebar from './sidebar';
 import { PageHeader } from './page-header';
 import { PageHeaderProvider, usePageHeaderOverride } from './page-header-context';
@@ -34,7 +36,8 @@ function ShellHeader() {
 
 /**
  * Page area. Screens with the shell header scroll with the window and need room for the phone's tab
- * bar at the end; full-window screens keep that room inside their own lists.
+ * bar at the end; full-window screens keep that room inside their own lists. Going to another
+ * section plays a short entrance.
  *
  * @param props.children - Page.
  */
@@ -43,7 +46,9 @@ function ShellContent({ children }: { children: ReactNode }) {
      const pathname = usePathname();
      const override = usePageHeaderOverride();
      const fillsWindow = override?.hidden ?? getRouteHeader(pathname, t).hidden;
-     return <div className={fillsWindow ? 'flex min-h-0 flex-1 flex-col' : 'flex min-h-0 flex-1 flex-col pb-[var(--tabbar-space)]'}>{children}</div>;
+     const ref = useRef<HTMLDivElement>(null);
+     useEnterMotion(ref, getSectionKey(pathname));
+     return <div ref={ref} className={fillsWindow ? 'flex min-h-0 flex-1 flex-col' : 'flex min-h-0 flex-1 flex-col pb-[var(--tabbar-space)]'}>{children}</div>;
 }
 
 /**

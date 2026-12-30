@@ -1,7 +1,8 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
+import { useEnterMotion } from '@/app/hooks/useEnterMotion';
 import { usePhoneDetail } from '@/app/hooks/useSelectionParam';
 import { cn } from '@/lib/utils';
 
@@ -15,6 +16,8 @@ export interface ListSheetProps {
      children: ReactNode;
      /** The selected record. */
      sheet: ReactNode;
+     /** Id of the selected record; a change plays a short entrance of the sheet's content. */
+     sheetKey?: string | null;
      /** On phones: the record covers the list. */
      open: boolean;
      /** Phones: back to the list. */
@@ -31,20 +34,24 @@ export interface ListSheetProps {
  * The basic screen of Nokan: a list on the chrome and the chosen record on a white sheet.
  * On phones the list fills the screen and the record slides over it.
  */
-export function ListSheet({ label, header, children, sheet, open, onBack, backLabel, narrow = false, loading = false }: ListSheetProps) {
+export function ListSheet({ label, header, children, sheet, sheetKey, open, onBack, backLabel, narrow = false, loading = false }: ListSheetProps) {
      usePhoneDetail(open);
+     const contentRef = useRef<HTMLDivElement>(null);
+     useEnterMotion(contentRef, sheetKey, 'right');
      return (
-          <div className="flex h-dvh min-h-0">
+          <div className="relative flex h-dvh min-h-0 overflow-hidden">
                <section aria-label={label} className={cn('flex min-h-0 w-full shrink-0 flex-col md:w-[320px]', narrow ? 'xl:w-[340px]' : 'xl:w-[392px]')}>
                     <header className="flex flex-col gap-3 px-5 pt-[calc(18px+env(safe-area-inset-top))] pb-3 md:pt-[18px] md:pr-4 md:pl-3">{header}</header>
-                    <div className="min-h-0 flex-1 overflow-y-auto pb-[var(--tabbar-space)] [scrollbar-width:none] md:pb-4 md:pl-3">{loading ? <ListLoading /> : children}</div>
+                    <div className="relative min-h-0 flex-1 overflow-y-auto pb-[var(--tabbar-space)] scrollbar-none md:pb-4 md:pl-3">{loading ? <ListLoading /> : children}</div>
                </section>
                <section className={cn('min-h-0 min-w-0 flex-col bg-bg-surface', open ? 'fixed inset-0 z-40 flex' : 'hidden', 'md:static md:z-auto md:my-3 md:mr-3 md:flex md:flex-1 md:overflow-hidden md:rounded-lg')}>
                     <button type="button" onClick={onBack} className="flex h-[calc(52px+env(safe-area-inset-top))] shrink-0 items-center gap-1 self-start px-3 pt-[env(safe-area-inset-top)] text-[17px] font-medium text-fg md:hidden">
                          <ChevronLeft aria-hidden className="size-5" />
                          {backLabel}
                     </button>
-                    {sheet}
+                    <div ref={contentRef} className="flex min-h-0 flex-1 flex-col">
+                         {sheet}
+                    </div>
                </section>
           </div>
      );
@@ -102,7 +109,7 @@ export function ListGroup({ title, count, warning = false, children }: ListGroup
      return (
           <div role="group" aria-label={title} className="max-md:mb-3">
                <div className="flex items-baseline justify-between px-5 pt-3 pb-1.5 md:pr-4 md:pl-3">
-                    <h2 className={cn('text-body font-[650] max-md:text-[16px]', warning ? 'text-warning' : 'text-fg')}>{title}</h2>
+                    <h2 className={cn('text-body font-semibold max-md:text-[16px]', warning ? 'text-warning' : 'text-fg')}>{title}</h2>
                     {count !== undefined && <span className="text-small text-fg-muted tabular-nums">{count}</span>}
                </div>
                <div className="max-md:mx-3 max-md:rounded-[18px] max-md:bg-bg-surface max-md:py-1">{children}</div>
@@ -122,12 +129,14 @@ export interface ListRowProps {
      waiting?: boolean;
      /** Element instead of the dot, e.g. an avatar. */
      leading?: ReactNode;
+     /** Lets a long title take two lines instead of cutting it. */
+     wrap?: boolean;
      selected?: boolean;
      onSelect: () => void;
 }
 
 /** Row of a list; the selected one takes the sheet's colour and runs into it. */
-export function ListRow({ title, subtitle, time, late = false, waiting = false, leading, selected = false, onSelect }: ListRowProps) {
+export function ListRow({ title, subtitle, time, late = false, waiting = false, leading, wrap = false, selected = false, onSelect }: ListRowProps) {
      return (
           <button
                type="button"
@@ -135,16 +144,16 @@ export function ListRow({ title, subtitle, time, late = false, waiting = false, 
                aria-current={selected || undefined}
                data-selected={selected || undefined}
                className={cn(
-                    'flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-[18px] px-4 py-2 text-left text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 md:min-h-[54px] md:rounded-l-xl md:rounded-r-none md:pr-3.5 md:pl-3',
+                    'flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-[18px] px-4 py-2 text-left text-fg transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 md:min-h-[54px] md:rounded-l-xl md:rounded-r-none md:pr-3.5 md:pl-3',
                     selected ? 'md:bg-bg-surface' : 'md:hover:bg-bg-chrome-hover',
                )}
           >
                {leading ?? <span aria-hidden className={cn('size-2 shrink-0 rounded-full', waiting && 'bg-accent')} />}
                <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-[550] max-md:text-[16px] max-md:leading-[22px]">{title}</span>
+                    <span className={cn(wrap ? 'line-clamp-2' : 'truncate', 'font-medium max-md:text-[16px] max-md:leading-[22px]')}>{title}</span>
                     {subtitle && <span className="truncate text-small text-fg-muted">{subtitle}</span>}
                </span>
-               {time && <span className={cn('shrink-0 text-small tabular-nums [font-stretch:85%]', late ? 'text-warning' : 'text-fg-muted')}>{time}</span>}
+               {time && <span className={cn('shrink-0 text-small tabular-nums', late ? 'text-warning' : 'text-fg-muted')}>{time}</span>}
           </button>
      );
 }
@@ -165,7 +174,7 @@ export function SheetLayout({ children, rail, bar, wide = false }: SheetLayoutPr
      return (
           <div className="flex min-h-0 flex-1">
                <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                    <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-6 md:px-8 md:pt-[34px] xl:px-10">
+                    <div className="relative min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-6 md:px-8 md:pt-[34px] xl:px-10">
                          <div className={cn('flex flex-col gap-[22px]', !wide && 'max-w-[620px]')}>{children}</div>
                          {rail && <div className="mt-8 flex flex-col gap-6 border-t border-border pt-6 text-small xl:hidden">{rail}</div>}
                     </div>
@@ -188,7 +197,7 @@ export function SheetHeading({ context, children }: SheetHeadingProps) {
      return (
           <div className="flex flex-col gap-1.5">
                {context && <div className="text-fg-muted">{context}</div>}
-               <h2 className="text-[28px] leading-[34px] font-[650] tracking-[-0.02em] text-balance break-words text-fg">{children}</h2>
+               <h2 className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-balance break-words text-fg">{children}</h2>
           </div>
      );
 }
@@ -203,7 +212,7 @@ export interface RailSectionProps {
 export function RailSection({ title, children }: RailSectionProps) {
      return (
           <section className="flex flex-col gap-2">
-               <h3 className="text-body font-[650] text-fg">{title}</h3>
+               <h3 className="text-body font-semibold text-fg">{title}</h3>
                {children}
           </section>
      );

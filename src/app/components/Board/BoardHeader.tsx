@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, MoreHorizontal, Search, X } from 'lucide-react';
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
-import { Button, IconButton, Input, SegmentedControl } from '@/components/ui';
+import { Button, IconButton, Input, SegmentedControl, GrowingInput } from '@/components/ui';
 import { ProjectAvatar } from '@/components/layout';
 import { toast } from 'sonner';
 import type { BoardHeaderProps } from '@/app/types/globalTypes';
@@ -133,11 +133,11 @@ const BoardHeader = ({
                     </Link>
                     <ProjectAvatar title={boardTitle || 'Projekt'} src={avatarUrl} size="lg" />
                     <h1 className="min-w-0">
-                         <input
+                         <GrowingInput
                               ref={titleRef}
-                              type="text"
                               aria-label={t('board.boardTitle')}
-                              className="field-sizing-content max-w-full min-w-16 truncate rounded-md bg-transparent text-title! text-fg focus:bg-bg-surface focus:px-2 focus:outline-none md:max-w-[34vw]"
+                              wrapperClassName="min-w-16 text-title text-fg md:max-w-[34vw]"
+                              className="rounded-md text-title! focus:bg-bg-surface"
                               value={boardTitle}
                               onChange={onTitleChange}
                               onBlur={onTitleBlur}

@@ -5,7 +5,7 @@ import { CalendarClock, Inbox, MessageSquare, MoreHorizontal, Plus, Search, Tras
 import Task from '@/app/components/Task';
 import TaskHeader from '@/app/components/SingleTaskView/TaskHeader';
 import TaskMetadataSidebar from '@/app/components/SingleTaskView/TaskMetadataSidebar';
-import AgentBriefSection from '@/app/components/SingleTaskView/AgentBriefSection';
+import { AgentProperties } from '@/app/components/SingleTaskView/AgentBriefSection';
 import CompletionCriteria from '@/app/components/SingleTaskView/CompletionCriteria';
 import type { AgentBrief, Column } from '@/app/types/globalTypes';
 import type { Task as TaskType } from '@/app/types/globalTypes';
@@ -370,7 +370,7 @@ function TaskViewSample() {
                          completed={done}
                          onCompletionToggle={setDone}
                     >
-                         <AgentBriefSection brief={brief} onChange={(changes) => setBrief((b) => ({ ...b, ...changes }))} />
+                         <AgentProperties brief={brief} onChange={(changes) => setBrief((b) => ({ ...b, ...changes }))} />
                     </TaskMetadataSidebar>
                </div>
           </div>

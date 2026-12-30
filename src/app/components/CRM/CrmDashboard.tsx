@@ -79,7 +79,7 @@ export default function CrmDashboard() {
                     {figures.map((figure) => (
                          <div key={figure.label} className="flex flex-col">
                               <dt className="text-fg-muted">{figure.label}</dt>
-                              <dd className="text-[22px] leading-7 font-[650] text-fg tabular-nums">{figure.value}</dd>
+                              <dd className="text-[22px] leading-7 font-semibold text-fg tabular-nums">{figure.value}</dd>
                          </div>
                     ))}
                </dl>

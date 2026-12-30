@@ -42,7 +42,7 @@ const CommentForm = ({
                          taskId={taskId}
                     />
                     <div className="flex items-center justify-end mt-1">
-                         <span className="text-caption text-fg-subtle">Enter — wyślij · Shift+Enter — nowa linia · @ — oznacz</span>
+                         <span className="text-caption text-fg-subtle">Enter wysyła, Shift+Enter to nowa linia, @ oznacza osobę</span>
                     </div>
                </div>
           </div>

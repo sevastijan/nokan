@@ -31,7 +31,7 @@ const ChannelHeader = ({ members, currentUserId, channel }: ChannelHeaderProps) 
           <>
                <header className="flex shrink-0 items-center gap-2 border-b border-border px-5 pb-3 md:px-8 md:pt-5 md:pb-4">
                     <div className="min-w-0 flex-1">
-                         <h2 className="truncate text-[20px] leading-[26px] font-[650] tracking-[-0.01em] text-fg">{channelTitle(channel, currentUserId)}</h2>
+                         <h2 className="truncate text-[20px] leading-[26px] font-semibold tracking-[-0.01em] text-fg">{channelTitle(channel, currentUserId)}</h2>
                          {info && <p className="truncate text-small text-fg-muted">{info}</p>}
                     </div>
                     {pinned.length > 0 && (

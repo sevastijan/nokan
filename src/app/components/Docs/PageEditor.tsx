@@ -1,5 +1,6 @@
 'use client';
 
+import { GrowingTextarea } from '@/components/ui/growing-text';
 import { Suspense, useCallback, useId, useRef, useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
@@ -173,9 +174,8 @@ const PageEditor = ({ page, userId, projectTitle, ancestors }: PageEditorProps) 
                 )}
               </div>
             )}
-            <textarea
+            <GrowingTextarea
               ref={titleRef}
-              rows={1}
               aria-label="Tytuł dokumentu"
               value={title}
               onChange={(e) => handleTitleChange(e.target.value.replace(/\n/g, ' '))}
@@ -187,7 +187,7 @@ const PageEditor = ({ page, userId, projectTitle, ancestors }: PageEditorProps) 
                   autosave.update({ title: defaultTitle });
                 }
               }}
-              className="field-sizing-content w-full min-w-0 resize-none bg-transparent text-[28px]! leading-[34px] font-[650] tracking-[-0.025em] text-fg outline-none placeholder:text-fg-muted md:text-[34px]! md:leading-[40px]"
+              className="w-full min-w-0 resize-none bg-transparent text-[28px]! leading-[34px] font-semibold tracking-[-0.025em] text-fg outline-none placeholder:text-fg-muted md:text-[34px]! md:leading-[40px]"
               placeholder={t('docs.untitled')}
             />
           </div>

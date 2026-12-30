@@ -35,7 +35,7 @@ const ListView = ({ columns, waiting, onOpenTaskDetail }: ListViewProps) => {
                               >
                                    <span aria-hidden className={cn('size-2 rounded-full', waiting.has(task.id) && 'bg-accent')} />
                                    <span className="text-fg-muted tabular-nums">{task.key}</span>
-                                   <span className={cn('truncate font-[550]', task.completed && 'text-fg-muted')}>{task.title?.trim() || 'Bez tytułu'}</span>
+                                   <span className={cn('truncate font-medium', task.completed && 'text-fg-muted')}>{task.title?.trim() || 'Bez tytułu'}</span>
                                    <span className="truncate text-fg-muted">{column}</span>
                                    <span className={cn('text-right tabular-nums', due?.late ? 'text-warning' : 'text-fg-muted')}>{due?.label}</span>
                               </button>
