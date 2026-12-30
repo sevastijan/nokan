@@ -39,11 +39,11 @@ const ISSUE = { subject: 'Temat', preheader: 'Zapowiedź', body: 'Akapit wstępu
 /**
  * @param template - Template id.
  * @param content - Fields of the issue.
- * @param theme - Look of the list.
+ * @param theme - Look of the list; null for a list without settings.
  * @returns Rendered mail.
  */
-function render(template: string | null, content: unknown = CONTENT, theme: typeof THEME | undefined = THEME) {
-     return renderIssue({ ...ISSUE, template, content }, { ...BRAND, theme }, UNSUBSCRIBE);
+function render(template: string | null, content: unknown = CONTENT, theme: typeof THEME | null = THEME) {
+     return renderIssue({ ...ISSUE, template, content }, { ...BRAND, theme: theme ?? undefined }, UNSUBSCRIBE);
 }
 
 /**
@@ -134,10 +134,10 @@ for (const id of IDS) {
 
 test('templates: a missing image leaves no tag and no empty block', () => {
      for (const id of ['feature', 'presentation'] as const) {
-          const withImage = render(id, CONTENT, undefined);
+          const withImage = render(id, CONTENT, null);
           assert.ok(withImage.html.includes('<img src="https://example.com/img/zrzut.png" alt="Opis zdjęcia"'), `${id} shows the image`);
           const { image: _image, ...rest } = CONTENT;
-          const without = render(id, rest, undefined);
+          const without = render(id, rest, null);
           assert.doesNotMatch(without.html, /<img/);
           // The only difference is the image row itself
           const imageRow = /<tr><td[^>]*>\s*<img [^>]+>\s*<\/td><\/tr>/.exec(withImage.html);
@@ -148,7 +148,7 @@ test('templates: a missing image leaves no tag and no empty block', () => {
 
 test('templates: empty optional fields leave no empty elements', () => {
      for (const id of IDS) {
-          const { html, text } = render(id, {}, undefined);
+          const { html, text } = render(id, {}, null);
           assert.doesNotMatch(html, /<img|<h1|<a [^>]*border-radius:999px/);
           assert.doesNotMatch(html, /<td[^>]*>\s*<\/td>/, 'no empty cells');
           assert.ok(html.includes('Akapit wstępu.'));
@@ -160,7 +160,7 @@ test('templates: text on the accent colour keeps 4.5:1 contrast for any list col
      for (const color of ['#3D6BFF', '#FF5A1F', '#1F3326', '#FFFFFF', '#000000', '#777777', '#00D38D', '#FFD400']) {
           for (const id of ['feature', 'deadline'] as const) {
                const { html } = render(id, CONTENT, { ...THEME, color });
-               const band = new RegExp(`background:${color};[^"]*"[^>]*>.*?<h1 style="[^"]*color:(#[0-9a-fA-F]{6})`, 's').exec(html);
+               const band = new RegExp(`background:${color};[^"]*"[^>]*>.*?<h1[^>]*style="[^"]*color:(#[0-9a-fA-F]{6})`, 's').exec(html);
                assert.ok(band, `${id} ${color}: heading sits on the accent colour`);
                assert.ok(contrast(color, band[1]) >= 4.5, `${id} ${color} with ${band[1]}: ${contrast(color, band[1]).toFixed(2)}`);
           }
@@ -169,9 +169,10 @@ test('templates: text on the accent colour keeps 4.5:1 contrast for any list col
 
 test('templates: logo and background come from the list settings', () => {
      const { html } = render('reminder');
-     assert.ok(html.includes('<img src="https://example.com/logo.png" alt="Lista testowa"'));
+     assert.ok(html.includes('<img src="https://example.com/logo.png" alt=""'), 'logo is decorative: the list name stands next to it');
+     assert.ok(html.includes('>Lista testowa</td>'));
      assert.ok(html.includes('background:#F4F4F5'));
-     const neutral = render('reminder', CONTENT, undefined);
+     const neutral = render('reminder', CONTENT, null);
      assert.doesNotMatch(neutral.html, /logo\.png/);
 });
 

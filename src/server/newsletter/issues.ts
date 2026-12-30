@@ -13,6 +13,7 @@ import type { Db } from '@/server/db/client';
 import { suppressedAmong } from '@/server/outreach/suppression';
 import { footer, frame, themeOfList, type MailBrand, type RenderedMail } from './mails';
 import { markdownToHtml, markdownToText } from './markdown';
+import { findIssueTemplate, readIssueContent } from './templates';
 import { newsletterUnsubscribeUrl } from './links';
 import { formatFrom, getResendKey, RESEND_BATCH_LIMIT, ResendError, sendBatch, type ResendEmail } from './resend';
 
@@ -24,17 +25,24 @@ export interface IssueContent {
      subject: string;
      preheader: string | null;
      body: string;
+     /** Id of a layout from the template registry; empty or unknown keeps the plain frame. */
+     template?: string | null;
+     /** Fields of the layout, as stored. */
+     content?: unknown;
 }
 
 /**
- * Renders an issue for one recipient.
+ * Renders an issue for one recipient: with its template when it has one,
+ * otherwise in the plain frame.
  *
- * @param issue - Subject, preheader and Markdown body.
+ * @param issue - Subject, preheader, Markdown body, template and its fields.
  * @param brand - List and space.
  * @param unsubscribeUrl - The recipient's unsubscribe link.
  * @returns E-mail.
  */
 export function renderIssue(issue: IssueContent, brand: MailBrand, unsubscribeUrl: string): RenderedMail {
+     const template = findIssueTemplate(issue.template);
+     if (template) return { subject: issue.subject, ...template.render({ issue, content: readIssueContent(issue.content).content, brand, unsubscribeUrl }) };
      const foot = footer(brand, unsubscribeUrl);
      return {
           subject: issue.subject,
