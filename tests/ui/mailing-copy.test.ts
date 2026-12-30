@@ -16,12 +16,12 @@ const SKIPPED = [/^generated\//, /^server\/db\/meta\.generated\.ts$/];
 
 /** Polish word for "sequence" in any case and declension; code never uses it as a name. */
 const SEQUENCE_WORD = /sekwencj/i;
-/** "outreach" as a word of a sentence: after a space, bracket, quote or tag, not inside a name, path or key. */
-const OUTREACH_WORD = /(?<=[ (>"'`])outreach(?=[ ):,.<"'`!?])/i;
-/** Lines that are documentation, imports or server log prefixes, not user copy. */
-const IGNORED_LINE = /^\s*(\*|\/\*\*|\/\/|import\s)|from '[^']*';?\s*$|console\.(error|info|warn)\(/;
-/** Storage keys such as 'outreach.google_client_id'. */
-const STORAGE_KEY = /'outreach\.[a-z_]+'/;
+/** "outreach" as a word of its own, in any case and Polish declension, not inside a name, path or key. */
+const OUTREACH_WORD = /(?<![\w/.\-@])outreach(?![\w/.\-(])|(?<![\w/.\-@])outreach(u|em|owi)(?!\w)/i;
+/** Lines that are documentation or imports, not user copy. */
+const IGNORED_LINE = /^\s*(\*|\/\*\*|\/\/|import\s)|from '[^']*';?\s*$/;
+/** Prefix of server log lines, never shown to the user. */
+const LOG_PREFIX = /\[outreach\]/g;
 
 /**
  * Lists source files under a directory, recursively.
@@ -50,7 +50,7 @@ function findCopy(pattern: RegExp): string[] {
           return readFileSync(file, 'utf8')
                .split('\n')
                .map((line, i) => ({ line, at: `${name}:${i + 1}: ${line.trim().slice(0, 140)}` }))
-               .filter(({ line }) => pattern.test(line) && !IGNORED_LINE.test(line) && !STORAGE_KEY.test(line))
+               .filter(({ line }) => !IGNORED_LINE.test(line) && pattern.test(line.replace(LOG_PREFIX, '')))
                .map(({ at }) => at);
      });
 }
