@@ -124,6 +124,7 @@ export const outreachSequenceProcedures = {
                ...toSummary(full, counts.get(seq.id)),
                min_gap_seconds: full.min_gap_seconds,
                max_gap_seconds: full.max_gap_seconds,
+               skip_holidays: full.skip_holidays,
                steps: full.outreach_steps.map((s) => ({ id: s.id, position: s.position, delay_days: s.delay_days, subject: s.subject, body: s.body, mode: s.mode as OutreachStep['mode'] })),
           };
      }),
@@ -138,8 +139,8 @@ export const outreachSequenceProcedures = {
           return { id: row.id };
      }),
 
-     /** Renames, changes kind, spacing or the mailbox pool (senders). */
-     updateOutreachSequence: procedure<{ id: string; data: { name?: string; kind?: OutreachSequenceKind; min_gap_seconds?: number; max_gap_seconds?: number; mailbox_ids?: string[] } }, { id: string }>(
+     /** Renames, changes kind, spacing, the holidays switch or the mailbox pool (senders). */
+     updateOutreachSequence: procedure<{ id: string; data: { name?: string; kind?: OutreachSequenceKind; min_gap_seconds?: number; max_gap_seconds?: number; skip_holidays?: boolean; mailbox_ids?: string[] } }, { id: string }>(
           async ({ db, user }, { id, data }) => {
                const seq = await loadSequence(db, user, id, 'sender');
                const d = data ?? {};
@@ -159,6 +160,10 @@ export const outreachSequenceProcedures = {
                     if (!Number.isInteger(min) || !Number.isInteger(max) || min < 30 || max < min || max > 3600) throw badRequest('Odstęp między mailami: od 30 s do 1 h, minimum nie większe niż maksimum');
                     changes.min_gap_seconds = min;
                     changes.max_gap_seconds = max;
+               }
+               if (d.skip_holidays !== undefined) {
+                    if (typeof d.skip_holidays !== 'boolean') throw badRequest('Pomijanie świąt: włączone albo wyłączone');
+                    changes.skip_holidays = d.skip_holidays;
                }
                await db.$transaction(async (tx) => {
                     if (d.mailbox_ids !== undefined) {

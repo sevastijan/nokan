@@ -126,9 +126,9 @@ export async function planSends(db: Db, now: Date): Promise<PlanItem[]> {
 
           const used = new Set<string>();
           /** @returns Whether the mailbox may send for this sequence now. */
-          const usable = (mb: MailboxRow | undefined, seq: { min_gap_seconds: number; max_gap_seconds: number }): mb is MailboxRow => {
+          const usable = (mb: MailboxRow | undefined, seq: { min_gap_seconds: number; max_gap_seconds: number; skip_holidays: boolean }): mb is MailboxRow => {
                if (!mb || used.has(mb.id) || mb.status !== 'active') return false;
-               if (!inSendingWindow(now, mb)) return false;
+               if (!inSendingWindow(now, mb, seq.skip_holidays)) return false;
                if ((sentToday.get(mb.id) ?? 0) >= mb.daily_limit) return false;
                const last = lastSent.get(mb.id);
                if (last && now.getTime() - last.created_at.getTime() < seededBetween(last.id, seq.min_gap_seconds, seq.max_gap_seconds) * 1000) return false;
@@ -245,7 +245,7 @@ export async function sendPlanned(db: Db, item: PlanItem, now: Date): Promise<bo
                          thread_id: e.thread_id ?? sent.threadId,
                          next_step: e.next_step + 1,
                          status: next ? 'active' : 'finished',
-                         next_send_at: next ? addWorkingDays(now, next.delay_days, mailbox.timezone) : null,
+                         next_send_at: next ? addWorkingDays(now, next.delay_days, mailbox.timezone, seq.skip_holidays) : null,
                          last_error: null,
                          updated_at: now,
                     },

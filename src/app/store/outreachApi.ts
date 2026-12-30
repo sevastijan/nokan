@@ -7,7 +7,7 @@
 
 import { apiSlice } from './apiSlice';
 import { rpc } from './rpcBaseQuery';
-import type { OutreachAuditEntry, OutreachConsent, OutreachContactOption, OutreachEnrollment, OutreachEnrollResult, OutreachGoogleClientInfo, OutreachImportRow, OutreachMailbox, OutreachMember, OutreachPreview, OutreachRole, OutreachSendAs, OutreachSequence, OutreachSequenceKind, OutreachSequenceStatus, OutreachSequenceSummary, OutreachStep, OutreachSuppression, OutreachWorkspace } from '@/app/types/outreachTypes';
+import type { OutreachAuditEntry, OutreachConsent, OutreachContactOption, OutreachEnrollment, OutreachEnrollResult, OutreachGoogleClientInfo, OutreachImportRow, OutreachMailbox, OutreachMember, OutreachPreview, OutreachRole, OutreachSendAs, OutreachSendReadiness, OutreachSequence, OutreachSequenceKind, OutreachSequenceStatus, OutreachSequenceSummary, OutreachStep, OutreachSuppression, OutreachWorkspace } from '@/app/types/outreachTypes';
 
 const api = apiSlice.enhanceEndpoints({ addTagTypes: ['OutreachAccess', 'OutreachWorkspace', 'OutreachMember', 'OutreachAudit', 'OutreachMailbox', 'OutreachGoogle', 'OutreachSequence', 'OutreachEnrollment', 'OutreachSuppression'] }).injectEndpoints({
      endpoints: (builder) => ({
@@ -115,9 +115,19 @@ const api = apiSlice.enhanceEndpoints({ addTagTypes: ['OutreachAccess', 'Outreac
                invalidatesTags: (_r, _e, { workspaceId }) => [{ type: 'OutreachSequence', id: `ws-${workspaceId}` }, { type: 'OutreachWorkspace', id: 'LIST' }],
           }),
 
-          updateOutreachSequence: builder.mutation<{ id: string }, { id: string; workspaceId: string; data: { name?: string; kind?: OutreachSequenceKind; min_gap_seconds?: number; max_gap_seconds?: number; mailbox_ids?: string[] } }>({
+          updateOutreachSequence: builder.mutation<{ id: string }, { id: string; workspaceId: string; data: { name?: string; kind?: OutreachSequenceKind; min_gap_seconds?: number; max_gap_seconds?: number; skip_holidays?: boolean; mailbox_ids?: string[] } }>({
                query: ({ id, data }) => rpc('updateOutreachSequence', { id, data }),
                invalidatesTags: (_r, _e, { id, workspaceId }) => [{ type: 'OutreachSequence', id }, { type: 'OutreachSequence', id: `ws-${workspaceId}` }],
+          }),
+
+          getOutreachSendReadiness: builder.query<OutreachSendReadiness, { sequenceId: string; workspaceId: string }>({
+               query: ({ sequenceId }) => rpc('getOutreachSendReadiness', sequenceId),
+               providesTags: (_r, _e, { sequenceId, workspaceId }) => [{ type: 'OutreachSequence', id: sequenceId }, { type: 'OutreachEnrollment', id: sequenceId }, { type: 'OutreachMailbox', id: workspaceId }, { type: 'OutreachWorkspace', id: 'LIST' }, { type: 'OutreachSuppression', id: workspaceId }],
+          }),
+
+          sendOutreachSequenceTest: builder.mutation<{ sentTo: string }, { sequenceId: string; workspaceId: string }>({
+               query: ({ sequenceId }) => rpc('sendOutreachSequenceTest', sequenceId),
+               invalidatesTags: (_r, _e, { sequenceId, workspaceId }) => [{ type: 'OutreachSequence', id: sequenceId }, { type: 'OutreachAudit', id: workspaceId }],
           }),
 
           saveOutreachSteps: builder.mutation<{ count: number }, { sequenceId: string; workspaceId: string; steps: OutreachStep[] }>({
@@ -217,6 +227,8 @@ export const {
      useGetOutreachSequenceQuery,
      useCreateOutreachSequenceMutation,
      useUpdateOutreachSequenceMutation,
+     useGetOutreachSendReadinessQuery,
+     useSendOutreachSequenceTestMutation,
      useSaveOutreachStepsMutation,
      useSetOutreachSequenceStatusMutation,
      useDeleteOutreachSequenceMutation,

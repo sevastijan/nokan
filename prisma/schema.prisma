@@ -1045,6 +1045,8 @@ model outreach_sequences {
   status               String                        @default("draft")
   min_gap_seconds      Int                           @default(120)
   max_gap_seconds      Int                           @default(480)
+  /// Whether nothing is sent on Polish public holidays.
+  skip_holidays        Boolean                       @default(true)
   created_by           String?                       @db.Uuid
   created_at           DateTime                      @default(now()) @db.Timestamptz(6)
   updated_at           DateTime                      @default(now()) @db.Timestamptz(6)
