@@ -103,7 +103,7 @@ export default function InvoiceView({ invoice: inv }: { invoice: InvoiceDetail }
                                              {KIND_LABELS[inv.kind]} {inv.number}
                                         </p>
                                    </div>
-                                   <p className="text-[28px] leading-[34px] font-[650] tracking-[-0.02em] whitespace-nowrap text-fg tabular-nums">{amount(inv.gross_total)}</p>
+                                   <p className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em] whitespace-nowrap text-fg tabular-nums">{amount(inv.gross_total)}</p>
                               </header>
                               {(inv.corrects || inv.advances.length > 0) && (
                                    <p className="text-fg-muted">
@@ -123,9 +123,9 @@ export default function InvoiceView({ invoice: inv }: { invoice: InvoiceDetail }
                                    <table className="w-full border-collapse text-left text-fg tabular-nums">
                                         <thead>
                                              <tr className="border-b-2 border-fg">
-                                                  <th className="py-2 pr-3 font-[650]">{inv.kind === 'ZAL' ? 'Zamówienie' : inv.kind === 'KOR' ? 'Pozycje po korekcie' : 'Pozycja'}</th>
-                                                  <th className="py-2 pr-3 text-right font-[650]">Ilość</th>
-                                                  <th className="py-2 text-right font-[650]">Netto</th>
+                                                  <th className="py-2 pr-3 font-semibold">{inv.kind === 'ZAL' ? 'Zamówienie' : inv.kind === 'KOR' ? 'Pozycje po korekcie' : 'Pozycja'}</th>
+                                                  <th className="py-2 pr-3 text-right font-semibold">Ilość</th>
+                                                  <th className="py-2 text-right font-semibold">Netto</th>
                                              </tr>
                                         </thead>
                                         <tbody>
@@ -151,8 +151,8 @@ export default function InvoiceView({ invoice: inv }: { invoice: InvoiceDetail }
                                         <dd className="text-fg">{amount(inv.net_total)}</dd>
                                         <dt className="text-fg-muted">VAT</dt>
                                         <dd className="text-fg">{amount(inv.vat_total)}</dd>
-                                        <dt className="font-[650] text-fg">Razem</dt>
-                                        <dd className="font-[650] text-fg">{amount(inv.gross_total)}</dd>
+                                        <dt className="font-semibold text-fg">Razem</dt>
+                                        <dd className="font-semibold text-fg">{amount(inv.gross_total)}</dd>
                                    </dl>
                               </div>
                               {inv.notes && <p className="text-fg-muted">Uwagi: {inv.notes}</p>}

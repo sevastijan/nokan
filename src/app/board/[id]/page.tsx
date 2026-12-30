@@ -569,7 +569,7 @@ export default function Page() {
      }
 
      return (
-          <div className="flex h-dvh min-h-0 flex-1 flex-col">
+          <div className="relative flex h-dvh shrink-0 flex-col overflow-hidden">
                <BoardHeader
                     boardTitle={boardTitle}
                     boardKey={board?.key}
@@ -607,7 +607,7 @@ export default function Page() {
                )}
                {viewMode === 'columns' ? (
                     <>
-                         <div className="shrink-0 overflow-x-auto px-5 py-1.5 [scrollbar-width:none] md:hidden">
+                         <div className="shrink-0 overflow-x-auto px-5 py-1.5 scrollbar-none md:hidden">
                               <SegmentedControl
                                    aria-label="Kolumna"
                                    value={phoneColumn ?? ''}
@@ -624,17 +624,16 @@ export default function Page() {
                                                   columnsContainerRef.current = el;
                                              }}
                                              {...provider.droppableProps}
-                                             className="flex min-h-0 flex-1 overflow-x-auto px-4 max-md:pt-2 md:gap-5 md:pr-6 md:pl-3"
+                                             className="flex min-h-0 flex-1 overflow-x-auto px-4 max-md:pt-2 md:gap-2.5 md:pt-1 md:pr-3 md:pb-3 md:pl-3"
                                              style={{ overflowAnchor: 'none' }}
                                         >
                                              {viewColumns.map(({ column, parts }, idx) => (
                                                   <Draggable key={column.id} draggableId={column.id} index={idx}>
                                                        {(prov) => (
-                                                            <div ref={prov.innerRef} {...prov.draggableProps} className={cn('min-h-0 flex-col max-md:w-full md:flex md:max-w-[460px] md:min-w-[272px] md:flex-1', column.id === phoneColumn ? 'flex' : 'hidden')}>
+                                                            <div ref={prov.innerRef} {...prov.draggableProps} className={cn('min-h-0 flex-col max-md:w-full md:flex', parts.length ? 'md:max-w-[440px] md:min-w-[264px] md:flex-1' : 'md:w-[172px] md:shrink-0', column.id === phoneColumn ? 'flex' : 'hidden')}>
                                                                  <Column
                                                                       column={column}
                                                                       parts={parts}
-                                                                      waiting={waiting}
                                                                       currentUserId={currentUser.id}
                                                                       onUpdateColumnTitle={handleUpdateColumnTitle}
                                                                       onRemoveColumn={handleRemoveColumn}

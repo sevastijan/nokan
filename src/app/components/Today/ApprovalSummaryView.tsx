@@ -49,7 +49,7 @@ export function ApprovalSummaryView({ taskId }: { taskId: string }) {
                     </section>
                )}
                <section className="flex flex-col gap-1 rounded-xl bg-bg-hover px-[18px] py-3.5 text-[15px] leading-[23px]">
-                    <h3 className="font-[650] text-fg">Czego agent nie sprawdził</h3>
+                    <h3 className="font-semibold text-fg">Czego agent nie sprawdził</h3>
                     <p className="break-words text-fg">{state.gap ?? 'Agent nie podał, czego nie sprawdził.'}</p>
                </section>
           </>

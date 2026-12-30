@@ -45,13 +45,13 @@ const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [],
           <div
                data-selected={selected || undefined}
                className={cn(
-                    'group relative flex cursor-pointer flex-col gap-2 rounded-xl border-2 bg-bg-surface px-3.5 py-3 text-left transition-colors has-[>button:focus-visible]:border-border-control',
-                    selected ? 'border-fg' : 'border-transparent hover:border-border-control',
+                    'group relative flex cursor-pointer flex-col gap-1.5 rounded-xl border bg-bg-card px-3 py-2.5 text-left transition-colors has-[>button:focus-visible]:border-border-control',
+                    selected ? 'border-fg' : 'border-transparent hover:border-border',
                )}
           >
                {/* The whole card opens the task; the other controls lie above this button */}
                <button type="button" aria-label={task.title?.trim() || 'Bez tytułu'} aria-current={selected || undefined} onClick={() => onOpenTaskDetail(task.id)} className="absolute inset-0 cursor-pointer rounded-xl focus:outline-none" />
-               <span className="flex gap-2.5 pr-5 font-[550] text-fg max-md:text-[16px] max-md:leading-[22px]">
+               <span className="flex gap-2.5 font-medium text-fg max-md:text-[16px] max-md:leading-[22px]">
                     {waiting && <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" />}
                     <span className={cn('min-w-0 break-words', task.completed && 'text-fg-muted')}>
                          {task.is_recurring && <Repeat aria-label="Cykliczne" className="mr-1.5 inline size-3.5 align-[-2px] text-fg-muted" strokeWidth={1.75} />}
@@ -76,10 +76,10 @@ const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [],
                     )}
                     {due && <span className={cn('tabular-nums', due.late && 'text-warning')}>{due.label}</span>}
                </span>
-               {onRemoveTask && <Menu as="div" className="absolute top-2 right-2">
+               {onRemoveTask && <Menu as="div" className="absolute top-1.5 right-1.5">
                     <MenuButton
                          aria-label="Opcje zadania"
-                         className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-fg-muted opacity-0 transition-opacity group-hover:opacity-100 hover:bg-bg-hover hover:text-fg focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent data-[open]:opacity-100 max-md:hidden"
+                         className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full bg-bg-card text-fg-muted opacity-0 transition-opacity group-hover:opacity-100 hover:bg-bg-active hover:text-fg focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent data-[open]:opacity-100 max-md:hidden"
                     >
                          <MoreHorizontal className="size-4" strokeWidth={1.75} />
                     </MenuButton>

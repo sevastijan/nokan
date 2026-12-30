@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 /**
@@ -28,23 +29,29 @@ export interface NavItemProps {
      trailing?: ReactNode;
      /** Click handler (navigation side effects, closing the mobile drawer). */
      onClick?: (event: React.MouseEvent) => void;
+     /** Name of the group whose active marker slides between rows. */
+     marker?: string;
      /** Extra classes. */
      className?: string;
 }
 
+/** Movement of the active marker: quick, without a bounce. */
+export const MARKER_TRANSITION = { type: 'tween', duration: 0.22, ease: [0.2, 0, 0, 1] } as const;
+
 /**
  * Row of the menu. Below 1200px only the icon is shown, with the label as its name and tooltip.
  */
-export function NavItem({ href, label, name, leading, active = false, count, countLabel, unread = false, trailing, onClick, className }: NavItemProps) {
+export function NavItem({ href, label, name, leading, active = false, count, countLabel, unread = false, trailing, onClick, marker, className }: NavItemProps) {
      const classes = cn(
-          'group/nav relative flex h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-body transition-colors max-[1199px]:justify-center max-[1199px]:px-0',
+          'group/nav relative isolate flex h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-body transition-colors max-[1199px]:justify-center max-[1199px]:px-0',
           'focus-visible:outline-2 focus-visible:-outline-offset-2',
-          active ? 'bg-bg-chrome-hover font-[650] text-fg' : 'font-medium text-fg-muted hover:bg-bg-chrome-hover hover:text-fg',
+          active ? cn('font-semibold text-fg', !marker && 'bg-bg-chrome-hover') : 'font-medium text-fg-muted hover:bg-bg-chrome-hover hover:text-fg',
           className,
      );
 
      const content = (
           <>
+               {active && marker && <motion.span aria-hidden layoutId={marker} transition={MARKER_TRANSITION} className="absolute inset-0 -z-10 bg-bg-chrome-hover" style={{ borderRadius: 14 }} />}
                {leading}
                <span className="min-w-0 flex-1 truncate text-left max-[1199px]:sr-only">{label}</span>
                {unread && <span aria-label="nieprzeczytane" className="size-2 shrink-0 rounded-full bg-accent max-[1199px]:absolute max-[1199px]:top-1.5 max-[1199px]:right-1.5" />}
@@ -59,7 +66,7 @@ export function NavItem({ href, label, name, leading, active = false, count, cou
 
      if (href) {
           return (
-               <Link href={href} onClick={onClick} title={name} aria-current={active ? 'page' : undefined} className={classes}>
+               <Link href={href} prefetch={href !== '#'} onClick={onClick} title={name} aria-current={active ? 'page' : undefined} className={classes}>
                     {content}
                </Link>
           );

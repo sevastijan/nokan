@@ -9,14 +9,14 @@ import { Button, EmptyState } from '@/components/ui';
 import SingleTaskView from '@/app/components/SingleTaskView/SingleTaskView';
 import TaskViewSkeleton from '@/app/components/SingleTaskView/TaskViewSkeleton';
 import { BoardAvatar } from '@/app/components/Board/BoardAvatar';
-import TaskCard from '@/app/components/Task';
+import { ListRow } from '@/components/layout';
 import { buttonVariants } from '@/components/ui/button';
 import { useBoard } from '@/app/hooks/useBoard';
 import { useDisplayUser } from '@/app/hooks/useDisplayUser';
 import { usePhoneDetail } from '@/app/hooks/useSelectionParam';
 import { useTaskDecisions } from '@/app/hooks/useTaskDecisions';
-import type { Column } from '@/app/types/globalTypes';
-import { getWaitingIds, splitColumn, toOverviewColumns, toOverviewTask } from '@/lib/board-view';
+import type { Column, Task } from '@/app/types/globalTypes';
+import { formatHours, getWaitingIds, splitColumn, taskDue, toOverviewColumns, toOverviewTask } from '@/lib/board-view';
 import type { OverviewTask } from '@/lib/dashboard';
 import { rememberTask } from '@/lib/resolved-tasks';
 import { taskPath } from '@/lib/task-url';
@@ -62,8 +62,8 @@ export function TaskNotFound({ boardId }: TaskNotFoundProps) {
 function TaskSheet({ children, list }: { children: ReactNode; list?: ReactNode }) {
      usePhoneDetail(true);
      return (
-          <div className="flex h-dvh min-h-0">
-               <div className="hidden w-[320px] shrink-0 flex-col lg:flex xl:w-[392px]">{list}</div>
+          <div className="relative flex h-dvh min-h-0 overflow-hidden">
+               <div className="hidden w-[320px] shrink-0 flex-col lg:flex 2xl:w-[380px]">{list}</div>
                <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg-surface md:my-3 md:mr-3 md:overflow-hidden md:rounded-lg">{children}</section>
           </div>
      );
@@ -78,6 +78,32 @@ interface ColumnListProps {
      userId?: string;
      selectedId: string;
      onOpen: (taskId: string) => void;
+}
+
+/**
+ * Card of the column as a plain row, lighter than on the board.
+ *
+ * @param props.task - Card.
+ * @param props.selected - Whether it is the open one.
+ * @param props.onOpen - Opens it in the sheet.
+ */
+function TaskRow({ task, selected, onOpen }: { task: Task; selected: boolean; onOpen: (taskId: string) => void }) {
+     const due = taskDue(task);
+     return (
+          <ListRow
+               leading={<></>}
+               wrap
+               title={task.title?.trim() || 'Bez tytułu'}
+               subtitle={
+                    <span className="flex justify-between gap-3 tabular-nums">
+                         {[task.key, formatHours(task.estimate_hours)].filter(Boolean).join(', ')}
+                         {due && <span className={due.late ? 'text-warning' : undefined}>{due.label}</span>}
+                    </span>
+               }
+               selected={selected}
+               onSelect={() => onOpen(task.id)}
+          />
+     );
 }
 
 /** Cards of the open card's column, so the next one is one click away. */
@@ -97,15 +123,20 @@ function ColumnList({ boardId, boardTitle, column, waiting, userId, selectedId, 
                     </Link>
                </header>
                <div className="flex items-baseline justify-between px-4 pt-1.5 pb-2 pl-3">
-                    <h2 className="font-[650] text-fg">{column?.title}</h2>
+                    <h2 className="font-semibold text-fg">{column?.title}</h2>
                     <span className="text-small text-fg-muted tabular-nums">{parts.reduce((sum, part) => sum + part.tasks.length, 0)}</span>
                </div>
-               <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:none]">
+               <div ref={listRef} className="relative min-h-0 flex-1 overflow-y-auto pb-4 pl-3 scrollbar-none">
                     {parts.map((part) => (
-                         <div key={part.id} className="flex flex-col gap-2 pb-2">
-                              {part.title && <h3 className="px-1 pt-1 text-small font-semibold text-fg-muted">{part.title}</h3>}
+                         <div key={part.id} className="pb-2">
+                              {part.title && (
+                                   <h3 className="flex items-center gap-2 px-3 pt-1 pb-1 text-small font-medium text-fg-muted">
+                                        {part.id === 'waiting' && <span aria-hidden className="size-2 rounded-full bg-accent" />}
+                                        {part.title}
+                                   </h3>
+                              )}
                               {part.tasks.map((task) => (
-                                   <TaskCard key={task.id} task={task} columnId={column?.id ?? ''} waiting={waiting.has(task.id)} selected={task.id === selectedId} currentUserId={userId} onOpenTaskDetail={onOpen} />
+                                   <TaskRow key={task.id} task={task} selected={task.id === selectedId} onOpen={onOpen} />
                               ))}
                          </div>
                     ))}

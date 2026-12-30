@@ -164,7 +164,7 @@ export function ToolbarPlugin({ taskId, uploading, onUploadStart, onUploadEnd }:
      };
 
      return (
-          <div className="bg-bg-raised/60 rounded-t-lg">
+          <div className="rounded-b-lg bg-bg-hover">
                <div className="flex items-center gap-1 p-2 flex-wrap">
                     <select
                          value={blockType}

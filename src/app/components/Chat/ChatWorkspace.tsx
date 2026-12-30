@@ -58,6 +58,7 @@ export function ChatWorkspace() {
      return (
           <>
                <ListSheet
+                    sheetKey={selected}
                     narrow
                     label="Rozmowy"
                     backLabel="Czat"

@@ -94,14 +94,13 @@ export default function TaskDescription({ value, onChange, taskId, onImageClick,
 
      return (
           <div>
-               <div className="w-full bg-bg-raised rounded-lg overflow-hidden">
+               <div className="group/editor -mx-3 rounded-lg transition-colors focus-within:bg-bg-hover hover:bg-bg-hover">
                     <LexicalComposer key={taskId || 'new'} initialConfig={editorConfig}>
-                         <ToolbarPlugin taskId={taskId} uploading={uploading} onUploadStart={() => setUploading(true)} onUploadEnd={() => setUploading(false)} />
                          <div className="relative">
                               <RichTextPlugin
-                                   contentEditable={<ContentEditable className="outline-none p-3 min-h-[80px] text-sm text-fg" style={{ caretColor: '#a78bfa' }} data-lexical-editor />}
+                                   contentEditable={<ContentEditable className="outline-none px-3 py-1.5 min-h-[44px] text-[15px] leading-[23px] text-fg" style={{ caretColor: 'var(--fg)' }} data-lexical-editor />}
                                    placeholder={
-                                        <div className="absolute top-3 left-3 text-fg-subtle pointer-events-none text-sm">Opisz zadanie...</div>
+                                        <div className="absolute top-1.5 left-3 text-fg-subtle pointer-events-none text-[15px] leading-[23px]">Opisz zadanie</div>
                                    }
                                    ErrorBoundary={LexicalErrorBoundary}
                               />
@@ -114,6 +113,10 @@ export default function TaskDescription({ value, onChange, taskId, onImageClick,
                               <SmartPastePlugin />
                               <PasteImagePlugin taskId={taskId} onUploadStart={() => setUploading(true)} onUploadEnd={() => setUploading(false)} />
                               {teamMembers.length > 0 && <MentionPlugin teamMembers={teamMembers} />}
+                         </div>
+                         {/* The tools come up under the text while it is being edited, so the text never moves */}
+                         <div className="sticky bottom-0 z-10 hidden group-focus-within/editor:block">
+                              <ToolbarPlugin taskId={taskId} uploading={uploading} onUploadStart={() => setUploading(true)} onUploadEnd={() => setUploading(false)} />
                          </div>
                          {uploading && <div className="p-2 text-xs text-accent-text">Wysyłanie obrazu...</div>}
                     </LexicalComposer>

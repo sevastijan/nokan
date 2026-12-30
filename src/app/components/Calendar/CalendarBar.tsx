@@ -42,7 +42,7 @@ export function CalendarBar({ item, onOpen, onMove, onClose }: CalendarBarProps)
      return (
           <div role="region" aria-label="Wybrane w kalendarzu" className="flex flex-wrap items-center gap-3 border-t border-border px-7 py-3.5">
                <div className="min-w-[200px] flex-1">
-                    <div className="truncate text-[16px] font-[650] text-fg">{item.title}</div>
+                    <div className="truncate text-[16px] font-semibold text-fg">{item.title}</div>
                     <div className="truncate text-fg-muted first-letter:uppercase">{describe(item)}</div>
                </div>
                {moving ? (

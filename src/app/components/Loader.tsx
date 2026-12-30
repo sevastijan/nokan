@@ -4,10 +4,14 @@ import { useState, useEffect } from 'react';
 import { usePWASplash } from '../context/PWASplashContext';
 import { useTranslation } from 'react-i18next';
 
+/** Most screens are ready sooner; a loader for a blink only makes the change jump. */
+const DELAY_MS = 500;
+
 interface LoaderProps {
      text?: string;
 }
 
+/** Pulsing signet over the page area. The menu stays visible and usable. */
 const Loader = ({ text }: LoaderProps) => {
      const { t } = useTranslation();
      const displayText = text ?? t('common.loading');
@@ -15,14 +19,14 @@ const Loader = ({ text }: LoaderProps) => {
      const [visible, setVisible] = useState(false);
 
      useEffect(() => {
-          const timer = setTimeout(() => setVisible(true), 150);
+          const timer = setTimeout(() => setVisible(true), DELAY_MS);
           return () => clearTimeout(timer);
      }, []);
 
      if (isSplashActive || !visible) return null;
 
      return (
-          <div className="fixed inset-0 bg-bg-app flex items-center justify-center z-50 select-none animate-[fadeIn_0.3s_ease-out]">
+          <div className="pointer-events-none fixed inset-0 z-20 flex items-center justify-center select-none md:left-sidebar animate-[fadeIn_0.3s_ease-out]">
                <img
                     src="/logo.svg"
                     alt="Nokan"

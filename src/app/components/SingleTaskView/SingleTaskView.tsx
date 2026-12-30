@@ -21,7 +21,9 @@ import { taskPath } from '@/lib/task-url';
 import { useTaskImages } from '@/app/hooks/useTaskImages';
 import ImagePreviewModal from './ImagePreviewModal';
 import ActionFooter from './ActionFooter';
-import AgentBriefSection from './AgentBriefSection';
+import { cn } from '@/lib/utils';
+import { AgentContext, AgentGoal, AgentProperties } from './AgentBriefSection';
+import { GrowingTextarea } from '@/components/ui/growing-text';
 import CompletionCriteria from './CompletionCriteria';
 import RecurringTaskModal from './RecurringTaskModal';
 import { TaskPropertyChips, type TaskProperty } from './TaskPropertyChips';
@@ -565,6 +567,8 @@ const SingleTaskView = ({
             }
           : null;
 
+     // Goal and context matter only where an agent takes part, or where someone already wrote them
+     const hasAgent = !!agentBrief && (!!agentBrief.agent_goal || !!agentBrief.agent_context || (!!agentBrief.agent_autonomy && agentBrief.agent_autonomy !== 'human'));
      const due = task ? taskDue({ end_date: formData.endDate || undefined, due_date: task.due_date ?? undefined, completed: task.completed ?? false }) : null;
      const properties: TaskProperty[] = [
           { label: 'Stan', value: waiting ? 'Do akceptacji' : (columns.find((c) => c.id === formData.localColumnId)?.title ?? 'brak') },
@@ -601,12 +605,12 @@ const SingleTaskView = ({
                     onPriorityChange={handlePriorityChange}
                     onColumnChange={handleColumnChange}
                     startDate={formData.startDate}
-                    endDate={formData.endDate}
+                    endDate={formData.endDate || task.due_date?.slice(0, 10)}
                     onDateChange={handleDateChange}
                     completed={task.completed || false}
                     onCompletionToggle={handleCompletionToggle}
                >
-                    {agentBrief && <AgentBriefSection brief={agentBrief} onChange={handleAgentBriefChange} />}
+                    {agentBrief && <AgentProperties brief={agentBrief} onChange={handleAgentBriefChange} />}
                </TaskMetadataSidebar>
           ) : null;
 
@@ -675,14 +679,16 @@ const SingleTaskView = ({
                               isSubtask={!!task?.parent_id}
                          />
 
-                         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                              {/* Title, description, criteria, subtasks, attachments, activity */}
-                              <div onBlur={handleFieldBlur} className="flex w-full max-w-[820px] min-w-0 flex-col gap-6 px-5 pt-1 pb-8 text-fg md:px-8 md:pt-2">
-                                   <textarea
+                         <div className="@container/card relative flex min-h-0 flex-1 flex-col overflow-y-auto">
+                              {/* Title and text on the left; the properties beside them where the sheet is wide enough */}
+                              <div
+                                   onBlur={handleFieldBlur}
+                                   className={cn('w-full min-w-0 px-5 pt-1 pb-8 text-fg md:px-8 md:pt-2', sidebar ? 'grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-12 gap-y-6 @[860px]/card:grid-cols-[minmax(0,720px)_290px]' : 'flex max-w-[820px] flex-col gap-6')}
+                              >
+                                   <GrowingTextarea
                                         ref={titleInputRef}
-                                        rows={1}
                                         aria-label={t('task.titlePlaceholder')}
-                                        className={`field-sizing-content w-full shrink-0 resize-none bg-transparent text-[25px]! leading-[31px] font-[650] tracking-[-0.02em] placeholder:text-fg-subtle focus:outline-none ${task?.completed ? 'text-fg-muted' : 'text-fg'}`}
+                                        className={cn('shrink-0 self-start text-[25px]! leading-[32px] font-semibold tracking-[-0.018em] placeholder:text-fg-subtle focus:outline-none', task?.completed ? 'text-fg-muted' : 'text-fg')}
                                         placeholder={t('task.titlePlaceholder')}
                                         value={formData.tempTitle}
                                         onChange={handleTitleChange}
@@ -692,24 +698,20 @@ const SingleTaskView = ({
                                    {isNewTask && <TaskVariantSelector selectedType={taskType} onChange={handleVariantChange} />}
 
                                    {sidebar && (
-                                        <div className="flex flex-col gap-3">
-                                             <TaskPropertyChips properties={properties} open={showProperties} onToggle={() => setShowProperties((open) => !open)} panelId="task-properties" />
-                                             {showProperties && (
-                                                  <div id="task-properties" className="rounded-xl border border-border p-4 md:p-5">
-                                                       {sidebar}
-                                                  </div>
-                                             )}
+                                        <div className="flex flex-col gap-3 @[860px]/card:col-start-2 @[860px]/card:row-span-2 @[860px]/card:row-start-1 @[860px]/card:pt-1">
+                                             <div className="@[860px]/card:hidden">
+                                                  <TaskPropertyChips properties={properties} open={showProperties} onToggle={() => setShowProperties((open) => !open)} panelId="task-properties" />
+                                             </div>
+                                             <div id="task-properties" className={cn('@[860px]/card:block', !showProperties && 'hidden')}>
+                                                  {sidebar}
+                                             </div>
                                         </div>
                                    )}
 
+                                   <div className="flex min-w-0 flex-col gap-7">
                                    {waiting && task?.id && <ApprovalSummaryView taskId={task.id} />}
 
-                                   {task?.agent_goal && !showProperties && (
-                                        <section className="flex flex-col gap-1.5">
-                                             <h3 className="text-heading text-fg">Po co</h3>
-                                             <p className="text-[15px] leading-[23px] break-words whitespace-pre-line text-fg">{task.agent_goal}</p>
-                                        </section>
-                                   )}
+                                   {hasAgent && agentBrief && <AgentGoal brief={agentBrief} onChange={handleAgentBriefChange} />}
 
                                    {isBug && (
                                         <BugFields
@@ -734,6 +736,8 @@ const SingleTaskView = ({
                                    </section>
 
                                    {!isNewTask && task && <CompletionCriteria value={task.definition_of_done} onChange={handleCriteriaChange} />}
+
+                                   {hasAgent && agentBrief && <AgentContext brief={agentBrief} onChange={handleAgentBriefChange} />}
 
                                    {isStory && task?.id && !isNewTask && (
                                         <SubtaskList
@@ -785,6 +789,7 @@ const SingleTaskView = ({
                                              onRestore={fetchTaskData}
                                         />
                                    )}
+                                   </div>
                               </div>
                          </div>
 

@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
+import { motion } from 'framer-motion';
 import { signOut, useSession } from 'next-auth/react';
 import { useTheme } from 'next-themes';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +25,7 @@ import { useGetOutreachWorkspacesQuery } from '@/app/store/outreachApi';
 import { useAppBadge } from '@/app/hooks/useAppBadge';
 import { useDisplayUser } from '@/app/hooks/useDisplayUser';
 import { useMacApp } from '@/app/hooks/useMacApp';
+import { useOptimisticPath, type OptimisticPath } from '@/app/hooks/useOptimisticPath';
 import { useNavAccess } from '@/app/hooks/useNavAccess';
 import { useTodayQueue } from '@/app/hooks/useTodayQueue';
 import NotificationDropdown from '@/app/components/Notifications/NotificationDropdown';
@@ -35,7 +37,7 @@ import { getNavEntries, isNavActive, isUnder, type NavId } from '@/lib/navigatio
 import { taskPath } from '@/lib/task-url';
 import { cn } from '@/lib/utils';
 import { NavIcon } from './nav-icons';
-import { NavItem } from './nav-item';
+import { MARKER_TRANSITION, NavItem } from './nav-item';
 
 /** A pinned board shown under "Projekty". */
 interface SidebarBoard {
@@ -48,8 +50,9 @@ interface SidebarBoard {
  *
  * @param props.board - Board to show.
  * @param props.active - Whether the board is the current page.
+ * @param props.onNavigate - Marks the board as current at the click.
  */
-function SortableBoardItem({ board, active }: { board: SidebarBoard; active: boolean }) {
+function SortableBoardItem({ board, active, onNavigate }: { board: SidebarBoard; active: boolean; onNavigate: OptimisticPath['onNavigate'] }) {
      const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: board.id });
      return (
           <div ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.5 : 1, zIndex: isDragging ? 10 : undefined }}>
@@ -60,7 +63,11 @@ function SortableBoardItem({ board, active }: { board: SidebarBoard; active: boo
                     leading={<BoardAvatar boardId={board.id} title={board.title} />}
                     active={active}
                     className="h-8"
-                    onClick={(event) => isDragging && event.preventDefault()}
+                    marker="nav-project"
+                    onClick={(event) => {
+                         if (isDragging) event.preventDefault();
+                         onNavigate(event, `/board/${board.id}`);
+                    }}
                     trailing={
                          <span
                               ref={setActivatorNodeRef}
@@ -83,8 +90,9 @@ function SortableBoardItem({ board, active }: { board: SidebarBoard; active: boo
  *
  * @param props.userId - Signed-in user.
  * @param props.pathname - Current path.
+ * @param props.onNavigate - Marks a board as current at the click.
  */
-function PinnedBoards({ userId, pathname }: { userId?: string; pathname: string }) {
+function PinnedBoards({ userId, pathname, onNavigate }: { userId?: string; pathname: string; onNavigate: OptimisticPath['onNavigate'] }) {
      const { t } = useTranslation();
      // Pinned boards keep a local order while dragging so the list does not jump back.
      const { data: fromApi = [] } = useGetFavoriteBoardsQuery(userId ?? '', { skip: !userId });
@@ -121,7 +129,7 @@ function PinnedBoards({ userId, pathname }: { userId?: string; pathname: string 
                     <SortableContext items={boards.map((b) => b.id)} strategy={verticalListSortingStrategy}>
                          <div className="flex flex-col gap-0.5">
                               {boards.map((board) => (
-                                   <SortableBoardItem key={board.id} board={board} active={isUnder(pathname, `/board/${board.id}`)} />
+                                   <SortableBoardItem key={board.id} board={board} active={isUnder(pathname, `/board/${board.id}`)} onNavigate={onNavigate} />
                               ))}
                          </div>
                     </SortableContext>
@@ -182,7 +190,7 @@ function AccountMenu() {
                     <div className="px-3 pt-1 pb-1.5 text-small text-fg-muted">Wygląd</div>
                     {themes.map((item) => (
                          <MenuItem key={item.id}>
-                              <button type="button" aria-pressed={theme === item.id} className={cn(MENU_ROW, 'h-9 justify-between', theme === item.id && 'font-[650]')} onClick={() => setTheme(item.id)}>
+                              <button type="button" aria-pressed={theme === item.id} className={cn(MENU_ROW, 'h-9 justify-between', theme === item.id && 'font-semibold')} onClick={() => setTheme(item.id)}>
                                    {item.label}
                                    {theme === item.id && <span aria-hidden className="size-2 rounded-full bg-fg" />}
                               </button>
@@ -241,7 +249,7 @@ const PHONE_TABS: ReadonlyArray<NavId> = ['dashboard', 'leads', 'boards'];
 export default function Sidebar() {
      const { t } = useTranslation();
      const { data: session } = useSession();
-     const pathname = usePathname();
+     const { path: pathname, onNavigate } = useOptimisticPath();
      const { currentUser } = useDisplayUser();
      const access = useNavAccess();
      const { counts, loading } = useTodayQueue();
@@ -271,7 +279,7 @@ export default function Sidebar() {
                               <Plus className="size-[18px]" strokeWidth={1.8} />
                          </button>
                     </div>
-                    <nav aria-label={t('nav.main')} className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none]">
+                    <nav aria-label={t('nav.main')} className="flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-none">
                          <div className="flex flex-col gap-0.5">
                               {entries.map((entry) => (
                                    <NavItem
@@ -281,13 +289,15 @@ export default function Sidebar() {
                                         name={t(`nav.${entry.id}`)}
                                         leading={<NavIcon name={entry.id} className="shrink-0" />}
                                         active={isNavActive(entry, pathname)}
+                                        marker="nav-tab"
+                                        onClick={(event) => onNavigate(event, entry.href)}
                                         count={badge[entry.id]}
                                         countLabel={badge[entry.id] ? `${badge[entry.id]} czeka` : undefined}
                                    />
                               ))}
-                              <NavItem href="/search" label={t('nav.search')} name={t('nav.search')} leading={<NavIcon name="search" className="shrink-0" />} active={isUnder(pathname, '/search')} />
+                              <NavItem href="/search" label={t('nav.search')} name={t('nav.search')} leading={<NavIcon name="search" className="shrink-0" />} active={isUnder(pathname, '/search')} marker="nav-tab" onClick={(event) => onNavigate(event, '/search')} />
                          </div>
-                         <PinnedBoards userId={currentUser?.id} pathname={pathname} />
+                         <PinnedBoards userId={currentUser?.id} pathname={pathname} onNavigate={onNavigate} />
                     </nav>
                     <div className="flex items-center gap-1 pt-2 max-[1199px]:flex-col">
                          <AccountMenu />
@@ -300,9 +310,9 @@ export default function Sidebar() {
                          {entries
                               .filter((entry) => PHONE_TABS.includes(entry.id))
                               .map((entry) => (
-                                   <PhoneTab key={entry.id} href={entry.href} icon={entry.id} label={t(`nav.${entry.id}`)} active={isNavActive(entry, pathname)} count={badge[entry.id]} />
+                                   <PhoneTab key={entry.id} href={entry.href} icon={entry.id} label={t(`nav.${entry.id}`)} active={isNavActive(entry, pathname)} count={badge[entry.id]} onNavigate={onNavigate} />
                               ))}
-                         <PhoneTab href="/search" icon="search" label={t('nav.search')} active={!entries.some((entry) => PHONE_TABS.includes(entry.id) && isNavActive(entry, pathname))} count={unreadChannels || undefined} />
+                         <PhoneTab href="/search" icon="search" label={t('nav.search')} active={!entries.some((entry) => PHONE_TABS.includes(entry.id) && isNavActive(entry, pathname))} count={unreadChannels || undefined} onNavigate={onNavigate} />
                     </nav>
                     <button type="button" onClick={() => setAdding(true)} aria-label={t('nav.add')} className="pointer-events-auto grid size-[62px] shrink-0 cursor-pointer place-items-center rounded-full bg-fg text-bg-surface shadow-drag">
                          <Plus className="size-6" strokeWidth={2} />
@@ -322,14 +332,16 @@ export default function Sidebar() {
  * @param props.label - Label under the icon.
  * @param props.active - Whether it is the current tab.
  * @param props.count - Number of waiting things.
+ * @param props.onNavigate - Marks the tab as current at the click.
  */
-function PhoneTab({ href, icon, label, active, count }: { href: string; icon: NavId | 'search'; label: string; active: boolean; count?: number }) {
+function PhoneTab({ href, icon, label, active, count, onNavigate }: { href: string; icon: NavId | 'search'; label: string; active: boolean; count?: number; onNavigate: OptimisticPath['onNavigate'] }) {
      return (
-          <Link href={href} aria-current={active ? 'page' : undefined} className={cn('relative flex flex-col items-center justify-center gap-0.5 text-[12px] leading-4', active ? 'font-[650] text-fg' : 'font-medium text-fg-muted')}>
+          <Link href={href} prefetch onClick={(event) => onNavigate(event, href)} aria-current={active ? 'page' : undefined} className={cn('relative isolate flex transition-colors flex-col items-center justify-center gap-0.5 text-[12px] leading-4', active ? 'font-semibold text-fg' : 'font-medium text-fg-muted')}>
+               {active && <motion.span aria-hidden layoutId="phone-tab" transition={MARKER_TRANSITION} className="absolute inset-x-0 inset-y-1.5 -z-10 bg-bg-hover" style={{ borderRadius: 25 }} />}
                <span className="relative">
                     <NavIcon name={icon} width={22} height={22} />
                     {!!count && (
-                         <span className="absolute -top-1.5 left-3.5 min-w-[18px] rounded-full bg-accent px-1 text-center text-[11px] leading-[18px] font-[650] text-accent-fg tabular-nums">
+                         <span className="absolute -top-1.5 left-3.5 min-w-[18px] rounded-full bg-accent px-1 text-center text-[11px] leading-[18px] font-semibold text-accent-fg tabular-nums">
                               {count > 99 ? '99+' : count}
                               <span className="sr-only"> czeka</span>
                          </span>

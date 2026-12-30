@@ -65,7 +65,7 @@ export function LeadOutcome({ onLog }: LeadOutcomeProps) {
                               type="button"
                               aria-pressed={outcome === o.id}
                               onClick={() => setOutcome(o.id)}
-                              className={cn('h-11 cursor-pointer rounded-full border px-[18px] font-[550]', outcome === o.id ? 'border-fg bg-fg text-bg-surface' : 'border-border text-fg hover:bg-bg-hover')}
+                              className={cn('h-11 cursor-pointer rounded-full border px-[18px] font-medium', outcome === o.id ? 'border-fg bg-fg text-bg-surface' : 'border-border text-fg hover:bg-bg-hover')}
                          >
                               {o.label}
                          </button>

@@ -137,7 +137,7 @@ const Calendar = () => {
                     <header className="flex flex-col gap-3 px-5 pb-2">
                          <ListTitle aside={add}>Kalendarz</ListTitle>
                          <div className="flex items-center justify-between">
-                              <span className="text-[17px] font-[650] text-fg">{title}</span>
+                              <span className="text-[17px] font-semibold text-fg">{title}</span>
                               {arrows}
                          </div>
                          {views}

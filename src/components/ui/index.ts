@@ -18,3 +18,4 @@ export * from './select';
 export * from './stat';
 export * from './theme-toggle';
 export * from './switch';
+export * from './growing-text';

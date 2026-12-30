@@ -59,3 +59,18 @@ export function isUnder(pathname: string, prefix: string): boolean {
 export function isNavActive(entry: Pick<NavEntry, 'prefixes'>, pathname: string): boolean {
      return entry.prefixes.some((prefix) => isUnder(pathname, prefix));
 }
+
+/**
+ * Part of the address that makes a separate screen for the eye: a section, and for boards the board.
+ * Moving inside one (filters, records beside a list) keeps the key.
+ *
+ * @param pathname - Current path.
+ * @returns Key of the screen.
+ */
+export function getSectionKey(pathname: string): string {
+     const [section = '', id = '', ...rest] = pathname.split('/').filter(Boolean);
+     // A card has two addresses (`/t/KEY` and `/board/<id>/task/<id>`); the switch between them is not a move
+     if (section === 't' || (section === 'board' && rest[0] === 'task')) return 'task';
+     if (section === 'board') return [section, id, ...rest.slice(0, 1)].join('/');
+     return section;
+}
