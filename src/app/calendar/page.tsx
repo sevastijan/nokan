@@ -1,15 +1,16 @@
 'use client';
 
+import { Suspense } from 'react';
 import Calendar from '@/app/components/Calendar/Calendar';
 
 /**
- * Calendar page: full-bleed content under the shell header.
+ * Calendar page: tasks with dates and next steps of leads.
  */
 const CalendarPage = () => {
      return (
-          <div className="w-full px-4 py-6 md:px-6">
+          <Suspense>
                <Calendar />
-          </div>
+          </Suspense>
      );
 };
 

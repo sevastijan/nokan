@@ -1,698 +1,150 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
-import SingleTaskView from '@/app/components/SingleTaskView/SingleTaskView';
-import { useCurrentUser } from '@/app/hooks/useCurrentUser';
-import {
-     useGetUserBoardsQuery,
-     useGetTasksByBoardsAndDateQuery,
-     useGetColumnsByBoardIdQuery,
-} from '@/app/store/slices/calendarApiSlice';
-import type { CalendarTask } from '@/app/store/slices/calendarApiSlice';
-import {
-     format,
-     startOfMonth,
-     endOfMonth,
-     startOfWeek,
-     endOfWeek,
-     addDays,
-     addMonths,
-     subMonths,
-     isSameMonth,
-     isSameDay,
-     parseISO,
-     differenceInCalendarDays,
-     max as dateMax,
-     min as dateMin,
-} from 'date-fns';
+import { useCallback, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { format, isValid, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, Layers } from 'lucide-react';
-import Avatar from '@/app/components/Avatar/Avatar';
-import Loader from '@/app/components/Loader';
-import { getPriorityStyleConfig } from '@/app/utils/helpers';
-import type { User } from '@/app/types/globalTypes';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { toast } from 'sonner';
+import { useGetCrmDealsQuery, useUpdateTaskMutation } from '@/app/store/apiSlice';
+import { useGetTasksByBoardsAndDateQuery, useGetUserBoardsQuery } from '@/app/store/slices/calendarApiSlice';
+import { useCurrentUser } from '@/app/hooks/useCurrentUser';
+import { useLeadActions } from '@/app/hooks/useLeadActions';
+import { useNavAccess } from '@/app/hooks/useNavAccess';
+import { QuickAddDialog } from '@/app/components/QuickAdd/QuickAddDialog';
+import { ListTitle } from '@/components/layout';
+import { Button, IconButton, SegmentedControl, Select } from '@/components/ui';
+import { itemsByDay, movePeriod, moveTaskDates, periodTitle, visibleDays, type CalendarItem, type CalendarView } from '@/lib/calendar-view';
+import { dealPath } from '@/lib/leads';
+import { taskPath } from '@/lib/task-url';
+import { dayKey } from '@/lib/today-queue';
+import { CalendarAgenda } from './CalendarAgenda';
+import { CalendarBar } from './CalendarBar';
+import { MonthGrid } from './MonthGrid';
+import { WeekGrid } from './WeekGrid';
 
-/* ──────────────────────────────────────────────
-   Board color palette — deterministic per index
-   ────────────────────────────────────────────── */
-const BOARD_COLORS = [
-     { bg: 'bg-blue-500/20', border: 'border-blue-500/40', dot: 'bg-blue-500', bar: 'from-blue-600/80 to-blue-500/60', text: 'text-info' },
-     { bg: 'bg-accent/20', border: 'border-accent/40', dot: 'bg-accent', bar: 'from-accent/80 to-accent/60', text: 'text-accent-text' },
-     { bg: 'bg-emerald-500/20', border: 'border-emerald-500/40', dot: 'bg-emerald-500', bar: 'from-emerald-600/80 to-emerald-500/60', text: 'text-accent-text' },
-     { bg: 'bg-amber-500/20', border: 'border-amber-500/40', dot: 'bg-amber-500', bar: 'from-amber-600/80 to-amber-500/60', text: 'text-warning' },
-     { bg: 'bg-rose-500/20', border: 'border-rose-500/40', dot: 'bg-rose-500', bar: 'from-rose-600/80 to-rose-500/60', text: 'text-danger' },
-     { bg: 'bg-cyan-500/20', border: 'border-cyan-500/40', dot: 'bg-cyan-500', bar: 'from-cyan-600/80 to-cyan-500/60', text: 'text-info' },
-     { bg: 'bg-pink-500/20', border: 'border-pink-500/40', dot: 'bg-pink-500', bar: 'from-pink-600/80 to-pink-500/60', text: 'text-pink-400' },
-     { bg: 'bg-teal-500/20', border: 'border-teal-500/40', dot: 'bg-teal-500', bar: 'from-teal-600/80 to-teal-500/60', text: 'text-accent-text' },
+const VIEWS: Array<{ value: CalendarView; label: string }> = [
+     { value: 'week', label: 'Tydzień' },
+     { value: 'month', label: 'Miesiąc' },
 ];
 
-const MAX_VISIBLE_TASKS = 3;
+/** Filter values that are not a board id. */
+const EVERYTHING = 'all';
+const MINE = 'mine';
 
-/* ──────────────────────────────────────────────
-   Types
-   ────────────────────────────────────────────── */
-interface ProcessedTask {
-     id: string;
-     title: string;
-     start: Date;
-     end: Date;
-     assignee?: User | null;
-     boardId: string | null;
-     priorityId: string | null;
-     priorityLabel: string | null;
-     priorityColor: string | null;
-     boardTitle: string | null;
-}
-
-interface TaskForWeek {
-     id: string;
-     title: string;
-     assignee?: User | null;
-     colStart: number;
-     colSpan: number;
-     lane: number;
-     boardId: string | null;
-     priorityId: string | null;
-}
-
-interface BoardPickerState {
-     visible: boolean;
-     date: string;
-     x: number;
-     y: number;
-}
-
-/* ──────────────────────────────────────────────
-   Component
-   ────────────────────────────────────────────── */
+/** "Kalendarz": tasks with dates and next steps of leads, by week or month; an agenda on phones. */
 const Calendar = () => {
-     const { t } = useTranslation();
-     const { currentUser, loading: userLoading, authStatus } = useCurrentUser();
-     const userId = currentUser?.id;
+     const router = useRouter();
+     const params = useSearchParams();
+     const { currentUser } = useCurrentUser();
+     const { isOwner } = useNavAccess();
+     const userId = currentUser?.id ?? '';
 
-     const dayNames = [t('calendar.mon'), t('calendar.tue'), t('calendar.wed'), t('calendar.thu'), t('calendar.fri'), t('calendar.sat'), t('calendar.sun')];
+     const view: CalendarView = params.get('view') === 'month' ? 'month' : 'week';
+     const asked = params.get('d') ? parseISO(params.get('d')!) : null;
+     const date = asked && isValid(asked) ? asked : new Date();
+     const day = dayKey(date);
 
-     /* ── Boards ────────────────────────────── */
-     const { data: boards = [], isLoading: boardsLoading, isError: boardsError } = useGetUserBoardsQuery(userId ?? '', { skip: !userId });
+     const [filter, setFilter] = useState(EVERYTHING);
+     const [picked, setPicked] = useState<CalendarItem | null>(null);
+     const [addingOn, setAddingOn] = useState<string | null>(null);
 
-     const boardColorMap = useMemo(() => {
-          const map = new Map<string, (typeof BOARD_COLORS)[number]>();
-          boards.forEach((b, i) => map.set(b.id, BOARD_COLORS[i % BOARD_COLORS.length]));
-          return map;
-     }, [boards]);
+     const days = useMemo(() => visibleDays(view, parseISO(day)), [view, day]);
+     const { data: boards = [], isLoading: boardsLoading } = useGetUserBoardsQuery(userId, { skip: !userId });
+     const boardIds = useMemo(() => boards.map((b) => b.id), [boards]);
+     const { data: tasks, refetch } = useGetTasksByBoardsAndDateQuery({ boardIds, start: dayKey(days[0]), end: dayKey(days[days.length - 1]) }, { skip: boardIds.length === 0, refetchOnMountOrArgChange: true });
+     const { data: deals } = useGetCrmDealsQuery(undefined, { skip: !isOwner });
+     const { planStep } = useLeadActions();
+     const [updateTask] = useUpdateTaskMutation();
 
-     /* ── Board filter (all selected by default) */
-     const [selectedBoardIds, setSelectedBoardIds] = useState<Set<string>>(new Set());
+     const items = useMemo(() => {
+          const shown = (tasks ?? []).filter((t) => filter === EVERYTHING || (filter === MINE ? t.user_id === userId : t.board_id === filter));
+          return itemsByDay(shown, filter === EVERYTHING || filter === MINE ? (deals ?? []) : []);
+     }, [tasks, deals, filter, userId]);
+     // The picked item is looked up again, so the bar shows fresh data and closes when it moves out of view
+     const current = picked ? ([...items.values()].flat().find((item) => item.id === picked.id) ?? null) : null;
 
-     useEffect(() => {
-          if (boards.length > 0 && selectedBoardIds.size === 0) {
-               setSelectedBoardIds(new Set(boards.map((b) => b.id)));
-          }
-     }, [boards, selectedBoardIds.size]);
+     /** Shows another view or day; both live in the address. */
+     const go = useCallback((next: { view?: CalendarView; date?: Date }) => router.replace(`/calendar?view=${next.view ?? view}&d=${next.date ? dayKey(next.date) : day}`, { scroll: false }), [router, view, day]);
 
-     const toggleBoard = useCallback((boardId: string) => {
-          setSelectedBoardIds((prev) => {
-               const next = new Set(prev);
-               if (next.has(boardId)) {
-                    if (next.size === 1) return prev; // keep at least one
-                    next.delete(boardId);
-               } else {
-                    next.add(boardId);
-               }
-               return next;
-          });
-     }, []);
+     const open = (item: CalendarItem) => router.push(item.kind === 'lead' ? dealPath(item.deal.id) : taskPath(item.task.board_id ?? '', item.task.id));
 
-     const selectAllBoards = useCallback(() => {
-          setSelectedBoardIds(new Set(boards.map((b) => b.id)));
-     }, [boards]);
-
-     /* ── Month navigation ──────────────────── */
-     const [currentMonth, setCurrentMonth] = useState(new Date());
-     const [direction, setDirection] = useState(0);
-
-     const monthStart = useMemo(() => startOfMonth(currentMonth), [currentMonth]);
-     const monthEnd = useMemo(() => endOfMonth(currentMonth), [currentMonth]);
-
-     const calStart = useMemo(() => startOfWeek(monthStart, { weekStartsOn: 1 }), [monthStart]);
-     const calEnd = useMemo(() => endOfWeek(monthEnd, { weekStartsOn: 1 }), [monthEnd]);
-
-     const fetchStart = format(calStart, 'yyyy-MM-dd');
-     const fetchEnd = format(calEnd, 'yyyy-MM-dd');
-
-     const boardIdsToFetch = useMemo(() => Array.from(selectedBoardIds), [selectedBoardIds]);
-
-     const { data: tasksRaw = [], refetch: refetchTasks } = useGetTasksByBoardsAndDateQuery(
-          { boardIds: boardIdsToFetch, start: fetchStart, end: fetchEnd },
-          { skip: boardIdsToFetch.length === 0 },
-     );
-
-     const prevMonth = useCallback(() => {
-          setDirection(-1);
-          setCurrentMonth((m) => subMonths(m, 1));
-     }, []);
-
-     const nextMonth = useCallback(() => {
-          setDirection(1);
-          setCurrentMonth((m) => addMonths(m, 1));
-     }, []);
-
-     const goToToday = useCallback(() => {
-          const today = new Date();
-          setDirection(today > currentMonth ? 1 : -1);
-          setCurrentMonth(today);
-     }, [currentMonth]);
-
-     /* ── Columns (for selected board when adding task) ── */
-     const [activeBoardForNew, setActiveBoardForNew] = useState<string | undefined>(undefined);
-     const [selectedColumnForNew, setSelectedColumnForNew] = useState<string | undefined>(undefined);
-
-     const { data: columns = [], isLoading: columnsLoading } = useGetColumnsByBoardIdQuery(activeBoardForNew ?? '', {
-          skip: !activeBoardForNew,
-     });
-
-     useEffect(() => {
-          if (activeBoardForNew && !columnsLoading && columns.length > 0 && !selectedColumnForNew) {
-               setSelectedColumnForNew(columns[0].id);
-          }
-     }, [columnsLoading, columns, activeBoardForNew, selectedColumnForNew]);
-
-     /* ── Task modal state ──────────────────── */
-     const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
-     const [taskModalMode, setTaskModalMode] = useState<'add' | 'edit'>('add');
-     const [selectedDate, setSelectedDate] = useState<string | undefined>(undefined);
-     const [selectedTaskId, setSelectedTaskId] = useState<string | undefined>(undefined);
-
-     /* ── Board picker for adding tasks ─────── */
-     const [boardPicker, setBoardPicker] = useState<BoardPickerState>({ visible: false, date: '', x: 0, y: 0 });
-     const boardPickerRef = useRef<HTMLDivElement>(null);
-
-     useEffect(() => {
-          if (!boardPicker.visible) return;
-          const handleClick = (e: MouseEvent) => {
-               if (boardPickerRef.current && !boardPickerRef.current.contains(e.target as Node)) {
-                    setBoardPicker((s) => ({ ...s, visible: false }));
-               }
+     /** Moves an item to another time and offers to put it back. */
+     const reschedule = async (item: CalendarItem, at: Date) => {
+          if (item.kind === 'lead') return planStep(item.deal, { label: format(at, 'd MMMM, HH:mm', { locale: pl }), at });
+          const { task } = item;
+          const data = moveTaskDates(task, dayKey(at));
+          const previous = { start_date: task.start_date, end_date: task.end_date, due_date: task.due_date };
+          const save = async (fields: object) => {
+               await updateTask({ taskId: task.id, data: fields, userId }).unwrap();
+               refetch();
           };
-          document.addEventListener('mousedown', handleClick);
-          return () => document.removeEventListener('mousedown', handleClick);
-     }, [boardPicker.visible]);
-
-     /* ── Weeks grid ────────────────────────── */
-     const weeks = useMemo(() => {
-          const wks: Date[][] = [];
-          let curr = calStart;
-          while (curr <= calEnd) {
-               const week: Date[] = [];
-               for (let i = 0; i < 7; i++) {
-                    week.push(addDays(curr, i));
-               }
-               wks.push(week);
-               curr = addDays(curr, 7);
+          try {
+               await save(data);
+               toast(`Przełożone na ${format(at, 'd MMMM', { locale: pl })}.`, { action: { label: 'Cofnij', onClick: () => save(previous).catch(() => toast.error('Nie udało się cofnąć')) } });
+          } catch {
+               toast.error('Nie zmieniono terminu. Spróbuj jeszcze raz.');
           }
-          return wks;
-     }, [calStart, calEnd]);
-
-     /* ── Process tasks ─────────────────────── */
-     const tasksProcessed: ProcessedTask[] = useMemo(() => {
-          if (!tasksRaw) return [];
-          return tasksRaw
-               .filter((t: CalendarTask) => t.type !== 'story')
-               .map((t: CalendarTask) => {
-                    if (!t.start_date) return null;
-                    try {
-                         const s = parseISO(t.start_date);
-                         const e = t.end_date ? parseISO(t.end_date) : s;
-                         return {
-                              id: t.id!,
-                              title: t.title ?? '',
-                              start: s,
-                              end: e,
-                              assignee: t.assignee ?? null,
-                              boardId: t.board_id ?? null,
-                              priorityId: t.priority ?? null,
-                              priorityLabel: t.priority_label ?? null,
-                              priorityColor: t.priority_color ?? null,
-                              boardTitle: t.board_title ?? null,
-                         } as ProcessedTask;
-                    } catch {
-                         return null;
-                    }
-               })
-               .filter((x): x is ProcessedTask => x !== null);
-     }, [tasksRaw]);
-
-     /* ── Assign lanes to avoid overlap ─────── */
-     const tasksByWeek: TaskForWeek[][] = useMemo(() => {
-          return weeks.map((week) => {
-               const rowStart = week[0];
-               const rowEnd = week[6];
-               const rowTasks: TaskForWeek[] = [];
-
-               tasksProcessed.forEach((t) => {
-                    const rs = dateMax([t.start, rowStart]);
-                    const re = dateMin([t.end, rowEnd]);
-                    if (rs <= re) {
-                         const startIdx = differenceInCalendarDays(rs, rowStart);
-                         const endIdx = differenceInCalendarDays(re, rowStart);
-                         rowTasks.push({
-                              id: t.id,
-                              title: t.title,
-                              assignee: t.assignee,
-                              colStart: startIdx + 1,
-                              colSpan: endIdx - startIdx + 1,
-                              lane: 0,
-                              boardId: t.boardId,
-                              priorityId: t.priorityId,
-                         });
-                    }
-               });
-
-               // Assign lanes (greedy)
-               const lanes: { end: number }[] = [];
-               // Sort by colStart, then wider spans first
-               rowTasks.sort((a, b) => a.colStart - b.colStart || b.colSpan - a.colSpan);
-               for (const task of rowTasks) {
-                    let placed = false;
-                    for (let i = 0; i < lanes.length; i++) {
-                         if (task.colStart > lanes[i].end) {
-                              task.lane = i;
-                              lanes[i].end = task.colStart + task.colSpan - 1;
-                              placed = true;
-                              break;
-                         }
-                    }
-                    if (!placed) {
-                         task.lane = lanes.length;
-                         lanes.push({ end: task.colStart + task.colSpan - 1 });
-                    }
-               }
-
-               return rowTasks;
-          });
-     }, [weeks, tasksProcessed]);
-
-     /* ── Overflow tasks per day ────────────── */
-     const overflowByDay = useMemo(() => {
-          const map = new Map<string, number>();
-          weeks.forEach((week, wi) => {
-               week.forEach((day, di) => {
-                    const dayKey = format(day, 'yyyy-MM-dd');
-                    const tasksInDay = tasksByWeek[wi].filter(
-                         (t) => di + 1 >= t.colStart && di + 1 < t.colStart + t.colSpan,
-                    );
-                    const hidden = tasksInDay.filter((t) => t.lane >= MAX_VISIBLE_TASKS).length;
-                    if (hidden > 0) map.set(dayKey, hidden);
-               });
-          });
-          return map;
-     }, [weeks, tasksByWeek]);
-
-     /* ── Handlers ──────────────────────────── */
-     const handleDateClick = useCallback(
-          (date: Date, e: React.MouseEvent) => {
-               const activeBoardsArray = Array.from(selectedBoardIds);
-
-               if (activeBoardsArray.length === 0) return;
-
-               const dateStr = format(date, 'yyyy-MM-dd');
-
-               if (activeBoardsArray.length === 1) {
-                    // Auto-select the only active board
-                    setActiveBoardForNew(activeBoardsArray[0]);
-                    setSelectedColumnForNew(undefined);
-                    setSelectedDate(dateStr);
-                    setSelectedTaskId(undefined);
-                    setTaskModalMode('add');
-                    setIsTaskModalOpen(true);
-               } else {
-                    // Show board picker
-                    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                    setBoardPicker({
-                         visible: true,
-                         date: dateStr,
-                         x: rect.left + rect.width / 2,
-                         y: rect.top + rect.height / 2,
-                    });
-               }
-          },
-          [selectedBoardIds],
-     );
-
-     const handleBoardPickerSelect = useCallback(
-          (boardId: string) => {
-               setActiveBoardForNew(boardId);
-               setSelectedColumnForNew(undefined);
-               setSelectedDate(boardPicker.date);
-               setSelectedTaskId(undefined);
-               setTaskModalMode('add');
-               setIsTaskModalOpen(true);
-               setBoardPicker((s) => ({ ...s, visible: false }));
-          },
-          [boardPicker.date],
-     );
-
-     const handleTaskClick = useCallback((taskId: string, boardId: string | null) => {
-          setSelectedTaskId(taskId);
-          setActiveBoardForNew(boardId ?? undefined);
-          setSelectedColumnForNew(undefined);
-          setTaskModalMode('edit');
-          setIsTaskModalOpen(true);
-     }, []);
-
-     const closeTaskModal = useCallback(() => {
-          setIsTaskModalOpen(false);
-          setSelectedDate(undefined);
-          setSelectedTaskId(undefined);
-          setSelectedColumnForNew(undefined);
-     }, []);
-
-     /* ── Loading / error states ────────────── */
-     if (authStatus === 'loading' || userLoading || boardsLoading) {
-          return <Loader text={t('calendar.loading')} />;
-     }
-     if (authStatus === 'unauthenticated' || !userId) {
-          return (
-               <div className="flex items-center justify-center min-h-[60vh]">
-                    <div className="text-center">
-                         <CalendarIcon className="w-12 h-12 text-fg-subtle mx-auto mb-4" />
-                         <p className="text-fg-muted text-lg">{t('calendar.signInRequired')}</p>
-                    </div>
-               </div>
-          );
-     }
-     if (boardsError) {
-          return (
-               <div className="flex items-center justify-center min-h-[60vh]">
-                    <div className="text-center">
-                         <CalendarIcon className="w-12 h-12 text-danger/60 mx-auto mb-4" />
-                         <p className="text-danger text-lg">{t('calendar.loadFailed')}</p>
-                    </div>
-               </div>
-          );
-     }
-     if (boards.length === 0) {
-          return (
-               <div className="flex items-center justify-center min-h-[60vh]">
-                    <div className="text-center">
-                         <Layers className="w-12 h-12 text-fg-subtle mx-auto mb-4" />
-                         <p className="text-fg-muted text-lg">{t('calendar.noBoards')}</p>
-                         <p className="text-fg-subtle text-sm mt-1">{t('calendar.createBoardHint')}</p>
-                    </div>
-               </div>
-          );
-     }
-
-     /* ── Month animation variants ──────────── */
-     const monthVariants = {
-          enter: (dir: number) => ({ x: dir > 0 ? 40 : -40, opacity: 0 }),
-          center: { x: 0, opacity: 1 },
-          exit: (dir: number) => ({ x: dir > 0 ? -40 : 40, opacity: 0 }),
      };
 
-     const monthLabel = format(currentMonth, 'LLLL yyyy', { locale: pl });
-     const capitalizedMonth = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
+     const loading = !userId || boardsLoading || (boardIds.length > 0 && !tasks);
+     const title = periodTitle(view, date);
+     const views = <SegmentedControl<CalendarView> aria-label="Widok kalendarza" value={view} onChange={(next) => go({ view: next })} options={VIEWS} />;
+     const add = (
+          <Button variant="primary" onClick={() => setAddingOn(day)}>
+               Dodaj
+          </Button>
+     );
+     const arrows = (
+          <div className="flex items-center gap-1">
+               <IconButton aria-label={view === 'week' ? 'Poprzedni tydzień' : 'Poprzedni miesiąc'} icon={<ChevronLeft />} className="max-md:size-11" onClick={() => go({ date: movePeriod(view, date, -1) })} />
+               <Button variant="ghost" className="px-3 max-md:h-11" onClick={() => go({ date: new Date() })}>
+                    Dziś
+               </Button>
+               <IconButton aria-label={view === 'week' ? 'Następny tydzień' : 'Następny miesiąc'} icon={<ChevronRight />} className="max-md:size-11" onClick={() => go({ date: movePeriod(view, date, 1) })} />
+          </div>
+     );
+     const projects = (
+          <Select aria-label="Co pokazać" value={filter} onChange={(e) => setFilter(e.target.value)} wrapperClassName="w-[180px]">
+               <option value={EVERYTHING}>Wszystko</option>
+               <option value={MINE}>Tylko moje</option>
+               {boards.map((b) => (
+                    <option key={b.id} value={b.id}>
+                         {b.title}
+                    </option>
+               ))}
+          </Select>
+     );
 
      return (
           <>
-               <div className="flex flex-col gap-4">
-                    {/* ── Toolbar ────────────────────────── */}
-                    <div className="bg-bg-raised/60 border border-border/50 rounded-xl p-4">
-                         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                              {/* Month nav */}
-                              <div className="flex items-center gap-2">
-                                   <button
-                                        onClick={prevMonth}
-                                        className="p-2 rounded-lg hover:bg-bg-hover/60 text-fg-muted hover:text-fg transition-colors"
-                                        aria-label={t('calendar.prevMonth')}
-                                   >
-                                        <ChevronLeft className="w-5 h-5" />
-                                   </button>
-
-                                   <AnimatePresence mode="wait" custom={direction}>
-                                        <motion.h2
-                                             key={currentMonth.toISOString()}
-                                             custom={direction}
-                                             variants={monthVariants}
-                                             initial="enter"
-                                             animate="center"
-                                             exit="exit"
-                                             transition={{ duration: 0.2 }}
-                                             className="text-fg text-lg font-semibold min-w-[180px] text-center select-none"
-                                        >
-                                             {capitalizedMonth}
-                                        </motion.h2>
-                                   </AnimatePresence>
-
-                                   <button
-                                        onClick={nextMonth}
-                                        className="p-2 rounded-lg hover:bg-bg-hover/60 text-fg-muted hover:text-fg transition-colors"
-                                        aria-label={t('calendar.nextMonth')}
-                                   >
-                                        <ChevronRight className="w-5 h-5" />
-                                   </button>
-
-                                   <button
-                                        onClick={goToToday}
-                                        className="ml-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-accent/20 text-accent-text hover:bg-accent/30 border border-accent/30 transition-colors"
-                                   >
-                                        {t('calendar.today')}
-                                   </button>
+               <div className="hidden h-dvh p-3 pl-0 md:flex">
+                    <section aria-label="Kalendarz" aria-busy={loading} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg bg-bg-surface">
+                         <header className="flex flex-wrap items-center gap-x-4 gap-y-2 px-7 pt-5 pb-4">
+                              <h1 className="text-title text-fg">{title}</h1>
+                              {arrows}
+                              {views}
+                              <div className="ml-auto flex items-center gap-2">
+                                   {projects}
+                                   {add}
                               </div>
-                         </div>
-
-                         {/* ── Board filter chips ──────────── */}
-                         {boards.length > 1 && (
-                              <div className="flex items-center gap-2 mt-3 flex-wrap">
-                                   <button
-                                        onClick={selectAllBoards}
-                                        className={`px-3 py-1.5 text-xs font-medium rounded-full border transition-all ${
-                                             selectedBoardIds.size === boards.length
-                                                  ? 'bg-white/10 border-white/30 text-fg'
-                                                  : 'bg-transparent border-border-control/50 text-fg-subtle hover:text-fg-muted hover:border-border-control'
-                                        }`}
-                                   >
-                                        {t('calendar.allBoards')}
-                                   </button>
-                                   {boards.map((board) => {
-                                        const color = boardColorMap.get(board.id) ?? BOARD_COLORS[0];
-                                        const isActive = selectedBoardIds.has(board.id);
-                                        return (
-                                             <button
-                                                  key={board.id}
-                                                  onClick={() => toggleBoard(board.id)}
-                                                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border transition-all ${
-                                                       isActive
-                                                            ? `${color.bg} ${color.border} ${color.text}`
-                                                            : 'bg-transparent border-border/50 text-fg-subtle hover:text-fg-muted hover:border-border-control'
-                                                  }`}
-                                             >
-                                                  <span className={`w-2 h-2 rounded-full ${isActive ? color.dot : 'bg-bg-active'}`} />
-                                                  {board.title}
-                                             </button>
-                                        );
-                                   })}
-                              </div>
-                         )}
-                    </div>
-
-                    {/* ── Calendar grid ──────────────────── */}
-                    <div className="bg-bg-raised/60 border border-border/50 rounded-xl overflow-hidden">
-                         {/* Day names header */}
-                         <div className="grid grid-cols-7 border-b border-border/50">
-                              {dayNames.map((d) => (
-                                   <div key={d} className="py-2.5 text-center text-caption font-semibold uppercase tracking-wider text-fg-subtle">
-                                        {d}
-                                   </div>
-                              ))}
-                         </div>
-
-                         {/* Weeks */}
-                         <AnimatePresence mode="wait" custom={direction}>
-                              <motion.div
-                                   key={currentMonth.toISOString()}
-                                   custom={direction}
-                                   initial={{ opacity: 0, x: direction > 0 ? 30 : -30 }}
-                                   animate={{ opacity: 1, x: 0 }}
-                                   exit={{ opacity: 0, x: direction > 0 ? -30 : 30 }}
-                                   transition={{ duration: 0.2 }}
-                              >
-                                   {weeks.map((week, wi) => (
-                                        <div key={wi} className="grid grid-cols-7 relative" style={{ minHeight: '7rem' }}>
-                                             {/* Day cells */}
-                                             {week.map((day) => {
-                                                  const inMonth = isSameMonth(day, monthStart);
-                                                  const isToday = isSameDay(day, new Date());
-                                                  const dayKey = format(day, 'yyyy-MM-dd');
-                                                  const overflow = overflowByDay.get(dayKey);
-
-                                                  return (
-                                                       <div
-                                                            key={day.toISOString()}
-                                                            className={`relative border-b border-r border-border/30 p-1.5 cursor-pointer group transition-colors ${
-                                                                 inMonth ? 'bg-bg-raised/40 hover:bg-bg-hover/40' : 'bg-bg-raised/20'
-                                                            } ${isToday ? 'ring-1 ring-inset ring-accent/50' : ''}`}
-                                                            onClick={(e) => handleDateClick(day, e)}
-                                                       >
-                                                            <div className="flex items-center justify-between">
-                                                                 <span
-                                                                      className={`inline-flex items-center justify-center text-xs font-medium w-6 h-6 rounded-full ${
-                                                                           isToday
-                                                                                ? 'bg-fg text-bg-surface'
-                                                                                : inMonth
-                                                                                  ? 'text-fg-muted'
-                                                                                  : 'text-fg-subtle'
-                                                                      }`}
-                                                                 >
-                                                                      {format(day, 'd')}
-                                                                 </span>
-                                                                 <Plus className="w-3.5 h-3.5 text-fg-subtle opacity-0 group-hover:opacity-100 transition-opacity" />
-                                                            </div>
-                                                            {overflow && (
-                                                                 <div className="absolute bottom-1 left-1/2 -translate-x-1/2 text-caption text-fg-subtle font-medium">
-                                                                      +{overflow}
-                                                                 </div>
-                                                            )}
-                                                       </div>
-                                                  );
-                                             })}
-
-                                             {/* Task bars overlay */}
-                                             <div className="absolute left-0 right-0 pointer-events-none" style={{ top: '1.75rem' }}>
-                                                  {tasksByWeek[wi]
-                                                       .filter((t) => t.lane < MAX_VISIBLE_TASKS)
-                                                       .map((t) => {
-                                                            const leftPct = ((t.colStart - 1) / 7) * 100;
-                                                            const widthPct = (t.colSpan / 7) * 100;
-                                                            const topPx = t.lane * 22;
-
-                                                            const boardColor = t.boardId ? boardColorMap.get(t.boardId) : null;
-                                                            const priorityStyle = t.priorityId ? getPriorityStyleConfig(t.priorityId) : null;
-
-                                                            // Use priority color for task bar border, board color for gradient
-                                                            const barGradient = boardColor?.bar ?? 'from-bg-raised/80 to-bg-raised/60';
-                                                            const borderClass = priorityStyle
-                                                                 ? priorityStyle.borderColor
-                                                                 : 'border-transparent';
-
-                                                            return (
-                                                                 <div
-                                                                      key={t.id}
-                                                                      className={`absolute flex items-center bg-gradient-to-r ${barGradient} border ${borderClass} text-fg text-caption px-1.5 rounded-md cursor-pointer pointer-events-auto hover:brightness-125 transition-all shadow-sm`}
-                                                                      style={{
-                                                                           left: `calc(${leftPct}% + 2px)`,
-                                                                           width: `calc(${widthPct}% - 4px)`,
-                                                                           top: `${topPx}px`,
-                                                                           height: '20px',
-                                                                      }}
-                                                                      onClick={(e) => {
-                                                                           e.stopPropagation();
-                                                                           handleTaskClick(t.id, t.boardId);
-                                                                      }}
-                                                                      title={t.title}
-                                                                 >
-                                                                      {t.assignee?.image && (
-                                                                           <Avatar
-                                                                                src={t.assignee.image}
-                                                                                alt={t.assignee.name ?? undefined}
-                                                                                size={14}
-                                                                                className="mr-1 flex-shrink-0"
-                                                                           />
-                                                                      )}
-                                                                      <span className="truncate leading-tight">{t.title}</span>
-                                                                 </div>
-                                                            );
-                                                       })}
-                                             </div>
-                                        </div>
-                                   ))}
-                              </motion.div>
-                         </AnimatePresence>
-                    </div>
+                         </header>
+                         {view === 'week' ? <WeekGrid days={days} items={items} selectedId={current?.id} onSelect={setPicked} onAdd={setAddingOn} /> : <MonthGrid days={days} month={date.getMonth()} items={items} selectedId={current?.id} onSelect={setPicked} onOpenDay={(d) => go({ view: 'week', date: d })} />}
+                         {current && <CalendarBar key={current.id} item={current} onOpen={() => open(current)} onMove={(at) => reschedule(current, at)} onClose={() => setPicked(null)} />}
+                    </section>
                </div>
-
-               {/* ── Board picker popover ──────────── */}
-               <AnimatePresence>
-                    {boardPicker.visible && (
-                         <motion.div
-                              ref={boardPickerRef}
-                              className="fixed z-50 bg-bg-raised border border-border rounded-xl shadow-2xl overflow-hidden"
-                              style={{ left: boardPicker.x, top: boardPicker.y, transform: 'translate(-50%, -50%)' }}
-                              initial={{ opacity: 0, scale: 0.9 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              exit={{ opacity: 0, scale: 0.9 }}
-                              transition={{ duration: 0.15 }}
-                         >
-                              <div className="px-3 py-2 border-b border-border/50">
-                                   <p className="text-xs font-medium text-fg-muted">{t('calendar.selectBoard')}</p>
-                              </div>
-                              <div className="py-1 max-h-60 overflow-y-auto">
-                                   {boards
-                                        .filter((b) => selectedBoardIds.has(b.id))
-                                        .map((board) => {
-                                             const color = boardColorMap.get(board.id) ?? BOARD_COLORS[0];
-                                             return (
-                                                  <button
-                                                       key={board.id}
-                                                       onClick={() => handleBoardPickerSelect(board.id)}
-                                                       className="w-full flex items-center gap-2 px-3 py-2 text-sm text-fg-muted hover:bg-bg-hover/60 transition-colors"
-                                                  >
-                                                       <span className={`w-2.5 h-2.5 rounded-full ${color.dot}`} />
-                                                       {board.title}
-                                                  </button>
-                                             );
-                                        })}
-                              </div>
-                         </motion.div>
-                    )}
-               </AnimatePresence>
-
-               {/* ── Task modal ─────────────────────── */}
-               <AnimatePresence>
-                    {isTaskModalOpen && activeBoardForNew && (taskModalMode === 'edit' || (columns.length > 0 && selectedColumnForNew)) && (
-                         <motion.div
-                              className="fixed inset-0 bg-bg-app/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 sm:p-6"
-                              initial={{ opacity: 0 }}
-                              animate={{ opacity: 1 }}
-                              exit={{ opacity: 0 }}
-                              onClick={closeTaskModal}
-                         >
-                              <motion.div
-                                   className="bg-bg-raised text-fg rounded-xl max-w-3xl w-full max-h-[90vh] overflow-auto border border-border/50 shadow-2xl"
-                                   initial={{ y: 30, opacity: 0 }}
-                                   animate={{ y: 0, opacity: 1 }}
-                                   exit={{ y: 30, opacity: 0 }}
-                                   transition={{ duration: 0.2 }}
-                                   onClick={(e) => e.stopPropagation()}
-                              >
-                                   <SingleTaskView
-                                        taskId={taskModalMode === 'edit' ? selectedTaskId : undefined}
-                                        mode={taskModalMode === 'edit' ? 'edit' : 'add'}
-                                        columnId={
-                                             taskModalMode === 'edit'
-                                                  ? tasksRaw.find((t) => t.id === selectedTaskId)?.column_id ?? undefined
-                                                  : selectedColumnForNew!
-                                        }
-                                        boardId={activeBoardForNew}
-                                        initialStartDate={selectedDate}
-                                        onClose={closeTaskModal}
-                                        onTaskAdded={() => {
-                                             refetchTasks();
-                                        }}
-                                        onTaskUpdate={() => {
-                                             refetchTasks();
-                                             closeTaskModal();
-                                        }}
-                                        currentUser={currentUser!}
-                                        columns={columns}
-                                        statuses={[]}
-                                   />
-                              </motion.div>
-                         </motion.div>
-                    )}
-               </AnimatePresence>
+               <div className="min-h-dvh pt-[calc(18px+env(safe-area-inset-top))] pb-[var(--tabbar-space)] md:hidden">
+                    <header className="flex flex-col gap-3 px-5 pb-2">
+                         <ListTitle aside={add}>Kalendarz</ListTitle>
+                         <div className="flex items-center justify-between">
+                              <span className="text-[17px] font-[650] text-fg">{title}</span>
+                              {arrows}
+                         </div>
+                         {views}
+                    </header>
+                    <CalendarAgenda view={view} days={days} date={date} items={items} loading={loading} onPick={(d) => go({ date: d })} onOpen={open} />
+               </div>
+               {addingOn && <QuickAddDialog open kind="task" initialDay={addingOn} onClose={() => (setAddingOn(null), refetch())} />}
           </>
      );
 };

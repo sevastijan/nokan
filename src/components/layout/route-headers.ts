@@ -12,7 +12,7 @@ export interface RouteHeader {
 }
 
 /** Routes that draw their own header. */
-const FULL_WINDOW = ['/dashboard', '/crm', '/chat', '/search'];
+const FULL_WINDOW = ['/dashboard', '/crm', '/chat', '/search', '/calendar'];
 
 /**
  * Maps a pathname to its default header so every route gets the same bar.
@@ -30,7 +30,6 @@ export function getRouteHeader(pathname: string, t: TFunction): RouteHeader {
      // Screens with their own list and header fill the window
      if (FULL_WINDOW.includes(pathname)) return { title: '', hidden: true };
      if (pathname.startsWith('/boards')) return { title: t('nav.boards') };
-     if (pathname.startsWith('/calendar')) return { title: t('nav.calendar') };
      if (pathname.startsWith('/docs')) return { title: t('nav.docs') };
      if (pathname.startsWith('/profile')) return { title: t('nav.profile') };
      if (pathname.startsWith('/settings')) return { title: t('nav.settings') };
