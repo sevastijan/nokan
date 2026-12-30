@@ -90,7 +90,7 @@ test('recipient table: a row per company, the missing field flagged, the selecte
      assert.ok(html.includes('Termo-Instal Bochnia'));
      assert.ok(html.includes('Dzień dobry Panie Marku'));
      assert.equal(html.match(/do uzupełnienia/g)?.length, 1, 'only the company without the greeting used in the mail');
-     assert.equal(html.match(/aria-selected="true"/g)?.length, 1);
+     assert.equal(html.match(/aria-current="true"/g)?.length, 1);
      assert.match(html, />Powitanie<\/th>/);
 });
 
@@ -118,4 +118,10 @@ test('company panel: a viewer sees everything but cannot edit', () => {
 test('company panel: no saved mail and a recipient that already got one', () => {
      assert.ok(renderDetail({ hasMail: false, preview: null }).includes('Najpierw napisz i zapisz maila w zakładce Maile.'));
      assert.ok(!renderDetail({ onRemove: undefined }).includes('Usuń z kampanii'));
+});
+
+test('a failed preview says so instead of loading forever', () => {
+     const html = renderDetail({ preview: null, previewFailed: true });
+     assert.ok(html.includes('Nie udało się wczytać podglądu.'));
+     assert.ok(!html.includes('Wczytuję podgląd'));
 });

@@ -203,3 +203,20 @@ export function pageOf<T>(rows: T[], page: number, size: number = PAGE_SIZE): Pa
      const items = rows.slice(current * size, (current + 1) * size);
      return { items, page: current, pages, from: items.length ? current * size + 1 : 0, to: current * size + items.length, total: rows.length };
 }
+
+/**
+ * Custom fields of a recipient after one edit. The caller keeps the result and
+ * passes it to the next edit, so edits made before the list reloads add up
+ * instead of overwriting each other.
+ *
+ * @param variables - Fields before the edit.
+ * @param name - Edited field.
+ * @param value - New value; empty removes the field.
+ * @returns New object, the input is left untouched.
+ */
+export function withField(variables: Record<string, string>, name: string, value: string): Record<string, string> {
+     const next = { ...variables };
+     if (value) next[name] = value;
+     else delete next[name];
+     return next;
+}

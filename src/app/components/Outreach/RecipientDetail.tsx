@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, Dialog, Field, IconButton, Input, Select } from '@/components/ui';
 import { usePreviewOutreachStepQuery, useRemoveOutreachEnrollmentMutation, useSetOutreachContactConsentMutation, useUpdateOutreachEnrollmentMutation } from '@/app/store/outreachApi';
 import type { OutreachConsent, OutreachPreview, OutreachSequence } from '@/app/types/outreachTypes';
 import { errorText } from './shared';
-import { personName, recipientFormFields, type AnnotatedRecipient, type CampaignField, type RecipientFormField } from './recipientFields';
+import { personName, recipientFormFields, withField, type AnnotatedRecipient, type CampaignField, type RecipientFormField } from './recipientFields';
 
 /** Consent options as the owner reads them. */
 const CONSENT_OPTIONS: Array<{ value: OutreachConsent; label: string }> = [
@@ -26,6 +26,8 @@ export interface RecipientDetailViewProps {
      editable: boolean;
      /** Rendered mail, or null while there is none (no mail saved yet or still loading). */
      preview: OutreachPreview | null;
+     /** Whether loading the preview failed. */
+     previewFailed?: boolean;
      /** Whether the campaign has a saved mail to preview. */
      hasMail: boolean;
      /** One-based place in the filtered list and its length. */
@@ -48,7 +50,7 @@ export interface RecipientDetailViewProps {
  *
  * @param props - See {@link RecipientDetailViewProps}.
  */
-export function RecipientDetailView({ recipient, fields, editable, preview, hasMail, position, total, onPrev, onNext, onClose, onFieldCommit, onConsentChange, onRemove }: RecipientDetailViewProps): ReactNode {
+export function RecipientDetailView({ recipient, fields, editable, preview, previewFailed = false, hasMail, position, total, onPrev, onNext, onClose, onFieldCommit, onConsentChange, onRemove }: RecipientDetailViewProps): ReactNode {
      const { row } = recipient;
      const person = [personName(row), row.contact.email].filter(Boolean).join(', ');
      return (
@@ -92,6 +94,8 @@ export function RecipientDetailView({ recipient, fields, editable, preview, hasM
                     <div className="flex flex-col gap-3 rounded-lg border border-border bg-bg-raised p-4">
                          {!hasMail ? (
                               <p className="text-small text-fg-subtle">Najpierw napisz i zapisz maila w zakładce Maile.</p>
+                         ) : previewFailed ? (
+                              <p className="text-small text-danger">Nie udało się wczytać podglądu.</p>
                          ) : !preview ? (
                               <p className="text-small text-fg-subtle">Wczytuję podgląd…</p>
                          ) : (
@@ -128,11 +132,13 @@ export default function RecipientDetail({ workspaceId, sequence, recipient, fiel
      const { row } = recipient;
      const hasMail = sequence.steps.length > 0;
      const step = Math.min(row.next_step, Math.max(0, sequence.steps.length - 1));
-     const { data: preview } = usePreviewOutreachStepQuery({ sequenceId: sequence.id, position: step, contactId: row.contact.id }, { skip: !hasMail });
+     const { data: preview, isError: previewFailed } = usePreviewOutreachStepQuery({ sequenceId: sequence.id, position: step, contactId: row.contact.id }, { skip: !hasMail });
      const [update] = useUpdateOutreachEnrollmentMutation();
      const [setConsent] = useSetOutreachContactConsentMutation();
      const [remove] = useRemoveOutreachEnrollmentMutation();
      const [confirmRefusal, setConfirmRefusal] = useState(false);
+     /** Fields as last sent for one recipient, so quick edits build on each other. */
+     const sent = useRef<{ id: string; variables: Record<string, string> } | null>(null);
 
      /** @param action - Server call. @returns Whether it succeeded; failures are toasted. */
      const run = async (action: () => Promise<unknown>): Promise<boolean> => {
@@ -146,10 +152,13 @@ export default function RecipientDetail({ workspaceId, sequence, recipient, fiel
      };
 
      const commitField = (name: string, value: string) => {
-          const variables = { ...row.variables };
-          if (value) variables[name] = value;
-          else delete variables[name];
-          void run(() => update({ id: row.id, sequenceId: sequence.id, data: { variables } }).unwrap());
+          const base = sent.current?.id === row.id ? sent.current.variables : row.variables;
+          const variables = withField(base, name, value);
+          sent.current = { id: row.id, variables };
+          void run(() => update({ id: row.id, sequenceId: sequence.id, data: { variables } }).unwrap()).then((ok) => {
+               // A failed save must not leak into the next one; fall back to what the server has.
+               if (!ok && sent.current?.variables === variables) sent.current = null;
+          });
      };
 
      const saveConsent = (status: OutreachConsent) => run(() => setConsent({ workspaceId, sequenceId: sequence.id, contactId: row.contact.id, status, source: 'manual' }).unwrap());
@@ -162,6 +171,7 @@ export default function RecipientDetail({ workspaceId, sequence, recipient, fiel
                     fields={recipientFormFields(fields, recipient)}
                     editable={editable}
                     preview={preview ?? null}
+                    previewFailed={previewFailed}
                     hasMail={hasMail}
                     position={position}
                     total={total}

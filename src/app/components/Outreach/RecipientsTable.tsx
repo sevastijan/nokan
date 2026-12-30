@@ -32,7 +32,7 @@ export default function RecipientsTable({ rows, field, selectedId, onSelect }: {
                          const selected = row.id === selectedId;
                          const tint = selected ? 'bg-bg-active' : 'group-hover:bg-bg-hover';
                          return (
-                              <tr key={row.id} className="group cursor-pointer" aria-selected={selected} onClick={() => onSelect(recipient)}>
+                              <tr key={row.id} className="group cursor-pointer" aria-current={selected ? 'true' : undefined} onClick={() => onSelect(recipient)}>
                                    <th scope="row" className={cn(CELL, tint, 'font-normal')}>
                                         <button type="button" className="block w-full truncate rounded-sm text-left font-medium text-fg focus-visible:outline-2 focus-visible:outline-accent">
                                              {row.contact.company.name}

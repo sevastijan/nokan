@@ -6,7 +6,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PAGE_SIZE, annotateRecipients, campaignFields, fieldLabel, filterCounts, filterRecipients, isBlocked, missingFields, pageOf, recipientFormFields } from '../../src/app/components/Outreach/recipientFields';
+import { PAGE_SIZE, annotateRecipients, campaignFields, fieldLabel, filterCounts, filterRecipients, isBlocked, missingFields, pageOf, recipientFormFields, withField } from '../../src/app/components/Outreach/recipientFields';
 import type { OutreachEnrollment } from '../../src/app/types/outreachTypes';
 
 /**
@@ -135,4 +135,16 @@ test('pages: 14 rows a page, clamped to the range', () => {
      assert.equal(pageOf(rows, 99).page, 5);
      assert.equal(pageOf(rows, -3).page, 0);
      assert.deepEqual(pageOf([], 0), { items: [], page: 0, pages: 1, from: 0, to: 0, total: 0 });
+});
+
+test('two field edits made one after another both end up in the saved variables', () => {
+     const stored = { nawiazanie: 'stare' };
+     const first = withField(stored, 'miasto', 'Krakow');
+     const second = withField(first, 'liczba_ekip', '4');
+     assert.deepEqual(second, { nawiazanie: 'stare', miasto: 'Krakow', liczba_ekip: '4' });
+     assert.deepEqual(stored, { nawiazanie: 'stare' });
+});
+
+test('clearing a field removes it from the saved variables', () => {
+     assert.deepEqual(withField({ nawiazanie: 'stare', miasto: 'Krakow' }, 'miasto', ''), { nawiazanie: 'stare' });
 });
