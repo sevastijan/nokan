@@ -12,20 +12,22 @@ import { ListGroup, ListRow, ListSheet, ListTitle, SheetEmpty, SheetLoading } fr
 import { Button, Input, SegmentedControl } from '@/components/ui';
 import type { CrmDeal, CrmDealStage } from '@/app/types/crmTypes';
 import { dealPerson, groupLeads, isLeadDue, leadTime } from '@/lib/leads';
+import { LeadAutomation } from './LeadAutomation';
 import { LeadSheet } from './LeadSheet';
 import { LeadStages } from './LeadStages';
 import { LostDialog } from './LostDialog';
 
 /** Ways to look at leads. */
-type LeadsView = 'queue' | 'stages' | 'firms';
+type LeadsView = 'queue' | 'stages' | 'firms' | 'auto';
 
 const VIEWS: Array<{ value: LeadsView; label: string }> = [
      { value: 'queue', label: 'Kolejka' },
      { value: 'stages', label: 'Etapy' },
      { value: 'firms', label: 'Firmy' },
+     { value: 'auto', label: 'Automat' },
 ];
 
-/** "Leady": the queue by date of the next step, the board of stages and the list of companies. */
+/** "Leady": the queue by date of the next step, the board of stages, the list of companies and the automatic messages. */
 export function LeadsWorkspace() {
      const params = useSearchParams();
      const router = useRouter();
@@ -80,13 +82,20 @@ export function LeadsWorkspace() {
                {view !== 'queue' && (
                     <div className="flex h-dvh flex-col max-md:pb-[var(--tabbar-space)] md:p-3 md:pl-0">
                          <div className="flex min-h-0 flex-1 flex-col bg-bg-surface md:rounded-lg">
-                              {view === 'stages' ? (
+                              {view === 'stages' && (
                                    <>
                                         <WorkspaceHeader views={views} action={addLead} />
                                         <LeadStages deals={deals} onOpen={(deal) => router.push(`/crm?deal=${deal.id}`)} onMove={move} />
                                    </>
-                              ) : (
-                                   <CompanyTable views={views} />
+                              )}
+                              {view === 'firms' && <CompanyTable views={views} />}
+                              {view === 'auto' && (
+                                   <>
+                                        <WorkspaceHeader views={views} action={null} />
+                                        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-7 pb-10 md:px-7">
+                                             <LeadAutomation />
+                                        </div>
+                                   </>
                               )}
                          </div>
                     </div>

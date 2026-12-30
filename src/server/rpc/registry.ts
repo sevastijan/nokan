@@ -6,6 +6,7 @@ import { wikiProcedures } from './procedures/wiki';
 import { calendarProcedures } from './procedures/calendar';
 import { chatProcedures } from './procedures/chat';
 import { crmProcedures } from './procedures/crm';
+import { leadAutomationProcedures } from './procedures/leadAutomation';
 import { outreachProcedures } from './procedures/outreach';
 import { outreachMailboxProcedures } from './procedures/outreachMailboxes';
 import { outreachSequenceProcedures } from './procedures/outreachSequences';
@@ -40,6 +41,7 @@ export const procedures = {
      ...calendarProcedures,
      ...chatProcedures,
      ...crmProcedures,
+     ...leadAutomationProcedures,
      ...outreachProcedures,
      ...outreachMailboxProcedures,
      ...outreachSequenceProcedures,
