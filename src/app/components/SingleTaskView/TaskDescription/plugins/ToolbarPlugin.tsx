@@ -174,13 +174,13 @@ export function ToolbarPlugin({ taskId, uploading, onUploadStart, onUploadEnd }:
                               else if (value === 'h1' || value === 'h2' || value === 'h3') formatHeading(value as 'h1' | 'h2' | 'h3');
                               else if (value === 'quote') formatQuote();
                          }}
-                         className="px-2 py-1 bg-bg-active text-fg text-xs rounded hover:bg-bg-hover transition focus:outline-none focus:ring-2 focus:ring-accent"
+                         className="h-8 cursor-pointer rounded-md bg-transparent px-2 text-small text-fg-muted hover:bg-bg-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
                     >
-                         <option value="paragraph">Normal</option>
-                         <option value="h1">Heading 1</option>
-                         <option value="h2">Heading 2</option>
-                         <option value="h3">Heading 3</option>
-                         <option value="quote">Quote</option>
+                         <option value="paragraph">Tekst</option>
+                         <option value="h1">Nagłówek 1</option>
+                         <option value="h2">Nagłówek 2</option>
+                         <option value="h3">Nagłówek 3</option>
+                         <option value="quote">Cytat</option>
                     </select>
 
                     <div className="w-px h-5 bg-bg-active mx-1" />

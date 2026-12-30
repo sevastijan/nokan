@@ -190,17 +190,17 @@ const TaskAttachmentsSection = ({
 
                <div className="space-y-3">
                     <div className="flex items-center justify-between mb-2">
-                         <p className="text-xs text-fg-muted">
-                              {t('attachments.title', { count: totalAttachments })}
-                              {totalAttachments > 0 && <span className="ml-1 text-fg-subtle">({totalAttachments})</span>}
-                         </p>
+                         <h3 className="text-heading text-fg">
+                              Załączniki
+                              {totalAttachments > 0 && <span className="ml-2 text-body font-normal text-fg-muted">{totalAttachments}</span>}
+                         </h3>
                          <button
                               type="button"
                               onClick={() => fileInputRef.current?.click()}
                               disabled={uploadingFiles.size > 0}
-                              className="text-xs text-fg-subtle hover:text-fg-muted transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="h-control-sm cursor-pointer rounded-full px-3 text-small font-medium text-fg-muted hover:bg-bg-hover hover:text-fg disabled:opacity-50 disabled:cursor-not-allowed"
                          >
-                              {uploadingFiles.size > 0 ? t('attachments.uploading') : '+ ' + t('attachments.addFile')}
+                              {uploadingFiles.size > 0 ? t('attachments.uploading') : t('attachments.addFile')}
                          </button>
                     </div>
 
@@ -272,22 +272,9 @@ const TaskAttachmentsSection = ({
                          </div>
                     )}
 
-                    {/* Drop zone - always visible */}
-                    <div
-                         className={`flex flex-col items-center justify-center py-6 border border-dashed rounded-lg cursor-pointer transition ${
-                              isDragging
-                                   ? 'border-accent/40 bg-accent/5'
-                                   : 'border-border/50 hover:border-border-control hover:bg-bg-hover/20'
-                         }`}
-                         onClick={() => !isDragging && fileInputRef.current?.click()}
-                    >
-                         <svg className={`w-8 h-8 mb-1.5 ${isDragging ? 'text-accent-text' : 'text-fg-subtle'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                         </svg>
-                         <p className={`text-xs ${isDragging ? 'text-accent-text' : 'text-fg-subtle'}`}>
-                              {isDragging ? 'Upuść pliki tutaj' : <>Przeciągnij pliki lub <span className="text-fg-muted">kliknij aby dodać</span></>}
-                         </p>
-                    </div>
+                    {(isDragging || totalAttachments === 0) && (
+                         <p className={`rounded-xl px-[18px] py-3 text-small ${isDragging ? 'bg-accent/20 text-fg' : 'bg-bg-hover text-fg-muted'}`}>{isDragging ? 'Upuść pliki tutaj' : 'Przeciągnij pliki na kartę albo wybierz je z dysku.'}</p>
+                    )}
                </div>
 
                {allLightboxImages.length > 0 && (

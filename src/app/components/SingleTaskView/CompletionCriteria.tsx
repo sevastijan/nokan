@@ -4,7 +4,7 @@ import { useId, useMemo, useState } from 'react';
 import { Check, Pencil } from 'lucide-react';
 import { Button, Textarea } from '@/components/ui';
 import { cn } from '@/lib/utils';
-import { criteriaProgress, parseCriteria, setCriterionDone } from '@/lib/criteria';
+import { parseCriteria, setCriterionDone } from '@/lib/criteria';
 
 export interface CompletionCriteriaProps {
      /** Raw `definition_of_done` text, one criterion per line. */
@@ -28,7 +28,6 @@ const CompletionCriteria = ({ value, onChange }: CompletionCriteriaProps) => {
      const [draft, setDraft] = useState('');
 
      const done = criteria.filter((c) => c.done).length;
-     const progress = criteriaProgress(criteria);
 
      const startEditing = () => {
           setDraft(value ?? '');
@@ -44,8 +43,8 @@ const CompletionCriteria = ({ value, onChange }: CompletionCriteriaProps) => {
      return (
           <section aria-labelledby={`${id}-heading`} className="flex flex-col gap-2">
                <div className="flex items-center gap-3">
-                    <h3 id={`${id}-heading`} className="text-small font-medium text-fg-muted">
-                         Kryteria ukończenia
+                    <h3 id={`${id}-heading`} className="text-heading text-fg">
+                         Gotowe, gdy
                     </h3>
                     {criteria.length > 0 && (
                          <span className="text-caption text-fg-subtle tabular-nums">
@@ -62,16 +61,6 @@ const CompletionCriteria = ({ value, onChange }: CompletionCriteriaProps) => {
 
                {criteria.length > 0 && !editing && (
                     <>
-                         <div
-                              role="progressbar"
-                              aria-label="Postęp kryteriów"
-                              aria-valuemin={0}
-                              aria-valuemax={criteria.length}
-                              aria-valuenow={done}
-                              className="h-1 overflow-hidden rounded-full bg-bg-active"
-                         >
-                              <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${progress * 100}%` }} />
-                         </div>
                          <ul className="flex flex-col">
                               {criteria.map((c) => (
                                    <li key={c.line}>
@@ -85,13 +74,13 @@ const CompletionCriteria = ({ value, onChange }: CompletionCriteriaProps) => {
                                              <span
                                                   aria-hidden
                                                   className={cn(
-                                                       'mt-0.5 inline-grid size-4 shrink-0 place-items-center rounded-sm border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-accent',
-                                                       c.done ? 'border-accent bg-accent text-accent-fg' : 'border-border-control text-transparent',
+                                                       'mt-px inline-grid size-5 shrink-0 place-items-center rounded-sm border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-accent',
+                                                       c.done ? 'border-fg bg-fg text-bg-surface' : 'border-border-control text-transparent',
                                                   )}
                                              >
-                                                  <Check className="size-3" strokeWidth={3} />
+                                                  <Check className="size-3.5" strokeWidth={3} />
                                              </span>
-                                             <span className={cn('text-body', c.done ? 'text-fg-subtle line-through' : 'text-fg')}>{c.text}</span>
+                                             <span className={cn('text-[15px] leading-[22px]', c.done ? 'text-fg-muted' : 'text-fg')}>{c.text}</span>
                                         </label>
                                    </li>
                               ))}

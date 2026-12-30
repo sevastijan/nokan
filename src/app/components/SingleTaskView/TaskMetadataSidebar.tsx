@@ -589,13 +589,13 @@ const TaskMetadataSidebar = ({
      const recurrence = task.is_recurring && task.recurrence_interval && task.recurrence_type ? RECURRENCE_UNITS[task.recurrence_type] : null;
 
      return (
-          <aside className="w-full shrink-0 text-fg md:w-[344px] md:border-l md:border-border-subtle">
-               <div className="flex flex-col gap-6 py-2 md:p-5">
+          <aside className="w-full text-fg">
+               <div className="flex flex-col gap-6">
                     <section aria-labelledby="task-props-heading">
-                         <h3 id="task-props-heading" className="mb-2 text-caption font-medium tracking-wide text-fg-subtle uppercase">
+                         <h3 id="task-props-heading" className="sr-only">
                               Właściwości
                          </h3>
-                         <dl className="grid grid-cols-[112px_minmax(0,1fr)] gap-x-3 gap-y-0.5">
+                         <dl className="grid grid-cols-[112px_minmax(0,1fr)] gap-x-3 gap-y-0.5 max-md:gap-y-2 lg:grid-cols-[112px_minmax(0,1fr)_112px_minmax(0,1fr)]">
                               <PropRow label="Status">
                                    {onColumnChange ? (
                                         <StatusPicker columns={columns} value={localColumnId || ''} onChange={onColumnChange} completed={completed} onCompletionToggle={onCompletionToggle} />

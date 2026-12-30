@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
-import { Bug, Check, ChevronDown, CircleAlert, CornerDownRight, Layers, Link2, Loader2, MoreHorizontal, ArrowLeft, SquareCheck, Trash2, X } from 'lucide-react';
-import { IconButton, TaskKey } from '@/components/ui';
+import { Bug, Check, ChevronDown, CircleAlert, CornerDownRight, Layers, Link2, Loader2, MoreHorizontal, ChevronLeft, SquareCheck, Trash2, X } from 'lucide-react';
+import { Button, IconButton, TaskKey } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { TaskType } from '@/app/types/globalTypes';
 import ConfirmDialog from './ConfirmDialog';
@@ -113,8 +113,8 @@ const TaskHeader = ({
      );
 
      return (
-          <header className="flex h-topbar shrink-0 items-center gap-2 border-b border-border-subtle px-3 md:px-5">
-               {onBack && <IconButton aria-label={t('common.back')} icon={<ArrowLeft />} onClick={onBack} className="-ml-1.5" />}
+          <header className="flex h-[calc(56px+env(safe-area-inset-top))] shrink-0 items-center gap-2 px-3 pt-[env(safe-area-inset-top)] md:pr-4 md:pl-8">
+               {onBack && <IconButton aria-label={t('common.back')} icon={<ChevronLeft className="size-6" />} onClick={onBack} className="-ml-1 lg:hidden" />}
                <nav aria-label="Ścieżka" className="flex min-w-0 items-center gap-1.5 text-small text-fg-muted">
                     {boardTitle && (
                          <>
@@ -171,7 +171,12 @@ const TaskHeader = ({
 
                <span className="flex-1" />
 
-               {!isNewTask && taskId && boardId && <IconButton aria-label={t('task.copyLink')} icon={<Link2 />} onClick={onCopyLink} />}
+               {!isNewTask && taskId && boardId && (
+                    <Button variant="ghost" size="sm" onClick={onCopyLink} aria-label={t('task.copyLink')} className="px-2.5">
+                         <Link2 className="sm:hidden" />
+                         <span className="max-sm:hidden">Kopiuj link</span>
+                    </Button>
+               )}
 
                {!isNewTask && onDelete && (
                     <Menu as="div" className="relative">
@@ -194,7 +199,13 @@ const TaskHeader = ({
                     </Menu>
                )}
 
-               {!onBack && <IconButton aria-label={t('common.close')} icon={<X />} onClick={onClose} />}
+               {onBack ? (
+                    <Button variant="ghost" size="sm" onClick={onClose} className="px-2.5 max-lg:hidden">
+                         {t('common.close')}
+                    </Button>
+               ) : (
+                    <IconButton aria-label={t('common.close')} icon={<X />} onClick={onClose} />
+               )}
 
                {onDelete && (
                     <ConfirmDialog

@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useGetCrmCompaniesQuery, useGetCrmDealsQuery, useGetWikiPagesQuery } from '@/app/store/apiSlice';
 import { useListInvoicesQuery } from '@/app/store/invoicingApi';
+import { BoardAvatar } from '@/app/components/Board/BoardAvatar';
 import { useNavAccess } from '@/app/hooks/useNavAccess';
 import { useTodayQueue } from '@/app/hooks/useTodayQueue';
 import { ListGroup, ListTitle, NavIcon, NotificationBell } from '@/components/layout';
@@ -29,9 +30,9 @@ function useSearchEntries(): SearchEntry[] {
      return useMemo(
           () => [
                ...(deals ?? []).map((d) => ({ id: `deal-${d.id}`, group: 'Leady', title: dealPerson(d), subtitle: d.title, extra: [leadReach(d).phone, leadReach(d).email, d.company?.name].filter(Boolean).join(' '), href: dealPath(d.id) })),
-               ...tasks.map((t) => ({ id: `task-${t.id}`, group: 'Zadania', title: t.title || 'Bez tytułu', subtitle: [t.key, boardTitles[t.board_id]].filter(Boolean).join(', '), href: taskPath(t.board_id, t.key || t.id) })),
-               ...boards.map((b) => ({ id: `board-${b.id}`, group: 'Tablice', title: b.title, href: `/board/${b.id}` })),
-               ...(pages ?? []).map((p) => ({ id: `page-${p.id}`, group: 'Dokumenty', title: p.title, subtitle: p.board_id ? boardTitles[p.board_id] : undefined, href: p.board_id ? `/board/${p.board_id}/docs/${p.id}` : `/docs/${p.id}` })),
+               ...tasks.map((t) => ({ id: `task-${t.id}`, group: 'Zadania', boardId: t.board_id, title: t.title || 'Bez tytułu', subtitle: [t.key, boardTitles[t.board_id]].filter(Boolean).join(', '), href: taskPath(t.board_id, t.key || t.id) })),
+               ...boards.map((b) => ({ id: `board-${b.id}`, group: 'Tablice', boardId: b.id, title: b.title, href: `/board/${b.id}` })),
+               ...(pages ?? []).map((p) => ({ id: `page-${p.id}`, group: 'Dokumenty', boardId: p.board_id ?? undefined, title: p.title, subtitle: p.board_id ? boardTitles[p.board_id] : undefined, href: p.board_id ? `/board/${p.board_id}/docs/${p.id}` : `/docs/${p.id}` })),
                ...(companies ?? []).map((c) => ({ id: `company-${c.id}`, group: 'Firmy', title: c.name, subtitle: c.domain ?? undefined, extra: [c.phone, c.email, c.nip].filter(Boolean).join(' '), href: `/crm/companies/${c.id}` })),
                ...(invoices ?? []).map((i) => ({ id: `invoice-${i.id}`, group: 'Faktury', title: i.number ?? 'Szkic faktury', subtitle: i.buyer_name, extra: i.buyer_nip ?? '', href: `/invoices/${i.id}` })),
           ],
@@ -91,7 +92,7 @@ export function SearchView() {
                     {groups.map((group) => (
                          <ListGroup key={group.title} title={group.title} count={group.total}>
                               {group.entries.map((entry) => (
-                                   <LinkRow key={entry.id} title={entry.title} subtitle={entry.subtitle} onOpen={() => router.push(entry.href)} />
+                                   <LinkRow key={entry.id} title={entry.title} subtitle={entry.subtitle} icon={entry.boardId && <BoardAvatar boardId={entry.boardId} size="md" />} onOpen={() => router.push(entry.href)} />
                               ))}
                          </ListGroup>
                     ))}

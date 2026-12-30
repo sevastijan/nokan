@@ -1,283 +1,101 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback, useMemo, useLayoutEffect, KeyboardEvent, MouseEvent } from 'react';
-import { CalendarClock, CornerDownRight, MessageSquare, MoreHorizontal, Pencil, Repeat, Trash2 } from 'lucide-react';
-import { Task as TaskType } from '@/app/types/globalTypes';
-import { Avatar, AvatarEmpty, Badge, PriorityIcon, TaskKey } from '@/components/ui';
+import React from 'react';
+import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
+import { MoreHorizontal, Repeat } from 'lucide-react';
+import type { Task as TaskType } from '@/app/types/globalTypes';
+import { Avatar } from '@/components/ui';
+import { formatHours, taskDue } from '@/lib/board-view';
 import { cn } from '@/lib/utils';
-import { formatRelativeDate, getDueState } from '@/lib/format-date';
-import { useOutsideClick } from '@/app/hooks/useOutsideClick';
 
+/** Props of {@link Task}. */
 interface TaskProps {
      task: TaskType;
      columnId: string;
-     onRemoveTask: (columnId: string, taskId: string) => void;
+     /** Removes the card; without it the card has no menu. */
+     onRemoveTask?: (columnId: string, taskId: string) => void;
      onOpenTaskDetail: (taskId: string) => void;
      priorities?: Array<{ id: string; label: string; color: string }>;
-     taskIndex: number;
+     /** Mint dot: the card waits for the signed-in person. */
+     waiting?: boolean;
+     /** The card is open beside the board. */
+     selected?: boolean;
+     /** Signed-in person; their own picture is not drawn. */
+     currentUserId?: string;
      onFilterByAssignee?: (assigneeId: string) => void;
      activeFilterAssigneeId?: string | null;
 }
 
-const TYPE_LABELS: Record<string, string> = { task: 'Zadanie', story: 'Story', bug: 'Błąd', subtask: 'Podzadanie' };
+/** Types worth naming on a card; a plain task is not one of them. */
+const TYPE_LABELS: Record<string, string> = { story: 'story', bug: 'błąd', subtask: 'podzadanie' };
+/** Priorities worth naming on a card. */
+const URGENT = /^(urgent|pilny|pilne|high|wysoki)$/i;
+/** Pictures drawn on a card. */
+const MAX_FACES = 3;
 
-const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [], onFilterByAssignee, activeFilterAssigneeId }: TaskProps) => {
-     const [menuOpen, setMenuOpen] = useState(false);
-     const [focusedIndex, setFocusedIndex] = useState(0);
-     const [isHovered, setIsHovered] = useState(false);
-
-     const triggerRef = useRef<HTMLButtonElement>(null);
-     const menuRef = useRef<HTMLDivElement>(null);
-     const [menuPos, setMenuPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
-
-     /** Priority level for the bar glyph; normal or unknown priority renders nothing. */
-     const priorityLevel = useMemo(() => {
-          if (!task.priority) return null;
-          const custom = priorities.find((p) => p.id === task.priority);
-          return (custom?.label ?? task.priority).toLowerCase();
-     }, [task.priority, priorities]);
-
-     const assignees = task.collaborators || [];
-     const hasAssignees = assignees.length > 0;
-     const isStory = task.type === 'story';
-     const isBug = task.type === 'bug';
-     const isSubtask = Boolean(task.parent_id);
-     const isCompleted = task.completed === true;
-     const isFilteredByAnyAssignee = assignees.some((a) => a.id === activeFilterAssigneeId);
-
-     const openMenu = useCallback(() => {
-          setMenuOpen(true);
-          setFocusedIndex(0);
-     }, []);
-
-     const closeMenu = useCallback(() => {
-          setMenuOpen(false);
-          setFocusedIndex(0);
-     }, []);
-
-     const menuItems = useMemo(
-          () => [
-               {
-                    label: 'Edytuj',
-                    icon: Pencil,
-                    action: () => {
-                         onOpenTaskDetail(task.id);
-                         closeMenu();
-                    },
-               },
-               {
-                    label: 'Usuń',
-                    icon: Trash2,
-                    destructive: true,
-                    action: () => {
-                         closeMenu();
-                         setTimeout(() => onRemoveTask(columnId, task.id), 150);
-                    },
-               },
-          ],
-          [closeMenu, columnId, onOpenTaskDetail, onRemoveTask, task.id],
-     );
-
-     const handleTriggerClick = (e: MouseEvent<HTMLButtonElement>) => {
-          e.stopPropagation();
-          setMenuOpen((prev) => !prev);
-     };
-
-     const handleTriggerKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-          if (['Enter', ' ', 'ArrowDown'].includes(e.key)) {
-               e.preventDefault();
-               openMenu();
-          }
-     };
-
-     const handleMenuKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-          if (e.key === 'ArrowDown') {
-               e.preventDefault();
-               setFocusedIndex((prev) => (prev + 1) % menuItems.length);
-          } else if (e.key === 'ArrowUp') {
-               e.preventDefault();
-               setFocusedIndex((prev) => (prev - 1 + menuItems.length) % menuItems.length);
-          } else if (e.key === 'Escape') {
-               e.preventDefault();
-               closeMenu();
-          } else if (e.key === 'Enter' || e.key === ' ') {
-               e.preventDefault();
-               menuItems[focusedIndex].action();
-          }
-     };
-
-     useLayoutEffect(() => {
-          if (menuOpen && triggerRef.current) {
-               const rect = triggerRef.current.getBoundingClientRect();
-               setMenuPos({
-                    top: rect.bottom + 4,
-                    left: rect.right - 144, // min-w-36 = 144px, align right edge
-               });
-          }
-     }, [menuOpen]);
-
-     useEffect(() => {
-          if (menuOpen) menuRef.current?.focus();
-     }, [menuOpen]);
-
-     useEffect(() => {
-          if (!menuOpen) return;
-          const buttons = menuRef.current?.querySelectorAll("button[role='menuitem']");
-          (buttons?.[focusedIndex] as HTMLElement | undefined)?.focus();
-     }, [focusedIndex, menuOpen]);
-
-     useOutsideClick([menuRef, triggerRef], closeMenu);
-
-     const handleCardClick = () => {
-          if (!menuOpen) onOpenTaskDetail(task.id);
-     };
-
-     const hasTitle = Boolean(task.title?.trim());
-     const dueValue = task.end_date || task.due_date || null;
-     const dueState = dueValue ? getDueState(dueValue) : null;
-     const commentCount = task.comment_count ?? 0;
+/** A card of the board: title, key with the estimate, and the due date. */
+const Task = ({ task, columnId, onRemoveTask, onOpenTaskDetail, priorities = [], waiting = false, selected = false, currentUserId, onFilterByAssignee, activeFilterAssigneeId }: TaskProps) => {
+     const due = taskDue(task);
+     const priority = priorities.find((p) => p.id === task.priority)?.label ?? task.priority ?? '';
+     const type = TYPE_LABELS[task.parent_id ? 'subtask' : (task.type ?? 'task')];
+     const facts = [task.key, type, formatHours(task.estimate_hours)].filter(Boolean).join(', ');
+     const people = (task.collaborators ?? []).filter((person) => person.id !== currentUserId);
 
      return (
           <div
-               onClick={handleCardClick}
-               onMouseEnter={() => setIsHovered(true)}
-               onMouseLeave={() => setIsHovered(false)}
+               data-selected={selected || undefined}
                className={cn(
-                    'group relative flex cursor-pointer flex-col gap-2 rounded-lg border bg-bg-raised p-3 shadow-card transition-colors',
-                    isSubtask ? 'border-dashed border-border hover:border-border-control' : 'border-border hover:border-border-control',
+                    'group relative flex cursor-pointer flex-col gap-2 rounded-xl border-2 bg-bg-surface px-3.5 py-3 text-left transition-colors has-[>button:focus-visible]:border-border-control',
+                    selected ? 'border-fg' : 'border-transparent hover:border-border-control',
                )}
           >
-               <button
-                    ref={triggerRef}
-                    onClick={handleTriggerClick}
-                    onKeyDown={handleTriggerKeyDown}
-                    aria-label="Opcje zadania"
-                    aria-haspopup="true"
-                    aria-expanded={menuOpen}
-                    className={cn(
-                         'absolute top-2 right-2 z-10 inline-flex size-6 items-center justify-center rounded-md text-fg-subtle transition-opacity',
-                         'hover:bg-bg-hover hover:text-fg focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent',
-                         isHovered || menuOpen ? 'opacity-100' : 'opacity-0',
-                    )}
-               >
-                    <MoreHorizontal className="size-4" strokeWidth={1.75} />
-               </button>
-
-               <p className={cn('line-clamp-3 pr-6 text-body', isCompleted ? 'text-fg-subtle line-through' : 'text-fg')}>
-                    {task.is_recurring && <Repeat aria-label="Cykliczne" className="mr-1 inline size-3.5 align-[-2px] text-fg-subtle" strokeWidth={1.75} />}
-                    {hasTitle ? task.title : <span className="text-fg-subtle italic">Bez tytułu</span>}
-               </p>
-
-               <div className="flex min-h-5 items-center gap-2 text-caption text-fg-subtle [&_svg]:size-3.5">
-                    {task.key && <TaskKey>{task.key}</TaskKey>}
-                    {isSubtask && (
-                         <Badge icon={<CornerDownRight />}>{TYPE_LABELS.subtask}</Badge>
-                    )}
-                    {!isSubtask && isBug && <Badge tone="danger">{TYPE_LABELS.bug}</Badge>}
-                    {!isSubtask && isStory && <Badge tone="info">{TYPE_LABELS.story}</Badge>}
-                    <PriorityIcon level={priorityLevel} />
-                    {dueValue && dueState && (
-                         <Badge tone={dueState === 'overdue' ? 'danger' : dueState === 'soon' ? 'warning' : 'neutral'} icon={<CalendarClock />}>
-                              {formatRelativeDate(dueValue)}
-                         </Badge>
-                    )}
-                    {commentCount > 0 && (
-                         <span className="inline-flex items-center gap-1" aria-label={`${commentCount} komentarzy`}>
-                              <MessageSquare strokeWidth={1.75} />
-                              {commentCount}
-                         </span>
-                    )}
+               {/* The whole card opens the task; the other controls lie above this button */}
+               <button type="button" aria-label={task.title?.trim() || 'Bez tytułu'} aria-current={selected || undefined} onClick={() => onOpenTaskDetail(task.id)} className="absolute inset-0 cursor-pointer rounded-xl focus:outline-none" />
+               <span className="flex gap-2.5 pr-5 font-[550] text-fg max-md:text-[16px] max-md:leading-[22px]">
+                    {waiting && <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" />}
+                    <span className={cn('min-w-0 break-words', task.completed && 'text-fg-muted')}>
+                         {task.is_recurring && <Repeat aria-label="Cykliczne" className="mr-1.5 inline size-3.5 align-[-2px] text-fg-muted" strokeWidth={1.75} />}
+                         {task.title?.trim() || 'Bez tytułu'}
+                    </span>
+               </span>
+               <span className="flex min-h-[18px] items-center gap-2 text-small text-fg-muted">
+                    <span className="tabular-nums">{facts}</span>
+                    {URGENT.test(priority) && !task.completed && <span className="font-medium text-warning">pilne</span>}
                     <span className="flex-1" />
-                    {hasAssignees ? (
-                         <span className="inline-flex items-center [&>*+*]:-ml-1.5">
-                              {assignees.slice(0, 3).map((assignee) => {
-                                   const name = assignee.custom_name || assignee.name || assignee.email || 'Użytkownik';
+                    {people.length > 0 && (
+                         <span className="relative inline-flex [&>*+*]:-ml-1.5">
+                              {people.slice(0, MAX_FACES).map((person) => {
+                                   const name = person.custom_name || person.name || person.email || 'Użytkownik';
                                    return (
-                                        <button
-                                             key={assignee.id}
-                                             type="button"
-                                             onClick={(e) => {
-                                                  e.stopPropagation();
-                                                  onFilterByAssignee?.(assignee.id);
-                                             }}
-                                             title={`Filtruj: ${name}`}
-                                             className="rounded-full focus-visible:outline-2 focus-visible:outline-accent"
-                                        >
-                                             <Avatar
-                                                  name={name}
-                                                  src={assignee.custom_image || assignee.image}
-                                                  className={assignee.id === activeFilterAssigneeId ? 'ring-accent' : undefined}
-                                             />
+                                        <button key={person.id} type="button" onClick={() => onFilterByAssignee?.(person.id)} title={`Pokaż tylko: ${name}`} className="cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-accent">
+                                             <Avatar name={name} src={person.custom_image || person.image} className={person.id === activeFilterAssigneeId ? 'ring-accent' : undefined} />
                                         </button>
                                    );
                               })}
-                              {assignees.length > 3 && (
-                                   <button
-                                        type="button"
-                                        onClick={(e) => {
-                                             e.stopPropagation();
-                                             if (assignees[0]) onFilterByAssignee?.(assignees[0].id);
-                                        }}
-                                        title="Filtruj przypisanych"
-                                        className={cn(
-                                             'inline-grid size-6 place-items-center rounded-full bg-bg-active text-caption font-semibold text-fg-muted ring-2 ring-bg-raised',
-                                             isFilteredByAnyAssignee && 'ring-accent',
-                                        )}
-                                   >
-                                        +{assignees.length - 3}
-                                   </button>
-                              )}
                          </span>
-                    ) : (
-                         <button
-                              type="button"
-                              onClick={(e) => {
-                                   e.stopPropagation();
-                                   onOpenTaskDetail(task.id);
-                              }}
-                              aria-label="Przypisz osobę"
-                              className="rounded-full opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent"
-                         >
-                              <AvatarEmpty label="Przypisz osobę" />
-                         </button>
                     )}
-               </div>
-
-               {menuOpen && (
-                    <>
-                         <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); closeMenu(); }} />
-                         <div
-                              ref={menuRef}
-                              role="menu"
-                              tabIndex={-1}
-                              onKeyDown={handleMenuKeyDown}
-                              className="fixed z-50 min-w-36 overflow-hidden rounded-lg bg-bg-raised py-1 shadow-overlay"
-                              style={{ top: menuPos.top, left: menuPos.left }}
-                         >
-                              {menuItems.map((item, idx) => {
-                                   const Icon = item.icon;
-                                   return (
-                                        <button
-                                             key={idx}
-                                             role="menuitem"
-                                             tabIndex={-1}
-                                             onClick={(e) => {
-                                                  e.stopPropagation();
-                                                  item.action();
-                                             }}
-                                             className={cn(
-                                                  'flex w-full items-center gap-2 px-3 py-1.5 text-left text-body transition-colors hover:bg-bg-hover focus:bg-bg-hover focus:outline-none',
-                                                  item.destructive ? 'text-danger' : 'text-fg',
-                                             )}
-                                        >
-                                             <Icon className="size-4" strokeWidth={1.75} />
-                                             {item.label}
-                                        </button>
-                                   );
-                              })}
-                         </div>
-                    </>
-               )}
+                    {due && <span className={cn('tabular-nums', due.late && 'text-warning')}>{due.label}</span>}
+               </span>
+               {onRemoveTask && <Menu as="div" className="absolute top-2 right-2">
+                    <MenuButton
+                         aria-label="Opcje zadania"
+                         className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-fg-muted opacity-0 transition-opacity group-hover:opacity-100 hover:bg-bg-hover hover:text-fg focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent data-[open]:opacity-100 max-md:hidden"
+                    >
+                         <MoreHorizontal className="size-4" strokeWidth={1.75} />
+                    </MenuButton>
+                    <MenuItems anchor="bottom end" className="z-50 mt-1 min-w-36 rounded-xl bg-bg-raised p-1 shadow-overlay focus:outline-none">
+                         <MenuItem>
+                              <button type="button" onClick={() => onOpenTaskDetail(task.id)} className="block w-full cursor-pointer rounded-lg px-3 py-1.5 text-left text-fg data-[focus]:bg-bg-hover">
+                                   Otwórz
+                              </button>
+                         </MenuItem>
+                         <MenuItem>
+                              <button type="button" onClick={() => onRemoveTask(columnId, task.id)} className="block w-full cursor-pointer rounded-lg px-3 py-1.5 text-left text-danger data-[focus]:bg-bg-hover">
+                                   Usuń
+                              </button>
+                         </MenuItem>
+                    </MenuItems>
+               </Menu>}
           </div>
      );
 };

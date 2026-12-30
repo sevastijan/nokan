@@ -19,32 +19,15 @@ import BoardHeader from '@/app/components/Board/BoardHeader';
 import { getSubtaskPreference } from '@/app/hooks/useSubtaskPreference';
 import { useGetCurrentUserQuery } from '@/app/store/apiSlice';
 import { AlertTriangle, X } from 'lucide-react';
-import { Badge, Button, EmptyState, IconButton } from '@/components/ui';
+import { Badge, Button, EmptyState, IconButton, SegmentedControl } from '@/components/ui';
 import SingleTaskView from '@/app/components/SingleTaskView/SingleTaskView';
+import { getWaitingIds, insertTask, splitColumn } from '@/lib/board-view';
 import { getColumnRole } from '@/lib/dashboard';
+import { cn } from '@/lib/utils';
+import { rememberTask } from '@/lib/resolved-tasks';
 import { boardScrollKey, taskPath } from '@/lib/task-url';
 
-const ListView = dynamic(() => import('@/app/components/ListView/ListView'), {
-     loading: () => (
-          <div className="w-full max-w-5xl mx-auto animate-pulse">
-               <div className="hidden md:grid grid-cols-12 gap-4 px-5 py-3">
-                    {[...Array(5)].map((_, i) => (
-                         <div key={i} className="col-span-2 h-4 bg-bg-active/30 rounded" />
-                    ))}
-               </div>
-               <div className="bg-bg-raised/30 rounded-xl border border-border/50 overflow-hidden">
-                    {[...Array(6)].map((_, i) => (
-                         <div key={i} className="px-5 py-4 border-b border-border/30 last:border-b-0">
-                              <div className="flex items-center gap-3">
-                                   <div className="w-2 h-2 rounded-full bg-bg-active/50" />
-                                   <div className="h-5 bg-bg-active/30 rounded flex-1 max-w-xs" />
-                              </div>
-                         </div>
-                    ))}
-               </div>
-          </div>
-     ),
-});
+const ListView = dynamic(() => import('@/app/components/ListView/ListView'));
 
 const AddColumnPopup = dynamic(() => import('@/app/components/TaskColumn/AddColumnPopup'), {
      loading: () => <div className="text-fg-muted">{/* Loading */}</div>,
@@ -79,7 +62,6 @@ export default function Page() {
           handleAddColumn,
           handleRemoveColumn,
           handleUpdateColumnTitle,
-          handleAddTask,
           handleRemoveTask,
      } = useBoard(boardId || '');
 
@@ -132,7 +114,6 @@ export default function Page() {
                     setFilterAssignee(assigneeId);
                     params.set('assignee', assigneeId);
                     toast.success(t('board.filteringTasks'), {
-                         icon: '👤',
                          duration: 2000,
                     });
                }
@@ -284,6 +265,41 @@ export default function Page() {
           };
      }, [localColumns]);
 
+     const filteredColumns = useMemo(() => {
+          return localColumns.map((col) => {
+               const filteredTasks = (col.tasks || []).filter((task) => {
+                    // Hide subtasks unless the user toggled them visible
+                    if (task.parent_id && !showSubtasks) return false;
+
+                    if (searchTerm) {
+                         const term = searchTerm.toLowerCase();
+                         if (!task.title?.toLowerCase().includes(term) && !task.description?.toLowerCase().includes(term) && !task.key?.toLowerCase().includes(term)) return false;
+                    }
+                    if (filterPriority && task.priority !== filterPriority) return false;
+                    if (filterAssignee) {
+                         const hasAssignee = (task.collaborators || []).some((c) => c.id === filterAssignee);
+                         if (!hasAssignee) return false;
+                    }
+                    if (filterType !== 'all') {
+                         const taskType = task.type || 'task';
+                         if (taskType !== filterType) return false;
+                    }
+                    return true;
+               });
+               return { ...col, tasks: filteredTasks };
+          });
+     }, [localColumns, searchTerm, filterPriority, filterAssignee, filterType, showSubtasks]);
+
+     const waiting = useMemo(() => getWaitingIds(localColumns, boardId ?? '', currentUser?.id), [localColumns, boardId, currentUser?.id]);
+     const viewColumns = useMemo(() => filteredColumns.map((column) => ({ column, parts: splitColumn(column, waiting, currentUser?.id) })), [filteredColumns, waiting, currentUser?.id]);
+
+     // Phones show one column at a time, first the one where something waits
+     const [pickedColumn, setPickedColumn] = useState<string | null>(null);
+     const phoneColumn = useMemo(() => {
+          if (pickedColumn && localColumns.some((c) => c.id === pickedColumn)) return pickedColumn;
+          return (localColumns.find((c) => c.tasks.some((task) => waiting.has(task.id))) ?? localColumns.find((c) => getColumnRole(c.title ?? '') === 'progress') ?? localColumns[0])?.id ?? null;
+     }, [pickedColumn, localColumns, waiting]);
+
      const onDragEnd = useCallback(
           async (result: DropResult) => {
                const { source, destination, type } = result;
@@ -311,13 +327,14 @@ export default function Page() {
                     const dstCol = cols.find((c) => c.id === destination.droppableId);
                     if (!srcCol || !dstCol) return;
 
-                    const srcTasks = Array.from(srcCol.tasks || []);
-                    const [movedTask] = srcTasks.splice(source.index, 1);
+                    // The screen shows cards filtered and split into parts, so indexes are read from the view
+                    const movedTask = (srcCol.tasks || []).find((t) => t.id === result.draggableId);
                     if (!movedTask) return;
+                    const srcTasks = srcCol.tasks.filter((t) => t.id !== movedTask.id);
 
                     const isSameColumn = srcCol.id === dstCol.id;
-                    const dstTasks = isSameColumn ? srcTasks : Array.from(dstCol.tasks || []);
-                    dstTasks.splice(destination.index, 0, movedTask);
+                    const visible = (viewColumns.find((v) => v.column.id === dstCol.id)?.parts ?? []).flatMap((part) => part.tasks).filter((t) => t.id !== movedTask.id);
+                    const dstTasks = insertTask(isSameColumn ? srcTasks : dstCol.tasks || [], visible, movedTask, destination.index);
 
                     if (isSameColumn) {
                          const updatedTasks = dstTasks.map((t, i) => ({ ...t, order: i, sort_order: i }));
@@ -391,7 +408,7 @@ export default function Page() {
                     await fetchBoardData();
                }
           },
-          [localColumns, fetchBoardData],
+          [localColumns, viewColumns, fetchBoardData],
      );
 
      const onBoardTitleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -424,15 +441,12 @@ export default function Page() {
           [saveScrollPosition],
      );
 
-     const onTaskAdded = useCallback(
-          async (columnId: string, title: string, priority?: string, userId?: string) => {
-               const task = await handleAddTask(columnId, title, priority, userId);
-               setLocalColumns((cols) => cols.map((c) => (c.id === columnId ? { ...c, tasks: [...(c.tasks || []), task] } : c)));
-               setAddTaskColumnId(null);
-               return task;
-          },
-          [handleAddTask],
-     );
+     /** A new task starts in the first column of the queue. */
+     const addTask = useCallback(() => {
+          const column = localColumns.find((c) => getColumnRole(c.title ?? '') === 'queue') ?? localColumns[0];
+          if (column) openAddTask(column.id);
+          else openAddColumn();
+     }, [localColumns, openAddTask, openAddColumn]);
 
      const onTaskRemoved = useCallback(
           async (columnId: string, taskId: string) => {
@@ -465,31 +479,6 @@ export default function Page() {
           return list;
      }, [board]);
 
-     const filteredColumns = useMemo(() => {
-          return localColumns.map((col) => {
-               const filteredTasks = (col.tasks || []).filter((task) => {
-                    // Hide subtasks unless the user toggled them visible
-                    if (task.parent_id && !showSubtasks) return false;
-
-                    if (searchTerm) {
-                         const term = searchTerm.toLowerCase();
-                         if (!task.title?.toLowerCase().includes(term) && !task.description?.toLowerCase().includes(term) && !task.key?.toLowerCase().includes(term)) return false;
-                    }
-                    if (filterPriority && task.priority !== filterPriority) return false;
-                    if (filterAssignee) {
-                         const hasAssignee = (task.collaborators || []).some((c) => c.id === filterAssignee);
-                         if (!hasAssignee) return false;
-                    }
-                    if (filterType !== 'all') {
-                         const taskType = task.type || 'task';
-                         if (taskType !== filterType) return false;
-                    }
-                    return true;
-               });
-               return { ...col, tasks: filteredTasks };
-          });
-     }, [localColumns, searchTerm, filterPriority, filterAssignee, filterType, showSubtasks]);
-
      const currentColumnId = useMemo(() => {
           return addTaskColumnId;
      }, [addTaskColumnId]);
@@ -508,6 +497,7 @@ export default function Page() {
                     // Storage unavailable: the board simply opens at the top
                }
                const key = localColumns.flatMap((c) => c.tasks).find((t) => t.id === taskId)?.key;
+               if (key) rememberTask(key, { taskId, boardId });
                router.push(taskPath(boardId, key || taskId));
           },
           [saveScrollPosition, router, localColumns, boardId],
@@ -536,7 +526,7 @@ export default function Page() {
                <div className="min-h-screen flex items-center justify-center bg-bg-app text-fg">
                     <div className="text-center">
                          <h2 className="text-2xl font-bold text-danger mb-4">{t('board.noBoardId')}</h2>
-                         <button onClick={() => router.push('/dashboard')} className="px-6 py-3 bg-fg hover:opacity-90 text-bg-surface font-medium rounded-xl transition">
+                         <button onClick={() => router.push('/boards')} className="px-6 py-3 bg-fg hover:opacity-90 text-bg-surface font-medium rounded-xl transition">
                               {t('board.backToDashboard')}
                          </button>
                     </div>
@@ -550,7 +540,7 @@ export default function Page() {
                     <div className="text-center">
                          <h2 className="text-2xl font-bold text-danger mb-2">{t('board.accessDenied', 'Brak dostępu')}</h2>
                          <p className="text-fg-muted mb-6">{t('board.accessDeniedDesc', 'Nie masz uprawnień do tej tablicy.')}</p>
-                         <button onClick={() => router.push('/dashboard')} className="px-6 py-3 bg-fg hover:opacity-90 text-bg-surface font-medium rounded-xl transition">
+                         <button onClick={() => router.push('/boards')} className="px-6 py-3 bg-fg hover:opacity-90 text-bg-surface font-medium rounded-xl transition">
                               {t('board.backToDashboard')}
                          </button>
                     </div>
@@ -569,7 +559,7 @@ export default function Page() {
                          icon={<AlertTriangle />}
                          title={t('board.loadingError')}
                          action={
-                              <Button variant="primary" onClick={() => router.push('/dashboard')}>
+                              <Button variant="primary" onClick={() => router.push('/boards')}>
                                    {t('board.backToDashboard')}
                               </Button>
                          }
@@ -579,13 +569,14 @@ export default function Page() {
      }
 
      return (
-          <div className="flex min-h-full flex-1 flex-col">
+          <div className="flex h-dvh min-h-0 flex-1 flex-col">
                <BoardHeader
                     boardTitle={boardTitle}
                     boardKey={board?.key}
                     onTitleChange={onBoardTitleChange}
                     onTitleBlur={onBoardTitleBlur}
                     onAddColumn={openAddColumn}
+                    onAddTask={addTask}
                     viewMode={viewMode}
                     onViewModeChange={setViewMode}
                     searchTerm={searchTerm}
@@ -607,7 +598,7 @@ export default function Page() {
                     onShowSubtasksChange={setShowSubtasks}
                />
                {filterAssignee && activeFilteredAssignee && (
-                    <div className="px-4 pt-3 md:px-6">
+                    <div className="px-5 pb-2 md:pl-3">
                          <Badge tone="outline" className="h-7 gap-2 pr-1 text-small">
                               Filtr: <span className="text-fg">{activeFilteredAssignee.name}</span>
                               <IconButton aria-label={t('common.clearFilters')} size="sm" className="size-5" icon={<X />} onClick={() => handleFilterByAssignee(filterAssignee)} />
@@ -615,51 +606,66 @@ export default function Page() {
                     </div>
                )}
                {viewMode === 'columns' ? (
-                    <DragDropContext onDragEnd={onDragEnd}>
-                         <Droppable droppableId="all-columns" direction="horizontal" type="COLUMN">
-                              {(provider) => (
-                                   <div
-                                        ref={(el) => {
-                                             provider.innerRef(el);
-                                             columnsContainerRef.current = el;
-                                        }}
-                                        {...provider.droppableProps}
-                                        className="flex flex-1 items-start gap-3 overflow-x-auto p-4 md:px-6"
-                                        style={{ overflowAnchor: 'none' }}
-                                   >
-                                        {filteredColumns.map((col, idx) => (
-                                             <Draggable key={col.id} draggableId={col.id} index={idx}>
-                                                  {(prov) => (
-                                                       <div ref={prov.innerRef} {...prov.draggableProps} style={prov.draggableProps.style} className="w-[88vw] max-h-full shrink-0 sm:w-column">
-                                                            <Column
-                                                                 column={col}
-                                                                 colIndex={idx}
-                                                                 onUpdateColumnTitle={handleUpdateColumnTitle}
-                                                                 onRemoveColumn={handleRemoveColumn}
-                                                                 onTaskAdded={onTaskAdded}
-                                                                 onRemoveTask={onTaskRemoved}
-                                                                 onOpenTaskDetail={handleOpenTaskDetail}
-                                                                 selectedTaskId={null}
-                                                                 currentUser={currentUser}
-                                                                 onOpenAddTask={openAddTask}
-                                                                 priorities={priorities}
-                                                                 dragHandleProps={prov.dragHandleProps ?? undefined}
-                                                                 onRegisterScrollRef={registerColumnScrollRef}
-                                                                 onFilterByAssignee={handleFilterByAssignee}
-                                                                 activeFilterAssigneeId={filterAssignee}
-                                                            />
-                                                       </div>
-                                                  )}
-                                             </Draggable>
-                                        ))}
-                                        {provider.placeholder}
-                                   </div>
-                              )}
-                         </Droppable>
-                    </DragDropContext>
+                    <>
+                         <div className="shrink-0 overflow-x-auto px-5 py-1.5 [scrollbar-width:none] md:hidden">
+                              <SegmentedControl
+                                   aria-label="Kolumna"
+                                   value={phoneColumn ?? ''}
+                                   onChange={setPickedColumn}
+                                   options={viewColumns.map(({ column, parts }) => ({ value: column.id, label: `${column.title} ${parts.reduce((sum, part) => sum + part.tasks.length, 0)}` }))}
+                              />
+                         </div>
+                         <DragDropContext onDragEnd={onDragEnd}>
+                              <Droppable droppableId="all-columns" direction="horizontal" type="COLUMN">
+                                   {(provider) => (
+                                        <div
+                                             ref={(el) => {
+                                                  provider.innerRef(el);
+                                                  columnsContainerRef.current = el;
+                                             }}
+                                             {...provider.droppableProps}
+                                             className="flex min-h-0 flex-1 overflow-x-auto px-4 max-md:pt-2 md:gap-5 md:pr-6 md:pl-3"
+                                             style={{ overflowAnchor: 'none' }}
+                                        >
+                                             {viewColumns.map(({ column, parts }, idx) => (
+                                                  <Draggable key={column.id} draggableId={column.id} index={idx}>
+                                                       {(prov) => (
+                                                            <div ref={prov.innerRef} {...prov.draggableProps} className={cn('min-h-0 flex-col max-md:w-full md:flex md:max-w-[460px] md:min-w-[272px] md:flex-1', column.id === phoneColumn ? 'flex' : 'hidden')}>
+                                                                 <Column
+                                                                      column={column}
+                                                                      parts={parts}
+                                                                      waiting={waiting}
+                                                                      currentUserId={currentUser.id}
+                                                                      onUpdateColumnTitle={handleUpdateColumnTitle}
+                                                                      onRemoveColumn={handleRemoveColumn}
+                                                                      onRemoveTask={onTaskRemoved}
+                                                                      onOpenTaskDetail={handleOpenTaskDetail}
+                                                                      onOpenAddTask={openAddTask}
+                                                                      priorities={priorities}
+                                                                      dragHandleProps={prov.dragHandleProps ?? undefined}
+                                                                      onRegisterScrollRef={registerColumnScrollRef}
+                                                                      onFilterByAssignee={handleFilterByAssignee}
+                                                                      activeFilterAssigneeId={filterAssignee}
+                                                                 />
+                                                            </div>
+                                                       )}
+                                                  </Draggable>
+                                             ))}
+                                             {provider.placeholder}
+                                             {viewColumns.length === 0 && (
+                                                  <div className="flex flex-1 flex-col items-center justify-center gap-3 pb-20">
+                                                       <p className="text-heading text-fg">Ta tablica nie ma jeszcze kolumn</p>
+                                                       <Button variant="primary" onClick={openAddColumn}>{t('board.addColumn')}</Button>
+                                                  </div>
+                                             )}
+                                        </div>
+                                   )}
+                              </Droppable>
+                         </DragDropContext>
+                    </>
                ) : (
-                    <div className="flex-1 overflow-auto p-6">
-                         <ListView columns={filteredColumns} onOpenTaskDetail={handleOpenTaskDetail} onRemoveTask={onTaskRemoved} priorities={priorities} />
+                    <div className="min-h-0 flex-1 overflow-y-auto bg-bg-surface px-6 py-2 md:mr-3 md:mb-3 md:ml-3 md:rounded-lg">
+                         <ListView columns={filteredColumns} waiting={waiting} onOpenTaskDetail={handleOpenTaskDetail} />
                     </div>
                )}
 

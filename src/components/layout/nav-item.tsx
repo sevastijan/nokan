@@ -80,20 +80,27 @@ export interface ProjectAvatarProps {
      title: string;
      /** Logo URL. */
      src?: string | null;
+     /** `sm` 18px in the menu and headings, `md` 26px in rows, `lg` 34px in titles. */
+     size?: 'sm' | 'md' | 'lg';
+     className?: string;
 }
 
+/** Size classes of {@link ProjectAvatar}. */
+const PROJECT_AVATAR_SIZES = { sm: 'size-[18px] rounded-[5px] text-[10px]', md: 'size-[26px] rounded-[7px] text-[11px]', lg: 'size-[34px] rounded-[9px] text-[13px]' } as const;
+
 /**
- * 18px square project avatar: logo or two letters on `bg-active`.
+ * Square project thumbnail: the logo, or two letters when there is none.
  */
-export function ProjectAvatar({ title, src }: ProjectAvatarProps) {
+export function ProjectAvatar({ title, src, size = 'sm', className }: ProjectAvatarProps) {
+     const box = cn('shrink-0', PROJECT_AVATAR_SIZES[size], className);
      if (src) {
           // eslint-disable-next-line @next/next/no-img-element -- board logos come from storage URLs
-          return <img src={src} alt="" className="size-[18px] shrink-0 rounded-sm object-cover" />;
+          return <img src={src} alt="" className={cn(box, 'object-cover')} />;
      }
      const words = title.trim().split(/\s+/);
      const initials = words.length >= 2 ? words[0][0] + words[1][0] : title.slice(0, 2);
      return (
-          <span aria-hidden className="grid size-[18px] shrink-0 place-items-center rounded-sm bg-bg-active text-[10px] leading-none font-semibold text-fg uppercase">
+          <span aria-hidden className={cn(box, 'grid place-items-center bg-bg-active leading-none font-semibold text-fg uppercase')}>
                {initials}
           </span>
      );

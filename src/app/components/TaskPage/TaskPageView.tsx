@@ -1,13 +1,24 @@
 'use client';
 
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { SearchX } from 'lucide-react';
 import { Button, EmptyState } from '@/components/ui';
 import SingleTaskView from '@/app/components/SingleTaskView/SingleTaskView';
 import TaskViewSkeleton from '@/app/components/SingleTaskView/TaskViewSkeleton';
+import { BoardAvatar } from '@/app/components/Board/BoardAvatar';
+import TaskCard from '@/app/components/Task';
+import { buttonVariants } from '@/components/ui/button';
 import { useBoard } from '@/app/hooks/useBoard';
+import { useDisplayUser } from '@/app/hooks/useDisplayUser';
+import { usePhoneDetail } from '@/app/hooks/useSelectionParam';
+import { useTaskDecisions } from '@/app/hooks/useTaskDecisions';
+import type { Column } from '@/app/types/globalTypes';
+import { getWaitingIds, splitColumn, toOverviewColumns, toOverviewTask } from '@/lib/board-view';
+import type { OverviewTask } from '@/lib/dashboard';
+import { rememberTask } from '@/lib/resolved-tasks';
 import { taskPath } from '@/lib/task-url';
 import { canGoBackInApp } from '@/lib/nav-history';
 
@@ -33,7 +44,7 @@ export function TaskNotFound({ boardId }: TaskNotFoundProps) {
                     title={t('taskPage.notFoundTitle')}
                     description={t('taskPage.notFoundText')}
                     action={
-                         <Button variant="primary" onClick={() => router.push(boardId ? `/board/${boardId}` : '/dashboard')}>
+                         <Button variant="primary" onClick={() => router.push(boardId ? `/board/${boardId}` : '/boards')}>
                               {boardId ? t('taskPage.backToBoard') : t('taskPage.backToDashboard')}
                          </Button>
                     }
@@ -42,12 +53,73 @@ export function TaskNotFound({ boardId }: TaskNotFoundProps) {
      );
 }
 
+/**
+ * White sheet of the card, with the column of the board beside it where there is room.
+ *
+ * @param props.children - The card.
+ * @param props.list - Cards of the same column.
+ */
+function TaskSheet({ children, list }: { children: ReactNode; list?: ReactNode }) {
+     usePhoneDetail(true);
+     return (
+          <div className="flex h-dvh min-h-0">
+               <div className="hidden w-[320px] shrink-0 flex-col lg:flex xl:w-[392px]">{list}</div>
+               <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg-surface md:my-3 md:mr-3 md:overflow-hidden md:rounded-lg">{children}</section>
+          </div>
+     );
+}
+
+/** Props of {@link ColumnList}. */
+interface ColumnListProps {
+     boardId: string;
+     boardTitle: string;
+     column?: Column;
+     waiting: ReadonlySet<string>;
+     userId?: string;
+     selectedId: string;
+     onOpen: (taskId: string) => void;
+}
+
+/** Cards of the open card's column, so the next one is one click away. */
+function ColumnList({ boardId, boardTitle, column, waiting, userId, selectedId, onOpen }: ColumnListProps) {
+     const parts = useMemo(() => (column ? splitColumn({ ...column, tasks: column.tasks.filter((task) => !task.parent_id || task.id === selectedId) }, waiting, userId) : []), [column, waiting, userId, selectedId]);
+     const listRef = useRef<HTMLDivElement>(null);
+     useEffect(() => {
+          listRef.current?.querySelector('[data-selected]')?.scrollIntoView({ block: 'nearest' });
+     }, [selectedId, parts.length]);
+
+     return (
+          <>
+               <header className="flex flex-col gap-1 px-4 pt-[18px] pb-2 pl-3">
+                    <Link href={`/board/${boardId}`} className="flex min-h-control-sm min-w-0 items-center gap-2.5 rounded-md text-title text-fg hover:underline hover:underline-offset-4">
+                         <BoardAvatar boardId={boardId} title={boardTitle} size="lg" />
+                         <span className="truncate">{boardTitle}</span>
+                    </Link>
+               </header>
+               <div className="flex items-baseline justify-between px-4 pt-1.5 pb-2 pl-3">
+                    <h2 className="font-[650] text-fg">{column?.title}</h2>
+                    <span className="text-small text-fg-muted tabular-nums">{parts.reduce((sum, part) => sum + part.tasks.length, 0)}</span>
+               </div>
+               <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:none]">
+                    {parts.map((part) => (
+                         <div key={part.id} className="flex flex-col gap-2 pb-2">
+                              {part.title && <h3 className="px-1 pt-1 text-small font-semibold text-fg-muted">{part.title}</h3>}
+                              {part.tasks.map((task) => (
+                                   <TaskCard key={task.id} task={task} columnId={column?.id ?? ''} waiting={waiting.has(task.id)} selected={task.id === selectedId} currentUserId={userId} onOpenTaskDetail={onOpen} />
+                              ))}
+                         </div>
+                    ))}
+               </div>
+          </>
+     );
+}
+
 /** Loading placeholder of a task page. */
 export function TaskPageSkeleton() {
      return (
-          <div className="flex flex-1 flex-col bg-bg-surface">
+          <TaskSheet>
                <TaskViewSkeleton />
-          </div>
+          </TaskSheet>
      );
 }
 
@@ -71,6 +143,8 @@ export default function TaskPageView({ boardId, taskId }: TaskPageViewProps) {
      const router = useRouter();
      const pathname = usePathname();
      const { board, statuses, loading, error } = useBoard(boardId);
+     const { currentUser } = useDisplayUser();
+     const userId = currentUser?.id;
 
      const columns = useMemo(
           () =>
@@ -98,29 +172,56 @@ export default function TaskPageView({ boardId, taskId }: TaskPageViewProps) {
           else backToBoard();
      }, [router, backToBoard]);
 
-     const openTask = useCallback(
+     const pathOf = useCallback(
           (id: string) => {
                const key = columns.flatMap((c) => c.tasks).find((task) => task.id === id)?.key;
-               router.push(taskPath(boardId, key || id));
+               if (key) rememberTask(key, { taskId: id, boardId });
+               return taskPath(boardId, key || id);
           },
-          [columns, boardId, router],
+          [columns, boardId],
      );
+     const openTask = useCallback((id: string) => router.push(pathOf(id)), [pathOf, router]);
+     // Going through the column replaces the address, so closing still returns to the board
+     const switchTask = useCallback((id: string) => router.replace(pathOf(id)), [pathOf, router]);
+
+     const waiting = useMemo(() => getWaitingIds(columns, boardId, userId), [columns, boardId, userId]);
+     const overviewColumns = useMemo(() => toOverviewColumns(columns, boardId), [columns, boardId]);
+     const column = columns.find((c) => c.tasks.some((task) => task.id === taskId));
+     const card = column?.tasks.find((task) => task.id === taskId);
+
+     const { accept, reject, dialog } = useTaskDecisions<{ task: OverviewTask }>({
+          columns: overviewColumns,
+          userId,
+          onLeave: leave,
+          onRestore: ({ task }) => router.push(pathOf(task.id)),
+     });
+     const subject = card ? { task: { ...toOverviewTask(card), board_id: boardId, column_id: column?.id ?? null } } : null;
+     const bar =
+          subject && waiting.has(taskId) ? (
+               <div className="flex shrink-0 flex-wrap items-center gap-2.5 border-t border-border px-5 pt-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] md:px-8 md:pb-3.5">
+                    <Button variant="decision" size="lg" className="h-11 px-5 max-md:h-[52px] max-md:flex-1" onClick={() => accept(subject)}>
+                         Akceptuj
+                    </Button>
+                    <Button variant="secondary" className="h-11 max-md:h-[52px]" onClick={() => reject(subject)}>
+                         <span>
+                              Odrzuć<span className="max-md:sr-only"> z powodem</span>
+                         </span>
+                    </Button>
+                    {card?.agent_output_url && (
+                         <a href={card.agent_output_url} target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'ghost', size: 'md', className: 'h-11 max-md:h-[52px]' })}>
+                              Otwórz wynik
+                         </a>
+                    )}
+               </div>
+          ) : undefined;
 
      if (error && !loading) return <TaskNotFound boardId={boardId} />;
      if (!board) return <TaskPageSkeleton />;
 
      return (
-          <SingleTaskView
-               key={taskId}
-               variant="page"
-               taskId={taskId}
-               mode="edit"
-               boardId={boardId}
-               columnId={columns.find((c) => c.tasks.some((task) => task.id === taskId))?.id}
-               columns={columns}
-               statuses={statuses}
-               onClose={leave}
-               onOpenTask={openTask}
-          />
+          <TaskSheet list={<ColumnList boardId={boardId} boardTitle={board.title} column={column} waiting={waiting} userId={userId} selectedId={taskId} onOpen={switchTask} />}>
+               <SingleTaskView key={taskId} variant="page" taskId={taskId} mode="edit" boardId={boardId} columnId={column?.id} columns={columns} statuses={statuses} onClose={leave} onOpenTask={openTask} waiting={waiting.has(taskId)} footer={bar} />
+               {dialog}
+          </TaskSheet>
      );
 }

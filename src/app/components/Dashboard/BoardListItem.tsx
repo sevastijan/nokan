@@ -99,7 +99,7 @@ export const BoardListItem = ({ board, avatarUrl, isFavorite, sortable, onToggle
                          >
                               <Star
                                    className={`w-3.5 h-3.5 transition ${
-                                        isFavorite ? 'fill-warning text-warning' : 'text-fg-subtle hover:text-fg-muted'
+                                        isFavorite ? 'fill-fg text-fg' : 'text-fg-subtle hover:text-fg-muted'
                                    }`}
                               />
                          </button>

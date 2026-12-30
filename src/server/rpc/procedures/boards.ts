@@ -123,6 +123,9 @@ export const boardProcedures = {
                          parent_id: t.parent_id ?? null,
                          is_recurring: t.is_recurring ?? undefined,
                          comment_count: t._count.task_comments,
+                         agent_autonomy: t.agent_autonomy ?? null,
+                         agent_output_url: t.agent_output_url ?? null,
+                         estimate_hours: t.estimate_hours === null ? null : Number(t.estimate_hours),
                     } as unknown as Task;
                });
                return { id: c.id, boardId: c.board_id, title: c.title, order: c.order, tasks } as Column;

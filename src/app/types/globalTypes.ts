@@ -181,6 +181,9 @@ export interface Task {
      bug_url?: string | null;
      bug_scenario?: string | null;
      comment_count?: number;
+     agent_autonomy?: AgentAutonomy | null;
+     agent_output_url?: string | null;
+     estimate_hours?: number | null;
 }
 
 export interface TaskDetail {
@@ -503,6 +506,10 @@ export interface SingleTaskViewProps {
      onOpenTask?: (taskId: string) => void;
      /** `modal` (default) opens over the current page; `page` fills the content area of its own route. */
      variant?: 'modal' | 'page';
+     /** The card waits for the signed-in person's decision. */
+     waiting?: boolean;
+     /** Bar fixed to the bottom of the view. */
+     footer?: React.ReactNode;
 }
 
 export interface UserSelectorProps {
