@@ -65,7 +65,7 @@ export function ChecklistCard({ items, editable, testing, onSendTest, onDkimHelp
                                         <p className="text-small text-fg-muted">{item.detail}</p>
                                    </div>
                                    {action?.kind === 'goto' && (
-                                        <Link href={action.href} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                                        <Link href={action.href} className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }))}>
                                              {action.label}
                                         </Link>
                                    )}
