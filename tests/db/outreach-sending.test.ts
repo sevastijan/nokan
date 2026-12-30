@@ -198,3 +198,23 @@ test('test mail: needs a mail and an active mailbox', async () => {
      const empty = await call<any>('createOutreachSequence', { workspaceId: (await db.outreach_sequences.findUniqueOrThrow({ where: { id } })).workspace_id, name: 'Pusta' }, sender);
      await expectStatus(call('sendOutreachSequenceTest', empty.id, sender), 400);
 });
+
+test('readiness: the daily limit is rolling, yesterday\'s mails do not use up today', async () => {
+     const { db, mailbox, id } = await setup(41);
+     const enrollments = await db.outreach_enrollments.findMany({ where: { sequence_id: id }, take: 20 });
+     // yesterday (Wed 30.12) the mailbox sent its full limit between 08:00 and 09:35 for another purpose
+     for (const [i, e] of enrollments.entries()) {
+          await db.outreach_messages.create({ data: { enrollment_id: e.id, mailbox_id: mailbox.id, direction: 'out', kind: 'step', subject: 'Wczoraj', created_at: new Date(DEC_30_8.getTime() + i * 5 * 60_000) } });
+     }
+     const seq = await db.outreach_sequences.findUniqueOrThrow({ where: { id } });
+     const thursday8 = new Date('2026-12-31T07:00:00Z');
+     const plan = (await sendReadiness(db, seq, thursday8, WITH_DKIM)).plan;
+     // all of yesterday's mails are older than 24 h before today's hours end, so today has the full 20
+     assert.deepEqual(plan.days, [{ date: '2026-12-31', count: 20, holiday: false }, { date: '2027-01-01', count: 0, holiday: true }, { date: '2027-01-04', count: 20, holiday: false }, { date: '2027-01-05', count: 1, holiday: false }]);
+     assert.equal(plan.lastDate, '2027-01-05');
+
+     // a mail sent this morning does count against today
+     await db.outreach_messages.create({ data: { enrollment_id: enrollments[0].id, mailbox_id: mailbox.id, direction: 'out', kind: 'step', subject: 'Dziś', created_at: new Date(thursday8.getTime() + 60_000) } });
+     const later = (await sendReadiness(db, seq, new Date(thursday8.getTime() + 10 * 60_000), WITH_DKIM)).plan;
+     assert.equal(later.days[0].count, 19);
+});

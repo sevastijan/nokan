@@ -10,6 +10,7 @@
 import { resolveTxt } from 'node:dns/promises';
 import type { OutreachSendReadiness } from '@/app/types/outreachTypes';
 import type { Db } from '@/server/db/client';
+import { localDate, zonedInstant } from './calendar';
 import { checkSenderDomain, type TxtResolver } from './dns';
 import { senderAddress } from './mailboxes';
 import { planSendDays } from './sendPlan';
@@ -20,6 +21,45 @@ export const TEST_SENT_ACTION = 'sequence.test_sent';
 
 /** Zone used when the campaign has no mailbox yet. */
 const DEFAULT_TIMEZONE = 'Europe/Warsaw';
+
+/** How long a domain's DKIM result is kept, so a page view does not repeat the DNS queries. */
+const DKIM_CACHE_MS = 5 * 60 * 1000;
+/** Longest wait for one DNS answer. */
+const DNS_TIMEOUT_MS = 3000;
+
+const dkimCache = new Map<string, { dkim: boolean; at: number }>();
+
+/**
+ * A resolver that gives up after {@link DNS_TIMEOUT_MS}.
+ *
+ * @param resolve - Resolver to wrap.
+ * @returns Resolver that rejects when the answer takes too long.
+ */
+function withTimeout(resolve: TxtResolver): TxtResolver {
+     return (name) =>
+          new Promise((done, fail) => {
+               const timer = setTimeout(() => fail(new Error('DNS timeout')), DNS_TIMEOUT_MS);
+               resolve(name).then(done, fail).finally(() => clearTimeout(timer));
+          });
+}
+
+/**
+ * Whether a sender domain has a DKIM key. Results of the real resolver are
+ * remembered for a few minutes; an injected resolver (tests) is always asked.
+ *
+ * @param domain - Sender domain.
+ * @param resolve - Injected resolver, or undefined for the real one.
+ * @param now - Current time.
+ * @returns Whether a key was found.
+ */
+async function hasDkim(domain: string, resolve: TxtResolver | undefined, now: Date): Promise<boolean> {
+     if (resolve) return (await checkSenderDomain(domain, ['google'], resolve)).dkim;
+     const cached = dkimCache.get(domain);
+     if (cached && now.getTime() - cached.at < DKIM_CACHE_MS && now.getTime() >= cached.at) return cached.dkim;
+     const dkim = (await checkSenderDomain(domain, ['google'], withTimeout(resolveTxt))).dkim;
+     dkimCache.set(domain, { dkim, at: now.getTime() });
+     return dkim;
+}
 
 /** Columns of a sequence the readiness needs. */
 export interface ReadinessSequence {
@@ -37,26 +77,30 @@ export interface ReadinessSequence {
  * @param db - Prisma client.
  * @param seq - Campaign.
  * @param now - Current time (tests pass a fixed one).
- * @param resolve - DNS resolver (tests).
+ * @param resolve - DNS resolver (tests); the real one, with a short memory and a time limit, when left out.
  * @returns Recipients, mailboxes, DKIM per domain, test, footer and the plan.
  */
-export async function sendReadiness(db: Db, seq: ReadinessSequence, now: Date = new Date(), resolve: TxtResolver = resolveTxt): Promise<OutreachSendReadiness> {
+export async function sendReadiness(db: Db, seq: ReadinessSequence, now: Date = new Date(), resolve?: TxtResolver): Promise<OutreachSendReadiness> {
      const [workspace, pool, steps, enrollments, test] = await Promise.all([
           db.outreach_workspaces.findUniqueOrThrow({ where: { id: seq.workspace_id }, select: { legal_footer: true, privacy_url: true } }),
           db.outreach_sequence_mailboxes.findMany({ where: { sequence_id: seq.id }, include: { outreach_mailboxes: true } }),
           db.outreach_steps.findMany({ where: { sequence_id: seq.id }, orderBy: { position: 'asc' }, select: { delay_days: true } }),
           db.outreach_enrollments.findMany({ where: { sequence_id: seq.id }, select: { status: true, next_step: true, next_send_at: true, crm_contacts: { select: { email: true, consent_status: true } } } }),
-          db.outreach_audit_log.findFirst({ where: { action: TEST_SENT_ACTION, details: { path: ['sequence_id'], equals: seq.id } }, orderBy: { created_at: 'desc' }, select: { created_at: true } }),
+          db.outreach_audit_log.findFirst({ where: { workspace_id: seq.workspace_id, action: TEST_SENT_ACTION, details: { path: ['sequence_id'], equals: seq.id } }, orderBy: { created_at: 'desc' }, select: { created_at: true } }),
      ]);
 
      const mailboxes = pool.map((p) => p.outreach_mailboxes);
      const active = mailboxes.filter((m) => m.status === 'active');
-     const dayAgo = new Date(now.getTime() - 24 * 3600 * 1000);
-     const sentRows = active.length ? await db.outreach_messages.groupBy({ by: ['mailbox_id'], where: { direction: 'out', mailbox_id: { in: active.map((m) => m.id) }, created_at: { gte: dayAgo } }, _count: { _all: true } }) : [];
-     const sentToday = new Map(sentRows.map((r) => [r.mailbox_id, r._count._all]));
+     // The limit is a rolling 24 hours: an e-mail counts against today only if it is still inside the 24 hours when today's hours end
+     const sentToday = new Map<string, number>();
+     for (const m of active) {
+          const closing = zonedInstant(localDate(now, m.timezone), m.window_end_hour, m.timezone);
+          const since = new Date(closing.getTime() - 24 * 3600 * 1000);
+          sentToday.set(m.id, await db.outreach_messages.count({ where: { direction: 'out', mailbox_id: m.id, created_at: { gt: since } } }));
+     }
 
      const domainNames = [...new Set(mailboxes.map((m) => senderAddress(m).email.split('@')[1]?.toLowerCase()).filter((d): d is string => !!d))].sort();
-     const domains = await Promise.all(domainNames.map(async (domain) => ({ domain, dkim: (await checkSenderDomain(domain, ['google'], resolve)).dkim })));
+     const domains = await Promise.all(domainNames.map(async (domain) => ({ domain, dkim: await hasDkim(domain, resolve, now) })));
 
      const suppressed = await suppressedAmong(db, seq.workspace_id, enrollments.map((e) => e.crm_contacts.email).filter((e): e is string => !!e));
      /** @returns Whether the recipient gets no e-mail from this campaign. */
@@ -74,7 +118,7 @@ export async function sendReadiness(db: Db, seq: ReadinessSequence, now: Date = 
      const plan = planSendDays({
           now,
           timezone,
-          mailboxes: active.map((m) => ({ daily_limit: m.daily_limit, window_start_hour: m.window_start_hour, window_end_hour: m.window_end_hour, sent_last_24h: sentToday.get(m.id) ?? 0 })),
+          mailboxes: active.map((m) => ({ daily_limit: m.daily_limit, window_start_hour: m.window_start_hour, window_end_hour: m.window_end_hour, sent_today: sentToday.get(m.id) ?? 0 })),
           minGapSeconds: seq.min_gap_seconds,
           maxGapSeconds: seq.max_gap_seconds,
           skipHolidays: seq.skip_holidays,

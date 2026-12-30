@@ -4,7 +4,7 @@ import { AlertTriangle, Check, CircleDashed, OctagonAlert } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import type { OutreachSendPlan, OutreachSequenceStatus } from '@/app/types/outreachTypes';
-import { checklistSummary, openCount, planHeadline, planRows, type ChecklistItem, type ChecklistState } from './sendChecklist';
+import { checklistSummary, openCount, planHeadline, planRows, plural, type ChecklistItem, type ChecklistState } from './sendChecklist';
 
 /** Most days listed on the plan card; the rest is summed up in one line. */
 const MAX_PLAN_ROWS = 30;
@@ -100,6 +100,7 @@ export function SendPlanCard({ plan, timezone, status }: { plan: OutreachSendPla
      const rows = planRows(plan);
      const shown = rows.slice(0, MAX_PLAN_ROWS);
      const hidden = rows.slice(MAX_PLAN_ROWS);
+     const hiddenMails = hidden.reduce((sum, r) => sum + r.count, 0);
      return (
           <SendingCard title="Kiedy wyjdą maile">
                <div className="flex flex-col gap-4 p-4">
@@ -129,12 +130,12 @@ export function SendPlanCard({ plan, timezone, status }: { plan: OutreachSendPla
                     )}
                     {hidden.length > 0 && (
                          <p className="text-small text-fg-muted">
-                              I jeszcze {hidden.length} {hidden.length === 1 ? 'dzień' : 'dni'}: {hidden.reduce((sum, r) => sum + r.count, 0)} maili.
+                              I jeszcze {hidden.length} {plural(hidden.length, 'dzień', 'dni', 'dni')}: {hiddenMails} {plural(hiddenMails, 'mail', 'maile', 'maili')}.
                          </p>
                     )}
                     {headline && !plan.complete && <p className="text-small text-warning">Plan sięga dalej niż rok, widać tylko jego początek.</p>}
                     <p className="border-t border-border-subtle pt-3 text-small text-fg-muted">
-                         To przewidywanie: liczy limit skrzynek, godziny wysyłki i dni wolne, i zakłada, że nikt nie odpisze. Wysyłkę wstrzymasz w każdej chwili. Kto odpisze, nie dostanie kolejnych maili.
+                         To przewidywanie: liczy limit skrzynek, godziny wysyłki i dni wolne, zakłada, że nikt nie odpisze, i nie widzi innych kampanii na tych samych skrzynkach. Wysyłkę wstrzymasz w każdej chwili. Kto odpisze, nie dostanie kolejnych maili.
                     </p>
                </div>
           </SendingCard>

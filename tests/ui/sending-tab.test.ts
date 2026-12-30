@@ -10,8 +10,9 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { primaryAction, runPrimaryAction } from '../../src/app/components/Outreach/campaignTabs';
-import { buildChecklist, canStart, checklistSummary, gapPreset, planHeadline, planRows, startConfirmation, type ChecklistInput } from '../../src/app/components/Outreach/sendChecklist';
+import { blockers, buildChecklist, canStart, checklistSummary, gapPreset, planHeadline, planRows, plural, startConfirmation, type ChecklistInput } from '../../src/app/components/Outreach/sendChecklist';
 import { ChecklistCard, SendPlanCard } from '../../src/app/components/Outreach/SendingCards';
+import { customGapError } from '../../src/app/components/Outreach/SendingTab';
 import type { OutreachSendReadiness } from '../../src/app/types/outreachTypes';
 
 const PLAN: OutreachSendReadiness['plan'] = {
@@ -54,7 +55,7 @@ function readiness(over: Partial<OutreachSendReadiness> = {}): OutreachSendReadi
  * @returns Checklist input of a ready campaign.
  */
 function input(over: Partial<ChecklistInput> = {}): ChecklistInput {
-     return { workspaceId: 'ws1', sequenceId: 'seq1', steps: 1, missing: 0, readiness: readiness(), ...over };
+     return { workspaceId: 'ws1', sequenceId: 'seq1', steps: 1, missing: 0, admin: true, readiness: readiness(), ...over };
 }
 
 test('checklist: a ready campaign has only done items and may start', () => {
@@ -97,7 +98,7 @@ test('checklist: every open item leads to its fix', () => {
      );
      const byId = Object.fromEntries(items.map((i) => [i.id, i]));
      assert.equal(byId.fields.state, 'warning');
-     assert.equal(byId.fields.title, '2 odbiorców ma puste pola');
+     assert.equal(byId.fields.title, '2 odbiorcy mają puste pola');
      assert.deepEqual(byId.fields.action, { kind: 'goto', label: 'Uzupełnij', href: '/outreach/ws1/sequences/seq1?tab=odbiorcy' });
      assert.equal(byId.test.state, 'todo');
      assert.equal(byId.test.title, 'Test do siebie jeszcze nie wysłany');
@@ -108,6 +109,9 @@ test('checklist: every open item leads to its fix', () => {
      assert.deepEqual(byId.footer.action, { kind: 'goto', label: 'Uzupełnij', href: '/outreach/ws1?tab=settings' });
      assert.equal(checklistSummary(items), '3 rzeczy do sprawdzenia');
      assert.equal(canStart(items), true);
+     // a sender cannot open the settings of the space, so gets no button there
+     const asSender = buildChecklist(input({ admin: false, readiness: readiness({ footer: { legal_footer: false, privacy_url: true } }) }));
+     assert.equal(asSender.find((i) => i.id === 'footer')?.action, undefined);
      const nobody = buildChecklist(input({ readiness: readiness({ recipients: { total: 0, queued: 0, blocked: 0 } }) }));
      assert.equal(nobody.find((i) => i.id === 'recipients')?.state, 'warning');
 });
@@ -120,7 +124,7 @@ test('start: "Uruchom wysyłkę" asks first and changes nothing until confirmed'
      const handlers = { confirmStart: () => calls.push('confirm'), setStatus: (status: string) => calls.push(`status:${status}`) };
      runPrimaryAction(start, handlers);
      assert.deepEqual(calls, ['confirm']); // the click alone opens the question, no status call
-     runPrimaryAction({ ...start, confirm: false }, handlers); // what the dialog's confirm button runs
+     runPrimaryAction({ ...start, confirm: false }, handlers); // only an action that needs no question reaches the status call
      assert.deepEqual(calls, ['confirm', 'status:active']);
 });
 
@@ -142,6 +146,7 @@ test('start: the question names the number of recipients and the start date', ()
      });
      assert.equal(startConfirmation(readiness({ recipients: { total: 1, queued: 1, blocked: 0 } })).title, 'Uruchomić wysyłkę do 1 odbiorcy?');
      assert.equal(startConfirmation(undefined).title, 'Uruchomić wysyłkę?');
+     assert.equal(startConfirmation(readiness({ recipients: { total: 0, queued: 0, blocked: 0 } })).title, 'Uruchomić wysyłkę?');
 });
 
 test('plan: headline and one row per day, holidays say why nothing goes out', () => {
@@ -176,4 +181,19 @@ test('settings: the gap presets of the mock-up and a custom one', () => {
      assert.equal(gapPreset(120, 480), '2-8');
      assert.equal(gapPreset(300, 900), '5-15');
      assert.equal(gapPreset(60, 300), 'custom');
+});
+
+test('settings: a custom gap is saved only as a valid pair', () => {
+     assert.equal(customGapError('10', '20'), null);
+     assert.equal(customGapError('10', '8'), 'Najkrótszy odstęp nie może być dłuższy niż najdłuższy.'); // 2-8 on its way to 10-20
+     assert.equal(customGapError('', '8'), 'Podaj pełne minuty od 1 do 60.');
+     assert.equal(customGapError('0', '8'), 'Podaj pełne minuty od 1 do 60.');
+     assert.equal(customGapError('2', '61'), 'Podaj pełne minuty od 1 do 60.');
+});
+
+test('wording: Polish number forms', () => {
+     assert.deepEqual([1, 2, 4, 5, 12, 22, 25, 81].map((n) => plural(n, 'mail', 'maile', 'maili')), ['mail', 'maile', 'maile', 'maili', 'maili', 'maile', 'maili', 'maili']);
+     const items = buildChecklist(input({ readiness: readiness({ recipients: { total: 5, queued: 3, blocked: 2 }, mailboxes: { pool: 1, active: 0 } }) }));
+     assert.equal(items.find((i) => i.id === 'recipients')?.title, '3 odbiorcy dostaną maile, 2 pominiemy');
+     assert.deepEqual(blockers(items), ['Żadna skrzynka z puli nie jest aktywna']);
 });

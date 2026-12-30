@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Archive, ChevronRight, MoreHorizontal, Pause, Play, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -18,7 +18,7 @@ import SendingTab from './SendingTab';
 import { StepsSection } from './SequenceEditor';
 import { campaignTabHref, parseCampaignTab, primaryAction, runPrimaryAction, type CampaignTab } from './campaignTabs';
 import { annotateRecipients, filterCounts } from './recipientFields';
-import { buildChecklist, canStart, checklistSummary, openCount, startConfirmation, type ChecklistItem } from './sendChecklist';
+import { blockers, buildChecklist, canStart, checklistSummary, openCount, startConfirmation, type ChecklistItem } from './sendChecklist';
 import { SEQUENCE_STATUS, can, errorText } from './shared';
 
 /**
@@ -35,17 +35,23 @@ export default function CampaignView({ workspaceId, sequenceId }: { workspaceId:
      const workspace = workspaces.find((w) => w.id === workspaceId);
      const { data: seq } = useGetOutreachSequenceQuery(sequenceId);
      const { data: recipients = [] } = useGetOutreachEnrollmentsQuery(sequenceId);
-     const { data: readiness } = useGetOutreachSendReadinessQuery({ sequenceId, workspaceId });
+     const { data: readiness, isError: readinessFailed, isFetching: readinessFetching, refetch: refetchReadiness } = useGetOutreachSendReadinessQuery({ sequenceId, workspaceId });
      const canSend = can(workspace?.my_role, 'sender');
      const [confirmOpen, setConfirmOpen] = useState(false);
 
      const start = useCampaignHeader(workspace, seq, tab, canSend, () => setConfirmOpen(true));
 
+     // The question shows the plan as of the click, not as of the page load
+     useEffect(() => {
+          if (confirmOpen) void refetchReadiness();
+     }, [confirmOpen, refetchReadiness]);
+
      if (!seq) return <Loader />;
      const editable = canSend && seq.status !== 'archived';
      const missing = filterCounts(annotateRecipients(seq.steps, recipients)).missing;
-     const checklist = readiness ? buildChecklist({ workspaceId, sequenceId, steps: seq.steps.length, missing, readiness }) : undefined;
-     const sendingWarning = checklist ? (openCount(checklist) > 0 && seq.status === 'draft' ? checklistSummary(checklist) : undefined) : seq.mailbox_ids.length === 0 ? 'Brak skrzynki w puli' : undefined;
+     const checklist = readiness ? buildChecklist({ workspaceId, sequenceId, steps: seq.steps.length, missing, admin: can(workspace?.my_role, 'admin'), readiness }) : undefined;
+     // A draft shows everything left to check; a started campaign only what stops it from sending
+     const sendingWarning = checklist ? (seq.status === 'draft' ? (openCount(checklist) > 0 ? checklistSummary(checklist) : undefined) : blockers(checklist)[0]) : seq.mailbox_ids.length === 0 ? 'Brak skrzynki w puli' : undefined;
      const badges: Partial<Record<CampaignTab, CampaignTabBadge>> = {
           odbiorcy: { count: recipients.length, warning: missing > 0 ? `${missing} do uzupełnienia` : undefined },
           maile: { count: seq.steps.length },
@@ -58,9 +64,9 @@ export default function CampaignView({ workspaceId, sequenceId }: { workspaceId:
                <CampaignTabsNav workspaceId={workspaceId} sequenceId={sequenceId} active={tab} badges={badges} />
                {tab === 'odbiorcy' && <RecipientsTab workspaceId={workspaceId} sequence={seq} editable={editable} />}
                {tab === 'maile' && <PageContainer><StepsSection seq={seq} workspaceId={workspaceId} editable={editable} /></PageContainer>}
-               {tab === 'wysylka' && <PageContainer><SendingTab seq={seq} workspaceId={workspaceId} editable={editable} admin={can(workspace?.my_role, 'admin')} items={checklist} readiness={readiness} /></PageContainer>}
+               {tab === 'wysylka' && <PageContainer><SendingTab seq={seq} workspaceId={workspaceId} editable={editable} admin={can(workspace?.my_role, 'admin')} items={checklist} readiness={readiness} failed={readinessFailed} onRetry={() => void refetchReadiness()} /></PageContainer>}
                {tab === 'wyniki' && <PageContainer><ResultsTab sequence={seq} editable={editable} /></PageContainer>}
-               <StartDialog open={confirmOpen} readiness={readiness} checklist={checklist} onClose={() => setConfirmOpen(false)} onConfirm={() => (setConfirmOpen(false), start())} />
+               <StartDialog open={confirmOpen} readiness={readiness} checklist={checklist} loading={readinessFetching} onClose={() => setConfirmOpen(false)} onConfirm={() => (setConfirmOpen(false), start())} />
           </div>
      );
 }
@@ -72,12 +78,13 @@ export default function CampaignView({ workspaceId, sequenceId }: { workspaceId:
  * @param props.open - Whether the dialog is open.
  * @param props.readiness - Readiness with the plan, once loaded.
  * @param props.checklist - Checklist; a blocker disables the confirmation.
+ * @param props.loading - Whether the readiness is being loaded; the confirmation waits for it.
  * @param props.onClose - Closes without starting.
  * @param props.onConfirm - Starts the campaign.
  */
-function StartDialog({ open, readiness, checklist, onClose, onConfirm }: { open: boolean; readiness: OutreachSendReadiness | undefined; checklist: ChecklistItem[] | undefined; onClose: () => void; onConfirm: () => void }) {
+function StartDialog({ open, readiness, checklist, loading, onClose, onConfirm }: { open: boolean; readiness: OutreachSendReadiness | undefined; checklist: ChecklistItem[] | undefined; loading: boolean; onClose: () => void; onConfirm: () => void }) {
      const text = startConfirmation(readiness);
-     const blockers = (checklist ?? []).filter((i) => i.state === 'blocker');
+     const stopping = checklist ? blockers(checklist) : [];
      const warnings = (checklist ?? []).filter((i) => i.state === 'warning');
      return (
           <Dialog
@@ -88,18 +95,18 @@ function StartDialog({ open, readiness, checklist, onClose, onConfirm }: { open:
                footer={
                     <>
                          <Button onClick={onClose}>Anuluj</Button>
-                         <Button variant="primary" leadingIcon={<Play />} disabled={!canStart(checklist ?? [])} onClick={onConfirm}>
+                         <Button variant="primary" leadingIcon={<Play />} disabled={loading || !checklist || !canStart(checklist)} onClick={onConfirm}>
                               Uruchom wysyłkę
                          </Button>
                     </>
                }
           >
-               {blockers.length > 0 ? (
+               {stopping.length > 0 ? (
                     <div className="flex flex-col gap-1 text-body text-fg">
                          <p>Wysyłka nie ruszy, dopóki:</p>
                          <ul className="list-disc pl-5 text-danger">
-                              {blockers.map((b) => (
-                                   <li key={b.id}>{b.title}</li>
+                              {stopping.map((title) => (
+                                   <li key={title}>{title}</li>
                               ))}
                          </ul>
                     </div>

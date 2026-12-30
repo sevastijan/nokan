@@ -53,7 +53,7 @@ export const outreachSendingProcedures = {
                });
           } catch (err) {
                if (err instanceof MailboxAuthError) {
-                    await db.outreach_mailboxes.update({ where: { id: mailbox.id }, data: { status: 'disconnected', status_reason: err.message.slice(0, 500) } });
+                    await db.outreach_mailboxes.update({ where: { id: mailbox.id }, data: { status: 'disconnected', status_reason: err.message.slice(0, 500), updated_at: new Date() } });
                }
                throw badRequest(err instanceof Error ? err.message : 'Nie udało się wysłać');
           }

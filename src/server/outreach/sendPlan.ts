@@ -17,8 +17,12 @@ export interface PlanMailbox {
      daily_limit: number;
      window_start_hour: number;
      window_end_hour: number;
-     /** E-mails already sent in the last 24 hours; they use up today's limit. */
-     sent_last_24h: number;
+     /**
+      * E-mails that still count against the limit when today's hours end: those
+      * sent later than 24 hours before today's closing hour. The scheduler's
+      * limit is a rolling 24 hours, so older e-mails free their place during the day.
+      */
+     sent_today: number;
 }
 
 /** One recipient waiting for an e-mail. */
@@ -86,7 +90,7 @@ interface Waiting {
  * @param day - The day.
  * @param from - Earliest instant (ms); the opening hour when earlier.
  * @param input - Plan input (zone, gaps).
- * @param today - Whether the day is the day of `now` (the rolling limit applies).
+ * @param today - Whether the day is the day of `now` (e-mails already sent count against the limit).
  * @returns Capacity and the instant of the first e-mail (null when nothing fits).
  */
 function capacityOf(mailboxes: PlanMailbox[], day: CalendarDay, from: number, input: SendPlanInput, today: boolean): { count: number; first: number | null } {
@@ -99,7 +103,7 @@ function capacityOf(mailboxes: PlanMailbox[], day: CalendarDay, from: number, in
           const seconds = (close - open) / 1000;
           if (seconds <= 0) continue;
           const byHours = Math.floor((seconds - 1) / averageGap) + 1;
-          const byLimit = Math.max(0, mb.daily_limit - (today ? mb.sent_last_24h : 0));
+          const byLimit = Math.max(0, mb.daily_limit - (today ? mb.sent_today : 0));
           const fits = Math.min(byHours, byLimit);
           if (fits <= 0) continue;
           count += fits;

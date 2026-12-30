@@ -36,6 +36,8 @@ export interface ChecklistInput {
      steps: number;
      /** Recipients with an empty field that a mail uses. */
      missing: number;
+     /** Whether the caller is an admin of the space (may open its settings). */
+     admin: boolean;
      readiness: OutreachSendReadiness;
 }
 
@@ -54,11 +56,29 @@ const MONTH_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wr
 const MONTH_OF = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
 
 /**
- * @param count - Number of recipients.
- * @returns "1 odbiorca" or "5 odbiorców".
+ * Picks the Polish form for a number: 1, then 2-4 (but not 12-14), then the rest.
+ *
+ * @param count - Number.
+ * @param one - Form for 1, e.g. "mail".
+ * @param few - Form for 2-4, 22-24, ..., e.g. "maile".
+ * @param many - Form for everything else, e.g. "maili".
+ * @returns The form that fits.
  */
-function recipientsLabel(count: number): string {
-     return count === 1 ? '1 odbiorca' : `${count} odbiorców`;
+export function plural(count: number, one: string, few: string, many: string): string {
+     if (count === 1) return one;
+     const last = count % 10;
+     const lastTwo = count % 100;
+     return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? few : many;
+}
+
+/**
+ * @param count - Number of recipients.
+ * @param verbs - The verb for one, for 2-4 and for the rest, e.g. ["ma", "mają", "ma"].
+ * @returns E.g. "1 odbiorca ma", "2 odbiorcy mają", "5 odbiorców ma"; without verbs just the noun.
+ */
+function recipientsLabel(count: number, verbs?: [string, string, string]): string {
+     const noun = `${count} ${plural(count, 'odbiorca', 'odbiorcy', 'odbiorców')}`;
+     return verbs ? `${noun} ${plural(count, ...verbs)}` : noun;
 }
 
 /**
@@ -100,7 +120,7 @@ function localParts(iso: string, timeZone: string): { date: string; time: string
  * @returns Rows in display order.
  */
 export function buildChecklist(input: ChecklistInput): ChecklistItem[] {
-     const { workspaceId, sequenceId, steps, missing, readiness } = input;
+     const { workspaceId, sequenceId, steps, missing, admin, readiness } = input;
      const goto = (label: string, tab: Parameters<typeof campaignTabHref>[2]): ChecklistAction => ({ kind: 'goto', label, href: campaignTabHref(workspaceId, sequenceId, tab) });
      const items: ChecklistItem[] = [];
 
@@ -112,7 +132,7 @@ export function buildChecklist(input: ChecklistInput): ChecklistItem[] {
      }
 
      if (missing > 0) {
-          items.push({ id: 'fields', state: 'warning', title: `${recipientsLabel(missing)} ma puste pola`, detail: 'Wysyłka do nich poczeka, aż uzupełnisz pola użyte w mailach.', action: goto('Uzupełnij', 'odbiorcy') });
+          items.push({ id: 'fields', state: 'warning', title: `${recipientsLabel(missing, ['ma', 'mają', 'ma'])} puste pola`, detail: 'Wysyłka do nich poczeka, aż uzupełnisz pola użyte w mailach. Plan dni liczy ich tak, jakby pola były pełne.', action: goto('Uzupełnij', 'odbiorcy') });
      } else {
           items.push({ id: 'fields', state: 'ok', title: 'Wszyscy odbiorcy mają komplet pól', detail: 'Każde pole użyte w mailach ma wartość.' });
      }
@@ -132,7 +152,7 @@ export function buildChecklist(input: ChecklistInput): ChecklistItem[] {
           items.push({
                id: 'recipients',
                state: 'ok',
-               title: blocked === 0 ? `${recipientsLabel(queued)}, nikt nie jest na liście blokad` : `${recipientsLabel(queued)} dostanie maile, ${blocked} pominiemy`,
+               title: blocked === 0 ? `${recipientsLabel(queued)}, nikt nie jest na liście blokad` : `${recipientsLabel(queued, ['dostanie', 'dostaną', 'dostanie'])} maile, ${blocked} pominiemy`,
                detail: 'Wypisani i odmowy odpadają automatycznie.',
           });
      }
@@ -142,7 +162,10 @@ export function buildChecklist(input: ChecklistInput): ChecklistItem[] {
           items.push({ id: 'footer', state: 'ok', title: 'Stopka prawna i link wypisu są w każdym mailu', detail: 'Link wypisu dodajemy sami pod każdym mailem.' });
      } else {
           const title = !legal && !privacy ? 'Brak stopki prawnej i adresu polityki prywatności' : !legal ? 'Brak stopki prawnej' : 'Brak adresu polityki prywatności';
-          items.push({ id: 'footer', state: 'warning', title, detail: 'Link wypisu jest w każdym mailu, ale odbiorca nie zobaczy, kto do niego pisze i na jakiej podstawie.', action: { kind: 'goto', label: 'Uzupełnij', href: `/outreach/${workspaceId}?tab=settings` } });
+          const detail = 'Link wypisu jest w każdym mailu, ale odbiorca nie zobaczy, kto do niego pisze i na jakiej podstawie.';
+          // Only admins see the settings of a space
+          if (admin) items.push({ id: 'footer', state: 'warning', title, detail, action: { kind: 'goto', label: 'Uzupełnij', href: `/outreach/${workspaceId}?tab=settings` } });
+          else items.push({ id: 'footer', state: 'warning', title, detail: `${detail} Uzupełni to admin przestrzeni.` });
      }
      return items;
 }
@@ -153,6 +176,14 @@ export function buildChecklist(input: ChecklistInput): ChecklistItem[] {
  */
 export function canStart(items: ChecklistItem[]): boolean {
      return items.every((i) => i.state !== 'blocker');
+}
+
+/**
+ * @param items - Checklist.
+ * @returns Titles of the rows that stop the start.
+ */
+export function blockers(items: ChecklistItem[]): string[] {
+     return items.filter((i) => i.state === 'blocker').map((i) => i.title);
 }
 
 /**
@@ -182,6 +213,7 @@ export function checklistSummary(items: ChecklistItem[]): string {
 export function startConfirmation(readiness: OutreachSendReadiness | undefined): { title: string; body: string } {
      if (!readiness) return { title: 'Uruchomić wysyłkę?', body: 'Maile zaczną wychodzić w najbliższych godzinach wysyłki.' };
      const count = readiness.recipients.queued;
+     if (count === 0) return { title: 'Uruchomić wysyłkę?', body: 'Nikt nie czeka teraz na maile. Wysyłka ruszy, gdy dodasz odbiorców.' };
      const title = `Uruchomić wysyłkę do ${count === 1 ? '1 odbiorcy' : `${count} odbiorców`}?`;
      const { firstSendAt, lastDate } = readiness.plan;
      if (!firstSendAt || !lastDate) return { title, body: 'Maile zaczną wychodzić w najbliższych godzinach wysyłki.' };

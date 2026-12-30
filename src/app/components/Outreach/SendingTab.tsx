@@ -24,8 +24,10 @@ type SettingsPatch = { name?: string; kind?: OutreachSequenceKind; min_gap_secon
  * @param props.admin - Whether the caller may change mailboxes (their daily limit).
  * @param props.items - Checklist rows; undefined while the readiness loads.
  * @param props.readiness - Readiness from the server, once loaded.
+ * @param props.failed - Whether the readiness could not be loaded.
+ * @param props.onRetry - Loads the readiness again.
  */
-export default function SendingTab({ seq, workspaceId, editable, admin, items, readiness }: { seq: OutreachSequence; workspaceId: string; editable: boolean; admin: boolean; items: ChecklistItem[] | undefined; readiness: OutreachSendReadiness | undefined }) {
+export default function SendingTab({ seq, workspaceId, editable, admin, items, readiness, failed, onRetry }: { seq: OutreachSequence; workspaceId: string; editable: boolean; admin: boolean; items: ChecklistItem[] | undefined; readiness: OutreachSendReadiness | undefined; failed: boolean; onRetry: () => void }) {
      const [sendTest, { isLoading: testing }] = useSendOutreachSequenceTestMutation();
      const [dkimDomain, setDkimDomain] = useState<string | null>(null);
 
@@ -38,14 +40,30 @@ export default function SendingTab({ seq, workspaceId, editable, admin, items, r
           }
      };
 
+     /** @param title - Card heading. @returns The card while the readiness loads or after it failed. */
+     const pending = (title: string) => (
+          <SendingCard title={title}>
+               <div className="flex flex-wrap items-center gap-3 p-4">
+                    {failed ? (
+                         <>
+                              <p className="min-w-0 flex-1 text-small text-fg-muted">Nie udało się tego sprawdzić.</p>
+                              <Button size="sm" onClick={onRetry}>Spróbuj ponownie</Button>
+                         </>
+                    ) : (
+                         <Loader />
+                    )}
+               </div>
+          </SendingCard>
+     );
+
      return (
           <div className="flex flex-wrap items-start gap-6">
                <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-6">
-                    {items ? <ChecklistCard items={items} editable={editable} testing={testing} onSendTest={() => void onSendTest()} onDkimHelp={setDkimDomain} /> : <SendingCard title="Zanim ruszy"><div className="p-4"><Loader /></div></SendingCard>}
+                    {items ? <ChecklistCard items={items} editable={editable} testing={testing} onSendTest={() => void onSendTest()} onDkimHelp={setDkimDomain} /> : pending('Zanim ruszy')}
                     <SendingSettings seq={seq} workspaceId={workspaceId} editable={editable} admin={admin} />
                </div>
                <div className="min-w-0 flex-[2_1_340px]">
-                    {readiness ? <SendPlanCard plan={readiness.plan} timezone={readiness.timezone} status={seq.status} /> : <SendingCard title="Kiedy wyjdą maile"><div className="p-4"><Loader /></div></SendingCard>}
+                    {readiness ? <SendPlanCard plan={readiness.plan} timezone={readiness.timezone} status={seq.status} /> : pending('Kiedy wyjdą maile')}
                </div>
                <DkimHelpDialog domain={dkimDomain} onClose={() => setDkimDomain(null)} />
           </div>
@@ -63,18 +81,25 @@ export default function SendingTab({ seq, workspaceId, editable, admin, items, r
  */
 function SendingSettings({ seq, workspaceId, editable, admin }: { seq: OutreachSequence; workspaceId: string; editable: boolean; admin: boolean }) {
      const { data: mailboxes = [] } = useGetOutreachMailboxesQuery(workspaceId);
-     const [update, { isLoading }] = useUpdateOutreachSequenceMutation();
+     const [update] = useUpdateOutreachSequenceMutation();
+     const [pool, setPool] = useState(seq.mailbox_ids);
      const [name, setName] = useState(seq.name);
      const preset = gapPreset(seq.min_gap_seconds, seq.max_gap_seconds);
      const [customGap, setCustomGap] = useState(preset === 'custom');
-     const [minGap, setMinGap] = useState(String(Math.round(seq.min_gap_seconds / 60)));
-     const [maxGap, setMaxGap] = useState(String(Math.round(seq.max_gap_seconds / 60)));
+     const savedMin = String(Math.round(seq.min_gap_seconds / 60));
+     const savedMax = String(Math.round(seq.max_gap_seconds / 60));
+     const [minGap, setMinGap] = useState(savedMin);
+     const [maxGap, setMaxGap] = useState(savedMax);
+     const poolKey = seq.mailbox_ids.join(',');
 
      useEffect(() => {
           setName(seq.name);
-          setMinGap(String(Math.round(seq.min_gap_seconds / 60)));
-          setMaxGap(String(Math.round(seq.max_gap_seconds / 60)));
-     }, [seq.name, seq.min_gap_seconds, seq.max_gap_seconds]);
+          setMinGap(savedMin);
+          setMaxGap(savedMax);
+     }, [seq.name, savedMin, savedMax]);
+
+     // The pool is kept locally, so two quick clicks build on each other and not on stale server data
+     useEffect(() => setPool(poolKey ? poolKey.split(',') : []), [poolKey]);
 
      /** @param data - Changed settings. */
      const save = async (data: SettingsPatch) => {
@@ -92,24 +117,29 @@ function SendingSettings({ seq, workspaceId, editable, admin }: { seq: OutreachS
           if (value !== 'custom') void save({ min_gap_seconds: GAP_PRESETS[value].min, max_gap_seconds: GAP_PRESETS[value].max });
      };
 
+     const gapError = customGapError(minGap, maxGap);
+
+     /** Saves the custom gap once the user changed it and both ends make a valid pair. */
      const saveCustomGap = () => {
-          const min = Number(minGap) * 60;
-          const max = Number(maxGap) * 60;
-          if (min === seq.min_gap_seconds && max === seq.max_gap_seconds) return;
-          void save({ min_gap_seconds: min, max_gap_seconds: max });
+          if (gapError || (minGap === savedMin && maxGap === savedMax)) return;
+          void save({ min_gap_seconds: Number(minGap) * 60, max_gap_seconds: Number(maxGap) * 60 });
      };
 
      /** @param id - Mailbox. @param checked - Whether it is in the pool now. */
-     const togglePool = (id: string, checked: boolean) => void save({ mailbox_ids: checked ? [...seq.mailbox_ids, id] : seq.mailbox_ids.filter((m) => m !== id) });
+     const togglePool = (id: string, checked: boolean) => {
+          const next = checked ? [...pool.filter((m) => m !== id), id] : pool.filter((m) => m !== id);
+          setPool(next);
+          void save({ mailbox_ids: next });
+     };
 
      return (
           <SendingCard title="Ustawienia wysyłki">
-               <fieldset disabled={!editable || isLoading} className="grid gap-4 p-4 sm:grid-cols-2">
+               <fieldset disabled={!editable} className="grid gap-4 p-4 sm:grid-cols-2">
                     <Field label="Nazwa kampanii" htmlFor="w-name">
                          <Input id="w-name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== seq.name && void save({ name })} />
                     </Field>
-                    <Field label="Typ kampanii" htmlFor="w-kind" help="Oferta idzie osobną kampanią do osób, które się zgodziły.">
-                         <Select id="w-kind" value={seq.kind} onChange={(e) => void save({ kind: e.target.value as OutreachSequenceKind })}>
+                    <Field label="Typ kampanii" htmlFor="w-kind" help={seq.status === 'active' ? 'Typ zmienisz po wstrzymaniu wysyłki.' : 'Oferta idzie osobną kampanią do osób, które się zgodziły.'}>
+                         <Select id="w-kind" value={seq.kind} disabled={seq.status === 'active'} onChange={(e) => void save({ kind: e.target.value as OutreachSequenceKind })}>
                               <option value="consent_request">{SEQUENCE_KIND.consent_request}</option>
                               <option value="offer">{SEQUENCE_KIND.offer}</option>
                          </Select>
@@ -121,7 +151,7 @@ function SendingSettings({ seq, workspaceId, editable, admin }: { seq: OutreachS
                          ) : (
                               <ul className="flex flex-col gap-2">
                                    {mailboxes.map((mb) => (
-                                        <MailboxRow key={mb.id} mailbox={mb} workspaceId={workspaceId} checked={seq.mailbox_ids.includes(mb.id)} admin={admin} onToggle={(checked) => togglePool(mb.id, checked)} />
+                                        <MailboxRow key={mb.id} mailbox={mb} workspaceId={workspaceId} checked={pool.includes(mb.id)} admin={admin} onToggle={(checked) => togglePool(mb.id, checked)} />
                                    ))}
                               </ul>
                          )}
@@ -145,6 +175,7 @@ function SendingSettings({ seq, workspaceId, editable, admin }: { seq: OutreachS
                                    <Field label="Do (min)" htmlFor="w-gap-max">
                                         <Input id="w-gap-max" type="number" min={1} max={60} value={maxGap} onChange={(e) => setMaxGap(e.target.value)} onBlur={saveCustomGap} />
                                    </Field>
+                                   {gapError && <p className="col-span-2 text-caption text-danger">{gapError}</p>}
                               </div>
                          )}
                     </div>
@@ -157,6 +188,21 @@ function SendingSettings({ seq, workspaceId, editable, admin }: { seq: OutreachS
                </fieldset>
           </SendingCard>
      );
+}
+
+/**
+ * Checks a custom gap typed by the user (the server takes 30 s to 1 h).
+ *
+ * @param min - Shortest gap in minutes, as typed.
+ * @param max - Longest gap in minutes, as typed.
+ * @returns What to fix, or null when the pair can be saved.
+ */
+export function customGapError(min: string, max: string): string | null {
+     const from = Number(min);
+     const to = Number(max);
+     if (!min.trim() || !max.trim() || !Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > 60) return 'Podaj pełne minuty od 1 do 60.';
+     if (from > to) return 'Najkrótszy odstęp nie może być dłuższy niż najdłuższy.';
+     return null;
 }
 
 /**

@@ -22,7 +22,7 @@ function input(recipients: number, over: Partial<SendPlanInput> = {}): SendPlanI
      return {
           now: START,
           timezone: 'Europe/Warsaw',
-          mailboxes: [{ daily_limit: 20, window_start_hour: 8, window_end_hour: 16, sent_last_24h: 0 }],
+          mailboxes: [{ daily_limit: 20, window_start_hour: 8, window_end_hour: 16, sent_today: 0 }],
           minGapSeconds: 120,
           maxGapSeconds: 480,
           skipHolidays: true,
@@ -55,8 +55,8 @@ describe('send plan', () => {
           assert.equal(plan.firstSendAt, '2026-12-31T07:00:00.000Z');
      });
 
-     it('counts mails already sent today and the time left in the window', () => {
-          const sentToday = planSendDays(input(30, { mailboxes: [{ daily_limit: 20, window_start_hour: 8, window_end_hour: 16, sent_last_24h: 15 }] }));
+     it('counts mails that still hold a place in the rolling limit and the time left in the window', () => {
+          const sentToday = planSendDays(input(30, { mailboxes: [{ daily_limit: 20, window_start_hour: 8, window_end_hour: 16, sent_today: 15 }] }));
           assert.deepEqual(sentToday.days.map((d) => d.count), [5, 20, 0, 5]);
           // 15:50: ten minutes left, a mail every 5 minutes on average, so two fit (15:50 and 15:55)
           const late = planSendDays(input(30, { now: new Date('2026-12-30T14:50:00Z') }));
@@ -64,7 +64,7 @@ describe('send plan', () => {
      });
 
      it('adds the limits of several mailboxes', () => {
-          const plan = planSendDays(input(81, { mailboxes: [{ daily_limit: 20, window_start_hour: 8, window_end_hour: 16, sent_last_24h: 0 }, { daily_limit: 30, window_start_hour: 8, window_end_hour: 16, sent_last_24h: 0 }] }));
+          const plan = planSendDays(input(81, { mailboxes: [{ daily_limit: 20, window_start_hour: 8, window_end_hour: 16, sent_today: 0 }, { daily_limit: 30, window_start_hour: 8, window_end_hour: 16, sent_today: 0 }] }));
           assert.deepEqual(plan.days.map((d) => d.count), [50, 31]);
      });
 
@@ -87,7 +87,7 @@ describe('send plan', () => {
           assert.deepEqual(planSendDays(input(0)), { days: [], total: 0, firstSendAt: null, lastDate: null, complete: true });
           const noMailbox = planSendDays(input(5, { mailboxes: [] }));
           assert.deepEqual([noMailbox.days, noMailbox.lastDate, noMailbox.complete], [[], null, false]);
-          const zeroLimit = planSendDays(input(5, { mailboxes: [{ daily_limit: 0, window_start_hour: 8, window_end_hour: 16, sent_last_24h: 0 }] }));
+          const zeroLimit = planSendDays(input(5, { mailboxes: [{ daily_limit: 0, window_start_hour: 8, window_end_hour: 16, sent_today: 0 }] }));
           assert.equal(zeroLimit.complete, false);
      });
 });
