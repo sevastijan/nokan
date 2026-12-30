@@ -615,6 +615,7 @@
           "emailCollaboratorRemoved": "Collaborator removed",
           "emailMentions": "Mentions",
           "emailNewSubmission": "New submissions",
+          "emailNewLead": "New CRM leads",
           "preferencesSaveFailed": "Failed to save preferences",
           "pushEnableFailed": "Failed to enable push notifications. Check browser permissions.",
           "pushDisableFailed": "Failed to disable push notifications",

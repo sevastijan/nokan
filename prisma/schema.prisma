@@ -471,6 +471,7 @@ model notification_preferences {
   push_chat_enabled          Boolean   @default(true)
   email_mention              Boolean?  @default(true)
   email_new_submission       Boolean?  @default(true)
+  email_new_lead             Boolean?  @default(true)
   users                      users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 

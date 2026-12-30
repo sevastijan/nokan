@@ -51,6 +51,7 @@ export interface NotificationPreferences {
      email_collaborator_removed: boolean;
      email_mention: boolean;
      email_new_submission: boolean;
+     email_new_lead: boolean;
      push_enabled: boolean;
      push_chat_enabled: boolean;
      created_at: string;
@@ -68,6 +69,7 @@ export interface NotificationPreferencesInput {
      email_collaborator_removed?: boolean;
      email_mention?: boolean;
      email_new_submission?: boolean;
+     email_new_lead?: boolean;
      push_enabled?: boolean;
      push_chat_enabled?: boolean;
 }
