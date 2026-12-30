@@ -1,325 +1,125 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { Mail, Phone, Users, StickyNote, Inbox, Filter, X } from 'lucide-react';
-import {
-  useGetCrmDealsQuery,
-  useGetCrmCompaniesQuery,
-  useGetCrmExchangeRatesQuery,
-  useGetCrmActivitiesQuery,
-} from '@/app/store/apiSlice';
-import type { CrmDeal, CrmDealStage, CrmActivityType } from '@/app/types/crmTypes';
-import { STAGE_ORDER, STAGE_LABELS } from '@/app/types/crmTypes';
-import CrmStats, { convertToPln, formatValue } from './CrmStats';
 import Loader from '@/app/components/Loader';
+import { useGetCrmActivitiesQuery, useGetCrmDealsQuery, useGetCrmExchangeRatesQuery } from '@/app/store/apiSlice';
+import { STAGE_LABELS } from '@/app/types/crmTypes';
+import { EmptyState, SegmentedControl, Select } from '@/components/ui';
+import { summarizeDeals } from '@/lib/crm-summary';
+import { formatRelativeDate } from '@/lib/format-date';
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-const STAGE_DOT_COLORS: Record<CrmDealStage, string> = {
-  lead: 'bg-border-control',
-  qualification: 'bg-blue-500',
-  proposal: 'bg-amber-500',
-  negotiation: 'bg-purple-500',
-  won: 'bg-emerald-500',
-  lost: 'bg-red-500',
-};
-
-const ACTIVITY_ICONS: Record<CrmActivityType, typeof Mail> = {
-  email: Mail,
-  call: Phone,
-  meeting: Users,
-  note: StickyNote,
-};
-
-type PeriodFilter = 'all' | '7d' | '30d' | '90d' | '365d';
-
-const PERIOD_OPTIONS: { value: PeriodFilter; label: string }[] = [
-  { value: 'all', label: 'Wszystko' },
-  { value: '7d', label: '7 dni' },
-  { value: '30d', label: '30 dni' },
-  { value: '90d', label: '90 dni' },
-  { value: '365d', label: 'Rok' },
+/** Days covered by a choice; 0 is everything. */
+const PERIODS = [
+     { value: '0', label: 'Wszystko' },
+     { value: '7', label: '7 dni' },
+     { value: '30', label: '30 dni' },
+     { value: '90', label: '90 dni' },
+     { value: '365', label: 'Rok' },
 ];
 
-function getPeriodStart(period: PeriodFilter): Date | null {
-  if (period === 'all') return null;
-  const days = parseInt(period);
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
+const RECENT = 10;
 
-const formatDate = (dateStr: string): string => {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString('pl-PL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-};
+/**
+ * @param value - Amount in PLN.
+ * @returns For example "62 988 zł".
+ */
+const money = (value: number) => `${new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 }).format(value)} zł`;
 
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
+/** Summary of the leads: value in progress, result and stages, with the latest contacts. */
+export default function CrmDashboard() {
+     const { t } = useTranslation();
+     const { data: deals = [], isLoading: dealsLoading } = useGetCrmDealsQuery();
+     const { data: rates = [], isLoading: ratesLoading } = useGetCrmExchangeRatesQuery();
+     const { data: activities = [] } = useGetCrmActivitiesQuery({});
+     const [period, setPeriod] = useState('0');
+     const [source, setSource] = useState('');
 
-const CrmDashboard = () => {
-  const { t } = useTranslation();
+     // Refreshes the exchange rates stored on the server
+     useEffect(() => {
+          fetch('/api/crm/exchange-rates').catch(() => undefined);
+     }, []);
 
-  const { data: deals, isLoading: dealsLoading } = useGetCrmDealsQuery();
-  const { data: companies } = useGetCrmCompaniesQuery();
-  const { data: rates, isLoading: ratesLoading } = useGetCrmExchangeRatesQuery();
-  const { data: activities, isLoading: activitiesLoading } = useGetCrmActivitiesQuery({});
+     const since = useMemo(() => {
+          if (period === '0') return 0;
+          const start = new Date();
+          start.setHours(0, 0, 0, 0);
+          return start.setDate(start.getDate() - Number(period));
+     }, [period]);
+     const sources = useMemo(() => [...new Set(deals.flatMap((deal) => deal.source ?? []))].sort(), [deals]);
+     const chosen = useMemo(() => deals.filter((deal) => (!deal.created_at || new Date(deal.created_at).getTime() >= since) && (!source || deal.source === source)), [deals, since, source]);
+     const summary = useMemo(() => summarizeDeals(chosen, rates), [chosen, rates]);
+     const recent = useMemo(() => activities.filter((a) => new Date(a.date).getTime() >= since).sort((a, b) => b.date.localeCompare(a.date)).slice(0, RECENT), [activities, since]);
 
-  // Filters
-  const [period, setPeriod] = useState<PeriodFilter>('all');
-  const [source, setSource] = useState<string>('all');
+     if (dealsLoading || ratesLoading) return <Loader />;
+     if (deals.length === 0) return <EmptyState title="Nie ma jeszcze leadów" description="Gdy pojawi się pierwszy, zobaczysz tu wartość i etapy." />;
 
-  // Refresh exchange rates on mount
-  useEffect(() => {
-    fetch('/api/crm/exchange-rates').catch(() => {});
-  }, []);
+     const figures = [
+          { label: 'W toku', value: money(summary.openValue) },
+          { label: 'Otwarte leady', value: String(summary.openCount) },
+          { label: 'Wygrane', value: String(summary.wonCount) },
+          { label: 'Skuteczność', value: summary.winRate === null ? 'Brak' : `${Math.round(summary.winRate)}%` },
+     ];
 
-  // Unique sources from deals
-  const availableSources = useMemo(() => {
-    if (!deals) return [];
-    const sources = new Set<string>();
-    for (const deal of deals) {
-      if (deal.source) sources.add(deal.source);
-    }
-    return Array.from(sources).sort();
-  }, [deals]);
-
-  // Filtered deals
-  const filteredDeals = useMemo(() => {
-    if (!deals) return [];
-    const periodStart = getPeriodStart(period);
-
-    return deals.filter((deal: CrmDeal) => {
-      if (periodStart && deal.created_at) {
-        if (new Date(deal.created_at) < periodStart) return false;
-      }
-      if (source !== 'all' && deal.source !== source) return false;
-      return true;
-    });
-  }, [deals, period, source]);
-
-  const hasActiveFilters = period !== 'all' || source !== 'all';
-
-  // Build a deal-id -> company-name lookup
-  const dealCompanyMap = useMemo(() => {
-    const map = new Map<string, string>();
-    if (deals) {
-      for (const deal of deals) {
-        if (deal.company?.name) {
-          map.set(deal.id, deal.company.name);
-        }
-      }
-    }
-    return map;
-  }, [deals]);
-
-  // Stage breakdown data (uses filteredDeals)
-  const stageBreakdown = useMemo(() => {
-    if (!filteredDeals || !rates) return [];
-    const byStage: Record<CrmDealStage, { count: number; valuePln: number }> = {
-      lead: { count: 0, valuePln: 0 },
-      qualification: { count: 0, valuePln: 0 },
-      proposal: { count: 0, valuePln: 0 },
-      negotiation: { count: 0, valuePln: 0 },
-      won: { count: 0, valuePln: 0 },
-      lost: { count: 0, valuePln: 0 },
-    };
-
-    for (const deal of filteredDeals) {
-      const valuePln = convertToPln(deal.value, deal.currency, rates);
-      byStage[deal.stage].count += 1;
-      byStage[deal.stage].valuePln += valuePln;
-    }
-
-    return STAGE_ORDER.map((stage) => ({
-      stage,
-      label: STAGE_LABELS[stage],
-      count: byStage[stage].count,
-      valuePln: byStage[stage].valuePln,
-    }));
-  }, [filteredDeals, rates]);
-
-  const recentActivities = useMemo(() => {
-    if (!activities) return [];
-    const periodStart = getPeriodStart(period);
-    let filtered = [...activities];
-    if (periodStart) {
-      filtered = filtered.filter((a) => new Date(a.date) >= periodStart);
-    }
-    return filtered
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-      .slice(0, 10);
-  }, [activities, period]);
-
-  // ---------------------------------------------------------------------------
-  // Loading
-  // ---------------------------------------------------------------------------
-
-  if (dealsLoading || ratesLoading) {
-    return <Loader />;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Empty state
-  // ---------------------------------------------------------------------------
-
-  if (!deals || deals.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 gap-4">
-        <Inbox size={48} className="text-fg-subtle" />
-        <p className="text-fg-muted text-lg">Dodaj pierwszy deal w Pipeline</p>
-      </div>
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // Render
-  // ---------------------------------------------------------------------------
-
-  return (
-    <div className="flex flex-col gap-6">
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1.5 text-fg-subtle">
-          <Filter size={14} />
-          <span className="text-xs font-medium uppercase tracking-wide">Filtry</span>
-        </div>
-
-        {/* Period pills */}
-        <div className="flex items-center gap-1 bg-bg-raised/60 rounded-lg p-0.5">
-          {PERIOD_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() => setPeriod(opt.value)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer ${
-                period === opt.value
-                  ? 'bg-accent/20 text-accent-text'
-                  : 'text-fg-muted hover:text-fg hover:bg-bg-hover/50'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Source select */}
-        <select
-          value={source}
-          onChange={(e) => setSource(e.target.value)}
-          className="bg-bg-raised/60 border border-border/50 text-sm text-fg-muted rounded-lg px-3 py-1.5 cursor-pointer focus:outline-none focus:border-accent/50"
-        >
-          <option value="all">Wszystkie źródła</option>
-          {availableSources.map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
-
-        {/* Clear filters */}
-        {hasActiveFilters && (
-          <button
-            onClick={() => { setPeriod('all'); setSource('all'); }}
-            className="flex items-center gap-1 text-xs text-fg-subtle hover:text-fg-muted transition-colors cursor-pointer"
-          >
-            <X size={12} />
-            Wyczyść
-          </button>
-        )}
-
-        {/* Active filter count */}
-        {hasActiveFilters && (
-          <span className="text-xs text-fg-subtle">
-            {filteredDeals.length} z {deals.length} dealów
-          </span>
-        )}
-      </div>
-
-      {/* Stats cards (uses filtered deals) */}
-      <CrmStats deals={filteredDeals} rates={rates ?? []} />
-
-      {/* Two-column layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Activities */}
-        <div className="bg-bg-raised rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-fg-muted uppercase tracking-wide mb-4">
-            {t('crm.activities')}
-          </h3>
-
-          {activitiesLoading ? (
-            <Loader />
-          ) : recentActivities.length === 0 ? (
-            <p className="text-fg-subtle text-sm py-4">{t('crm.noActivities')}</p>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {recentActivities.map((activity) => {
-                const Icon = ACTIVITY_ICONS[activity.type] ?? StickyNote;
-                const companyName = activity.deal_id
-                  ? dealCompanyMap.get(activity.deal_id)
-                  : undefined;
-
-                return (
-                  <div
-                    key={activity.id}
-                    className="flex items-start gap-3 py-2 border-b border-border/50 last:border-b-0"
-                  >
-                    <div className="mt-0.5 flex-shrink-0 w-8 h-8 rounded-lg bg-bg-active flex items-center justify-center">
-                      <Icon size={14} className="text-fg-muted" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-fg truncate">
-                        {activity.subject ?? t(`crm.activityTypes.${activity.type}`)}
-                      </p>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        {companyName && (
-                          <span className="text-xs text-fg-subtle truncate">{companyName}</span>
-                        )}
-                        <span className="text-xs text-fg-subtle">{formatDate(activity.date)}</span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Stage Breakdown */}
-        <div className="bg-bg-raised rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-fg-muted uppercase tracking-wide mb-4">
-            {t('crm.stage')}
-          </h3>
-
-          <div className="flex flex-col gap-2">
-            {stageBreakdown.map((row) => (
-              <div
-                key={row.stage}
-                className="flex items-center gap-3 py-2 border-b border-border/50 last:border-b-0"
-              >
-                <span
-                  className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${STAGE_DOT_COLORS[row.stage]}`}
-                />
-                <span className="text-sm text-fg-muted flex-1">{row.label}</span>
-                <span className="text-sm font-medium text-fg-muted tabular-nums w-8 text-right">
-                  {row.count}
-                </span>
-                <span className="text-sm font-medium text-fg tabular-nums min-w-[100px] text-right">
-                  {formatValue(row.valuePln)} PLN
-                </span>
-              </div>
-            ))}
+     return (
+          <div className="flex max-w-[1040px] flex-col gap-6">
+               <div className="flex flex-wrap items-center gap-3">
+                    <SegmentedControl aria-label="Okres" value={period} onChange={setPeriod} options={PERIODS} />
+                    <Select aria-label="Źródło" wrapperClassName="w-52" value={source} onChange={(e) => setSource(e.target.value)}>
+                         <option value="">Wszystkie źródła</option>
+                         {sources.map((s) => (
+                              <option key={s} value={s}>
+                                   {s}
+                              </option>
+                         ))}
+                    </Select>
+               </div>
+               <dl className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-xl bg-bg-surface px-5 py-5 md:grid-cols-4 md:px-7">
+                    {figures.map((figure) => (
+                         <div key={figure.label} className="flex flex-col">
+                              <dt className="text-fg-muted">{figure.label}</dt>
+                              <dd className="text-[22px] leading-7 font-[650] text-fg tabular-nums">{figure.value}</dd>
+                         </div>
+                    ))}
+               </dl>
+               <div className="grid gap-6 lg:grid-cols-2">
+                    <section className="rounded-xl bg-bg-surface px-5 py-5 md:px-7">
+                         <h2 className="text-heading text-fg">Etapy</h2>
+                         <ul className="mt-2">
+                              {summary.stages.map((row) => (
+                                   <li key={row.stage} className="flex min-h-11 items-center gap-4 border-b border-border text-fg tabular-nums last:border-b-0">
+                                        <span className="min-w-0 flex-1">{STAGE_LABELS[row.stage]}</span>
+                                        <span className="text-fg-muted">{row.count}</span>
+                                        <span className="w-28 text-right font-medium">{money(row.value)}</span>
+                                   </li>
+                              ))}
+                         </ul>
+                    </section>
+                    <section className="rounded-xl bg-bg-surface px-5 py-5 md:px-7">
+                         <h2 className="text-heading text-fg">Ostatnie kontakty</h2>
+                         {recent.length === 0 && <p className="mt-2 text-fg-muted">W tym okresie nie było kontaktów.</p>}
+                         <ul className="mt-2">
+                              {recent.map((activity) => {
+                                   const lead = deals.find((deal) => deal.id === activity.deal_id);
+                                   const text = activity.subject ?? t(`crm.activityTypes.${activity.type}`);
+                                   return (
+                                        <li key={activity.id} className="flex min-h-11 items-center gap-4 border-b border-border py-1.5 last:border-b-0">
+                                             <span className="min-w-0 flex-1">
+                                                  {lead ? (
+                                                       <Link href={`/crm/deals/${lead.id}`} className="block truncate font-medium text-fg hover:underline">
+                                                            {lead.company?.name ?? lead.title}
+                                                       </Link>
+                                                  ) : null}
+                                                  <span className="block truncate text-small text-fg-muted">{text}</span>
+                                             </span>
+                                             <span className="shrink-0 text-small text-fg-muted">{formatRelativeDate(activity.date)}</span>
+                                        </li>
+                                   );
+                              })}
+                         </ul>
+                    </section>
+               </div>
           </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default CrmDashboard;
+     );
+}

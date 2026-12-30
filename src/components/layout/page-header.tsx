@@ -76,7 +76,7 @@ export function PageHeader({ title, crumbs = [], titleAddon, actions, primaryAct
 export interface PageContainerProps {
      /** Page content. */
      children: ReactNode;
-     /** `contained` centres content at `content-max` (lists, settings, Pulpit); `full` is edge to edge (Tablica, Kalendarz). */
+     /** `contained` limits the width to `content-max` (lists, settings); `full` is edge to edge (Tablica, Kalendarz). */
      width?: 'contained' | 'full';
      /** Extra classes. */
      className?: string;
@@ -86,5 +86,5 @@ export interface PageContainerProps {
  * Content area under the {@link PageHeader} with the design-system width rules and page padding.
  */
 export function PageContainer({ children, width = 'contained', className }: PageContainerProps) {
-     return <div className={cn('w-full px-4 pt-2 pb-8 md:px-6', width === 'contained' && 'mx-auto max-w-content', className)}>{children}</div>;
+     return <div className={cn('w-full px-4 pt-2 pb-8 md:px-6', width === 'contained' && 'max-w-content', className)}>{children}</div>;
 }

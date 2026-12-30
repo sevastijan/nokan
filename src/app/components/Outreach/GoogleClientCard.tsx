@@ -50,7 +50,7 @@ export default function GoogleClientCard() {
                     <div className="mt-4 flex flex-col gap-3">
                          <p className="text-small text-fg-muted">
                               Google Cloud Console, APIs &amp; Services, Credentials: klient OAuth typu „Web application”. Authorized redirect URI:{' '}
-                              <code className="rounded bg-bg-active px-1 text-fg">{info.redirectUri}</code>
+                              <code className="rounded bg-bg-active px-1 break-all text-fg">{info.redirectUri}</code>
                          </p>
                          <div className="grid gap-3 sm:grid-cols-2">
                               <Field label="Client ID" htmlFor="og-id">
