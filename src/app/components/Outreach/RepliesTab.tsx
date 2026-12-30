@@ -183,8 +183,9 @@ export function ReplyThreadView({ thread, workspaceId, backHref, canHandle, busy
                               {person && <p className="truncate text-small text-fg-muted">{person}</p>}
                               {position !== null && <p className="text-caption text-fg-muted lg:hidden">Odpowiedź {position} z {total}</p>}
                          </div>
+                         {/* On a phone the thread opens from "Pytanie, odpiszę sam"; the header stays short */}
                          {gmail && (
-                              <a href={gmail} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: 'ghost' }))}>
+                              <a href={gmail} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: 'ghost' }), 'hidden lg:inline-flex')}>
                                    <ExternalLink aria-hidden strokeWidth={1.75} />
                                    Otwórz w Gmailu
                               </a>

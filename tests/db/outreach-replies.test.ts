@@ -274,6 +274,33 @@ test('replies: a question only marks the conversation as handled; a later reply 
      assert.deepEqual(thread.messages.map((m: any) => m.direction), ['out', 'in', 'in']);
 });
 
+test('replies: a consent or refusal noted by hand at the contact settles its waiting reply', async () => {
+     const s = await sentCampaign();
+     s.inbox.push(incoming({ threadId: s.byName.get('anna')!.thread_id }), incoming({ threadId: s.byName.get('ola')!.thread_id, fromEmail: 'ola@sala.pl' }), incoming({ threadId: s.byName.get('ewa')!.thread_id, fromEmail: 'ewa@sala.pl' }));
+     await s.sync();
+     await call('setOutreachContactConsent', { workspaceId: s.ws.id, contactId: s.contacts[0].id, status: 'granted', source: 'telefon' }, s.owner);
+     await call('setOutreachContactConsent', { workspaceId: s.ws.id, contactId: s.contacts[1].id, status: 'refused' }, s.owner);
+     // "Asked" is no answer: the reply keeps waiting
+     await call('setOutreachContactConsent', { workspaceId: s.ws.id, contactId: s.contacts[2].id, status: 'asked' }, s.owner);
+
+     const open = await call<any>('getOutreachReplies', { workspaceId: s.ws.id, filter: 'open' }, s.owner);
+     assert.deepEqual(open.items.map((i: any) => i.email), ['ewa@sala.pl']);
+     const all = await call<any>('getOutreachReplies', { workspaceId: s.ws.id, filter: 'all' }, s.owner);
+     assert.deepEqual(Object.fromEntries(all.items.map((i: any) => [i.email, i.outcome])), { 'anna@sala.pl': 'consent', 'ola@sala.pl': 'refusal', 'ewa@sala.pl': null });
+});
+
+test('replies: an address put on the block list no longer waits for a decision', async () => {
+     const s = await sentCampaign();
+     s.inbox.push(incoming({ threadId: s.byName.get('anna')!.thread_id }), incoming({ threadId: s.byName.get('ola')!.thread_id, fromEmail: 'ola@sala.pl' }));
+     await s.sync();
+     await call('addOutreachSuppressions', { workspaceId: s.ws.id, values: ['Anna@sala.pl'] }, s.owner);
+
+     const open = await call<any>('getOutreachReplies', { workspaceId: s.ws.id, filter: 'open' }, s.owner);
+     assert.deepEqual(open.items.map((i: any) => i.email), ['ola@sala.pl']);
+     const all = await call<any>('getOutreachReplies', { workspaceId: s.ws.id, filter: 'all' }, s.owner);
+     assert.equal(all.items.find((i: any) => i.email === 'anna@sala.pl').outcome, 'refusal');
+});
+
 test('replies: nobody without a role in the space reads or handles them; a viewer reads only', async () => {
      const s = await sentCampaign();
      s.inbox.push(incoming({ threadId: s.byName.get('anna')!.thread_id }));

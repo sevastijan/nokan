@@ -12,6 +12,7 @@ import { badRequest, notFound } from '../errors';
 import type { Db, DbOrTx } from '@/server/db/client';
 import type { CurrentUser } from '@/server/auth/current-user';
 import { assertOutreachRole, auditOutreach, requireId } from '@/server/outreach/access';
+import { WAITING_REPLY } from '@/server/outreach/replyQueue';
 import { addSuppression, normaliseEmail, suppressedAmong } from '@/server/outreach/suppression';
 import { loadSequence } from './outreachSequences';
 
@@ -134,7 +135,9 @@ async function upsertImportRows(db: Db, userId: string, rows: OutreachImportRow[
 /**
  * Stores a contact's consent to commercial e-mail with its date and source. A
  * refusal also puts the address on the space's block list and stops the
- * contact's campaigns there. Written to the audit log.
+ * contact's campaigns there. Either answer also settles the contact's replies
+ * that wait in the space's inbox, so a consent noted by hand does not leave a
+ * reply "to handle". Written to the audit log.
  *
  * @param db - Prisma client or an open transaction.
  * @param input - Space, contact, new status, where the consent came from, when it was given and who recorded it.
@@ -145,6 +148,12 @@ export async function recordContactConsent(db: DbOrTx, input: { workspaceId: str
      if (status === 'refused' && contact.email) {
           await addSuppression(db, { workspaceId, value: contact.email, reason: 'refused', userId });
           await db.outreach_enrollments.updateMany({ where: { contact_id: contact.id, status: { in: ['active', 'paused'] }, outreach_sequences: { workspace_id: workspaceId } }, data: { status: 'unsubscribed', next_send_at: null, updated_at: new Date() } });
+     }
+     if (status === 'granted' || status === 'refused') {
+          await db.outreach_messages.updateMany({
+               where: { ...WAITING_REPLY, outreach_enrollments: { contact_id: contact.id, outreach_sequences: { workspace_id: workspaceId } } },
+               data: { handled_at: new Date(), outcome: status === 'granted' ? 'consent' : 'refusal' },
+          });
      }
      await auditOutreach(db, workspaceId, userId, 'contact.consent', { contact_id: contact.id, status });
 }

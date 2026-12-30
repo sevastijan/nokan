@@ -6,6 +6,7 @@
  */
 
 import type { Db, DbOrTx } from '@/server/db/client';
+import { WAITING_REPLY } from './replyQueue';
 
 /** Why an address is on the list. */
 export type SuppressionReason = 'unsubscribed' | 'refused' | 'bounced' | 'manual';
@@ -62,7 +63,8 @@ export async function addSuppression(db: DbOrTx, input: { workspaceId: string | 
 }
 
 /**
- * Stops active enrollments of an address in a space's sequences.
+ * Stops active enrollments of an address in a space's sequences. An
+ * unsubscribe also settles the address's waiting replies as a refusal.
  *
  * @param db - Prisma client.
  * @param workspaceId - Space.
@@ -75,5 +77,12 @@ export async function stopEnrollmentsFor(db: Db, workspaceId: string, email: str
           where: { status: { in: ['active', 'paused'] }, outreach_sequences: { workspace_id: workspaceId }, crm_contacts: { email: { equals: email.trim(), mode: 'insensitive' } } },
           data: { status, next_send_at: null, updated_at: new Date() },
      });
+     // Whoever unsubscribed has given the answer: their mail no longer waits for a decision
+     if (status === 'unsubscribed') {
+          await db.outreach_messages.updateMany({
+               where: { ...WAITING_REPLY, outreach_enrollments: { outreach_sequences: { workspace_id: workspaceId }, crm_contacts: { email: { equals: email.trim(), mode: 'insensitive' } } } },
+               data: { handled_at: new Date(), outcome: 'refusal' },
+          });
+     }
      return count;
 }
