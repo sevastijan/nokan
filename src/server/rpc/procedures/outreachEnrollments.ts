@@ -156,7 +156,7 @@ export const outreachEnrollmentProcedures = {
      /** Adds CRM contacts to a sequence (senders). */
      enrollOutreachContacts: procedure<{ sequenceId: string; contacts: Array<{ contactId: string; variables?: Record<string, string> }> }, OutreachEnrollResult>(async ({ db, user }, { sequenceId, contacts }) => {
           const seq = await loadSequence(db, user, sequenceId, 'sender');
-          if (seq.status === 'archived') throw badRequest('Sekwencja jest zarchiwizowana');
+          if (seq.status === 'archived') throw badRequest('Kampania jest zarchiwizowana');
           if (!Array.isArray(contacts) || contacts.length === 0) throw badRequest('Wybierz kontakty');
           if (contacts.length > MAX_BATCH) throw badRequest(`Najwyżej ${MAX_BATCH} kontaktów naraz`);
           const items = contacts.map((c) => ({ contactId: requireId(c?.contactId, 'contact id'), variables: cleanVariables(c?.variables) }));
@@ -166,7 +166,7 @@ export const outreachEnrollmentProcedures = {
      /** Adds a pasted list: creates missing CRM companies and contacts, then enrolls (senders). */
      importOutreachRecipients: procedure<{ sequenceId: string; rows: OutreachImportRow[] }, OutreachEnrollResult>(async ({ db, user }, { sequenceId, rows }) => {
           const seq = await loadSequence(db, user, sequenceId, 'sender');
-          if (seq.status === 'archived') throw badRequest('Sekwencja jest zarchiwizowana');
+          if (seq.status === 'archived') throw badRequest('Kampania jest zarchiwizowana');
           if (!Array.isArray(rows) || rows.length === 0) throw badRequest('Lista jest pusta');
           if (rows.length > MAX_BATCH) throw badRequest(`Najwyżej ${MAX_BATCH} wierszy naraz`);
           const { items, rejected } = await upsertImportRows(db, user.id, rows);
@@ -208,7 +208,7 @@ export const outreachEnrollmentProcedures = {
           if (data?.variables !== undefined) patch.variables = cleanVariables(data.variables);
           if (data?.status !== undefined) {
                if (!['active', 'paused'].includes(data.status)) throw badRequest('Nieznany status');
-               if (!['active', 'paused'].includes(row.status)) throw badRequest('Ten odbiorca zakończył sekwencję');
+               if (!['active', 'paused'].includes(row.status)) throw badRequest('Ten odbiorca zakończył kampanię');
                patch.status = data.status;
           }
           await db.outreach_enrollments.update({ where: { id: row.id }, data: patch });

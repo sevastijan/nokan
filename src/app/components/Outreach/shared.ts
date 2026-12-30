@@ -16,8 +16,8 @@ export const ROLE_LABELS: Record<OutreachRole, string> = {
 /** One sentence per role, shown when choosing it. */
 export const ROLE_HELP: Record<OutreachRole, string> = {
      admin: 'Skrzynki, członkowie, ustawienia i wszystko co nadawca',
-     sender: 'Sekwencje, zapisywanie kontaktów, start i pauza wysyłki',
-     viewer: 'Tylko podgląd sekwencji i wyników',
+     sender: 'Kampanie, zapisywanie kontaktów, start i pauza wysyłki',
+     viewer: 'Tylko podgląd kampanii i wyników',
 };
 
 const RANK: Record<OutreachRole, number> = { viewer: 0, sender: 1, admin: 2 };

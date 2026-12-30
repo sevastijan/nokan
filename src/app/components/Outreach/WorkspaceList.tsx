@@ -25,7 +25,7 @@ export default function WorkspaceList() {
           <>
                {access?.canCreate && <GoogleClientCard />}
                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-body text-fg-muted">Przestrzeń to jeden produkt: własne skrzynki, sekwencje, lista blokad i ludzie z dostępem.</p>
+                    <p className="text-body text-fg-muted">Przestrzeń to jeden produkt: własne skrzynki, kampanie, lista blokad i ludzie z dostępem.</p>
                     {access?.canCreate && (
                          <Button variant="primary" leadingIcon={<Plus />} onClick={() => setOpen(true)}>
                               Nowa przestrzeń
@@ -49,7 +49,7 @@ export default function WorkspaceList() {
                                         </div>
                                         <div className="flex gap-4 text-small text-fg-muted">
                                              <span className="inline-flex items-center gap-1.5"><Inbox className="size-3.5" />{ws.mailbox_count} skrzynek</span>
-                                             <span className="inline-flex items-center gap-1.5"><ListOrdered className="size-3.5" />{ws.sequence_count} sekwencji</span>
+                                             <span className="inline-flex items-center gap-1.5"><ListOrdered className="size-3.5" />{ws.sequence_count} kampanii</span>
                                              <span className="inline-flex items-center gap-1.5"><Users className="size-3.5" />{ws.member_count}</span>
                                         </div>
                                    </Link>

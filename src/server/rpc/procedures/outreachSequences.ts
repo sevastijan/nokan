@@ -62,8 +62,8 @@ async function enrollmentCounts(db: Db, ids: string[]): Promise<Map<string, Part
  * @returns Normalised steps with positions.
  */
 export function validateSteps(steps: unknown): OutreachStep[] {
-     if (!Array.isArray(steps) || steps.length === 0) throw badRequest('Sekwencja potrzebuje co najmniej jednego maila');
-     if (steps.length > MAX_STEPS) throw badRequest(`Najwyżej ${MAX_STEPS} maili w sekwencji`);
+     if (!Array.isArray(steps) || steps.length === 0) throw badRequest('Kampania potrzebuje co najmniej jednego maila');
+     if (steps.length > MAX_STEPS) throw badRequest(`Najwyżej ${MAX_STEPS} maili w kampanii`);
      return steps.map((raw, position) => {
           const s = (raw ?? {}) as Partial<OutreachStep>;
           const subject = String(s.subject ?? '').trim();
@@ -132,8 +132,8 @@ export const outreachSequenceProcedures = {
      createOutreachSequence: procedure<{ workspaceId: string; name: string; kind?: OutreachSequenceKind }, { id: string }>(async ({ db, user }, { workspaceId, name, kind }) => {
           await assertOutreachRole(db, user, workspaceId, 'sender');
           const title = String(name ?? '').trim();
-          if (!title) throw badRequest('Podaj nazwę sekwencji');
-          if (kind !== undefined && !KINDS.includes(kind)) throw badRequest('Nieznany typ sekwencji');
+          if (!title) throw badRequest('Podaj nazwę kampanii');
+          if (kind !== undefined && !KINDS.includes(kind)) throw badRequest('Nieznany typ kampanii');
           const row = await db.outreach_sequences.create({ data: { workspace_id: workspaceId, name: title.slice(0, 120), kind: kind ?? 'consent_request', created_by: user.id } });
           return { id: row.id };
      }),
@@ -146,11 +146,11 @@ export const outreachSequenceProcedures = {
                const changes: Record<string, unknown> = {};
                if (d.name !== undefined) {
                     const title = String(d.name).trim();
-                    if (!title) throw badRequest('Podaj nazwę sekwencji');
+                    if (!title) throw badRequest('Podaj nazwę kampanii');
                     changes.name = title.slice(0, 120);
                }
                if (d.kind !== undefined) {
-                    if (!KINDS.includes(d.kind)) throw badRequest('Nieznany typ sekwencji');
+                    if (!KINDS.includes(d.kind)) throw badRequest('Nieznany typ kampanii');
                     changes.kind = d.kind;
                }
                if (d.min_gap_seconds !== undefined || d.max_gap_seconds !== undefined) {
@@ -177,7 +177,7 @@ export const outreachSequenceProcedures = {
      /** Replaces all steps of a sequence (senders). */
      saveOutreachSteps: procedure<{ sequenceId: string; steps: OutreachStep[] }, { count: number }>(async ({ db, user }, { sequenceId, steps }) => {
           const seq = await loadSequence(db, user, sequenceId, 'sender');
-          if (seq.status === 'archived') throw badRequest('Sekwencja jest zarchiwizowana');
+          if (seq.status === 'archived') throw badRequest('Kampania jest zarchiwizowana');
           const valid = validateSteps(steps);
           await db.$transaction(async (tx) => {
                // Keep step rows (and their message links) where a position still exists
@@ -216,7 +216,7 @@ export const outreachSequenceProcedures = {
      deleteOutreachSequence: procedure<string, { id: string }>(async ({ db, user }, id) => {
           const seq = await loadSequence(db, user, id, 'sender');
           const sent = await db.outreach_messages.count({ where: { outreach_enrollments: { sequence_id: seq.id } } });
-          if (sent > 0) throw badRequest('Sekwencja ma już wysłane maile: zarchiwizuj ją zamiast usuwać');
+          if (sent > 0) throw badRequest('Kampania ma już wysłane maile: zarchiwizuj ją zamiast usuwać');
           await db.outreach_sequences.delete({ where: { id: seq.id } });
           return { id: seq.id };
      }),

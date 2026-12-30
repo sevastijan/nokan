@@ -16,8 +16,8 @@ export const CONSENT_LABELS: Record<OutreachConsent, string> = { none: 'brak', a
 const SKIP_LABELS: Record<OutreachSkipReason, string> = {
      no_email: 'brak poprawnego e-maila',
      suppressed: 'na liście blokad lub odmówił',
-     already_enrolled: 'już w sekwencji',
-     no_consent: 'brak zgody (sekwencja ofertowa)',
+     already_enrolled: 'już w kampanii',
+     no_consent: 'brak zgody (kampania ofertowa)',
      not_found: 'nie ma takiego kontaktu',
 };
 
@@ -49,7 +49,7 @@ export function CrmPicker({ workspaceId, sequence, onClose }: { workspaceId: str
 
      /** @param o - Option. @returns Why it cannot be picked, or null. */
      const blocked = (o: (typeof options)[number]): string | null => {
-          if (o.enrolled) return 'już w sekwencji';
+          if (o.enrolled) return 'już w kampanii';
           if (!o.email) return 'brak e-maila';
           if (o.suppressed || o.consent_status === 'refused') return 'zablokowany';
           if (sequence.kind === 'offer' && o.consent_status !== 'granted') return 'brak zgody';

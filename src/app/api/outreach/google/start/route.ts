@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
           const workspaceId = request.nextUrl.searchParams.get('workspaceId') ?? '';
           await assertOutreachRole(db, user, workspaceId, 'admin');
           const client = await getGoogleClient(db);
-          if (!client) throw new RpcError(409, 'Najpierw wklej dane klienta Google OAuth w ustawieniach Outreach');
+          if (!client) throw new RpcError(409, 'Najpierw wklej dane klienta Google OAuth w ustawieniach Mailingu');
           const params = new URLSearchParams({
                client_id: client.clientId,
                redirect_uri: `${getAppUrl()}/api/outreach/google/callback`,

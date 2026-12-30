@@ -26,7 +26,7 @@ const invalid = () => page('Nieprawidłowy link', '<p>Ten link do wypisu jest ni
 export async function GET(_req: Request, { params }: Params): Promise<Response> {
      const { token } = await params;
      const id = readUnsubscribeToken(token);
-     if (id === 'preview') return page('Podgląd linku wypisu', '<p>To jest link z podglądu sekwencji. W prawdziwym mailu wypisuje odbiorcę.</p>');
+     if (id === 'preview') return page('Podgląd linku wypisu', '<p>To jest link z podglądu kampanii. W prawdziwym mailu wypisuje odbiorcę.</p>');
      const info = id ? await optOutInfo(getDb(), id) : null;
      if (!info) return invalid();
      return page(

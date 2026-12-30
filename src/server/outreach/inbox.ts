@@ -97,9 +97,9 @@ async function applyIncoming(db: Db, mailboxId: string, enrollmentId: string, ms
 
      if (open) await db.outreach_enrollments.update({ where: { id: e.id }, data: { status: 'replied', next_send_at: null, updated_at: new Date() } });
      const who = [e.crm_contacts.first_name, e.crm_contacts.last_name].filter(Boolean).join(' ') || msg.fromEmail;
-     await db.crm_activities.create({ data: { company_id: e.crm_contacts.company_id, contact_id: e.crm_contacts.id, deal_id: e.deal_id, type: 'email', subject: `Odpowiedź (outreach): ${msg.subject}`.slice(0, 300), body: msg.snippet, date: msg.receivedAt, created_by: e.enrolled_by } });
+     await db.crm_activities.create({ data: { company_id: e.crm_contacts.company_id, contact_id: e.crm_contacts.id, deal_id: e.deal_id, type: 'email', subject: `Odpowiedź (mailing): ${msg.subject}`.slice(0, 300), body: msg.snippet, date: msg.receivedAt, created_by: e.enrolled_by } });
      const recipient = e.enrolled_by ?? e.outreach_sequences.created_by;
-     if (recipient) await db.notifications.create({ data: { user_id: recipient, type: 'outreach_reply', message: `${who} odpisał(a) na sekwencję ${e.outreach_sequences.name}: ${msg.snippet.slice(0, 140)}`, read: false } });
+     if (recipient) await db.notifications.create({ data: { user_id: recipient, type: 'outreach_reply', message: `${who} odpisał(a) na kampanię ${e.outreach_sequences.name}: ${msg.snippet.slice(0, 140)}`, read: false } });
 }
 
 /** Counts of one sync. */

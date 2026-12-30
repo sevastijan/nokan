@@ -25,13 +25,13 @@ export default function SequencesPanel({ workspaceId, role }: { workspaceId: str
      return (
           <section className="flex flex-col gap-4">
                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-body text-fg-muted">Pierwszy mail pyta o zgodę na ofertę (art. 398 PKE). Oferta idzie osobną sekwencją, tylko do kontaktów ze zgodą.</p>
+                    <p className="text-body text-fg-muted">Pierwszy mail pyta o zgodę na ofertę (art. 398 PKE). Oferta idzie osobną kampanią, tylko do kontaktów ze zgodą.</p>
                     {can(role, 'sender') && (
-                         <Button variant="primary" leadingIcon={<Plus />} onClick={() => setOpen(true)}>Nowa sekwencja</Button>
+                         <Button variant="primary" leadingIcon={<Plus />} onClick={() => setOpen(true)}>Nowa kampania</Button>
                     )}
                </div>
                {sequences.length === 0 ? (
-                    <EmptyState icon={<ListOrdered />} title="Brak sekwencji" description="Sekwencja to mail i przypomnienia wysyłane po kolei, aż ktoś odpowie." />
+                    <EmptyState icon={<ListOrdered />} title="Brak kampanii" description="Kampania to mail i przypomnienia wysyłane po kolei, aż ktoś odpowie." />
                ) : (
                     <ul className="divide-y divide-border rounded-lg border border-border bg-bg-raised">
                          {sequences.map((s) => {
@@ -87,7 +87,7 @@ function CreateSequenceDialog({ workspaceId, open, onClose }: { workspaceId: str
           <Dialog
                open={open}
                onClose={onClose}
-               title="Nowa sekwencja"
+               title="Nowa kampania"
                footer={
                     <>
                          <Button onClick={onClose}>Anuluj</Button>
