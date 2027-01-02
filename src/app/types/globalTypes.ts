@@ -14,7 +14,7 @@ export interface Status {
 }
 
 // === User & Role Types ===
-export type UserRole = 'OWNER' | 'PROJECT_MANAGER' | 'MEMBER';
+export type UserRole = 'OWNER' | 'PROJECT_MANAGER' | 'MEMBER' | 'TESTER';
 
 // === Invitation Types ===
 export type InvitationStatus = 'pending' | 'accepted' | 'expired';

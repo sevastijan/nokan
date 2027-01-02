@@ -68,8 +68,9 @@ async function authenticate(request: Request): Promise<McpContext | Response> {
      }
 
      const db = getDb();
-     const user = await db.users.findUnique({ where: { id: resolved.userId }, select: { id: true, email: true, name: true } });
-     if (!user) return unauthorized('invalid_token');
+     const user = await db.users.findUnique({ where: { id: resolved.userId }, select: { id: true, email: true, name: true, role: true } });
+     // Outside testers have accounts only for their test runs
+     if (!user || user.role === 'TESTER') return unauthorized('invalid_token');
 
      const requestId = randomUUID();
      return {

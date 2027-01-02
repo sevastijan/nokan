@@ -197,6 +197,7 @@ const BoardHeader = ({
                          </MenuButton>
                          <MenuItems anchor="bottom end" className="z-50 mt-1 w-60 rounded-xl bg-bg-raised p-1.5 shadow-overlay focus:outline-none">
                               <BoardMenuItem onSelect={() => router.push(`/board/${boardId}/docs`)}>{t('docs.title', 'Dokumenty')}</BoardMenuItem>
+                              <BoardMenuItem onSelect={() => router.push(`/board/${boardId}/testy`)}>Testy</BoardMenuItem>
                               <BoardMenuItem onSelect={onOpenNotes}>{t('board.notes')}</BoardMenuItem>
                               <BoardMenuItem onSelect={() => onShowSubtasksChange?.(!showSubtasks)}>{showSubtasks ? t('board.hideSubtasks') : t('board.showSubtasks')}</BoardMenuItem>
                               <BoardMenuItem onSelect={onAddColumn}>{t('board.addColumn')}</BoardMenuItem>

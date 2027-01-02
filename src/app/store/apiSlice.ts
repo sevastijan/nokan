@@ -21,12 +21,13 @@ import { crmEndpoints } from './endpoints/crmEndpoints';
 import { slackEndpoints } from './endpoints/slackEndpoints';
 import { wikiEndpoints } from './endpoints/wikiEndpoints';
 import { invitationEndpoints } from './endpoints/invitationEndpoints';
+import { testingEndpoints } from './endpoints/testingEndpoints';
 import { dashboardEndpoints } from './endpoints/dashboardEndpoints';
 
 /**
  * UserRole type in your application.
  */
-export type UserRole = 'OWNER' | 'PROJECT_MANAGER' | 'MEMBER';
+export type UserRole = 'OWNER' | 'PROJECT_MANAGER' | 'MEMBER' | 'TESTER';
 
 /**
  * The main API slice using RTK Query with the RPC base query.
@@ -73,6 +74,7 @@ export const apiSlice = createApi({
           'SlackIntegration',
           'WikiPage',
           'BoardInvitation',
+          'TestRun',
      ],
      endpoints: (builder) => ({
           ...boardEndpoints(builder),
@@ -92,6 +94,7 @@ export const apiSlice = createApi({
           ...slackEndpoints(builder),
           ...wikiEndpoints(builder),
           ...invitationEndpoints(builder),
+          ...testingEndpoints(builder),
      }),
 });
 
@@ -241,4 +244,17 @@ export const {
      useSendBoardInvitationMutation,
      useGetBoardInvitationsQuery,
      useCancelBoardInvitationMutation,
+     // Manual tests
+     useGetTestOverviewQuery,
+     useGetTestRunQuery,
+     useImportTestScenariosMutation,
+     useCreateTestRunMutation,
+     useUpdateTestRunMutation,
+     useDeleteTestRunMutation,
+     useCreateTaskFromTestResultMutation,
+     useGetMyTestRunsQuery,
+     useGetMyTestRunQuery,
+     useSaveTestResultMutation,
+     useAddTestImageMutation,
+     useRemoveTestImageMutation,
 } = apiSlice;

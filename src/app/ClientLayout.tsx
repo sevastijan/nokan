@@ -1,8 +1,8 @@
 'use client';
 
-import { ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout';
 import Loader from './components/Loader';
 import PWASplashScreen from './components/PWASplashScreen';
@@ -30,10 +30,18 @@ const ClientLayout = ({ children }: ClientLayoutProps) => {
 	useServiceWorker();
 	useTrackNavigation();
 	const { currentUser } = useCurrentUser();
-	usePresence(currentUser?.id ?? null);
-	useGlobalChatNotification(currentUser?.id ?? null);
-	useGlobalNotification(currentUser?.id ?? null);
-	useAutoPushSubscription(currentUser?.id ?? null);
+	// Outside testers have one screen: no chat, presence or notifications, and no other page
+	const isTester = currentUser?.role === 'TESTER';
+	const isTesting = pathname === '/testy' || pathname.startsWith('/testy/');
+	const memberId = isTester ? null : (currentUser?.id ?? null);
+	usePresence(memberId);
+	useGlobalChatNotification(memberId);
+	useGlobalNotification(memberId);
+	useAutoPushSubscription(memberId);
+	const router = useRouter();
+	useEffect(() => {
+		if (isTester && !isTesting) router.replace('/testy');
+	}, [isTester, isTesting, router]);
 
 	const isLanding = pathname === '/';
 
@@ -47,6 +55,9 @@ const ClientLayout = ({ children }: ClientLayoutProps) => {
 			</PWASplashProvider>
 		);
 	}
+
+	if (isTester && !isTesting) return <Loader />;
+	if (isTesting) return <main className="min-h-dvh">{children}</main>;
 
 	return (
 		<PWASplashProvider isStandalone={isStandalone}>

@@ -63,6 +63,14 @@ export function isOwner(user: CurrentUser | null): boolean {
 
 /**
  * @param user - The user.
+ * @returns Whether the account belongs to an outside tester, who may open only their test runs.
+ */
+export function isTester(user: CurrentUser | null): boolean {
+     return user?.role === 'TESTER';
+}
+
+/**
+ * @param user - The user.
  * @returns Whether the user has a management role (OWNER or PROJECT_MANAGER),
  *          the same rule the UI uses for the admin pages.
  */

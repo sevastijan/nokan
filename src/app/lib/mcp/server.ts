@@ -11,10 +11,11 @@ import { addComment, createTask, getTask, listTasks, moveTask, updateTask } from
 import { createDoc, listDocComments, listDocMentions, listDocs, replyDocComment, updateDoc } from './tools/docs';
 import { mcpErrorReport } from './tools/reports';
 import { findCrmCompanies, upsertCrmCompany } from './tools/crm';
+import { getTestResults, importTestScenarios } from './tools/testing';
 import { AGENT_BOARD_COLUMNS } from './repository';
 
 /** Every tool exposed by the server. */
-export const ALL_TOOLS: ToolDef[] = [whoami, listBoards, getBoard, createBoard, listTasks, getTask, createTask, updateTask, moveTask, addComment, listDocs, createDoc, updateDoc, listDocComments, listDocMentions, replyDocComment, mcpErrorReport, findCrmCompanies, upsertCrmCompany];
+export const ALL_TOOLS: ToolDef[] = [whoami, listBoards, getBoard, createBoard, listTasks, getTask, createTask, updateTask, moveTask, addComment, listDocs, createDoc, updateDoc, listDocComments, listDocMentions, replyDocComment, mcpErrorReport, findCrmCompanies, upsertCrmCompany, importTestScenarios, getTestResults];
 
 /** Instructions sent to clients in `initialize`. */
 export const SERVER_INSTRUCTIONS = `

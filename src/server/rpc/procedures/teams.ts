@@ -12,7 +12,7 @@ import { badRequest, notFound } from '../errors';
 import { serialize } from '@/server/db/serialize';
 import { assertBoardAccess, assertSelf } from '@/server/auth/access';
 
-const VALID_ROLES: UserRole[] = ['OWNER', 'PROJECT_MANAGER', 'MEMBER'];
+const VALID_ROLES: UserRole[] = ['OWNER', 'PROJECT_MANAGER', 'MEMBER', 'TESTER'];
 const DEFAULT_ROLE: UserRole = 'MEMBER';
 
 export const teamProcedures = {
@@ -47,7 +47,7 @@ export const userProcedures = {
           const row = await db.users.findUnique({ where: { id: user.id } });
           if (!row) throw notFound('User not found');
           return serialize<User>('users', row);
-     }),
+     }, { tester: true }),
 
      /** Role of a user by e-mail; MEMBER when unknown (same fallback as before). */
      getUserRole: procedure<string, UserRole>(async ({ db }, email) => {
@@ -58,8 +58,9 @@ export const userProcedures = {
           return role && VALID_ROLES.includes(role) ? role : DEFAULT_ROLE;
      }),
 
+     /** Everybody who can be picked as a member; outside testers are not. */
      getAllUsers: procedure<void, User[]>(async ({ db }) => {
-          const rows = await db.users.findMany({ select: { ...USER_CARD, role: true } });
+          const rows = await db.users.findMany({ where: { OR: [{ role: null }, { role: { not: 'TESTER' } }] }, select: { ...USER_CARD, role: true } });
           return rows.map(
                (u) =>
                     ({
