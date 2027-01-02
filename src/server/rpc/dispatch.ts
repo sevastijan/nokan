@@ -1,6 +1,6 @@
 import { getDb } from '@/server/db/client';
-import { getCurrentUser, type CurrentUser } from '@/server/auth/current-user';
-import { RpcError, unauthorized, notFound } from './errors';
+import { getCurrentUser, isTester, type CurrentUser } from '@/server/auth/current-user';
+import { RpcError, forbidden, unauthorized, notFound } from './errors';
 import { procedures, type ProcedureName } from './registry';
 import type { Procedure } from './procedure';
 
@@ -26,6 +26,7 @@ export async function dispatch(name: string, args: unknown, user?: CurrentUser |
      try {
           const caller = user === undefined ? await getCurrentUser() : user;
           if (!caller && !proc.public) throw unauthorized();
+          if (isTester(caller) && !proc.tester) throw forbidden();
           const data = await proc.run({ db: getDb(), user: caller as CurrentUser }, args);
           return { ok: true, data: data === undefined ? null : data };
      } catch (err) {

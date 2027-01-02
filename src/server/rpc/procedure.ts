@@ -16,6 +16,8 @@ export interface RpcContext {
 export interface Procedure<A, R> {
      /** Allow calls without a signed-in user (the handler then passes a null user). */
      public?: boolean;
+     /** Open to accounts with the role TESTER; they get 403 from every other procedure. */
+     tester?: boolean;
      run(ctx: RpcContext, args: A): Promise<R>;
 }
 
@@ -23,11 +25,11 @@ export interface Procedure<A, R> {
  * Declares a procedure; keeps argument and result types for the client.
  *
  * @param run - Implementation.
- * @param options - `public: true` for calls allowed without a session.
+ * @param options - `public: true` for calls allowed without a session, `tester: true` for calls open to testers.
  * @returns The procedure.
  */
-export function procedure<A, R>(run: (ctx: RpcContext, args: A) => Promise<R>, options: { public?: boolean } = {}): Procedure<A, R> {
-     return { run, public: options.public };
+export function procedure<A, R>(run: (ctx: RpcContext, args: A) => Promise<R>, options: { public?: boolean; tester?: boolean } = {}): Procedure<A, R> {
+     return { run, public: options.public, tester: options.tester };
 }
 
 /** Argument type of a procedure. */

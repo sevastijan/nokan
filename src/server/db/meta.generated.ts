@@ -102,7 +102,9 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
                "submissions": "submissions",
                "tasks": "tasks",
                "teams": "teams",
-               "wiki_pages": "wiki_pages"
+               "wiki_pages": "wiki_pages",
+               "test_cases": "test_cases",
+               "test_runs": "test_runs"
           }
      },
      "chat_attachments": {
@@ -462,6 +464,7 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
           "bigints": [],
           "relations": {
                "submissions": "submissions",
+               "test_results": "test_results",
                "task_attachments": "task_attachments",
                "task_collaborators": "task_collaborators",
                "task_comments": "task_comments",
@@ -561,7 +564,9 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
                "wiki_comments": "wiki_comments",
                "wiki_share_recipients": "wiki_share_recipients",
                "outreach_members": "outreach_members",
-               "outreach_audit_log": "outreach_audit_log"
+               "outreach_audit_log": "outreach_audit_log",
+               "test_runs_by_tester": "test_runs",
+               "test_runs_by_inviter": "test_runs"
           }
      },
      "wiki_pages": {
@@ -837,6 +842,36 @@ export const MODEL_META: Readonly<Record<string, ModelMeta>> = {
           "relations": {
                "lead_scenarios": "lead_scenarios",
                "crm_deals": "crm_deals"
+          }
+     },
+     "test_cases": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "boards": "boards",
+               "results": "test_results"
+          }
+     },
+     "test_runs": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "boards": "boards",
+               "tester": "users",
+               "inviter": "users",
+               "results": "test_results"
+          }
+     },
+     "test_results": {
+          "dates": [],
+          "decimals": [],
+          "bigints": [],
+          "relations": {
+               "run": "test_runs",
+               "test_case": "test_cases",
+               "task": "tasks"
           }
      }
 };

@@ -6,8 +6,8 @@
  */
 
 import { getDb, type Db } from '@/server/db/client';
-import { getCurrentUser, type CurrentUser } from '@/server/auth/current-user';
-import { RpcError, unauthorized, badRequest } from '@/server/rpc/errors';
+import { getCurrentUser, isTester, type CurrentUser } from '@/server/auth/current-user';
+import { RpcError, forbidden, unauthorized, badRequest } from '@/server/rpc/errors';
 
 /** Context handed to a route body. */
 export interface RouteContext {
@@ -34,12 +34,14 @@ export function errorResponse(err: unknown, label: string): Response {
  *
  * @param label - Log label of the route
  * @param body - Work to do; returns a Response or data sent as JSON
- * @returns Response (401 without a session)
+ * @param options - `tester: true` opens the route to outside testers
+ * @returns Response (401 without a session, 403 for a tester elsewhere)
  */
-export async function withUser(label: string, body: (ctx: RouteContext) => Promise<Response | unknown>): Promise<Response> {
+export async function withUser(label: string, body: (ctx: RouteContext) => Promise<Response | unknown>, options: { tester?: boolean } = {}): Promise<Response> {
      try {
           const user = await getCurrentUser();
           if (!user) throw unauthorized();
+          if (isTester(user) && !options.tester) throw forbidden();
           const result = await body({ db: getDb(), user });
           return result instanceof Response ? result : Response.json(result);
      } catch (err) {

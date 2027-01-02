@@ -20,6 +20,10 @@ import type { WikiComment } from '@/app/types/wikiTypes';
 import { addPageComment, listPageComments, listPendingAgentMentions, type PendingAgentMention } from '@/server/services/wikiComments';
 import { DEFAULT_AGENT, type AgentId } from '@/lib/agent-mention';
 import { fetchMcpErrorData, type McpErrorData } from '@/server/reports/mcp-errors';
+import type { OwnerTestRun, TestStatus } from '@/app/types/testingTypes';
+import { RpcError } from '@/server/rpc/errors';
+import { importScenarios } from '@/server/testing/scenarios';
+import { boardRuns, runFailures } from '@/server/testing/runs';
 import { findCompanies, upsertCompanyByNip, type CompanyUpsertInput, type CompanyUpsertResult, type CrmCompanySummary } from '@/server/services/crmCompanyUpsert';
 
 /** Agent work track. */
@@ -612,6 +616,37 @@ export class NokanRepository {
                orderBy: [{ sort_order: 'asc' }, { created_at: 'asc' }],
           });
           return rows.map(toDocSummary);
+     }
+
+     /**
+      * Loads manual test scenarios from a documentation page and its subpages.
+      *
+      * @param boardId - Board id
+      * @param pageId - Root page of the scenarios
+      * @returns Number of scenarios read
+      * @throws McpToolError when the board is not accessible or the document is not readable
+      */
+     async importTestScenarios(boardId: string, pageId: string): Promise<{ count: number }> {
+          await this.requireBoard(boardId);
+          return importScenarios(this.db, boardId, pageId).catch((err: unknown) => {
+               throw err instanceof RpcError ? new McpToolError(err.message) : err;
+          });
+     }
+
+     /**
+      * Test runs of a board; for one run also its failures.
+      *
+      * @param boardId - Board id
+      * @param runId - Run to read in detail
+      * @returns Runs without invitation links, and failures
+      * @throws McpToolError when the board is not accessible
+      */
+     async testResults(boardId: string, runId?: string): Promise<{ runs: Array<Omit<OwnerTestRun, 'invite_url'>>; failures?: Array<{ code: string; title: string; status: TestStatus; note: string | null; device: string | null; images: number; task_id: string | null }> }> {
+          await this.requireBoard(boardId);
+          const runs = (await boardRuns(this.db, boardId)).filter((r) => !runId || r.id === runId).map(({ id, title, counts, created_at, finished_at, closed_at, tester_email, tester_name, invite_expired }) => ({ id, title, counts, created_at, finished_at, closed_at, tester_email, tester_name, invite_expired }));
+          if (!runId) return { runs };
+          if (runs.length === 0) throw new McpToolError('Nie ma takiego testu na tej tablicy.');
+          return { runs, failures: await runFailures(this.db, runId) };
      }
 
      /**

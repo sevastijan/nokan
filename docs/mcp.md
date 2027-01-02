@@ -40,6 +40,8 @@ Potem w Claude Code `/mcp` → nokan → Authenticate.
 | `move_task` | zapis | Przeniesienie do innej kolumny |
 | `add_comment` | zapis | Komentarz jako użytkownik (źródło `mcp`); z `task_id` = `doc-comment:<id>` odpowiedź w wątku komentarza dokumentacji |
 | `list_docs` | odczyt | Strony dokumentacji tablicy |
+| `import_test_scenarios` | zapis | Wczytuje scenariusze testów ze strony dokumentacji i podstron |
+| `get_test_results` | odczyt | Zlecone testy z postępem; dla jednego testu także błędy |
 | `create_doc` | zapis | Nowa strona dokumentacji z markdownu |
 | `update_doc` | zapis | Zmiana tytułu / pełnej treści strony |
 | `list_doc_comments` | odczyt | Wątki komentarzy strony (z cytatami) |
@@ -71,6 +73,25 @@ Opcje linku (migracja `0011_wiki_share_options`, RPC `getWikiShareSettings`, `se
 - osadzanie: kod `<iframe src=".../share/docs/<token>?embed=1">`; ścieżki `/share/docs/*` mają `frame-ancestors *`, a przy wyłączonej opcji strona w ramce pokazuje „Osadzanie wyłączone”;
 - wysyłka linku e-mailem (Resend, max 10 adresów, opcjonalna wiadomość, odpowiedź trafia do nadawcy) i lista, do kogo wysłano;
 - licznik wyświetleń i data ostatniego; „Nowy link” zeruje licznik.
+
+## Testy ręczne (moduł „Testy”)
+
+Scenariusze powstają w dokumentacji tablicy, a ekran `/board/<id>/testy` zleca je zaproszonej osobie. Tester ma konto z rolą `TESTER`: widzi tylko `/testy` i swoje testy, każde inne wywołanie dostaje 403. Nie ma linku publicznego; zaproszenie działa 14 dni, raz i tylko dla jednego adresu e-mail.
+
+Format dokumentu (strona główna i jej podstrony):
+
+```markdown
+## Klienci
+
+- [ ] **KL-01 · P1 · Dodaj klienta** (Biuro)
+  - **Zanim zaczniesz:** co ma być gotowe (opcjonalnie)
+  1. Kliknij **Dodaj klienta**.
+  2. W pole **Imię** wpisz `Jan`.
+  - **Zrzut ekranu:** co ma być widać (miejsce na zrzut, dowolnie wiele)
+  - **Ma być:** wynik
+```
+
+`**pogrubienie**` to nazwa z ekranu, `` `kod` `` to tekst do wpisania (tester kopiuje go kliknięciem). Sekcje „Moduł prywatny ...” nie są domyślnie zaznaczone w nowym teście. `import_test_scenarios` wczytuje dokument ponownie po zmianie (łączy po kodzie), `get_test_results` zwraca postęp i błędy.
 
 ## Karta zadania dla agenta
 

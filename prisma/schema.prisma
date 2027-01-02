@@ -148,6 +148,8 @@ model boards {
   tasks                     tasks[]
   teams                     teams?
   wiki_pages                wiki_pages[]
+  test_cases                test_cases[]
+  test_runs                 test_runs[]
 
   @@index([owner], map: "idx_boards_owner")
 }
@@ -765,6 +767,7 @@ model tasks {
   /// Per-board sequence number, assigned by a trigger on insert; task key = boards.key + "-" + number
   number               Int                  @default(0)
   submissions          submissions?
+  test_results         test_results[]
   task_attachments     task_attachments[]
   task_collaborators   task_collaborators[]
   task_comments        task_comments[]
@@ -886,6 +889,8 @@ model users {
   wiki_share_recipients        wiki_share_recipients[]
   outreach_members             outreach_members[]
   outreach_audit_log           outreach_audit_log[]
+  test_runs_by_tester          test_runs[]                 @relation("test_runs_testerTousers")
+  test_runs_by_inviter         test_runs[]                 @relation("test_runs_invited_byTousers")
 
   @@index([custom_image], map: "idx_users_custom_image")
   @@index([google_id], map: "idx_users_google_id")
@@ -975,6 +980,7 @@ enum user_role {
   PROJECT_MANAGER
   MEMBER
   CLIENT
+  TESTER
 }
 
 /// Outreach (cold mailing) space of one product: its own mailboxes, sequences,
@@ -1524,7 +1530,7 @@ model lead_messages {
   subject        String?
   body           String?
   /// Filled-in HTML when the scenario has its own design
-  body_html String?
+  body_html      String?
   provider_id    String?
   /// Why it failed or was skipped
   reason         String?
@@ -1545,4 +1551,78 @@ model lead_messages {
   @@unique([scenario_id, deal_id, channel])
   @@index([deal_id], map: "idx_lead_messages_deal")
   @@index([status, due_at], map: "idx_lead_messages_status_due")
+}
+
+/// Manual test scenarios of a board, read from its documentation pages (see server/testing/scenarios).
+model test_cases {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  board_id   String         @db.Uuid
+  /// Stable code from the document, e.g. "KL-01"; updates match on it.
+  code       String         @db.VarChar(20)
+  part       String
+  section    String
+  title      String
+  role       String?
+  /// 1 = has to work before every release, 3 = nice to check.
+  priority   Int            @default(2)
+  /// Never picked by default: private modules that outside testers must not see.
+  internal   Boolean        @default(false)
+  before     String?
+  steps      String[]
+  expected   String
+  sort_order Int            @default(0)
+  active     Boolean        @default(true)
+  updated_at DateTime       @default(now()) @db.Timestamptz(6)
+  boards     boards         @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  results    test_results[]
+
+  @@unique([board_id, code], map: "idx_test_cases_code")
+}
+
+/// A set of scenarios given to one person to click through.
+model test_runs {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  board_id          String         @db.Uuid
+  title             String
+  /// Addresses and test accounts; only the tester and board members read it.
+  instructions      String?
+  tester_email      String         @db.VarChar(255)
+  /// Empty until the invitation is accepted.
+  tester_id         String?        @db.Uuid
+  invite_token      String?        @unique @db.VarChar(64)
+  invite_expires_at DateTime?      @db.Timestamptz(6)
+  invited_by        String?        @db.Uuid
+  finished_at       DateTime?      @db.Timestamptz(6)
+  /// Access taken back by the owner.
+  closed_at         DateTime?      @db.Timestamptz(6)
+  created_at        DateTime       @default(now()) @db.Timestamptz(6)
+  boards            boards         @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tester            users?         @relation("test_runs_testerTousers", fields: [tester_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  inviter           users?         @relation("test_runs_invited_byTousers", fields: [invited_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  results           test_results[]
+
+  @@index([board_id, created_at(sort: Desc)], map: "idx_test_runs_board")
+  @@index([tester_id], map: "idx_test_runs_tester")
+}
+
+/// One scenario of a run and what the tester saw.
+model test_results {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  run_id    String     @db.Uuid
+  case_id   String     @db.Uuid
+  /// todo | passed | failed | blocked
+  status    String     @default("todo") @db.VarChar(10)
+  note      String?
+  device    String?    @db.VarChar(120)
+  /// Paths in the private bucket "test-images".
+  images    String[]   @default([])
+  /// Card made from a failure.
+  task_id   String?    @db.Uuid
+  tested_at DateTime?  @db.Timestamptz(6)
+  run       test_runs  @relation(fields: [run_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  test_case test_cases @relation(fields: [case_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  task      tasks?     @relation(fields: [task_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@unique([run_id, case_id], map: "idx_test_results_case")
+  @@index([task_id], map: "idx_test_results_task")
 }

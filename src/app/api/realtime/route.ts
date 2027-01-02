@@ -5,7 +5,7 @@
  * @module app/api/realtime
  */
 
-import { getCurrentUser } from '@/server/auth/current-user';
+import { getCurrentUser, isTester } from '@/server/auth/current-user';
 import { getHub, type RealtimeEvent } from '@/server/realtime/hub';
 
 export const dynamic = 'force-dynamic';
@@ -21,6 +21,7 @@ const HEARTBEAT_MS = 25_000;
 export async function GET(request: Request) {
      const user = await getCurrentUser();
      if (!user) return new Response('Unauthorized', { status: 401 });
+     if (isTester(user)) return new Response('Forbidden', { status: 403 });
 
      const encoder = new TextEncoder();
      let cleanup = () => {};

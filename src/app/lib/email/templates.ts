@@ -370,6 +370,25 @@ export function boardInvitationTemplate(
 }
 
 /**
+ * Invitation to click through a set of test scenarios.
+ *
+ * @param title - Name of the run
+ * @param inviterName - Who asks
+ * @param url - Link to the run
+ * @returns HTML
+ */
+export function testInvitationTemplate(title: string, inviterName: string, url: string): string {
+     const c = '#00795a';
+     const safe = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+     return wrapHtml(c, `
+    <p class="action-text"><strong>${safe(inviterName)}</strong> prosi Cię o sprawdzenie, czy wszystko działa</p>
+    <p class="task-link">${taskDot(c)}${safe(title)}</p>
+    <p class="context">Dostaniesz gotową listę: co kliknąć, co wpisać i co ma się pokazać. Możesz przerwać i wrócić w każdej chwili.</p>
+    ${colorBtn(url, 'Zacznij')}
+  `, 'Otrzymujesz tę wiadomość, ponieważ ktoś poprosił Cię o sprawdzenie aplikacji.');
+}
+
+/**
  * Plain-text alternative for a rendered email.
  *
  * HTML-only messages score badly in spam filters, so every send should carry a

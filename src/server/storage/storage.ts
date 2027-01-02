@@ -17,7 +17,7 @@ import path from 'node:path';
 export const PUBLIC_BUCKETS = ['avatars', 'task-images', 'wiki-images', 'newsletter-images'] as const;
 
 /** Buckets read only through access-checked routes. */
-export const PRIVATE_BUCKETS = ['attachments', 'chat-attachments'] as const;
+export const PRIVATE_BUCKETS = ['attachments', 'chat-attachments', 'test-images'] as const;
 
 export type PublicBucket = (typeof PUBLIC_BUCKETS)[number];
 export type Bucket = PublicBucket | (typeof PRIVATE_BUCKETS)[number];
